@@ -122,6 +122,7 @@ public sealed class CopyCommand : IEditCommand
     private readonly Vector2 _delta;
     private readonly EditSession _session;
     private List<Entity> _copies = [];
+    private List<Handle> _originals = [];
 
     public CopyCommand(EditSession session, IEnumerable<Handle> handles, Vector2 delta)
     {
@@ -153,22 +154,39 @@ public sealed class CopyCommand : IEditCommand
             }
 
             _copies = [.. targets.Select(t => t.Translate(_delta).WithHandles(_ => _session.NewTempId()))];
+            _originals = [.. targets.Select(t => t.Handle)];
         }
 
-        foreach (var c in _copies)
+        for (var i = 0; i < _copies.Count; i++)
         {
-            model.ModelSpace.Add(c);
+            model.ModelSpace.Add(_copies[i]);
+            _session.RegisterCopy(_copies[i].Handle, _originals[i]);
         }
 
         return EditResult.Ok(TouchedHandles);
     }
 
-    public void Undo(DrawingModel model) => model.ModelSpace.RemoveHandles(_copies.Select(c => c.Handle));
+    public void Undo(DrawingModel model)
+    {
+        model.ModelSpace.RemoveHandles(_copies.Select(c => c.Handle));
+        foreach (var c in _copies)
+        {
+            _session.UnregisterCopy(c.Handle);
+        }
+    }
 
     public void RemapHandles(IReadOnlyDictionary<Handle, Handle> map)
     {
         _requested = [.. _requested.Select(h => CommandHelpers.Map(map, h))];
         _copies = [.. _copies.Select(c => c.WithHandles(h => CommandHelpers.Map(map, h)))];
+        _originals = [.. _originals.Select(h => CommandHelpers.Map(map, h))];
+    }
+
+    public void RemapDimensionBlocks(IReadOnlyDictionary<Handle, DimensionBlockInfo> blocks)
+    {
+        _copies = [.. _copies.Select(c => c is DimensionEntity d && blocks.TryGetValue(d.Handle, out var info)
+            ? d with { BlockName = info.Definition.Name, BlockOffset = Vector2.Zero }
+            : c)];
     }
 }
 

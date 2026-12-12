@@ -90,6 +90,17 @@ internal static class ModelMapper
         return new MappedDocument(model, skipped, xrefs.Distinct(StringComparer.OrdinalIgnoreCase).ToList(), unread, fonts);
     }
 
+    /// <summary>블록 레코드 하나를 Core 블록 정의로(저장 뒤 새로 생긴 익명 치수 블록을 Core 에 알릴 때).</summary>
+    internal static BlockDefinition MapBlock(Tbl.BlockRecord record)
+    {
+        var skipped = new Dictionary<string, int>(StringComparer.Ordinal);
+        var unread = 0;
+        var baseP = record.BlockEntity?.BasePoint ?? default;
+        var entities = MapEntities(record.Entities, skipped, ref unread, count: false, CancellationToken.None);
+        return new BlockDefinition(
+            record.Name, new Point2(baseP.X, baseP.Y), record.Name.StartsWith('*'), false, null, new EntityCollection(entities), new Handle(record.Handle));
+    }
+
     private static List<Entity> MapEntities(
         IEnumerable<Cad.Entity> source, Dictionary<string, int> skipped, ref int unread, bool count, CancellationToken ct)
     {

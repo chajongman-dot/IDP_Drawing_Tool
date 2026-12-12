@@ -1,4 +1,5 @@
 using IdpDrawingTool.Core.Files;
+using IdpDrawingTool.Core.Geometry;
 using IdpDrawingTool.Core.Model;
 using IdpDrawingTool.Core.Selection;
 
@@ -8,6 +9,7 @@ namespace IdpDrawingTool.Core.Editing;
 public sealed class EditSession
 {
     private readonly HashSet<Handle> _pending = [];
+    private readonly Dictionary<Handle, Handle> _copySources = [];
     private ulong _tempSequence;
     private long _savedStateId;
 
@@ -42,6 +44,12 @@ public sealed class EditSession
         _savedStateId = Stack.StateId;
         _pending.Clear();
     }
+
+    /// <summary>
+    /// 아직 저장되지 않은 복사본 핸들 → 원본 핸들. 어댑터가 원본 객체를 <c>Clone</c>해 선형·두께 같은 속성을 유지하는 데 쓴다.
+    /// 저장으로 핸들이 확정되면 항목이 빠진다.
+    /// </summary>
+    public IReadOnlyDictionary<Handle, Handle> CopySources => _copySources;
 
     /// <summary>임시 ID 발급(최상위 비트 1). 세션 안에서 증가하므로 중복이 없다.</summary>
     public Handle NewTempId() => Handle.Temporary(++_tempSequence);
@@ -80,11 +88,46 @@ public sealed class EditSession
 
         Model.ModelSpace.Remap(map);
         Stack.RemapHandles(map);
+        foreach (var key in map.Keys)
+        {
+            _copySources.Remove(key);
+        }
+
+        foreach (var key in _copySources.Keys.ToList())
+        {
+            _copySources[key] = map.TryGetValue(_copySources[key], out var n) ? n : _copySources[key];
+        }
+
         var mapped = _pending.Select(h => map.TryGetValue(h, out var n) ? n : h).ToList();
         _pending.Clear();
         _pending.UnionWith(mapped);
         Selection.Remap(map);
     }
 
+    /// <summary>
+    /// 저장 뒤 어댑터가 복사한 치수의 새 익명 블록(*D)을 알린다. 키는 <see cref="ApplyHandleRemap"/> 호출 전의 (임시) 핸들.
+    /// 모델에 블록 정의를 더하고 치수가 그 블록을 오프셋 없이 가리키게 한다
+    /// [가정: SP-6 표시 후보 (a) 오프셋 방식을 유지하되, 저장 뒤에는 어댑터가 확정한 블록 이름으로 바꾼다].
+    /// 변경 표시·Undo 단계에는 영향이 없다.
+    /// </summary>
+    public void ApplyDimensionBlocks(IReadOnlyDictionary<Handle, DimensionBlockInfo> blocks)
+    {
+        ArgumentNullException.ThrowIfNull(blocks);
+        foreach (var (handle, info) in blocks)
+        {
+            if (Model.Find(handle) is DimensionEntity d)
+            {
+                Model.SetBlock(info.Definition);
+                Model.ModelSpace.Replace(d with { BlockName = info.Definition.Name, BlockOffset = Vector2.Zero });
+            }
+        }
+
+        Stack.RemapDimensionBlocks(blocks);
+    }
+
     internal void AddPending(IEnumerable<Handle> handles) => _pending.UnionWith(handles);
+
+    internal void RegisterCopy(Handle copy, Handle original) => _copySources[copy] = original;
+
+    internal void UnregisterCopy(Handle copy) => _copySources.Remove(copy);
 }

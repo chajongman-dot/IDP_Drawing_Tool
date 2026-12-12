@@ -16,6 +16,9 @@ public sealed class EntityCollection : IReadOnlyList<Entity>
 
     public int Count => _list.Count;
 
+    /// <summary>내용이 바뀔 때마다 늘어나는 번호. 공간 인덱스 같은 파생 캐시가 낡았는지 보는 데 쓴다.</summary>
+    public long Version { get; private set; }
+
     public Entity this[int index] => _list[index];
 
     public bool Contains(Handle handle) => _index.ContainsKey(handle);
@@ -44,6 +47,7 @@ public sealed class EntityCollection : IReadOnlyList<Entity>
         }
 
         _list.Add(entity);
+        Version++;
     }
 
     internal void Replace(Entity entity)
@@ -54,6 +58,7 @@ public sealed class EntityCollection : IReadOnlyList<Entity>
         }
 
         _list[i] = entity;
+        Version++;
     }
 
     /// <summary>핸들 집합에 든 엔티티를 한 번에 지우고 (원래 위치, 엔티티)를 위치 오름차순으로 돌려준다.</summary>
@@ -109,6 +114,7 @@ public sealed class EntityCollection : IReadOnlyList<Entity>
 
     private void Reindex()
     {
+        Version++;
         var index = new Dictionary<Handle, int>(_list.Count);
         for (var i = 0; i < _list.Count; i++)
         {

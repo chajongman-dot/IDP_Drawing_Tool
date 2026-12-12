@@ -128,6 +128,14 @@ public sealed class CommandStack
         }
     }
 
+    internal void RemapDimensionBlocks(IReadOnlyDictionary<Handle, DimensionBlockInfo> blocks)
+    {
+        foreach (var e in _undo.Concat(_redo))
+        {
+            e.Command.RemapDimensionBlocks(blocks);
+        }
+    }
+
     private void Trim()
     {
         if (_undo.Count > _capacity)

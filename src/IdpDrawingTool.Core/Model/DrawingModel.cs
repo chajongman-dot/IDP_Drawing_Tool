@@ -69,5 +69,8 @@ public sealed class DrawingModel
     /// </summary>
     public void SetSourceVersion(DwgVersion version) => Header = Header with { SourceVersion = version };
 
+    /// <summary>블록 정의를 더하거나 같은 이름을 바꾼다(저장 뒤 어댑터가 확정한 익명 치수 블록, <c>EditSession.ApplyDimensionBlocks</c>).</summary>
+    internal void SetBlock(BlockDefinition block) => _blocks[block.Name] = block;
+
     public bool IsLayerLocked(string layerName) => _layers.TryGetValue(layerName, out var l) && l.IsLocked;
 }

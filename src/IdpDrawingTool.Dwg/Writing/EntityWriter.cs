@@ -24,9 +24,33 @@ internal static class EntityWriter
         public bool NeedsBlockUpdate => Entity is Cad.Dimension;
     }
 
-    public static Created Create(CadDocument doc, Entity core)
+    /// <summary>
+    /// 새 객체 만들기. <paramref name="source"/>가 있으면(복사한 객체의 원본, <c>EditSession.CopySources</c>) 원본을
+    /// <c>Clone()</c>해 선종류 축척·두께 같은 Core 모델에 없는 속성을 유지하고 Core 상태로 맞춘다.
+    /// </summary>
+    public static Created Create(CadDocument doc, Entity core, Cad.Entity? source = null)
     {
-        Cad.Entity entity = core switch
+        var entity = source is not null && TryClone(doc, core, source) is { } cloned ? cloned : CreateNew(doc, core, source);
+        ApplyCommon(doc, entity, core);
+        return new Created(entity, core);
+    }
+
+    private static Cad.Entity? TryClone(CadDocument doc, Entity core, Cad.Entity source)
+    {
+        if (core.Kind is EntityKind.Hatch or EntityKind.Dimension or EntityKind.Unsupported
+            || ModelMapper.MapEntity(source) is not { } mapped || mapped.Kind != core.Kind)
+        {
+            return null;
+        }
+
+        var clone = (Cad.Entity)source.Clone();
+        Update(doc, clone, core);
+        return clone;
+    }
+
+    private static Cad.Entity CreateNew(CadDocument doc, Entity core, Cad.Entity? source)
+    {
+        return core switch
         {
             LineEntity l => new Cad.Line { StartPoint = Z(l.Start), EndPoint = Z(l.End) },
             ArcEntity a => new Cad.Arc { Center = Z(a.Center), Radius = a.Radius, StartAngle = a.StartAngle, EndAngle = a.EndAngle },
@@ -53,12 +77,10 @@ internal static class EntityWriter
                 Style = StyleOrDefault(doc, m.Style),
             },
             InsertEntity ins => CreateInsert(doc, ins),
-            HatchEntity h => CreateHatch(doc, h),
-            DimensionEntity d => CloneDimension(doc, d),
+            HatchEntity h => CreateHatch(doc, h, source as Cad.Hatch),
+            DimensionEntity d => CloneDimension(doc, d, source as Cad.Dimension),
             _ => throw new ApplyException(ErrorCode.InvalidTarget, $"cannot create {core.Kind}"),
         };
-        ApplyCommon(doc, entity, core);
-        return new Created(entity, core);
     }
 
     public static void Update(CadDocument doc, Cad.Entity target, Entity core)
@@ -245,9 +267,12 @@ internal static class EntityWriter
         return insert;
     }
 
-    private static Cad.Hatch CreateHatch(CadDocument doc, HatchEntity h)
+    private static Cad.Hatch CreateHatch(CadDocument doc, HatchEntity h, Cad.Hatch? explicitSource)
     {
-        if (FindHatchSource(doc, h) is { } found)
+        (Cad.Hatch Source, Vector2 Delta)? known = explicitSource is not null && SameShapeShifted(ModelMapper.HatchLoops(explicitSource), h.BoundaryLoops, out var d)
+            ? (explicitSource, d)
+            : null;
+        if ((known ?? FindHatchSource(doc, h)) is { } found)
         {
             var clone = (Cad.Hatch)found.Source.Clone();
             clone.ApplyTranslation(new Xyz(found.Delta.X, found.Delta.Y, 0));
@@ -326,9 +351,9 @@ internal static class EntityWriter
     }
 
     /// <summary>치수 복사: <c>Clone()</c> → <c>Block = null</c> → 이동. 이어서 <c>Add</c> → <c>UpdateBlock()</c>(호출은 반영기, SP-1·SP-6).</summary>
-    private static Cad.Dimension CloneDimension(CadDocument doc, DimensionEntity d)
+    private static Cad.Dimension CloneDimension(CadDocument doc, DimensionEntity d, Cad.Dimension? explicitSource)
     {
-        var source = doc.Entities.OfType<Cad.Dimension>()
+        var source = explicitSource ?? doc.Entities.OfType<Cad.Dimension>()
             .FirstOrDefault(x => x.Block is not null && string.Equals(x.Block.Name, d.BlockName, StringComparison.OrdinalIgnoreCase));
         if (source is null || d.DefinitionPoints.Count == 0)
         {

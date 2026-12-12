@@ -16,4 +16,12 @@ public interface IEditCommand
 
     /// <summary>명령이 쥔 핸들(임시 ID)을 실제 핸들로 교체한다(architecture 3.3).</summary>
     void RemapHandles(IReadOnlyDictionary<Handle, Handle> map);
+
+    /// <summary>저장 뒤 복사한 치수의 새 익명 블록 이름을 반영한다(<see cref="EditSession.ApplyDimensionBlocks"/>). 기본은 아무 일도 안 한다.</summary>
+    void RemapDimensionBlocks(IReadOnlyDictionary<Handle, DimensionBlockInfo> blocks)
+    {
+    }
 }
+
+/// <summary>저장 뒤 어댑터가 확정한 치수의 익명 블록(*D). 정의의 도형은 도면 좌표 그대로다(오프셋 0).</summary>
+public sealed record DimensionBlockInfo(BlockDefinition Definition);

@@ -11,18 +11,51 @@ public sealed class SelectionSet
 
     public int Count => _handles.Count;
 
+    public event EventHandler? Changed;
+
     public void Set(IEnumerable<Handle> handles)
     {
-        _handles.Clear();
-        _handles.UnionWith(handles);
+        var next = new HashSet<Handle>(handles);
+        if (!next.SetEquals(_handles))
+        {
+            _handles.Clear();
+            _handles.UnionWith(next);
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
     }
 
-    public void Clear() => _handles.Clear();
+    public void Add(Handle handle)
+    {
+        if (_handles.Add(handle))
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Shift+클릭: 선택된 객체는 빠진다(AC-26).</summary>
+    public void Remove(Handle handle)
+    {
+        if (_handles.Remove(handle))
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Esc: 모두 해제(AC-26).</summary>
+    public void Clear()
+    {
+        if (_handles.Count > 0)
+        {
+            _handles.Clear();
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
 
     internal void Remap(IReadOnlyDictionary<Handle, Handle> map)
     {
         var mapped = _handles.Select(h => map.TryGetValue(h, out var n) ? n : h).ToList();
         _handles.Clear();
         _handles.UnionWith(mapped);
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 }

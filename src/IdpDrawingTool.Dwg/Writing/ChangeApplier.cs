@@ -1,5 +1,7 @@
+using IdpDrawingTool.Core.Editing;
 using IdpDrawingTool.Core.Files;
 using IdpDrawingTool.Core.Model;
+using IdpDrawingTool.Dwg.Reading;
 using Cad = ACadSharp.Entities;
 
 namespace IdpDrawingTool.Dwg.Writing;
@@ -47,7 +49,7 @@ internal static class ChangeApplier
         }
 
         // 1) 문서를 건드리지 않는 준비. 여기서 실패하면 문서는 그대로다.
-        var prepared = creates.Select(c => EntityWriter.Create(cad, c)).ToList();
+        var prepared = creates.Select(c => EntityWriter.Create(cad, c, FindCopySource(session, doc, c))).ToList();
 
         // 2) 기존 객체 맞추기
         foreach (var (target, core) in updates)
@@ -57,6 +59,7 @@ internal static class ChangeApplier
 
         // 3) 새 객체 Add. 직후 실제 핸들을 읽어 대응표를 만든다.
         var map = new Dictionary<Handle, Handle>(session.StashedRemap);
+        var dimensionBlocks = new Dictionary<Handle, DimensionBlockInfo>();
         foreach (var item in prepared)
         {
             try
@@ -72,7 +75,12 @@ internal static class ChangeApplier
             Record(session, map, item);
             if (item.NeedsBlockUpdate)
             {
-                ((Cad.Dimension)item.Entity).UpdateBlock();
+                var dimension = (Cad.Dimension)item.Entity;
+                dimension.UpdateBlock();
+                if (dimension.Block is { } block)
+                {
+                    dimensionBlocks[item.Core.Handle] = new DimensionBlockInfo(ModelMapper.MapBlock(block));
+                }
             }
         }
 
@@ -90,6 +98,11 @@ internal static class ChangeApplier
         }
 
         var applied = map.Count;
+        if (dimensionBlocks.Count > 0)
+        {
+            doc.Edit.ApplyDimensionBlocks(dimensionBlocks);
+        }
+
         if (map.Count > 0)
         {
             doc.Edit.ApplyHandleRemap(map);
@@ -97,6 +110,21 @@ internal static class ChangeApplier
 
         session.StashedRemap.Clear();
         return applied;
+    }
+
+    /// <summary>복사본의 원본 객체(<c>EditSession.CopySources</c>). 원본이 아직 저장 전이거나 모형 공간에 없으면 null.</summary>
+    private static Cad.Entity? FindCopySource(AcadSession session, DrawingDocument doc, Entity core)
+    {
+        if (!doc.Edit.CopySources.TryGetValue(core.Handle, out var original))
+        {
+            return null;
+        }
+
+        var real = original.IsTemporary && session.StashedRemap.TryGetValue(original, out var stashed) ? stashed : original;
+        return !real.IsTemporary && session.Document.TryGetCadObject<Cad.Entity>(real.Value, out var found)
+            && ReferenceEquals(found.Owner, session.Document.ModelSpace)
+            ? found
+            : null;
     }
 
     private static void Record(AcadSession session, Dictionary<Handle, Handle> map, EntityWriter.Created item)
