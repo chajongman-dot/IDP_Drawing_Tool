@@ -505,6 +505,8 @@ AC에 직접 없지만 architecture 5.2·5.8·9.1이 정한 동작이다. 관련
 ## 4-1. 테스트 ID 요청 (frontend-dev가 구현 시 붙인다)
 규칙: ui-guide 12절 `<화면>.<영역>.<이름>`(`AutomationProperties.AutomationId`). 목록 행처럼 개수가 바뀌는 항목은 목록 컨테이너에 ID를 붙이고 행은 `AutomationProperties.Name`(레이어 이름, 번호 등)으로 찾는다. 주 창 공통 요소는 ui-guide에 화면 ID가 없어 `Shell.` 접두어를 제안한다 `[가정]`.
 
+> **[구현 반영 2026-12-13]** 구현은 `Shell.` 접두어를 쓰지 않고 `S4.*`·`S1.*`·`S6.*` 이름을 유지한다(ui-guide 12절). 아래 `Shell.*` 표기는 제안안이며 실제 AutomationId는 ui-guide 12절과 `src/IdpDrawingTool.Desktop` 코드를 따른다. 시험 코드는 실제 ID를 사용한다.
+
 | 화면 ID | 요소 | 테스트 ID | 클라이언트 |
 |---|---|---|---|
 | 공통 | 제목 표시줄 문자열(창 Title) | `Shell.Window` | Windows |

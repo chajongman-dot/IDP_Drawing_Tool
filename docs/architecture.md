@@ -3,6 +3,7 @@
 상태: 자동 진행(auto dev) (승인 ① 2026-12-12 사람 승인, 이후 변경분은 auto dev로 사람 미승인, 근거 docs/auto-dev-log.md)
 승인 후 보완: 변경 이력 참고
 승인 후 변경: 변경 이력 참고(재승인 대상)
+구현 동기화: 2026-12-13 구현 1~5·코드 리뷰 수정 결과를 반영함(설계 변경 아님, 변경 이력 참고). 실제 코드와 다른 곳은 `[구현 반영]`으로 표시했다.
 
 > 기본 모드로 작성했다. 입력: `docs/requirements.md`(검토 대기, 차단 질문 해결됨), 스킬 `cad-acadsharp`, `stack-avalonia`, `stack-wpf`(비교용).
 > 2026-12-12 변경: 스파이크 SP-1·SP-2 결과(`docs/spikes/SP-1-result.md`, `SP-2-result.md`)와 요구 변경 2건(AC-78 수정, AC-107~AC-114)을 반영했다(변경 이력). `[사람 확인 대기]`는 ZWCAD 2024가 있어야 확인되는 항목으로 확정이라 쓰지 않는다.
@@ -87,27 +88,28 @@ flowchart LR
 ### 3.1 프로젝트별 책임
 | 프로젝트 | 주요 컴포넌트 (코드 약어) | 책임 | 참조 |
 |---|---|---|---|
-| `IdpDrawingTool.Core` | MODEL, GEOM, FILES, EDIT, TOOLS, SEL, SNAP, MEAS, CMP, DISP, SETM, DIAG | 도면 모델, 기하 계산, 파일 계약(인터페이스·결과 형식·원자적 저장), 편집 명령과 Undo, 대화형 도구 상태 기계, 선택·스냅·측정, 비교 엔진과 CSV 내보내기, 표시 목록 생성과 색·글꼴 해석, 설정 모델, 오류 코드 | 없음 (BCL만) |
-| `IdpDrawingTool.Dwg` | DWG | `IDrawingFileService` 구현. 형식 판별, ACadSharp 읽기 → Core 모델 변환, 원본 문서 보존 세션, 변경 반영 쓰기, 미지원·손실 정보 집계, 코드 페이지 처리 | Core, ACadSharp |
-| `IdpDrawingTool.Desktop` | SHELL(Views/ViewModels), CANVAS(DrawingCanvas, SkiaRenderer, ViewportController), SVC(파일 대화상자, 설정 저장소, 최근 파일, 글꼴 목록, 로그 구성, 전역 예외 처리) | 화면, 입력을 Core 호출로 바꾸기, 그리기, 플랫폼 서비스 | Core, Dwg(DI 구성만), Avalonia, SkiaSharp, CommunityToolkit.Mvvm, Serilog |
+| `IdpDrawingTool.Core` | MODEL, GEOM, FILES, EDIT, SEL, SNAP, MEAS, CMP, SETM | 도면 모델, 기하 계산, 파일 계약(인터페이스·결과 형식·저장 버전 정책·오류 코드), 편집 명령과 Undo, 선택·스냅·측정, 비교 엔진과 CSV 내보내기, 설정 모델, 문자 크기 계산 계약(`ITextMetrics`). `[구현 반영]` TOOLS·DISP·DIAG와 `SafeFileSaver`는 Core 밖에 구현됨(아래 약어 설명) | 없음 (BCL만) |
+| `IdpDrawingTool.Dwg` | DWG | `IDrawingFileService` 구현. 형식 판별, ACadSharp 읽기 → Core 모델 변환, 원본 문서 보존 세션, 변경 반영 쓰기, 안전 저장(`SafeFileSaver`, `internal`), 미지원·손실 정보 집계, 코드 페이지 처리 | Core, ACadSharp |
+| `IdpDrawingTool.Desktop` | SHELL(Views/ViewModels), CANVAS(`Controls/`: DrawingCanvas, CompareCanvas, Skia 그리기 작업), TOOLS(`ViewModels/EditController`), DISP(`Rendering/`), SVC(`Services/`: 파일 열기 흐름, 설정 저장소, 최근 파일, 메모리 예산, 로그 구성, 안전 로그 값, 전역 예외 처리) | 화면, 입력을 Core 호출로 바꾸기, 점 입력 상태 기계, 표시 목록·색·글꼴 해석, 그리기, 플랫폼 서비스 | Core, Dwg(DI 구성만), Avalonia, SkiaSharp, CommunityToolkit.Mvvm, Serilog |
 
 컴포넌트 약어:
 - **MODEL** `Core/Model`: `DrawingModel`, 엔티티 레코드, 레이어, 블록 정의, 배치(Layout), 핸들, 색, 도면 단위.
 - **GEOM** `Core/Geometry`: 점·벡터·2D 변환 행렬·경계 상자, 곡선 근사(호·타원·스플라인·벌지), 교차·거리 계산.
-- **FILES** `Core/Files`: `IDrawingFileService`, `OpenResult`·`LoadReport`·`SaveResult`, `DwgVersion`, `SafeFileSaver`(임시 파일→교체, `.bak`), 파일 잠금 판별, `SaveVersionPolicy`(저장 가능 버전·원본 버전별 저장 흐름 판정).
-- **EDIT** `Core/Editing`: `IEditCommand`, `CommandStack`, `EditSession`(현재 레이어, 변경 표시, 임시 ID 발급, 핸들 대응표 적용, 읽기 전용 상태).
-- **TOOLS** `Core/Tools`: 이동·복사·선·거리·각도 등 점 입력 상태 기계(대기→점 입력→완료/취소).
-- **SEL** `Core/Selection`: `SpatialIndex`, `HitTester`, `SelectionSet`, `VisibilityFilter`.
+- **FILES** `Core/Files`: `IDrawingFileService`, `OpenResult`·`LoadReport`·`SaveResult`, `DwgVersion`, `ErrorCode`, `ReadOnlyReason`, `HandleSeedCheck`(HANDSEED ≤ 최대 핸들 판정), `SavePreconditions`(저장 순서 (0) 공통 검사), `SaveVersionPolicy`(저장 가능 버전·원본 버전별 저장 흐름 판정). `[구현 반영]` `SafeFileSaver`(임시 파일→교체, `.bak`)와 파일 잠금 판별(`FileProbe`)은 Core가 아니라 `Dwg/Writing`·`Dwg/Reading`의 `internal`이다.
+- **EDIT** `Core/Editing`: `IEditCommand`, `CommandStack`, `EditSession`(현재 레이어, 변경 표시, 임시 ID 발급, 핸들 대응표 적용, 읽기 전용 상태, 선택 집합 보유), 명령 6종(`Commands.cs`), `EditResult`.
+- **TOOLS** `[구현 반영]` `Desktop/ViewModels/EditController`(와 `MeasureViewModel`): 이동·복사·선·거리·각도 등 점 입력 상태 기계(대기→점 입력→완료/취소). Core에는 두지 않았다(UI 입력 단계와 안내 문구에 묶여 있고 Core 명령은 상태 기계 없이 완결되므로).
+- **SEL** `Core/Selection`: `SceneIndex`(공간 인덱스, 이름 정정), `HitTester`, `SelectionSet`, `ViewVisibility`, `VisibilityFilter`.
 - **SNAP** `Core/Snapping`: 끝점·중점 후보 계산.
 - **MEAS** `Core/Geometry/Measure`: 거리·각도·면적·둘레.
 - **CMP** `Core/Compare`: `CompareEngine`, 레이어·블록 정의 비교, `DiffCsvWriter`.
-- **DISP** `Core/Display`: `DisplayListBuilder`(엔티티 → 그리기 원시 도형, 블록 인스턴싱), `ColorResolver`(ACI 표, BYLAYER/BYBLOCK, 7번 반전), `FontResolver`(스타일 글꼴 → 대체 글꼴, 대체 현황), `ITextMetrics`(문자 크기 계산 계약, Desktop이 구현).
+- **DISP** `[구현 반영]` `Desktop/Rendering`(Core/Display 아님): `DisplayListBuilder`(엔티티 → 그리기 원시 도형, 블록 인스턴싱), `ColorResolver`(ACI 표, BYLAYER/BYBLOCK, 7번 반전), `FontResolver`(스타일 글꼴 → 대체 글꼴, 대체 현황), `Viewport`·`SyncedViewport`, `CanvasPalette`(차이 종류별 색, 별도 `DiffStyleMap` 형식 없음), `SkiaTextMetrics`. `ITextMetrics`(문자 크기 계산 계약)만 `Core/Geometry`에 있고 Desktop이 구현한다. 근거: 표시 목록은 Skia·글꼴과 함께 쓰이고 Core 시험에 필요한 계약은 `ITextMetrics`뿐이다.
 - **SETM** `Core/Settings`: 설정 모델(글꼴 매핑, 배경, 비교 기본값, 스냅 종류별 기본값, 창·패널 배치, 로그 수준) + `schemaVersion`. 최근 파일은 별도 저장소(5.8).
-- **DIAG** `Core/Diagnostics`: `ErrorCode`, `OperationId`(작업 상관 ID), 로그에 넣을 수 있는 값만 만드는 `SafeLogValue`(파일 이름만).
+- **DIAG** `[구현 반영]` 별도 `Core/Diagnostics` 폴더 없음. `ErrorCode`는 `Core/Files`, 로그에 넣을 값을 만드는 `SafeLog.FileName`(파일 이름만)은 `Desktop/Services`. `OperationId`(작업 상관 ID)는 구현하지 않았다(16절 보류).
 
 ### 3.2 ACadSharp 경계 규칙
 - `IdpDrawingTool.Dwg`의 공개 형식은 `AcadDrawingFileService`(Core 인터페이스 구현)와 DI 등록 확장 메서드뿐이다. 나머지는 `internal`.
 - 어댑터는 읽은 `CadDocument`를 `IFormatSession`(Core가 정의한 불투명 인터페이스) 구현 안에 감춰 보관한다. Core·Desktop은 `IFormatSession`을 저장 때 돌려줄 뿐 내용을 모른다.
+- `IDrawingFileService.SaveAsync`의 스레드·상태 변경 계약은 5.2·5.3과 3.5(불변식)를 따른다. 호출한 동기화 문맥에서 이어지며 문서 상태 변경은 호출 스레드에서만 일어난다.
 - 리뷰 점검: `Core`·`Desktop`의 `using ACadSharp` 0건, `Dwg`의 `public` 형식에 ACadSharp 형식 노출 0건. (code-reviewer 점검 항목, 가능하면 아키텍처 테스트로 자동화)
 
 ### 3.3 저장 방식: 원본 문서 보존 + 변경 반영
@@ -141,6 +143,7 @@ flowchart LR
 
 ### 3.5 동시성
 - 도면 모델 변경은 UI 스레드에서만(편집 명령). 열기·비교·표시 목록 생성은 백그라운드 `Task`에서 하고, 결과는 새 객체로 넘긴다(공유 가변 상태 없음).
+- **불변식 `[구현 반영, 리뷰 r1 B1]`**: **Core 상태(모델·Undo/Redo 스택·선택·`PendingSaveHandles`·`MarkSaved`·핸들 대응표 적용·`Source` 갱신)는 UI 스레드에서만 바꾼다.** 저장에서 백그라운드로 도는 것은 파일 쓰기·재읽기·`.bak`·교체 구간뿐이다(5.3). 저장하는 동안 UI는 `IsSaving`으로 편집·Undo·Redo·선택 변경·열기·닫기·비교 시작·창 닫기를 막는다(ui-guide S-4·S-7). 근거: 백그라운드에서 모델·선택을 바꾸면 열거 중 예외·저장 중 편집 소실·`Selection.Changed` 핸들러의 UI 접근 위반이 생긴다.
 - 비교 엔진은 입력 모델을 읽기만 한다.
 
 ## 4. 요구사항 추적표
@@ -200,7 +203,7 @@ flowchart LR
 | F-19 | AC-107, AC-108 | FILES `SaveVersionPolicy`, SHELL(안내·버전 선택 창), DWG(`.bak` 후 상위 버전 저장, 현재 버전 갱신) | 5.3 저장 흐름 |
 | F-19 | AC-109 | DWG(코드 페이지 디코딩 + AC1021 이상 쓰기), 왕복 테스트 | 2.1(SP-1 2b), 5.3, SP-4 |
 | F-19 | AC-113 | FILES/DWG(`SaveAsync` 읽기 전용 차단), EDIT(`IsDirty=false`), SHELL(저장 비활성) | 3.4, 5.3 |
-| F-19 | AC-79, AC-80 | FILES `SafeFileSaver` | 5.3 |
+| F-19 | AC-79, AC-80 | DWG `SafeFileSaver`(`internal`) | 5.3 |
 | F-19 | AC-81 | DWG(`LoadReport.UnreadInfoCount`), SHELL(경고) | 5.2, 5.3 "경고 대상 정보" |
 | F-19 | AC-82 | SHELL, FILES | 5.3 다른 이름으로 저장 |
 | F-19 | AC-83 | DWG(변경 반영 쓰기), 왕복 테스트 | 5.3, SP-1 |
@@ -276,6 +279,8 @@ interface IDrawingFileService
   IReadOnlyList<DwgVersion> WritableVersions { get; }       // [AC1021, AC1024, AC1027, AC1032] (SP-1 확정, AC1015·AC1018은 열기 전용)
   DwgVersion DefaultSaveVersion { get; }                    // 기본 AC1032 [가정, ZWCAD 2024 열림 사람 확인 대기]. 실패 시 AC1027 → AC1024
   Task<SaveResult> SaveAsync(DrawingDocument doc, SaveRequest request, CancellationToken ct)
+      // [구현 반영] 호출한 동기화 문맥에서 이어진다(문서 상태 변경은 호출 스레드에서). 파일 쓰기·재읽기 구간만 백그라운드.
+      // 동기화 문맥 없는 호출자는 풀 스레드에서 이어지므로 단일 스레드 사용을 호출자가 보장해야 한다(현재 호출자는 모두 Desktop ViewModel, UI 스레드). 5.3, 3.5
 
 DrawingDocument { DrawingModel Model; SourceInfo Source { FullPath, Version, LastWriteUtc };
                   IFormatSession? FormatSession (어댑터 소유, 불투명); EditSession Edit }
@@ -301,6 +306,16 @@ LoadReport { DwgVersion Version;
   4. Probe는 선택 시점의 사전 확인일 뿐이다. 비교를 시작할 때 `OpenAsync`가 같은 검사를 다시 하므로(파일이 그 사이 바뀌거나 잠길 수 있음), 그때 실패하면 기존 AC-51 흐름(A/B 표시 오류 → S-5)으로 처리한다.
   5. S-1·S-4의 일반 열기는 지금처럼 열기 직전에 `ProbeAsync` → 필요 시 `confirm.FileTooLarge` → `OpenAsync` 순서다.
 - 오류 코드(`ErrorCode`): `UnsupportedVersion`, `CorruptFile`, `FileLocked`, `FileNotFound`, `FileTooLarge`(경고), `OpenTimeout`, `Cancelled`, `OutOfMemoryGuard`, `SaveFailed`, `SaveTargetReadOnly`, `UnsupportedSaveVersion`, `DocumentReadOnly`(신규: 읽기 전용 도면에 편집·저장 시도, 3.4), `SessionCorrupted`(신규: 저장 중 `Add` 예외로 문서가 오염되어 이 세션의 저장을 모두 거부, 3.3. 닫고 다시 열어야 함), `SameFile`(비교), `Unexpected`. 사용자 문구는 ui-guide 문구 사전이 코드별로 정한다.
+  - **`[구현 반영]` 편집 명령 거절용 코드 6개**(`ErrorCode`에 추가, 5.4 공통 규칙을 코드로 표현. 모두 `EditResult.Rejected(code)`로만 돌아가며 모델·`PendingSaveHandles`·Undo 스택은 바뀌지 않는다):
+    | 코드 | 의미 | 발생 조건 |
+    |---|---|---|
+    | `EmptyTarget` | 명령 대상이 없다 | 대상이 비었거나 전부 잠긴 레이어·없는 핸들이라 걸러짐(삭제·이동·복사·레이어 변경). 문자 수정 대상 핸들이 없음. `Undo`/`Redo`가 비어 있을 때도 이 코드 |
+    | `LayerLocked` | 잠긴 레이어에는 객체를 추가할 수 없다 | `AddLineCommand`의 현재 레이어가 잠김. (이동·복사·레이어 변경의 **대상** 레이어로 잠긴 레이어를 고르는 것은 허용 `[가정]`) |
+    | `LayerNotFound` | 레이어가 모델에 없다 | `SetCurrentLayer`·`ChangeLayerCommand`·`AddLineCommand`가 없는 레이어 이름을 받음 |
+    | `InvalidTarget` | 이 명령으로 편집할 수 없는 종류 | `EditTextCommand` 대상이 문자·여러 줄 문자가 아님 등 |
+    | `InvalidArgument` | 입력값 오류 | 좌표·변위가 유한하지 않음(NaN·무한대), 길이 0인 선, 복사에서 유한하지 않은 변위 |
+    | `NoChange` | 바뀌는 것이 없다 | `EditTextCommand`의 새 내용이 현재와 같음 |
+    UI는 이 코드로 상태 표시줄·명령 안내줄 문구를 고른다(사용자 문구는 ui-guide). 사용자에게 오류 대화상자로 보이는 코드가 아니다.
   - `UnsupportedSaveVersion`(변경): 사용처는 **`SaveAsync`가 `request.Version ∉ WritableVersions`일 때 돌려주는 방어용 실패 하나뿐**이다(예: 원본 AC1015로 `Ctrl+S`를 UI가 선택 창 없이 그대로 호출한 경우, 다른 이름으로 저장에 AC1018을 넘긴 경우). 정상 흐름에서는 UI가 `SaveVersionPolicy`로 먼저 걸러 이 오류가 사용자에게 보이지 않는다. 열기 쪽 `UnsupportedVersion`(AC1014 이하·AC1032 초과, AC-31)과 이름·용도가 다르므로 섞지 않는다.
   - `DocumentReadOnly`는 사용자 오류가 아니라 UI 비활성이 새어 나갔을 때의 최종 방어 코드다(문구 사전에는 일반 안내로 둠).
 - **어댑터 읽기 주의 (SP-1 반영, 구현·SP-5 확인)**
@@ -319,9 +334,19 @@ SaveVersionPolicy.Resolve(DwgVersion sourceVersion, bool isSaveAs) → { DwgVers
          | SaveResult.Failure { ErrorCode Code }      // 원본은 저장 전과 같음 보장
          | SaveResult.NeedsConfirmation { int UnreadInfoCount }   // AC-81: UI가 3지선다 후 다시 호출
 ```
-- 순서: (0) `doc.Edit.IsReadOnly`면 `Failure(DocumentReadOnly)`, `request.Version ∉ WritableVersions`면 `Failure(UnsupportedSaveVersion)`(3.4, 5.2). (1) 덮어쓰기이고 `UnreadInfoCount > 0`이며 `LossWarningAccepted=false`면 `NeedsConfirmation`. (2) 어댑터가 손댄 핸들을 문서에 반영(3.3). 새 객체는 `Add` 직후 실제 핸들을 읽어 `EditSession.ApplyHandleRemap`으로 Core 모델·Undo 스택 ID를 바꾼다. 저장 버전이 원본과 다르면 `Header.Version`을 대상 버전으로 바꾼다(SP-1 2단계 방식). (3) 같은 폴더에 숨김 임시 파일(`~<이름>.<무작위>.tmp`)로 쓰고 디스크에 flush. (4) 임시 파일을 다시 열어 형식 판별·객체 수 확인(빠른 검증). (5) 이번 세션에서 이 파일의 `.bak`을 아직 만들지 않았고 원본이 있으면 `<파일명>.bak`으로 복사(AC-80, 기존 `.bak`은 덮어씀 `[가정]`). (6) `File.Replace`(Windows)/원자적 이동으로 원본과 교체. (7) 실패하면 임시 파일을 지우고 원본은 그대로(AC-79).
+- 순서 `[구현 반영: 스레드 구분 추가, 리뷰 r1 B1·R2 수정]`. 표시 **[UI]** 는 호출 스레드(UI)에서 실행하고 **[BG]** 만 백그라운드 `Task`다.
+  - (0) **[UI]** `SavePreconditions`: `doc.Edit.IsReadOnly`면 `Failure(DocumentReadOnly)`, `request.Version ∉ WritableVersions`면 `Failure(UnsupportedSaveVersion)`(3.4, 5.2). 세션이 오염됐으면 `Failure(SessionCorrupted)`. 대상 파일이 읽기 전용 속성이면 `Failure(SaveTargetReadOnly)`.
+  - (1) **[UI]** 덮어쓰기(`!IsSaveAs`)이고 `UnreadInfoCount > 0`이며 `LossWarningAccepted=false`면 `NeedsConfirmation`.
+  - (2) **[UI]** 어댑터가 손댄 핸들을 문서에 반영(3.3). 새 객체는 `Add` 직후 실제 핸들을 읽어 `EditSession.ApplyHandleRemap`으로 Core 모델·Undo 스택·`PendingSaveHandles`·선택 ID를 바꾼다. 저장 버전이 원본과 다르면 `Header.Version`을 대상 버전으로 바꾼다(SP-1 2단계 방식). 쓰기 전 읽을 수 있는 모델 공간 객체 수(`UnknownEntity` 제외)를 센다.
+  - (3) **[BG]** 같은 폴더에 숨김 임시 파일(`~<이름>.<무작위>.tmp`)로 쓰고 디스크에 flush.
+  - (4) **[BG]** 임시 파일을 다시 열어 **검증**: 형식 판별 + **객체 수 확인**. `[구현 반영]` "객체 수 확인"은 **모델 공간 엔티티 수 비교**이며, ACadSharp가 읽을 수는 있어도 해석하지 못하는 `UnknownEntity`는 쓰기 전·재읽기 후 **양쪽에서 제외**한다. 수가 다르면(예: 쓴 뒤 사라지는 객체) `SaveFailed`이고 원본은 그대로다. 근거: 쓰기 손실을 파일 교체 전에 잡는다(리뷰 R2). 알려진 한계: ACadSharp가 읽지만 쓰지 못하는 객체(OLE 등)가 든 도면은 모든 저장이 `SaveFailed`가 될 수 있다(리뷰 Q4, 실제 도면 표본 확인 필요 `[사람 확인 대기]`).
+  - (5) **[BG]** 이번 세션에서 이 대상 경로의 `.bak`을 아직 만들지 않았고 원본이 있으면 대상 **전체 파일 이름 뒤에 `.bak`을 붙인 이름**(예: `a.dwg.bak`)으로 복사(AC-80, 기존 `.bak`은 덮어씀 `[가정]`). 세션 기록(`BackedUpPaths`)은 경로 단위라 다른 이름으로 저장한 새 경로도 그 뒤 덮어쓰기에서는 `.bak`을 만들지 않는다(리뷰 N1, 의도된 동작, AC-80).
+  - (6) **[BG]** `File.Replace`(대상이 있을 때)/`File.Move`로 원본과 교체.
+  - (7) **[BG]** 실패하면 임시 파일을 지우고 원본은 그대로(AC-79). 실패·취소 때 `Header.Version`과 `.bak` 기록은 되돌린다. (2)에서 문서에 이미 반영된 객체는 문서에 남지만 같은 상태로 맞추는 동작이므로 재저장 때 중복 `Add`가 없다(3.3, 리뷰 R3).
+  - (8) **[UI]** 성공 후: `EditSession.MarkSaved()`(저장 기준점·`PendingSaveHandles` 정리), `Header.SourceVersion`·`Source`(경로·버전·수정 일시) 갱신. 취소는 `Failure(Cancelled)`, 그 밖의 예외는 `SaveFailed`.
+  - 파일 쓰기·재읽기가 도는 동안 호출부(UI)가 입력을 막으므로(3.5) 백그라운드는 Core 상태를 읽지도 바꾸지도 않는다. (2)와 (8)은 UI 스레드를 점유하므로 대량 복사 뒤 저장에서 UI 멈춤 가능성이 있다(리뷰 N8, 기준 PC 측정 M-5, 16절).
 - 다른 이름으로 저장(AC-82): 대상이 새 경로, 원본은 건드리지 않고 이후 `Source.FullPath`가 새 경로로 바뀐다.
-- 저장 성공 후 `EditSession`의 저장 기준점이 현재 Undo 위치로 바뀐다. Undo 스택은 지우지 않는다(AC-86).
+- 저장 성공 후 `EditSession`의 저장 기준점이 현재 Undo 위치로 바뀐다(위 (8), UI 스레드). Undo 스택은 지우지 않는다(AC-86).
 - **원본 AC1015·AC1018 저장(AC-107~AC-109)**: `Ctrl+S`는 `SaveVersionPolicy`가 `NeedsVersionChoice`를 돌려주므로 UI가 안내와 함께 저장 버전 선택 창(AC1021 이상, 기본 `DefaultSaveVersion`)을 연다. 덮어쓰기를 고르면 위 (5)에서 원본이 `.bak`으로 먼저 보관되고 같은 파일명으로 선택한 버전으로 저장된다(AC-108). 다른 이름으로 저장이면 원본은 바뀌지 않는다(AC-82). **저장 성공 후 `DrawingDocument.Source.Version`과 `Header.SourceVersion`을 저장한 버전으로 갱신**해 이후 `Ctrl+S`는 같은 버전으로 곧바로 저장되고 제목·상태 표시도 새 버전을 보인다(AC-108). 저장 중 `?` 치환이 없도록 AC1021 이상(UTF-16)으로만 쓰며, 열 때 한글이 정상 디코딩되는지는 SP-4가 확인한다(AC-109).
 - **경고 대상 정보 정의(AC-81, SP-1 3단계 근거)**: `UnreadInfoCount`는 "저장하면 사라지거나 바뀔 수 있고 사용자가 알아야 하는 정보"의 개수이며, SP-1 왕복 시험으로 아래처럼 나눈다. (저장 대상이 AC1021 이상으로 제한되어 AC1015 저장 때만 생기던 손실은 대상에서 빠졌다.)
   | 구분 | 항목 | 근거 |
@@ -338,27 +363,35 @@ SaveVersionPolicy.Resolve(DwgVersion sourceVersion, bool isSaveAs) → { DwgVers
 ### 5.4 편집 명령과 Undo (EDIT / TOOLS)
 ```
 interface IEditCommand { string Name; EditResult Execute(DrawingModel m); void Undo(DrawingModel m);
-                         IReadOnlyCollection<Handle> TouchedHandles }
-CommandStack { Execute(cmd); Undo(); Redo(); bool CanUndo/CanRedo; int Capacity = 100 (요구 최소 50);
-               event Changed }
-EditSession  { CommandStack Stack; bool IsDirty; string CurrentLayer; HashSet<Handle> PendingSaveHandles;
+                         IReadOnlyCollection<Handle> TouchedHandles;
+                         void RemapHandles(IReadOnlyDictionary<Handle,Handle> map);                       // 명령이 쥔 임시 핸들 교체
+                         void RemapDimensionBlocks(IReadOnlyDictionary<Handle,DimensionBlockInfo> blocks) } // 기본 구현은 아무 일 안 함
+EditResult   { ErrorCode? Error; IReadOnlyCollection<Handle> Handles; bool IsSuccess; Ok(handles) | Rejected(code) }   // [구현 반영]
+CommandStack { EditResult Execute(cmd); EditResult Undo(); EditResult Redo(); bool CanUndo/CanRedo; int UndoCount/RedoCount;
+               int Capacity = 100 (DefaultCapacity, 설정 최소 MinimumCapacity=50); event Changed }   // [구현 반영] Undo/Redo도 EditResult를 돌려줌, 스택이 비면 Rejected(EmptyTarget)
+EditSession  { DrawingModel Model; CommandStack Stack; SelectionSet Selection; bool IsDirty; string CurrentLayer;
+               IReadOnlySet<Handle> PendingSaveHandles; IReadOnlyDictionary<Handle,Handle> CopySources;   // 복사본 임시 핸들 → 원본 핸들(어댑터가 Clone 원본으로 씀)
                bool IsReadOnly; ReadOnlyReason? ReadOnlyReason;          // 3.4. 읽기 전용이면 Stack.Execute가 DocumentReadOnly로 거절
+               EditResult SetCurrentLayer(string layer);                 // [구현 반영] Undo·IsDirty 대상 아님. 읽기 전용이면 DocumentReadOnly, 없는 레이어면 LayerNotFound
                void MarkSaved();
-               Handle NewTempId();                                       // (변경) 임시 ID 발급. 파일 핸들은 어댑터가 Add 때 정함(3.3)
-               void ApplyHandleRemap(IReadOnlyDictionary<Handle,Handle> map) }   // (변경) 어댑터가 Add 직후 호출. 모델·Undo 스택·PendingSaveHandles·선택의 ID 교체
-// IEditCommand에 void RemapHandles(IReadOnlyDictionary<Handle,Handle> map) 추가 (명령이 쥔 핸들 교체)
+               Handle NewTempId();                                       // 임시 ID 발급. 파일 핸들은 어댑터가 Add 때 정함(3.3)
+               void ApplyHandleRemap(IReadOnlyDictionary<Handle,Handle> map);   // 어댑터가 Add 직후 호출. 모델·Undo 스택·PendingSaveHandles·선택의 ID 교체
+               void ApplyDimensionBlocks(IReadOnlyDictionary<Handle,DimensionBlockInfo> blocks) }  // [구현 반영] 저장 뒤 복사한 치수의 새 *D 블록 반영(변경 표시·Undo 단계 영향 없음)
 
 명령 (1차 범위만)
   DeleteCommand(handles)                       F-22 / AC-89
-  MoveCommand(handles, Vector2 delta)          F-23 / AC-90   — 다른 속성 그대로
-  CopyCommand(handles, Vector2 delta)          F-24 / AC-91   — 새 객체는 임시 ID(저장 때 실제 핸들로 교체), 속성 같음, 블록 속성(ATTRIB)도 임시 ID
-  AddLineCommand(Point2 a, Point2 b)           F-26 / AC-93   — 현재 레이어
-  EditTextCommand(handle, string newText)      F-30 / AC-97   — 내용만 바뀜
-  ChangeLayerCommand(handles, string layer)    F-32 / AC-99
-  SetCurrentLayer(layer)                       AC-99           — Undo 대상 아님, 헤더 CLAYER로 저장 [가정]
+  MoveCommand(handles, Vector2 delta)                      F-23 / AC-90   — 다른 속성 그대로
+  CopyCommand(EditSession session, handles, Vector2 delta) F-24 / AC-91   — 새 객체는 임시 ID(session.NewTempId, 저장 때 실제 핸들로 교체), 속성 같음, 블록 속성(ATTRIB)도 임시 ID. 복사본→원본 핸들을 session에 기록(CopySources)
+  AddLineCommand(EditSession session, Point2 a, Point2 b) F-26 / AC-93   — 생성 시점의 현재 레이어(session.CurrentLayer)에 임시 ID로 추가
+  EditTextCommand(handle, string newText)                  F-30 / AC-97   — 내용만 바뀜(TEXT·MTEXT만)
+  ChangeLayerCommand(handles, string layer)                F-32 / AC-99
+  EditSession.SetCurrentLayer(layer)                       AC-99           — 명령이 아님: Undo 대상 아님, 헤더 CLAYER로 저장 [가정]
+  // 6종 명령의 Name: Delete, Move, Copy, AddLine, EditText, ChangeLayer.   [구현 반영] CopyCommand·AddLineCommand는 임시 ID 발급 때문에 생성자가 EditSession을 받는다.
 ```
 - 읽기 전용(3.4): `CommandStack.Execute`·`Undo`·`Redo`와 `SetCurrentLayer`는 `EditSession.IsReadOnly`면 아무것도 바꾸지 않고 `EditResult.Rejected(DocumentReadOnly)`를 돌려준다.
-- 공통 규칙: 잠긴 레이어의 객체는 명령 대상에서 뺀다(AC-27, 요구 6.4 공통). 빈 대상이면 명령을 만들지 않는다. 모든 명령은 `TouchedHandles`를 `PendingSaveHandles`에 더한다(Undo·Redo 때도).
+- 공통 규칙: 잠긴 레이어의 객체는 명령 대상에서 뺀다(AC-27, 요구 6.4 공통). 대상이 비면 `Rejected(EmptyTarget)`(5.2의 거절 코드 표). 모든 명령은 `TouchedHandles`를 `PendingSaveHandles`에 더한다(Undo·Redo 때도). `[구현 반영]` 잠긴 레이어 규칙: 잠긴 레이어의 **객체**는 이동·복사·삭제·문자 수정·레이어 변경에서 제외하지만, 이동한 객체를 잠긴 레이어로 **옮기는** 것(레이어 변경의 대상 레이어)은 허용한다 `[가정]`. 잠긴 레이어에 선 그리기는 `LayerLocked`.
+- **`EditSession.ApplyHandleRemap`과 선택 `[구현 반영, 리뷰 N2]`**: 선택에 걸린 핸들이 대응표에 **실제로 있어 바뀐 경우에만** `Selection.Changed`를 발생시킨다(선택이 비었거나 대응 대상이 아니면 이벤트 없음). 근거: 불필요한 `Changed`가 속성 패널·캔버스 갱신을 일으키고 저장 경로에서 UI 핸들러를 부르기 때문. 이 호출은 UI 스레드에서만 한다(3.5).
+- **저장 대기 핸들 `[구현 반영]`**: `PendingSaveHandles`는 읽기 전용 집합으로 노출되고 변경은 Core 안에서만(명령 실행·Undo·Redo·`ApplyHandleRemap`·`MarkSaved`).
 - 대화형 입력(TOOLS): 각 도구는 `PointRequested(prompt) → Point 입력(클릭/스냅/좌표 입력 상자) → … → Completed(cmd) | Cancelled`의 상태 기계다. Esc는 어느 단계에서든 취소. UI는 포인터 좌표를 도면 좌표로 바꿔 넘기기만 한다.
 - MTEXT 내용 수정: 서식 코드가 없는 MTEXT는 일반 문자로 편집, 서식 코드가 있으면 서식 코드를 그대로 보여 주는 원문 편집으로 연다 `[가정]`(15절 6번).
 - **치수·해치 반영 규칙 (SP-1 5단계 선행 사실, SP-6 입력)**: 어댑터 반영기에서 지킬 규칙이며 SP-6이 ZWCAD 표시까지 확인한다 `[스파이크 확인]`.
@@ -370,22 +403,25 @@ EditSession  { CommandStack Stack; bool IsDirty; string CurrentLayer; HashSet<Ha
 
 ### 5.5 비교 엔진 (CMP)
 ```
-Task<CompareResult> CompareAsync(DrawingModel a, DrawingModel b, CompareOptions o,
-                                 IProgress<ProgressInfo> p, CancellationToken ct)
+class CompareEngine(ITextMetrics? metrics = null)        // [구현 반영] 정적 함수가 아니라 클래스. 문자 크기 계산용 ITextMetrics를 받음(없으면 근사 구현)
+  Task<CompareResult> CompareAsync(DrawingModel a, DrawingModel b, CompareOptions o,
+                                   IProgress<ProgressInfo>? p, CancellationToken ct)   // 백그라운드 실행. 취소 → OperationCanceledException. 허용 오차가 (0,1000] 밖이면 ArgumentOutOfRangeException
+  CompareResult Compare(a, b, o, p, ct)                  // 동기판(시험·성능 측정용), 규칙 동일
 CompareOptions { double Tolerance = 0.001; IReadOnlySet<string> ExcludedLayers; bool GeometryOnly = false }
 CompareResult  { IReadOnlyList<EntityDiff> Diffs;            // 번호 순(아래 정렬 규칙)
                  IReadOnlyList<LayerDiff> LayerDiffs;        // AC-105
                  DiffCounts Counts { Added, Deleted, Changed, Unchanged };
-                 MatchMap Matches;                            // A 핸들 ↔ B 핸들 (AC-66)
+                 MatchMap Matches;                            // A 핸들 ↔ B 핸들 (AC-66). [구현 반영] AToB·BToA 사전, 제외 레이어로 빠진 쌍은 없음
                  IReadOnlyDictionary<Handle,DiffKind> StatusA, StatusB;   // 화면 색 표시용
                  bool PaperSpaceIgnored = true }              // AC-60
-EntityDiff { int No; DiffKind Kind (Added|Deleted|Changed); EntityKind Type; Handle? HandleA; Handle? HandleB;
+EntityDiff { int No; DiffKind Kind (Added|Deleted|Changed; 상태 맵에는 Unchanged도); EntityKind Type; Handle? HandleA; Handle? HandleB;
              string Layer; Point2 Location; Extents2? BoundsA, BoundsB;
              IReadOnlyList<PropertyChange> Changes }          // Changed일 때만
 PropertyChange { PropertyKey Key (Geometry, Radius, Layer, Color, Linetype, TextContent, TextHeight, BlockName,
-                 InsertPoint, Scale, Rotation, AttributeValue, BlockDefinition…); string? Before; string? After }
+                 InsertPoint, Scale, Rotation, AttributeValue, BlockDefinition, LayerOn, LayerFrozen, LayerLocked); string? Before; string? After;
+                 Vector2? Delta }                              // [구현 반영] 위치만 옮겨진 경우 이동량(B − A)
 LayerDiff { string Name; DiffKind Kind; IReadOnlyList<PropertyChange> Changes (Color, Linetype, On, Frozen, Locked) }
-void WriteCsv(CompareResult r, Stream output, IDiffTextFormatter f)   // AC-76, UTF-8 BOM
+static class DiffCsvWriter { static void Write(CompareResult r, Stream output, IDiffTextFormatter? f = null) }   // AC-76, UTF-8 BOM, CRLF. [구현 반영] 전체 차이 목록(필터 무관), 스트림은 닫지 않음
 ```
 - 판정 순서(AC-56): ① 핸들 사전으로 A·B 대응(핸들 같고 종류 같을 때만). 대응 쌍은 속성 비교로 동일/변경. ② 남은 A·B 객체만 (종류, 레이어, 양자화한 경계 상자) 버킷으로 후보를 찾고 기하가 허용 오차 안에서 모두 같은 쌍을 1:1로 "동일" 대응(핸들 오름차순으로 결정적). ②는 "변경"을 만들지 않는다. ③ 나머지는 A만=삭제, B만=추가.
 - 속성 비교(AC-57): 좌표·길이 값은 `|차| ≤ Tolerance`면 같음(AC-58). 각도는 각도가 만드는 점(호의 시작·끝점 등)으로 바꿔 같은 허용 오차로 비교 `[가정]`. `GeometryOnly`면 색·선종류를 비교하지 않는다(AC-75). 레이어는 `GeometryOnly`여도 비교한다 `[가정]`(요구는 색·선종류만 언급).
@@ -394,34 +430,37 @@ void WriteCsv(CompareResult r, Stream output, IDiffTextFormatter f)   // AC-76, 
 - 제외 레이어(AC-74): A쪽 또는 B쪽 레이어가 제외 목록에 있으면 결과·건수에서 뺀다 `[가정]`.
 - 목록 정렬: 차이 종류(삭제→추가→변경) 다음 위치(Y 내림차순, X 오름차순) `[가정]`. ui-designer가 다르게 정하면 따른다.
 - `Location`: 대표점(선=중점, 원·호=중심, 문자·블록=삽입점, 그 밖=경계 상자 중심). CSV 위치 열(AC-76)에 쓴다.
-- CSV 수식 주입 방지: `=`, `+`, `-`, `@`로 시작하는 문자 값 앞에 `'`를 붙인다(7절).
+- CSV 수식 주입 방지: `=`, `+`, `-`, `@`로 시작하는 문자 값 앞에 `'`를 붙인다(7절). `[구현 반영]` 탭·CR로 시작하는 값도 포함하고, 쉼표·따옴표·줄바꿈 값은 따옴표로 감싼다. 숫자 열은 건드리지 않는다.
+- `[구현 반영]` 구현 단계에서 정한 세부 규칙 `[가정]`: 기하 보조 대응(②)은 `GeometryOnly`가 꺼져 있으면 색·선종류도 같아야 짝이 된다(색만 바뀐 객체가 "동일"로 가려지는 것을 막기 위함, 요구는 종류·레이어·기하만 명시). LINE은 시작·끝이 뒤집혀도 같은 선. 허용 오차 비교는 `|차| ≤ 허용오차 + 1e-12·max(1,|값|)`. 제외 레이어는 쌍의 한쪽만 목록에 있어도 쌍을 뺀다. 각도는 점이 겹쳐 방향이 없으면 null. 자기 교차 폴리선 면적은 순면적 + `SelfIntersecting` 표시.
 - 성능: 핸들 사전 O(n), 기하 보조는 버킷으로 평균 O(n). 5만+5만 비교 30초(AC-54) 대비 여유가 크다고 보지만 측정은 test-plan에서.
 
 ### 5.6 선택·스냅·측정 (SEL / SNAP / MEAS)
 ```
 ViewVisibility { space (Model | Layout 이름); 레이어별 화면 숨김 (파일 상태와 분리); 비교 모드의 차이 종류별 표시 }
-VisibilityFilter = 레이어 켜짐 && !동결 && !화면 숨김 && 현재 공간  (+ 선택 시 !잠금)
+VisibilityFilter = 레이어 켜짐 && !동결 && !화면 숨김 && 현재 공간  (+ 선택 시 !잠금)   // [구현 반영] VisibilityFilter.ForDisplay(model, view) / ForSelection(model, view). 스냅은 잠긴 레이어도 대상(숨김·꺼짐·동결만 제외), 동률은 끝점 우선
 HitTester
   Handle? Pick(Point2 p, double tolWorld, VisibilityFilter f)        // 5px → tolWorld는 캔버스가 환산 (AC-23)
        — 후보가 여럿이면 그리기 순서상 나중(위) 객체
   IReadOnlyList<Handle> Window(Extents2 r, bool crossing, VisibilityFilter f)   // AC-24, AC-25
   — 블록 참조는 최상위 INSERT 단위로 선택, 판정은 블록 내부 기하를 변환해 계산
-SelectionSet { Add, Remove(Shift+클릭), Clear(Esc), Items, event Changed }        // AC-26
+SelectionSet { Set, Add, Remove(Shift+클릭), Clear(Esc), Handles, Count, event Changed }   // AC-26. [구현 반영] 선택은 모형 공간만. EditSession.Selection으로 노출
 SnapService
   SnapResult? Find(Point2 cursor, double tolWorld, SnapModes modes = Endpoint | Midpoint, VisibilityFilter f)
   → SnapResult { Point2 Point; SnapKind Kind; Handle Source }      // 10px (AC-87)
   — 선·호·폴리선 구간·타원호의 끝점과 중점, 블록 내부 객체 포함(변환 적용). 원·전체 타원은 대상 없음.
 Measure
   DistanceResult Distance(Point2 a, Point2 b)            → { Distance, Dx, Dy }           AC-39
-  double AngleDegrees(Point2 vertex, Point2 p1, Point2 p2) / AngleDegrees(Line l1, Line l2)   AC-40 (0~180°)
-  AreaResult Area(Entity e)                               → { Area, Perimeter } | NotClosed   AC-41 (닫힌 폴리선(벌지 포함)·원)
+  double? AngleDegrees(Point2 vertex, Point2 p1, Point2 p2) / AngleDegrees(LineEntity l1, LineEntity l2)   AC-40 (0~180°, 방향이 정해지지 않으면 null)
+  AreaResult Area(Entity e)                               → { IsClosed, Area, Perimeter, SelfIntersecting } | NotClosed   AC-41 (닫힌 폴리선(벌지 포함)·원)
+  // [구현 반영] Measure는 정적 클래스.
 ```
-- 공간 인덱스: 최상위 엔티티의 경계 상자를 균일 격자 또는 STR R-tree(자체 구현, 추가 의존성 없음)에 넣는다. 편집 명령이 바꾼 핸들만 갱신한다.
+- 공간 인덱스: 최상위 엔티티의 경계 상자를 균일 격자(`SceneIndex`, 자체 구현, 추가 의존성 없음)에 넣는다. `[구현 반영]` 현재는 편집 뒤 전체를 다시 만든다(O(n), 로그 단위 3 확인 항목). 편집 명령이 바꾼 핸들만 갱신하는 것은 성능 측정(M-5) 결과를 보고 판단한다.
 - 문자 경계 상자는 글꼴 크기 계산이 필요하므로 Core는 `ITextMetrics`(Desktop이 Skia로 구현, 테스트는 가짜 구현)를 받는다.
 - 표시 소수 자릿수는 `DrawingUnits`를 따른다(AC-18, AC-39). 단위 변환은 하지 않는다(Q-26).
 
 ### 5.7 표시 (DISP / CANVAS)
 ```
+// [구현 반영] 이 절의 형식은 Core가 아니라 Desktop/Rendering에 있다(3.1 DISP). Core는 ITextMetrics만 가진다.
 DisplayListBuilder.Build(DrawingModel m, space, FontResolver fonts, ITextMetrics metrics) → DisplayList
   DisplayList { Point2 LocalOrigin; BlockDisplay[블록별 원시 도형 1벌]; Item[엔티티별 원시 도형 또는 블록 인스턴스(변환 행렬)] }
   원시 도형: Polyline(로컬 좌표 float 배열, 닫힘), SolidFill(해치 SOLID), Text(문자열, 글꼴, 변환), 색 해석 전 CadColor + 소유 레이어
@@ -430,7 +469,7 @@ FontResolver.Resolve(TextStyle s) → ResolvedFont { Family; Source (Mapped | De
 FontResolver.Report(DrawingModel m) → [(styleFont, ResolvedFont)]                                    // AC-45
 Viewport { Point2 Center (double); double PixelsPerUnit; Size ViewSize; ToScreen/ToWorld; ZoomAt(screenPt, factor); Pan(dx,dy); ZoomExtents(extents) }
 SyncedViewport  — 비교 화면 두 캔버스가 같은 Center·PixelsPerUnit을 공유 (AC-67), 커서 도면 좌표 공유 (AC-106)
-DiffStyleMap    — CompareResult.StatusA/B → 차이 종류별 색(ui-guide 토큰), 동일=흐리게, 종류별 숨김 (AC-63, AC-65)
+DiffStyleMap    — CompareResult.StatusA/B → 차이 종류별 색(ui-guide 토큰), 동일=흐리게, 종류별 숨김 (AC-63, AC-65).  [구현 반영] 별도 형식 없이 CanvasPalette(색)와 ViewVisibility.HiddenDiffKinds(숨김)가 맡는다
 ```
 - 선종류: 1차는 모두 실선으로 그린다(AC-14, Q-12). 도움말 문구는 ui-guide.
 - 선 굵기: 1차는 화면 1픽셀(헤어라인)로 그린다 `[가정]`. 요구에 굵기 표시가 없다.
@@ -490,7 +529,7 @@ IRecentFilesStore { IReadOnlyList<string> Items; Add(path); Remove(path); Clear(
 ## 7. 보안 설계 (위협 요약)
 | 자산·위협 | 대응 | 점검 대상 |
 |---|---|---|
-| 손상·조작 DWG로 앱 종료·멈춤(파서 예외, 무한 반복, 스택 넘침) | 읽기 예외 전부 포착 → `CorruptFile`. 시간 제한 120초, 메모리 감시(작업 집합 3GB `[가정]` 초과 시 `OutOfMemoryGuard`로 중단). 잡을 수 없는 종료 사례가 SP-5에서 나오면 작업자 프로세스 분리 | DWG 어댑터, SP-5 결과, FX-BAD 테스트 |
+| 손상·조작 DWG로 앱 종료·멈춤(파서 예외, 무한 반복, 스택 넘침) | 읽기 예외 전부 포착 → `CorruptFile`. 시간 제한 120초, 메모리 감시(작업 집합 3GB `[가정]` 초과 시 `OutOfMemoryGuard`로 중단). `[구현 반영]` 현재 구현은 읽기 중 `OutOfMemoryException`을 포착해 `OutOfMemoryGuard`로 바꾸는 것까지이며, **작업 집합 3GB 감시는 미구현**(16절 보류). 잡을 수 없는 종료 사례가 SP-5에서 나오면 작업자 프로세스 분리 | DWG 어댑터, SP-5 결과, FX-BAD 테스트 |
 | 핸들 관리값(HANDSEED) 비정상 파일을 편집·저장하다 문서 오염(`Add` 예외, 중복·충돌 핸들) | 열 때 점검 → 읽기 전용(3.4), `CommandStack`·`SaveAsync`·어댑터 3중 차단, 저장 중 예외 시 세션 오염 표시 후 저장 거부, `RestoreHandles()`·리플렉션 핸들 지정 금지 | 3.4 차단 지점 테스트, code-reviewer(금지 API grep) |
 | 과도한 크기·개수(메모리 고갈) | 200MB 초과 경고(AC-34), 블록 중첩 깊이 32 제한·순환 참조 차단, 근사 분할 수 상한(곡선 하나당 최대 점 수) | Core GEOM·DISP, 어댑터 매퍼 |
 | 원본 도면 손상(저장 실패, 중간 종료) | 임시 파일 → 검증 → 교체, `.bak`, 실패 시 임시 파일 삭제(AC-79, AC-80). 열기·비교는 읽기 전용(AC-5, AC-53) | `SafeFileSaver` 단위 테스트(쓰기 실패 흉내) |
@@ -509,8 +548,8 @@ IRecentFilesStore { IReadOnlyList<string> Items; Add(path); Remove(path); Clear(
   - 비교에서 A·B 중 실패한 쪽은 `CompareTarget`(A/B)과 `ErrorCode`를 함께 돌려준다(AC-51).
 - **로그**
   - 위치: `%LOCALAPPDATA%\IdpDrawingTool\logs\app-YYYYMMDD.json` (Mac 개발 시 같은 규칙의 사용자 폴더). 하루 단위 파일, 보관 14일, 파일당 10MB `[가정]`.
-  - 형식: Serilog Compact JSON 한 줄 하나. 공통 필드 `@t`(UTC), `@l`, `@mt`, `OperationId`, `Stage`, `ErrorCode`, `AppVersion`, `DwgVersion`, `FileName`(이름만), 소요 시간(ms), 객체 수.
-  - 금지: 전체 경로, 문자 내용, 레이어·블록 이름, 좌표 목록, 사용자 이름. 예외는 형식·메시지·스택을 남기되 메시지에 경로가 들어갈 수 있으므로 `SafeLogValue`로 경로를 파일 이름으로 바꾼다.
+  - 형식: Serilog Compact JSON 한 줄 하나. 공통 필드 `@t`(UTC), `@l`, `@mt`, `AppVersion`(전역 속성)과 호출마다 필요한 값(`ErrorCode`, `DwgVersion`, `FileName`(이름만), 소요 시간(ms), 객체 수). `[구현 반영]` `OperationId`·`Stage` 필드는 구현하지 않았다(16절 보류). 오류 구분은 `ErrorCode`와 메시지 템플릿(`@mt`)으로 한다.
+  - 금지: 전체 경로, 문자 내용, 레이어·블록 이름, 좌표 목록, 사용자 이름. **`[구현 반영, 리뷰 R1]` 예외는 메시지를 기록하지 않고 예외 형식(`ExceptionType`)만 남긴다**(메시지에 전체 경로·내용이 들어갈 수 있고 치환 규칙을 모든 호출부가 지키기 어렵다). 전역 처리기(`Fatal`)는 형식과 스택 추적을 남긴다. 파일은 `SafeLog.FileName`으로 이름만 쓴다. 알려진 불일치: 열기 흐름의 예기치 않은 예외 로그(`DrawingOpener.LogException`)는 아직 경로를 파일 이름으로 치환한 메시지를 남긴다(16절 보류, 정정 대상).
   - 수준: 기본 `Information`(열기·저장·비교의 시작·끝·소요 시간), 설정에서 `Debug` 켜기 가능(문서화만, 화면 노출 여부는 ui-designer 판단).
   - 감사 로그 없음(요구 9.4). 원격 전송 없음.
 
@@ -530,8 +569,8 @@ IRecentFilesStore { IReadOnlyList<string> Items; Add(path); Remove(path); Clear(
 ### 9.1 보기 + 비교 동시 메모리 정책 (승인 후 보완, ui-guide Q-4·R-3)
 - **문제**: ui-guide는 비교하는 동안 보기 중 도면(S-4)을 메모리에 유지한다(Q-4). 이때 메모리 = 보기(모델 + 보관 문서 `CadDocument` + Undo + 표시 목록·공간 인덱스·Skia 캐시) + 비교(모델 2개 + 표시 목록 2벌, 문서 보관 안 함). 요구 9.2의 1.5GB는 "성능 기준 도면을 열었을 때"(보기 하나)의 기준이고, 9절 표는 비교 단독도 1.5GB 안을 목표로 한다. 둘을 동시에 두는 경우는 요구에 수치가 없지만, 성능 기준 도면(10만) 보기 + 5만+5만 비교를 합치면 1.5GB를 넘을 수 있다. 비율(파일 크기당 메모리)은 아직 측정값이 없다.
 - **결정: 조건부 유지** `[가정]`. 근거: 대부분의 비교 대상은 기준 도면보다 작아 유지해도 상한 안에 들어갈 가능성이 높고, 유지하면 비교를 닫을 때 바로 돌아오는 편의(Q-4)를 얻는다. 넘을 때만 사용자에게 알리고 보기 도면을 닫아 상한을 지킨다. "항상 허용"은 8GB 기준 PC에서 메모리 부족·스왑으로 반응 목표(AC-19, AC-54)를 깰 수 있고, "항상 닫기"는 작은 도면에서도 매번 다시 열게 해 편의를 잃는다.
-  1. **항상**: 비교 작업 공간이 열려 있는 동안 보기 도면의 **다시 만들 수 있는 캐시**(표시 목록, 공간 인덱스, `SKPicture`·비트맵)는 해제한다. 모델·보관 문서·Undo·선택·뷰포트·`ViewVisibility`는 유지한다(저장하지 않은 편집과 실행 취소를 잃지 않게). 비교를 닫으면 백그라운드로 표시 목록·인덱스를 다시 만들고 그동안 캔버스에 "표시 준비 중…"(ui-guide S-4 상태 그대로).
-  2. **비교 시작 전 예산 확인**(SVC `MemoryBudget`, Desktop 서비스. Core 계약 변경 없음): `예상 = (캐시 해제 후 현재 프로세스 작업 집합) + k × (A 크기 + B 크기)`. `k`는 비교 모드에서 파일 1바이트당 메모리 배수로 **SP-3에서 측정해 상수로 정한다**(측정 전 임시값 25 `[가정]`, 20MB 파일 1개가 약 500MB). 파일 크기는 S-5 `ProbeAsync`의 `SizeBytes`를 쓴다.
+  1. **항상**(`[구현 반영]` 비교 성공 후 작업 공간이 열릴 때 해제): 비교 작업 공간이 열려 있는 동안 보기 도면의 **다시 만들 수 있는 캐시**(표시 목록, 공간 인덱스, `SKPicture`·비트맵)는 해제한다. 모델·보관 문서·Undo·선택·뷰포트·`ViewVisibility`는 유지한다(저장하지 않은 편집과 실행 취소를 잃지 않게). 비교를 닫으면 백그라운드로 표시 목록·인덱스를 다시 만들고 그동안 캔버스에 "표시 준비 중…"(ui-guide S-4 상태 그대로).
+  2. **비교 시작 전 예산 확인**(SVC `MemoryBudget`, Desktop 서비스. Core 계약 변경 없음): `예상 = (현재 프로세스 작업 집합) + k × (A 크기 + B 크기)`. `k`는 비교 모드에서 파일 1바이트당 메모리 배수로 **SP-3에서 측정해 상수로 정한다**(측정 전 임시값 25 `[가정]`, 20MB 파일 1개가 약 500MB). 파일 크기는 S-5 `ProbeAsync`의 `SizeBytes`를 쓴다. `[구현 반영]` 구현은 `Desktop/Services/MemoryBudget`(`IMemoryBudget.EstimateBytes(sizeA, sizeB)`·`IsWithinBudget`)이며 `작업 집합 = Environment.WorkingSet`, `k = 25`(`DefaultMultiplier`), 한도 1.5GB(`DefaultLimitBytes` = 1,610,612,736바이트)로 위 식과 같다. **다른 점**: 작업 집합은 캐시를 해제하기 **전** 값으로 재서 더 보수적이고(해제는 비교 성공 후 작업 공간이 열릴 때 `ReleaseCaches()`), 따라서 "넘으면 닫기 확인"이 문서 의도보다 약간 일찍 뜰 수 있다. 측정 전 값이므로 SP-3 후 `k`·시점을 다시 정한다.
      - `예상 ≤ 1.5GB` → 유지하고 비교.
      - `예상 > 1.5GB` → 확인 대화상자 "비교를 시작하면 보기 중 도면을 닫습니다."(문구는 ui-guide가 정함, Q-4에 이미 예고). 보기 도면에 `*`가 있으면 먼저 저장 확인(AC-77, S-7 (a)) 흐름을 거친다. 취소하면 S-5로 돌아간다. 확인하면 보기 도면을 닫은 뒤 비교하고, 비교를 닫으면 S-1로 간다.
   3. **보조 안전장치**: 실제 작업 중 상한은 기존 메모리 감시(7절, 작업 집합 3GB `[가정]` → `OutOfMemoryGuard`)가 맡는다. 비교가 이 감시로 중단되면 비교만 실패하고 보기 도면은 그대로 남는다(비교 결과는 성공 후에만 만들기 때문).
@@ -550,17 +589,20 @@ Directory.Packages.props         # 중앙 패키지 버전 고정 (ACadSharp 3.8
 VERSION, CHANGELOG.md, THIRD-PARTY-NOTICES.md
 src/
   IdpDrawingTool.Core/
-    Model/  Geometry/  Geometry/Measure/  Files/  Editing/  Tools/
-    Selection/  Snapping/  Compare/  Display/  Settings/  Diagnostics/
+    Model/  Geometry/(Measure.cs, ITextMetrics.cs 포함)  Files/  Editing/
+    Selection/  Snapping/  Compare/  Settings/
+    # [구현 반영] Tools/·Display/·Diagnostics/ 폴더는 없다(3.1: TOOLS·DISP는 Desktop, ErrorCode는 Files)
   IdpDrawingTool.Dwg/            # ACadSharp는 여기서만 참조
-    AcadDrawingFileService.cs  VersionProbe.cs  Reading/(엔티티별 매퍼, HandleSeedCheck)  Writing/(변경 반영기, 핸들 대응표)  AcadFormatSession.cs
+    AcadDrawingFileService.cs  AcadSession.cs(불투명 세션)  AdapterHooks.cs(시험용 접점)
+    Reading/(ModelMapper, FileProbe, HandleScanner, ColorMap)  Writing/(ChangeApplier, EntityWriter, SafeFileSaver, ApplyException)
   IdpDrawingTool.Desktop/
     App.axaml  Program.cs  Composition/(DI 구성)
     Views/  ViewModels/
-    Controls/DrawingCanvas/      # 캔버스, Skia 렌더러, 뷰포트, 입력 → Core 도구
-    Services/                    # 파일 대화상자, 설정·최근 파일 저장소, 글꼴 목록, 로그 구성, 전역 예외
-    Themes/Tokens.axaml
-    Assets/Fonts/                # 번들 한글 글꼴(OFL) + 라이선스 파일
+    Controls/                    # DrawingCanvas, CompareCanvas, CanvasLayers, SkiaDrawOperation
+    Rendering/                   # 표시 목록·색·글꼴 해석, Viewport·SyncedViewport, CanvasPalette, SkiaTextMetrics
+    Services/                    # 열기 흐름(DrawingOpener), 설정·최근 파일 저장소, 메모리 예산, 로그 구성, 안전 로그 값, 전역 예외, 문구(Strings), 오류 문구(ErrorPresenter)
+    Resources/ Themes/           # 문구 사전(Strings.axaml), 디자인 토큰
+    # [구현 반영] Assets/Fonts/(번들 한글 글꼴)는 아직 없다(SP-4 이후, 16절 보류)
 tests/
   IdpDrawingTool.Core.Tests/     # 기하·편집·Undo·비교·스냅·측정·색·글꼴 해석 (Mac·Windows)
   IdpDrawingTool.Dwg.Tests/      # 형식 판별, 읽기 매핑, 왕복, 손상 파일, 저장 원자성
@@ -626,10 +668,30 @@ scripts/                         # devops: .sh/.ps1 쌍
 5. **SP-6 실패 시 DIMENSION·HATCH 이동·복사 제외 허용 여부**. → **채택: 허용**(SP-6 실패 시 두 종류를 이동·복사 대상에서 뺀다, 5.4).
 6. `[가정]` 세부값 확인: 기존 `.bak` 덮어쓰기, 현재 레이어(CLAYER) 저장, 각도 비교 방식, `GeometryOnly`에서도 레이어 비교, 제외 레이어 판정(A·B 어느 쪽이든), 차이 목록 정렬, 선 굵기 무시, 확대 범위, 메모리 감시 3GB, 로그 보관 14일·10MB, MTEXT 서식 코드 편집 방식. (2026-12-12 변경에서 추가) 점검 자체가 실패할 때 읽기 전용(`HandleCheckFailed`)으로 여는 것 `[가정]`(3.4), VIEWPORT를 경고 집계 대상에서 뺀 것 `[가정]`(5.2), 경고 제외로 둔 스플라인 매듭 파라미터화 등(5.3 표), 경고 제외 항목을 `UnreadInfoCount`에 셀지, 저장 후 삭제 객체 Undo 때 핸들이 바뀌는 한계 수용(3.3). (승인 후 보완에서 추가) 보기+비교 조건부 유지와 메모리 배수 임시값 `k=25`(9.1), S-5 크기 경고에서 `[비교]`=계속(5.2), 스냅 도구 모음 변경은 세션 한정·배경 전환은 저장(5.8), 로그 수준 설정은 파일 직접 수정(5.8).
 
-## 16. 변경 이력
+## 16. 보류·미구현 (구현 마무리 2026-12-13 기준)
+설계에는 있으나 구현 1~5·코드 리뷰 수정(r1·r2) 뒤에도 구현하지 않았거나 문서와 다르게 둔 항목이다. 요구 AC는 모두 자동 시험 또는 수동 항목으로 연결돼 있고(test-plan), 아래는 AC를 깨지 않는 보완·시험 시임이다. 근거는 `docs/auto-dev-log.md` 단위 5·B1 행과 리뷰 r1 R4·r2 N5~N9.
+| 항목 | 설계 위치 | 현재 상태 | 비고·필요한 것 |
+|---|---|---|---|
+| 저장 진행 대화상자(2초 초과) | ui-guide S-4·S-7 | 미구현. 저장 중에는 상태 표시줄 "저장하는 중…"(`status.saving`)과 입력 차단만 | 저장 중 창 닫기 시도에 대한 안내 표시 없음(리뷰 N9)과 함께 처리 |
+| 실행 취소 툴팁에 명령 이름 | ui-guide S-4 | 미구현 | Core에 "다음 실행 취소·다시 실행할 명령 이름" 조회 메서드(`CommandStack`) 필요 |
+| 정보 손실 경고의 상세 버튼 `S7.LossWarning.Details` | ui-guide S-7 (c) | 버튼 없음(미구현). 손실 경고 대화상자는 `저장 / 다른 이름으로 저장 / 취소` 3지선다만 | 상세 목록(미지원 객체 종류별 건수) 연결 |
+| S-9 글꼴 대체 현황의 매핑 추가 버튼 | ui-guide S-9 | 버튼 없음(미구현). 글꼴 대체 현황은 목록·요약·닫기만 | S-8 매핑 편집과 연결 |
+| 레이어 목록의 현재 레이어 표시 | ui-guide S-4 | 미구현(도구 모음 콤보로는 지정·표시됨) | 레이어 패널 행 표시 |
+| 작업 집합 3GB 감시(`OutOfMemoryGuard`) | 7절 | 감시 미구현(읽기 중 `OutOfMemoryException` 포착만 구현) | 구현 시 작업 집합 측정을 주입하는 시험용 시임이 필요(시험 불가 상태) |
+| coverlet 커버리지 측정 | 13절 | 미구현 | 패키지 추가 결정 필요(devops) |
+| 번들 한글 글꼴 | 5.9, 15절 2번 | 미포함. 설치된 글꼴 후보를 순서대로 찾는다 | SP-4 비교 후 결정, `Assets/Fonts/` 추가 |
+| `OperationId`·로그 `Stage` 필드 | 5 공통 규칙, 8절 | 미구현 | 로그 상관은 파일 이름·`ErrorCode`로 대체 |
+| 열기 예외 로그의 메시지 | 8절 | `DrawingOpener.LogException`이 경로를 치환한 메시지·스택을 남김 | 예외 형식만 남기도록 정정(`src` 수정, frontend-dev) |
+| 비교 실패의 `CompareTarget`(A/B) 형식 | 8절 | 별도 형식 없음. 비교 설정 VM이 실패한 쪽(A인지)을 `FailedSideA`로 보관 | 동작(AC-51)은 충족 |
+| 대량 복사 뒤 저장의 UI 멈춤 | 5.3 (2)(8) | 측정 안 함 | 기준 PC 성능 측정 M-5(리뷰 N8) |
+| 재읽기 객체 수 비교의 오탐 가능성 | 5.3 (4) | ACadSharp가 읽되 쓰지 못하는 객체가 든 도면에서 저장이 `SaveFailed`가 될 수 있음 | 실제 도면 표본 확인(리뷰 Q4) |
+| 비교 시 두 도면 VM 해제·구독 누수 | 3.5 | 확인 못 함 | 열기·닫기 반복 시 메모리 수동 확인(리뷰 Q2) |
+
+## 17. 변경 이력
 | 날짜 | 변경 내용 | 사유 | 영향받는 문서 |
 |---|---|---|---|
 | 2026-12-12 | 최초 작성(검토 대기). 스택(Avalonia 11.3.23, .NET 10, ACadSharp 3.8.67), Core 계약, 스파이크 SP-1~SP-6 | 요구사항 검토 대기본 기반 설계 | docs/spikes/spike-plan.md(신규), ui-guide(작성 예정), test-plan(작성 예정) |
 | 2026-12-12 | 승인 ① 시 합의한 후속 보완: 5.8 `AppSettings` 필드 추가(창·패널 배치, 스냅 끝점·중점, 배경 기본 검정, 로그 수준)와 저장·복원 규칙, 5.2 S-5 선택 즉시 `ProbeAsync` 흐름, 9.1 보기+비교 동시 메모리 정책(조건부 유지), 15절 채택 결과 표시(Avalonia 11.3, 번들 OFL 글꼴, AC1032 `[가정]`, SP-6 실패 시 DIMENSION·HATCH 제외), 4절 추적표 F-13·F-21 연결 보강, 14절 위험 1행 | ui-designer 지적(ui-guide 13.2 Q-2·Q-4·Q-16, 13.3 R-1~R-3)을 승인 때 합의 | spike-plan(SP-3 측정 항목 추가 필요), ui-guide(9.1 비교 시작 확인 문구, S-5 크기 경고 방식 확인), test-plan(설정 복원·S-5 Probe·메모리 정책 시험) |
 | 2026-12-12 | **스파이크 SP-1·SP-2 결과와 요구 변경 2건(AC-78 수정, AC-107~AC-114) 반영 (재승인 대상).** 바뀐 것: (1) 2.1 호환성 표를 확인된 사실로 갱신: 읽기 AC1015~AC1032 확인, 저장 가능은 AC1021 이상(`WritableVersions`), AC1015·AC1018은 열기 전용(한글 `?` 치환, SP-1 2b), 기본 저장 AC1032 `[가정, ZWCAD 2024 확인 대기]`, 실패 시 AC1027 → AC1024. (2) **핸들 정책 변경(3.3, 5.3, 5.4)**: `EditSession.AllocateHandle()`(HANDSEED 발급)과 `SaveResult.HandleRemap`(저장 후) 삭제. 대신 `Handle.IsTemporary`·`EditSession.NewTempId()`·`EditSession.ApplyHandleRemap()`·`IEditCommand.RemapHandles()` 추가(어댑터가 `Add` 직후 실제 핸들 대응표 갱신, Undo 스택 ID 포함). `RestoreHandles()`·리플렉션 핸들 지정 금지 명시. `SaveResult.Success`는 `SavedVersion`·`RemappedHandleCount` 추가, `HandleRemap` 제거. (3) **읽기 전용 상태 추가(3.4, 5.2, 5.4)**: `EditSession.IsReadOnly`·`ReadOnlyReason`, `LoadReport.ReadOnlyReason`, `ErrorCode.DocumentReadOnly`, 열 때 HANDSEED 점검, 차단 지점 `CommandStack`·`SaveAsync`·어댑터. (4) 저장 버전 정책(2.1, 5.3): `SaveVersionPolicy` 추가, `UnsupportedSaveVersion` 사용처를 방어용 하나로 정리, 저장 후 현재 버전 갱신. (5) 5.4 치수 반영 규칙(이동 후 `UpdateBlock()`, 복사 순서 `Block=null` → 이동 → `Add` → `UpdateBlock()`)을 SP-6 입력으로 기록. (6) 5.2 어댑터 읽기 주의(`Arc`→`Circle` 순서, `*D`·VIEWPORT 분리, `KeepUnknownEntities`). (7) 5.3 경고 대상 정보 정의(SP-1 3단계). (8) 4절 추적표(AC-78 수정, AC-107~AC-114), 7·13·14·15절, 11절 어댑터 폴더 설명. **바꾸지 않은 것**: 계층·스택·`IDrawingFileService`·편집 명령 6종·비교 엔진·표시 설계의 골격. | SP-1(AC1015·AC1018 한글 보존 불가, 치수 이동·복사 동작)·SP-2(핸들 setter internal, `Add` 때 부여, 비정상 HANDSEED에서 `Add` 예외·문서 오염) 결과와 사람의 요구 변경 결정(requirements 변경 이력 2026-12-12) | spike-plan(SP-1 4단계·SP-2 3·4단계 `[사람 확인 대기]` 유지, SP-5에 `KeepUnknownEntities` 확인, SP-6에 치수 규칙·Core 표시 후보, SP-3에 HANDSEED 점검 시간), ui-guide(저장 버전 선택 창 AC1021 이상·AC1015/1018 안내, 읽기 전용 표시·사유 안내·편집·저장 비활성, 임시 핸들 표시, 오염 세션 안내), test-plan(AC-78 수정, AC-107~AC-114, 비정상 HANDSEED·한글 AC1015/1018 픽스처, 대응표·Undo 테스트) |
 | 2026-12-12 | (후속, 재승인 대상에 포함) 3.3·5.2에 `ErrorCode.SessionCorrupted` 추가(저장 중 `Add` 예외 후 세션 오염을 일반 `SaveFailed`와 구별), 5.3 `SaveVersionPolicy.Resolve` 주석 정리(원본 AC1021 이상은 다른 이름으로 저장도 창 없이 원본 형식 제안, 선택 창은 원본 AC1015·AC1018일 때만), 13절 시험 행 보강 | ui-guide R-7·R-8 | ui-guide(`error.SessionCorrupted`, Q-19 이미 반영), test-plan(SessionCorrupted·다른 이름 저장 시험) |
+| 2026-12-13 | **구현 결과 동기화(설계 변경 아님, 상태는 `자동 진행(auto dev)` 유지).** 코드를 읽어 문서를 실제와 맞춤. (1) 5.2: 편집 거절용 `ErrorCode` 6개(`EmptyTarget`·`LayerLocked`·`LayerNotFound`·`InvalidTarget`·`InvalidArgument`·`NoChange`)의 의미·발생 조건 표, `SaveAsync`의 스레드 계약(호출한 동기화 문맥에서 이어짐, 문맥 없는 호출자는 단일 스레드 사용 전제). (2) 5.3: 저장 순서에 스레드 구분 추가(문서 반영 (2)·기준점/`Source` 갱신 (8)은 UI 스레드, 쓰기·재읽기·`.bak`·교체만 백그라운드), 재읽기 "객체 수 확인" 정의(모델 공간 엔티티 수, `UnknownEntity` 양쪽 제외), `.bak` 이름·세션 정책 정정. (3) 3.5: 새 불변식 "Core 상태는 UI 스레드에서만 바꾼다"와 저장 중 입력 차단. (4) 5.4: `EditSession`·`CommandStack`·명령 시그니처를 코드에 맞춤(`CopyCommand`·`AddLineCommand`는 `EditSession` 수신, `Undo`/`Redo`가 `EditResult` 반환, `SetCurrentLayer`는 `EditSession` 메서드), `ApplyHandleRemap`은 선택이 실제로 바뀔 때만 `Selection.Changed`. (5) 5.5·5.6·5.7: `CompareEngine` 클래스·`DiffCsvWriter.Write`·`PropertyChange.Delta`·`SceneIndex`·`SelectionSet`·`Measure` 시그니처 정정. (6) 3.1·11: 컴포넌트 위치 정정(DISP·TOOLS는 Desktop, `SafeFileSaver`는 Dwg, `ErrorCode`는 Core/Files, Core에 Tools·Display·Diagnostics 폴더 없음). (7) 7·8: 3GB 감시 미구현 표시, 예외 메시지 미기록 원칙과 `OperationId` 미구현. (8) 9.1: `MemoryBudget` 구현값(`k=25`, 1.5GB, 캐시 해제 전 작업 집합) 반영. (9) 16절 신설: 보류·미구현 목록. | 구현 1~5와 코드 리뷰 r1(B1·R1~R4·N1~N3)·r2(N5~N9, Q1~Q4) 결과 | ui-guide(S-4·S-7 저장 중 입력 차단, 12절 `S4.*` 이름), test-plan(`Shell.*` AutomationId 제안은 구현이 `S4.*`를 써서 정정 필요: qa-tester), src(`DrawingOpener.LogException` 메시지 제거: frontend-dev) |
