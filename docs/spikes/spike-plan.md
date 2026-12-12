@@ -7,13 +7,13 @@
 - 실행 담당: frontend-dev(데스크톱 독립 앱이라 backend-dev 없음). 결과 판정과 architecture 반영은 architect. ZWCAD 2024 확인 단계는 사람(회사 PC).
 - 코드 위치: `spikes/SP-n-<이름>/` (제품 솔루션에 포함하지 않는 버리는 코드). 결과 문서: `docs/spikes/SP-n-result.md` (아래 "결과 기록 형식").
 - 데이터 규칙: 회사 실제 도면을 쓰지 않는다. 입력은 (a) ACadSharp로 직접 생성한 가상 도면, (b) 라이선스가 확인된 공개 샘플, (c) 사람이 ZWCAD 2024에서 가상 내용으로 새로 그린 도면만 쓴다.
-- 저장소 루트 `dwg/`: 팀장 확인(2026-12-12)으로 `dwg/sample.dxf`는 사람이 직접 만든 가상 샘플(DXF AC1032, ezdxf 저장, LINE 2·CIRCLE 1·ARC 1·LWPOLYLINE 3·TEXT 3)이다. `dwg/make-sample/Program.cs`는 ACadSharp로 `sample.dwg`를 쓰는 생성기 초안(미실행, 컴파일 미확인)이다. 스파이크 입력으로 쓸 수 있으나 `tests/fixtures/`로 옮기지 않는다(qa-tester·devops가 나중에 처리). 스파이크는 `dwg/`의 파일을 고치지 않고, 필요하면 `spikes/` 아래로 복사해 쓴다.
+- 샘플 도면(2026-12-12 `dwg/`에서 `tests/fixtures/`로 이동됨): 팀장 확인(2026-12-12)으로 `tests/fixtures/sample/sample.dxf`는 사람이 직접 만든 가상 샘플(DXF AC1032, ezdxf 저장, LINE 2·LWPOLYLINE 1·CIRCLE 1·ARC 1·ELLIPSE 1·TEXT 1)이다. `tests/fixtures/generators/make-sample/Program.cs`는 ACadSharp로 `sample.dwg`를 쓰는 생성기 초안(미실행, 컴파일 미확인)이다. 스파이크 입력으로 쓸 수 있다. 스파이크는 `tests/fixtures/`의 파일을 고치지 않고, 필요하면 `spikes/` 아래로 복사해 쓴다.
 - 고정 버전: ACadSharp **3.8.67**(2026-12-12 NuGet에서 확인한 최신 안정판), .NET 10, Avalonia 11.3.23, SkiaSharp는 Avalonia 11.3.23이 참조하는 판. 스파이크 중 다른 판이 필요하면 결과 문서에 이유를 적는다.
 
 ## 공통 준비: 가상 도면 세트 (스파이크 입력)
 | ID | 내용 | 만드는 방법 |
 |---|---|---|
-| FX-SAMPLE | `dwg/sample.dxf`와 `dwg/make-sample` 생성기로 만든 `sample.dwg` (작은 도면, 5종 10개 객체) | 사람이 만든 가상 샘플(팀장 확인). SP-1 0단계용 |
+| FX-SAMPLE | `tests/fixtures/sample/sample.dxf`와 `dwg/make-sample` 생성기로 만든 `sample.dwg` (작은 도면, 5종 10개 객체) | 사람이 만든 가상 샘플(팀장 확인). SP-1 0단계용 |
 | FX-BASIC | AC-8의 12개 객체 종류 각 3개 이상, 레이어 5개(꺼짐·동결·잠금 포함), ACI·BYLAYER·BYBLOCK 색 | ACadSharp 생성 + 사람이 ZWCAD 2024에서 같은 내용을 그린 판(c) |
 | FX-NESTED | 3단 중첩 블록, 축척·회전 섞음, 속성(ATTRIB) 있는 블록 | 위와 같음 |
 | FX-FAR | 좌표 (5,000,000, 5,000,000) 근처의 짧은 선·원(길이 0.01~1) | ACadSharp 생성 |
@@ -26,7 +26,7 @@
 ## SP-1. ACadSharp DWG 읽기 범위, ZWCAD 2024용 쓰기 형식, 왕복 손실
 - **목표**: (1) 요구 범위 AC1015~AC1032 읽기에서 AC-8 객체 12종이 모델로 들어오는지, (2) ZWCAD 2024가 여는 쓰기 형식과 기본 저장 형식, (3) 왕복(읽기→쓰기→읽기)에서 무엇이 사라지거나 바뀌는지 확인한다.
 - **방법**
-  0. **첫 확인(가장 작은 단위)**: `dwg/make-sample/Program.cs` 생성기 초안을 `spikes/SP-1-dwg-io/`로 복사해 ACadSharp 3.8.67로 컴파일·실행하고, 만든 `sample.dwg`를 다시 읽어 객체 수(LINE 2·CIRCLE 1·ARC 1·LWPOLYLINE 3·TEXT 3)가 맞는지 본다. 같은 내용의 `dwg/sample.dxf`를 ACadSharp DXF 읽기로 읽어 DWG로 쓰는 경로도 함께 확인한다(DXF는 제품 범위 밖이며 스파이크 입력 변환에만 쓴다). 이 파일을 사람이 ZWCAD 2024에서 여는 것이 가장 빠른 첫 판정이다.
+  0. **첫 확인(가장 작은 단위)**: `tests/fixtures/generators/make-sample/Program.cs` 생성기 초안을 `spikes/SP-1-dwg-io/`로 복사해 ACadSharp 3.8.67로 컴파일·실행하고, 만든 `sample.dwg`를 다시 읽어 객체 수(LINE 2·LWPOLYLINE 1·CIRCLE 1·ARC 1·ELLIPSE 1·TEXT 1)가 맞는지 본다. 같은 내용의 `tests/fixtures/sample/sample.dxf`를 ACadSharp DXF 읽기로 읽어 DWG로 쓰는 경로도 함께 확인한다(DXF는 제품 범위 밖이며 스파이크 입력 변환에만 쓴다). 이 파일을 사람이 ZWCAD 2024에서 여는 것이 가장 빠른 첫 판정이다.
   1. FX-VERSIONS, FX-BASIC, FX-NESTED, FX-KOREAN을 판별로 읽어 객체 종류별 개수, 미지원(건너뜀) 종류, 읽기 경고(OnNotification 등)를 표로 남긴다.
   2. 각 파일을 AC1015, AC1018, AC1024, AC1027, AC1032로 써서 다시 읽고, 객체 수·종류·좌표(허용 오차 1e-9)·레이어·블록·문자 내용·핸들을 원본과 비교한다.
   3. 비교할 수 없는 정보(사전 객체, XDATA, 그룹, 레이아웃·뷰포트, 치수 스타일, 문자 스타일, 해치 연관성, 프록시 객체)의 유지 여부를 항목별로 적는다.

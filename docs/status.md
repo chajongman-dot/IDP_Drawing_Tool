@@ -7,7 +7,7 @@
 | 요구사항 | 검토 대기 (차단 질문 해결, 승인 ①에서 함께 승인) |
 | 설계 (architecture, ui-guide. 데스크톱 독립 앱이라 openapi·db-design 없음) | requirements·architecture·spike-plan·ui-guide 승인됨 (architecture 후속 보완 진행) |
 | 승인 ① | 승인됨 (2026-12-12) |
-| 준비 (devops 1차, 테스트 계획) | 진행 중 |
+| 준비 (devops 1차, 테스트 계획) | 테스트 계획 작성됨, devops 1차 진행 중 |
 | 구현 | 미착수 |
 | 검증 (테스트, 쿼리 성능 검토) | 미착수 |
 | 리뷰 | 미착수 |
@@ -19,7 +19,7 @@
 - 서비스 형태: 데스크톱 독립 앱 (ZWCAD 플러그인 아님) / 후보: ZWCAD .NET 플러그인 / ZWCAD 없이 DWG를 직접 다루는 도구를 원함 / 2026-12-12
 - DWG·DXF 처리 라이브러리 후보: ACadSharp (MIT) / 대안: ODA(유료) / 사람이 추천받아 제안, 최종 확정은 architect / 2026-12-12
 - 차단 질문 답변: 편집 1차=삭제·이동·복사·선·문자 수정·레이어 변경·실행 취소·저장 / 비교=같은 파일의 개정본, 핸들 기반 / 표시=나란히 보기만 / ZWCAD 2024 / 2026-12-12
-- dwg/ 샘플: sample.dxf는 사람이 ezdxf로 직접 만든 가상 도면(R2018 DXF), make-sample/Program.cs는 ACadSharp DWG 생성기 초안(미실행). 테스트 사용 가능, 테스트 준비 단계에서 qa-tester가 tests/fixtures/로 이동 / 2026-12-12
+- dwg/ 샘플: sample.dxf는 사람이 ezdxf로 직접 만든 가상 도면(R2018 DXF, 모형 공간 LINE 2·LWPOLYLINE 1·CIRCLE 1·ARC 1·ELLIPSE 1·TEXT 1), make-sample/Program.cs는 ACadSharp DWG 생성기 초안(미실행, DXF와 내용이 다름 — SP-1에서 보완). 2026-12-12 qa-tester가 tests/fixtures/로 이동(SHA-256 동일 확인) / 2026-12-12
 - 스택(제안, 승인 ① 대상): .NET 10 LTS, Avalonia 11.3.23, ACadSharp 3.8.67 고정, Serilog, xUnit + Avalonia.Headless / 대안: WPF(Mac 불가), ODA(SP-1 실패 시) / 2026-12-12
 - 승인 ①: 사람이 설계 문서 4종 승인, 열린 질문은 모두 제안값 채택 / 2026-12-12
   - 앱 표시 이름: "도면 도구"(제안값) / 기본 저장 형식 AC1032(DWG 2018, 회사 PC 확인 필요) / 번들 한글 글꼴 포함 / Avalonia 11.3 / 스냅 끝점·중점 / 캔버스 기본 배경 검정
