@@ -1,0 +1,23 @@
+# 줄바꿈 고정: Mac·Windows 에서 같은 내용으로 체크아웃되게 한다 (.editorconfig 와 같게)
+* text=auto eol=lf
+
+# Windows 전용 스크립트·솔루션은 CRLF
+*.ps1  text eol=crlf
+*.psm1 text eol=crlf
+*.cmd  text eol=crlf
+*.bat  text eol=crlf
+*.sln  text eol=crlf
+
+# bash 스크립트는 반드시 LF (CRLF 면 실행 오류)
+*.sh   text eol=lf
+
+# 바이너리
+*.dwg  binary
+*.dxf  binary
+*.png  binary
+*.jpg  binary
+*.ico  binary
+*.ttf  binary
+*.otf  binary
+*.zip  binary
+*.pptx binary

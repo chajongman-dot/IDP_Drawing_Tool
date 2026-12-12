@@ -7,7 +7,7 @@
 | 요구사항 | 검토 대기 (차단 질문 해결, 승인 ①에서 함께 승인) |
 | 설계 (architecture, ui-guide. 데스크톱 독립 앱이라 openapi·db-design 없음) | requirements·architecture·spike-plan·ui-guide 승인됨 (architecture 후속 보완 진행) |
 | 승인 ① | 승인됨 (2026-12-12) |
-| 준비 (devops 1차, 테스트 계획) | 테스트 계획 작성됨, devops 1차 진행 중 |
+| 준비 (devops 1차, 테스트 계획) | 완료 (Mac 빌드·린트·테스트 직접 재실행 통과. .ps1·GitHub Actions는 미실행) |
 | 구현 | 미착수 |
 | 검증 (테스트, 쿼리 성능 검토) | 미착수 |
 | 리뷰 | 미착수 |
@@ -24,6 +24,7 @@
 - 승인 ①: 사람이 설계 문서 4종 승인, 열린 질문은 모두 제안값 채택 / 2026-12-12
   - 앱 표시 이름: "도면 도구"(제안값) / 기본 저장 형식 AC1032(DWG 2018, 회사 PC 확인 필요) / 번들 한글 글꼴 포함 / Avalonia 11.3 / 스냅 끝점·중점 / 캔버스 기본 배경 검정
   - 승인 시 합의한 후속: ui-designer 지적 3건(AppSettings 필드, 비교 설정 즉시 Probe, 비교 중 메모리 상한)을 architect가 architecture에 반영 (변경 이력 기록)
+- 개발 환경: Homebrew dotnet@10 (SDK 10.0.405)을 Mac에 설치, NuGet 미러는 nuget.config 대신 스크립트의 NUGET_SOURCE_URL 환경변수로 처리 / 2026-12-12
 - 핵심 기능 범위: 도면 보기, 두 도면 비교, 간단한 2D 편집 (편집 상세는 사람이 나중에 정의) / 2026-12-12
 
 ## 열린 질문

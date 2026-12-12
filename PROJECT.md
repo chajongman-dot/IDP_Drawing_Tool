@@ -10,15 +10,21 @@ ZWCAD 없이 Windows PC에서 DWG 도면을 열어 보고, 두 도면의 차이�
 준비 (승인 ① 완료 2026-12-12 → devops 1차·테스트 계획 진행). 상세는 docs/status.md
 
 ## 3. 기술 스택
-(architect가 승인 ① 후 기입)
+(architecture 2절 결정. 패키지 버전 원본은 `Directory.Packages.props`, SDK는 `global.json`)
 | 영역 | 선택 | 버전 |
 |---|---|---|
-| 서비스 유형 | (서버+클라이언트 / 데스크톱 독립 앱) | |
-| 클라이언트 | (웹 React / 모바일 React Native Android / Windows WPF / 데스크톱 Avalonia 중 해당) | |
-| 백엔드 | | |
-| DB | | |
-| 테스트 | | |
-| 린트·포맷 | | |
+| 서비스 유형 | 데스크톱 독립 앱 (서버·DB·로그인 없음, 오프라인) | - |
+| 런타임 | .NET (C# latest, nullable, 경고=오류) | .NET 10 SDK 10.0.x (`global.json` 10.0.100 이상, latestFeature) |
+| 클라이언트 | 데스크톱 Avalonia (MVVM: CommunityToolkit.Mvvm, DI: Microsoft.Extensions.DependencyInjection) | Avalonia 11.3.23, CommunityToolkit.Mvvm 8.4.2, M.E.DependencyInjection 10.0.16 |
+| 캔버스 그리기 | `ICustomDrawOperation` + SkiaSharp | SkiaSharp 2.88.9 (Avalonia.Skia 11.3.23과 같은 판) |
+| DWG 읽기·쓰기 | ACadSharp (MIT, `IdpDrawingTool.Dwg`에서만 참조) | 3.8.67 |
+| 로깅 | Serilog + File + Compact JSON | Serilog 4.4.2, Sinks.File 8.0.0, Formatting.Compact 3.1.0 |
+| 백엔드 | 없음 | - |
+| DB | 없음 | - |
+| 테스트 | xUnit v2, Avalonia.Headless.XUnit (UI·스크린샷), 성능 측정 콘솔(PerfTests) | xunit 2.9.3, runner 3.1.5, Microsoft.NET.Test.Sdk 18.13.0, Avalonia.Headless.XUnit 11.3.23 |
+| 린트·포맷 | `dotnet format` + `.editorconfig`, 빌드 분석기(AnalysisLevel latest), NuGet 취약점 점검 | SDK 포함 |
+| 배포 | `dotnet publish -r win-x64 --self-contained` 폴더 + zip (단일 파일·트리밍 없음, 코드 서명 미정) | - |
+| CI | GitHub Actions (ubuntu + windows), 회사용 예시 `ci/Jenkinsfile` | - |
 
 ## 4. 문서 지도
 | 무엇이 궁금한가 | 문서 |
@@ -39,19 +45,26 @@ ZWCAD 없이 Windows PC에서 DWG 도면을 열어 보고, 두 도면의 차이�
 | 코딩 규칙, 금지 사항 | AGENTS.md |
 
 ## 5. 실행·테스트 명령
-(devops가 기입. 스크립트는 scripts/ 에 .sh/.ps1 쌍)
+스크립트는 `scripts/`에 `.sh`/`.ps1` 쌍이며 같은 일을 하고 같은 종료 코드를 낸다(0 성공). 저장소 루트에서 실행한다.
 | 단계 | Mac (bash) | Windows (PowerShell) |
 |---|---|---|
 | 설치 | `./scripts/setup.sh` | `.\scripts\setup.ps1` |
-| 개발 환경 | | |
-| 마이그레이션 | | |
-| 실행 | | |
-| 린트 | | |
-| 테스트 | | |
-| 계약 테스트 | | |
-| E2E | | |
-| 빌드 | | |
-| 버전 올리기 | | |
+| 개발 환경 | 해당 없음 (DB·서버 없음. .NET 10 SDK만 필요) | 해당 없음 |
+| 마이그레이션 | 해당 없음 (DB 없음) | 해당 없음 |
+| 실행 | `./scripts/run.sh` | `.\scripts\run.ps1` |
+| 린트 | `./scripts/lint.sh` | `.\scripts\lint.ps1` |
+| 테스트 | `./scripts/test.sh` | `.\scripts\test.ps1` |
+| 계약 테스트 | 해당 없음 (API 없음. Core 계약은 단위 테스트로 검증) | 해당 없음 |
+| E2E | 해당 없음 (UI는 Headless 테스트로 `test`에 포함) | 해당 없음 |
+| 빌드 | `./scripts/build.sh` | `.\scripts\build.ps1` |
+| 배포 zip | `./scripts/publish.sh` (기본 win-x64) | `.\scripts\publish.ps1` |
+| 버전 올리기 | `./scripts/bump-version.sh patch` (minor, major, X.Y.Z) | `.\scripts\bump-version.ps1 patch` |
+
+- 테스트 일부만: `./scripts/test.sh --filter "FullyQualifiedName~AC31"` (추가 인자는 `dotnet test`로 전달). 결과 TRX는 `artifacts/test-results/`.
+- 산출물: `artifacts/publish/IdpDrawingTool-<버전>-win-x64/`, `artifacts/IdpDrawingTool-<버전>-win-x64.zip` (`artifacts/`는 커밋하지 않음).
+- 환경변수: `NUGET_SOURCE_URL`(사내 NuGet 미러, 없으면 nuget.org), `CONFIGURATION`(기본 Release, run은 Debug), `LOCKED_MODE=1`(lock 파일 불일치 시 실패, CI에서 사용), `SKIP_VULN_CHECK=1`(취약점 점검 생략, 미러에 감사 데이터가 없을 때).
+- 서식 자동 수정: `dotnet format IdpDrawingTool.sln`. 의존성을 바꾸면 `packages.lock.json`도 함께 커밋한다.
+- 버전 원본은 루트 `VERSION` 파일 하나이고 빌드 때 모든 어셈블리 버전에 들어간다.
 
 ## 6. 핵심 규칙 (요약. 전체는 AGENTS.md)
 - 사내 업무정보(실제 스키마, 시스템명, 계정, URL)를 저장소에 넣지 않는다.

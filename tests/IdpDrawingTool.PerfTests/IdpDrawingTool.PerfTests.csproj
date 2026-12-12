@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 성능 측정 콘솔 (architecture 13절). 테스트 프로젝트가 아니라서 scripts/test 와 CI 기본 실행에서 빠진다. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>IdpDrawingTool.PerfTests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\IdpDrawingTool.Core\IdpDrawingTool.Core.csproj" />
+    <ProjectReference Include="..\..\src\IdpDrawingTool.Dwg\IdpDrawingTool.Dwg.csproj" />
+  </ItemGroup>
+</Project>

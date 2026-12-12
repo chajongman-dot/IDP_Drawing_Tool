@@ -1,0 +1,7 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="IdpDrawingTool.Desktop.Views.MainWindow"
+        Title="도면 도구"
+        Width="1280" Height="800">
+  <!-- 골격(devops 1차) 자리표시 창. 실제 화면(S-1~)은 frontend-dev 가 ui-guide 대로 만든다. -->
+</Window>

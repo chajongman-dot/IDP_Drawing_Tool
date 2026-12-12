@@ -1,0 +1,41 @@
+// 회사 Jenkins 용 파이프라인 예시 (devops 1차 골격).
+// .github/workflows/ci.yml 과 같은 scripts/ 를 같은 순서로 부른다. 로직은 scripts/ 에만 둔다.
+// 서버 주소·에이전트 라벨·자격 증명 ID 는 사내 값이라 자리표시자(<사내값>)로 둔다.
+// 필요한 에이전트 환경변수: NUGET_SOURCE_URL (사내 NuGet 미러, docs/handoff.md 참고)
+pipeline {
+    agent { label '<사내값: windows-agent-label>' }
+
+    options {
+        timeout(time: 30, unit: 'MINUTES')
+        timestamps()
+    }
+
+    environment {
+        DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+        DOTNET_NOLOGO = '1'
+        AVALONIA_TELEMETRY_OPTOUT = '1'
+        LOCKED_MODE = '1'
+        // NUGET_SOURCE_URL 은 에이전트 전역 환경변수 또는 Jenkins 설정에서 넣는다(저장소에 쓰지 않는다).
+    }
+
+    stages {
+        // Windows 에이전트: powershell 단계로 .ps1 을 부른다.
+        // Linux 에이전트라면 각 단계를 sh './scripts/<name>.sh' 로 바꾼다.
+        stage('setup')   { steps { powershell './scripts/setup.ps1' } }
+        stage('lint')    { steps { powershell './scripts/lint.ps1' } }
+        stage('build')   { steps { powershell './scripts/build.ps1' } }
+        stage('test')    { steps { powershell './scripts/test.ps1' } }
+        stage('publish') { steps { powershell './scripts/publish.ps1 win-x64' } }
+        // TODO(code-signing): 서명 여부 미정. 결정되면 withCredentials 로 인증서를 받아 서명 단계를 추가한다.
+    }
+
+    post {
+        always {
+            // TRX 결과 보관. MSTest 플러그인이 있으면 mstest testResultsFile: 'artifacts/test-results/*.trx' 로 표시 가능.
+            archiveArtifacts artifacts: 'artifacts/test-results/**', allowEmptyArchive: true
+        }
+        success {
+            archiveArtifacts artifacts: 'artifacts/*.zip', fingerprint: true
+        }
+    }
+}

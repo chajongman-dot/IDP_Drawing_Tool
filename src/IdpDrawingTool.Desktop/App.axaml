@@ -1,0 +1,9 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="IdpDrawingTool.Desktop.App"
+             RequestedThemeVariant="Default">
+  <!-- 골격(devops 1차). 디자인 토큰(Themes/Tokens.axaml)과 DI 구성은 frontend-dev 가 추가한다. -->
+  <Application.Styles>
+    <FluentTheme />
+  </Application.Styles>
+</Application>
