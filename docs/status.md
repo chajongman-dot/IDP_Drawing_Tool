@@ -4,15 +4,16 @@
 
 | 항목 | 상태 |
 |---|---|
-| 요구사항 | 검토 대기 (차단 질문 해결, 승인 ①에서 함께 승인) |
-| 설계 (architecture, ui-guide. 데스크톱 독립 앱이라 openapi·db-design 없음) | requirements·architecture·spike-plan·ui-guide 승인됨 (architecture 후속 보완 진행) |
+| 요구사항 | 자동 진행(auto dev). 사람 검토 대기 |
+| 설계 (architecture, ui-guide. 데스크톱 독립 앱이라 openapi·db-design 없음) | requirements·architecture·spike-plan·ui-guide 승인됨, 승인 후 변경분과 구현 동기화(2026-12-13)는 자동 진행(auto dev), 사람 검토 대기 |
 | 승인 ① | 승인됨 (2026-12-12). 요구 변경 후 requirements·architecture·ui-guide·test-plan 재승인은 auto dev로 대체(자동 진행) |
-| 준비 (devops 1차, 테스트 계획) | 완료 (Mac 빌드·린트·테스트 직접 재실행 통과. .ps1·GitHub Actions는 미실행) |
-| 구현 | 미착수 |
-| 검증 (테스트, 쿼리 성능 검토) | 미착수 |
-| 리뷰 | 미착수 |
-| 마무리 (devops 2차) | 미착수 |
-| PR / 승인 ② | 대기 |
+| 준비 (devops 1차, 테스트 계획) | 완료 (Mac 빌드·린트·테스트 통과. .ps1·GitHub Actions는 미실행) |
+| 구현 | 완료 (단위 1 Core 기반, 2 Dwg 어댑터, 3 Core 선택·스냅·측정·비교, 4 Desktop 셸·캔버스·보기, 5 편집·저장·비교·설정 화면. 보류·미구현 14행은 architecture 16절) |
+| 검증 (QA) | 완료(Mac 자동 시험 기준): 532개 통과 → 리뷰 수정 후 540개(Core 254, Dwg 101, Desktop 185) 통과, 구현 결함 없음. 유효 AC 104개 중 자동 102, 자동 없음 2(AC-19 성능, AC-84 ZWCAD 열림), 부분 통과 2(AC-12·AC-109). 수동 M-1~M-11 대기 |
+| 쿼리 성능 검토 | 해당 없음 (DB 없음) |
+| 리뷰 | 완료: r1 차단 1(B1 저장이 백그라운드 스레드에서 Core 상태 변경) → 수정 → r2 차단 0 (`docs/reviews/feature-requirements-r1.md`, `-r2.md`) |
+| 마무리 (devops 2차) | 완료 (README, handoff, CHANGELOG, THIRD-PARTY-NOTICES, PR 본문 초안, 버전 0.1.0 유지) |
+| PR / 승인 ② | PR 대기 (본문 초안 `docs/reviews/pr-body-feature-requirements.md`). 머지·승인은 사람. 사람 확인 항목은 `docs/handoff.md` 8절 |
 
 ## 결정 기록
 (결정 / 후보 / 근거 / 날짜)
@@ -28,6 +29,16 @@
 - 스파이크 SP-1·SP-2 (Mac, ACadSharp가 만든 가상 도면, 자기 참조 시험): AC1015~AC1032 읽기·쓰기 예외 0, AC1021 이상 왕복 불일치 0, AC1015·AC1018은 한글 저장 불가(9건 불일치), 핸들 왕복 불일치 0이나 라이브러리가 Add 시 핸들을 부여(Core 지정 불가) → 임시 ID + 대응표 방식으로 설계 변경 필요, CadDocument.RestoreHandles() 호출 금지. ZWCAD 2024 열림·핸들 유지는 사람 확인 대기 / 2026-12-12
 - 요구 변경(스파이크 결과 후 사람 결정): ① AC1015·AC1018(DWG 2000·2004)은 열기만, 저장 버전 목록은 AC1021 이상만(비ANSI 유무와 무관, Q-29 [가정]) ② HANDSEED 비정상 파일은 읽기 전용으로 열기·보기·비교만 허용, 편집·저장 차단. 신규 AC-107~AC-114, AC-78 수정. requirements·architecture·ui-guide·test-plan 재승인 대상 / 2026-12-12
 - 핵심 기능 범위: 도면 보기, 두 도면 비교, 간단한 2D 편집 (편집 상세는 사람이 나중에 정의) / 2026-12-12
+
+- 구현·QA·리뷰(2026-12-13): 구현 단위 1~5 완료, QA 시험 532개(+22), 리뷰 r1 차단 B1 수정 후 540개, r2 차단 0. 근거 `docs/auto-dev-log.md` / 2026-12-13
+- 마무리(devops 2차, 2026-12-13): 버전 0.1.0 유지(릴리스·태그는 사람 승인 후), 배포 zip에 THIRD-PARTY-NOTICES.md 복사 추가(`publish.*`), `.ps1`·GitHub Actions·Jenkins는 미실행 / 2026-12-13
+
+## 남은 일
+1. 사람: ZWCAD 2024 열림·핸들 유지 확인 → Windows 실제 창 → 기준 PC 성능 → 기타 결정 (`docs/handoff.md` 8절 번호 순)
+2. 사람: PR 검토·머지(승인 ②), 머지 후 태그 `v0.1.0` 지시
+3. CI: GitHub Actions·Windows `.ps1`·Jenkins 첫 실행 확인
+4. 보류 항목 선택(architecture 16절), 리뷰 N5~N7·`DrawingOpener.LogException` 정정(src 수정), 코드 서명·번들 글꼴·앱 이름 결정
+5. 제3자 고지의 `확인 필요` 항목 정리, 앱 정보 화면과 THIRD-PARTY-NOTICES.md 연결
 
 ## 열린 질문
 - 코드 서명: 제안값 없음. 1차는 서명 없이 빌드하고, 배포 전 사람이 결정 (사내 인증서 서명 / 사내 배포 경로)

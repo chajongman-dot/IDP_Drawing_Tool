@@ -19,6 +19,8 @@ Write-Info "publish $name (Release, self-contained, folder)"
 Invoke-Native 'dotnet' @('publish', $DesktopProject, '-c', 'Release', '-r', $rid, '--self-contained', 'true',
     '-p:PublishSingleFile=false', '-p:PublishTrimmed=false', '-o', $outDir)
 
+Copy-Item -Path (Join-Path $RepoRoot 'THIRD-PARTY-NOTICES.md') -Destination (Join-Path $outDir 'THIRD-PARTY-NOTICES.md')
+
 Write-Info "zip -> artifacts/$name.zip"
 Compress-Archive -Path $outDir -DestinationPath $zipPath
 Write-Info "publish OK: $zipPath"

@@ -7,7 +7,7 @@
 ZWCAD 없이 Windows PC에서 DWG 도면을 열어 보고, 두 도면의 차이를 비교하고, 간단한 2D 편집 후 ZWCAD에서 열 수 있는 DWG로 저장하는 데스크톱 독립 앱.
 
 ## 2. 현재 단계
-준비 (승인 ① 완료 2026-12-12 → devops 1차·테스트 계획 진행). 상세는 docs/status.md
+구현 완료·QA·코드 리뷰(r2 차단 0) 완료, PR 대기(auto dev). 사람 확인 항목 대기(ZWCAD 2024 열림·핸들 유지, Windows 실제 창, 기준 PC 성능). 버전 0.1.0(미릴리스). 상세는 docs/status.md, docs/handoff.md 8절
 
 ## 3. 기술 스택
 (architecture 2절 결정. 패키지 버전 원본은 `Directory.Packages.props`, SDK는 `global.json`)
@@ -40,7 +40,11 @@ ZWCAD 없이 Windows PC에서 DWG 도면을 열어 보고, 두 도면의 차이�
 | 코드 리뷰 기록 | docs/reviews/ |
 | auto dev 진행 근거 | docs/auto-dev-log.md |
 | 테스트 계획과 결과 | docs/test-plan.md |
-| 회사 PC에서 이어받기 | docs/handoff.md |
+| 회사 PC에서 이어받기, 사람 확인 항목 | docs/handoff.md |
+| 제품 소개·지원 범위·빌드 | README.md |
+| 릴리스 변경 기록 | CHANGELOG.md |
+| 오픈소스 라이선스 고지 | THIRD-PARTY-NOTICES.md |
+| PR 본문 초안 | docs/reviews/pr-body-feature-requirements.md |
 | 보안·데이터 규칙 | docs/security-rules.md |
 | 코딩 규칙, 금지 사항 | AGENTS.md |
 
@@ -60,8 +64,9 @@ ZWCAD 없이 Windows PC에서 DWG 도면을 열어 보고, 두 도면의 차이�
 | 배포 zip | `./scripts/publish.sh` (기본 win-x64) | `.\scripts\publish.ps1` |
 | 버전 올리기 | `./scripts/bump-version.sh patch` (minor, major, X.Y.Z) | `.\scripts\bump-version.ps1 patch` |
 
-- 테스트 일부만: `./scripts/test.sh --filter "FullyQualifiedName~AC31"` (추가 인자는 `dotnet test`로 전달). 결과 TRX는 `artifacts/test-results/`.
-- 산출물: `artifacts/publish/IdpDrawingTool-<버전>-win-x64/`, `artifacts/IdpDrawingTool-<버전>-win-x64.zip` (`artifacts/`는 커밋하지 않음).
+- 테스트 일부만: `./scripts/test.sh --filter "FullyQualifiedName~AC31"` (추가 인자는 `dotnet test`로 전달). 결과 TRX는 `artifacts/test-results/`. 성능 측정 콘솔 `tests/IdpDrawingTool.PerfTests`는 `test`에 포함되지 않는다.
+- 산출물: `artifacts/publish/IdpDrawingTool-<버전>-win-x64/`, `artifacts/IdpDrawingTool-<버전>-win-x64.zip` (`artifacts/`는 커밋하지 않음). `THIRD-PARTY-NOTICES.md`가 앱 폴더에 함께 복사된다.
+- `.ps1`과 GitHub Actions·Jenkins는 아직 한 번도 실행되지 않았다(Mac에서 `.sh`만 실행). 처음 Windows·CI에서 돌릴 때 확인한다(docs/handoff.md).
 - 환경변수: `NUGET_SOURCE_URL`(사내 NuGet 미러, 없으면 nuget.org), `CONFIGURATION`(기본 Release, run은 Debug), `LOCKED_MODE=1`(lock 파일 불일치 시 실패, CI에서 사용), `SKIP_VULN_CHECK=1`(취약점 점검 생략, 미러에 감사 데이터가 없을 때).
 - 서식 자동 수정: `dotnet format IdpDrawingTool.sln`. 의존성을 바꾸면 `packages.lock.json`도 함께 커밋한다.
 - 버전 원본은 루트 `VERSION` 파일 하나이고 빌드 때 모든 어셈블리 버전에 들어간다.

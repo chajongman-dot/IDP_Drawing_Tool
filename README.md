@@ -1,0 +1,89 @@
+# 도면 도구 (IDP_Drawing_Tool)
+
+ZWCAD 없이 Windows PC에서 DWG 도면을 열어 보고, 같은 도면의 두 개정본을 비교하고, 간단한 2D 편집을 한 뒤 ZWCAD 2024에서 열 수 있는 DWG로 저장하는 데스크톱 독립 앱이다. (.NET 10, Avalonia, ACadSharp. 서버·DB·로그인 없음, 오프라인 동작)
+
+버전 0.1.0 (아직 릴리스 전, 사람 승인 대기). 변경 기록은 `CHANGELOG.md`.
+
+## 사람이 아직 확인하지 못한 항목 (먼저 읽을 것)
+이 앱은 Mac에서 개발·자동 시험(540개 통과)만 거쳤다. 아래는 **사람이 아직 확인하지 않았다.**
+- **ZWCAD 2024에서 이 앱이 저장한 DWG가 열리는지**, ZWCAD가 저장한 개정본에서 객체 핸들이 유지되는지(비교 기능의 전제). 기본 저장 형식 DWG 2018(AC1032)은 가정이다.
+- **Windows 실제 창에서의 동작**(끌어다 놓기, 한글 입력기, 고배율 화면, 저장 대화상자, 시각 확인). 자동 시험은 화면 없는 시험(Headless)이다.
+- **기준 PC(4코어·8GB) 성능**(마우스 반응 100ms, 비교 30초, 열기 10초).
+- 실제 ZWCAD 도면으로 만든 시험 도면(구형 한글 도면 등)이 없다.
+- `.ps1` 스크립트와 GitHub Actions는 한 번도 실행되지 않았다.
+
+전체 목록과 순서는 `docs/handoff.md` 8절, 근거는 `docs/auto-dev-log.md`, 시험 계획은 `docs/test-plan.md` 10절.
+
+## 현재 기능 (1차 범위)
+- **보기**: DWG 열기(대화상자·끌어다 놓기), 2D 객체 표시(선·원·호·폴리선·타원·스플라인·문자·블록 참조·해치·치수), 확대·축소·이동, 레이어 켜기·끄기, 객체 선택(클릭·창·교차)과 속성 보기, 배치(종이 공간) 보기, 측정(거리·각도·면적), 최근 파일, 글꼴 대체 설정, 배경색 전환.
+- **비교**: 같은 파일의 두 개정본을 핸들 기반으로 비교해 추가·삭제·변경을 나란히 보기(확대·이동 동기화)로 표시, 차이 목록과 위치 이동, 허용 오차·제외 레이어 옵션, CSV 내보내기.
+- **간단 편집 6종**: 삭제, 이동, 복사, 선 그리기, 문자 내용 수정, 레이어 변경. 실행 취소·다시 실행, 끝점·중점 스냅.
+- **저장**: 임시 파일에 쓰고 다시 읽어 확인한 뒤 교체(실패 시 원본 보존), 덮어쓰기 때 `.bak` 보관, 정보 손실 경고, 저장 버전 선택.
+- **읽기 전용 규칙**: 핸들 관리값(HANDSEED)이 비정상인 파일은 열기·보기·비교만 되고 편집·저장이 막힌다.
+
+## 지원 범위와 제한
+| 항목 | 내용 |
+|---|---|
+| 열기 | DWG R2000(AC1015) ~ 2018(AC1032) |
+| 저장 | **AC1021(2007) 이상만**. AC1015·AC1018 원본은 저장 시 더 높은 버전 선택 창이 나온다 |
+| AC1015·AC1018 저장 불가 이유 | 라이브러리가 이 두 형식에 한글 등 비ANSI 문자를 쓰지 못한다(`?`로 바뀜) |
+| HANDSEED 이상 파일 | 읽기 전용으로 열림(편집·저장 차단) |
+| 선종류 | 점선 등은 실선으로 대체 표시 |
+| 외부 참조(XREF) | 표시하지 않고 개수·파일 이름만 알림 |
+| 3D 객체·래스터 이미지·OLE | 표시하지 않고 알림(저장 때 라이브러리가 보존하는 범위는 `docs/architecture.md` 참고) |
+| 화면 언어 | 한국어만 |
+| 1차 제외(다음 단계 후보) | 회전, 원·호·폴리선 그리기, 문자 추가, 색·선종류 변경, 축척, 대칭, 간격 띄우기, 자르기·연장, 겹쳐보기 |
+| 미구현·보류 | 저장 진행 대화상자, 번들 한글 글꼴, 3GB 메모리 감시 등(`docs/architecture.md` 16절) |
+| 코드 서명 | 미정(서명 없이 빌드) |
+
+## 빌드·실행·테스트
+요구 사항: .NET 10 SDK(`global.json` 10.0.100 이상). 저장소 루트에서 실행한다. 두 스크립트는 같은 일을 하고 같은 종료 코드를 낸다.
+| 단계 | Mac / Linux (bash) | Windows (PowerShell) |
+|---|---|---|
+| 설치(복원) | `./scripts/setup.sh` | `.\scripts\setup.ps1` |
+| 실행 | `./scripts/run.sh` | `.\scripts\run.ps1` |
+| 린트 | `./scripts/lint.sh` | `.\scripts\lint.ps1` |
+| 빌드 | `./scripts/build.sh` | `.\scripts\build.ps1` |
+| 테스트 | `./scripts/test.sh` | `.\scripts\test.ps1` |
+| 배포 zip(win-x64) | `./scripts/publish.sh` | `.\scripts\publish.ps1` |
+| 버전 올리기 | `./scripts/bump-version.sh patch` | `.\scripts\bump-version.ps1 patch` |
+
+- 환경변수: `NUGET_SOURCE_URL`(사내 NuGet 미러, 없으면 nuget.org), `CONFIGURATION`, `LOCKED_MODE=1`, `SKIP_VULN_CHECK=1`. 자세한 내용은 `PROJECT.md` 5절, `docs/handoff.md`.
+- 일부 테스트만: `./scripts/test.sh --filter "FullyQualifiedName~AC31"`.
+- 산출물: `artifacts/IdpDrawingTool-<버전>-win-x64.zip`(풀어서 `IdpDrawingTool.exe` 실행, 설치·관리자 권한 불필요). `artifacts/`는 커밋하지 않는다.
+- 서버·DB가 없으므로 Docker, 마이그레이션, API 계약 테스트, E2E 단계는 없다.
+
+## 폴더 구조
+```
+src/IdpDrawingTool.Core      도면 모델·편집 명령·비교·선택·스냅·측정 (ACadSharp·Avalonia 비의존)
+src/IdpDrawingTool.Dwg       ACadSharp 어댑터 (DWG 읽기·쓰기, 안전 저장)
+src/IdpDrawingTool.Desktop   Avalonia 화면·캔버스 그리기·설정
+tests/                       Core·Dwg·Desktop(Headless) 시험, PerfTests(성능 측정 콘솔), fixtures(가상 도면)
+scripts/                     .sh/.ps1 쌍 스크립트 (CI의 실체)
+ci/Jenkinsfile               회사 Jenkins 예시
+.github/workflows/ci.yml     GitHub Actions
+docs/                        설계·시험·검토·인수 문서
+spikes/                      기술 검증 실험 코드·결과
+```
+
+## 문서 지도
+| 무엇이 궁금한가 | 문서 |
+|---|---|
+| 프로젝트 개요·스택·명령 | `PROJECT.md` |
+| 코딩 규칙·금지 사항 | `AGENTS.md` |
+| 요구사항·인수 조건 | `docs/requirements.md` |
+| 구조·결정·보류 항목 | `docs/architecture.md` |
+| 화면 규칙·문구 | `docs/ui-guide.md`, `docs/ui-mockups/` |
+| 스크린샷 | `docs/screenshots/` |
+| 시험 계획·결과·수동 확인 목록 | `docs/test-plan.md` |
+| 기술 검증과 사람 확인 절차서 | `docs/spikes/` |
+| 코드 리뷰 기록, PR 본문 초안 | `docs/reviews/` |
+| auto dev 진행 근거와 사람 확인 항목 | `docs/auto-dev-log.md` |
+| 진행 상태 | `docs/status.md` |
+| 회사 PC·Bitbucket·CI 이어받기 | `docs/handoff.md` |
+| 변경 기록 | `CHANGELOG.md` |
+| 오픈소스 라이선스 고지 | `THIRD-PARTY-NOTICES.md` |
+| 보안·데이터 규칙 | `docs/security-rules.md` |
+
+## 데이터 규칙
+이 저장소에는 가상 도면만 둔다. 회사 실제 도면, 사내 시스템 이름·주소·계정은 넣지 않는다(`docs/security-rules.md`).

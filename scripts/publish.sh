@@ -19,6 +19,8 @@ info "publish $name (Release, self-contained, folder)"
 dotnet publish "$DESKTOP_PROJECT" -c Release -r "$rid" --self-contained true \
   -p:PublishSingleFile=false -p:PublishTrimmed=false -o "$out_dir"
 
+cp "$REPO_ROOT/THIRD-PARTY-NOTICES.md" "$out_dir/THIRD-PARTY-NOTICES.md"
+
 info "zip -> artifacts/$name.zip"
 (cd "$publish_root" && zip -qr "$zip_path" "$name")
 info "publish OK: $zip_path"
