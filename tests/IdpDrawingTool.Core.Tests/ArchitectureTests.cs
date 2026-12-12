@@ -2,10 +2,9 @@ using System.Reflection;
 
 namespace IdpDrawingTool.Core.Tests;
 
-// devops 1차 골격 확인용. 실제 테스트는 qa-tester·개발자가 docs/test-plan.md 에 따라 추가한다.
-public class SkeletonTests
+public class ArchitectureTests
 {
-    // architecture 1·3.2절: Core 는 BCL 외 어떤 어셈블리도 참조하지 않는다.
+    // architecture 1·3.2절: Core 는 BCL 외 어떤 어셈블리도 참조하지 않는다(ACadSharp·Avalonia·다른 프로젝트 금지).
     [Fact]
     public void Core_assembly_references_only_base_class_library()
     {
