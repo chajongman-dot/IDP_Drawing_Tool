@@ -101,6 +101,7 @@ git push --mirror <Bitbucket 저장소 URL>
 | 7 | **실제 ZWCAD 파일에서 정상 저장이 `SaveFailed`가 되지 않는지** (재읽기 객체 수 비교 오탐, 리뷰 Q4) | Wipeout·OLE·프록시 등이 든 가상 도면(FX-UNSUP-ZW)을 열어 편집 없이 저장해 본다. 미지원 객체 집계(Wipeout·실제 OLE·프록시)도 같이 확인 | 객체 수 비교에서 읽되 쓰지 못하는 종류 제외 |
 | 8 | 회사 도면 열기 성공률 (M-8, 지표 1) | 형식별 시도 수·성공 수·실패 ErrorCode 수·읽기 전용 건수만 기록, 95% 이상이 기준 | |
 | 9 | ZWCAD와 화면 눈 비교 (M-6) | FX-BASIC-ZW 등을 ZWCAD와 앱에 같은 범위로 띄워 비교(한글 □·? 없음, ACI 색 원표 일치) | |
+| 9a | **새 편집 기능 ZWCAD 확인 (H4-1·2·4·5·6)**: 3점 호·270° 호 모양, 전 종류 회전 모양과 치수 문자 방향, 색·선종류·해치 경계, 연관 해치 회전(연관 끊김), 치수 `*D` 블록 따름 표시 | `docs/spikes/human-check-sp7-sp10.md`, 파일 `spikes/out/human/H4-new-tools/` | 해당 종류를 회전·색선종류 대상에서 제외(치수 제외 문구와 설정 상수 `StyleSupportsDimension` 준비됨) |
 
 ### 8.2 다음: Windows 실제 창 (Windows PC, zip을 풀어 실행)
 | # | 항목 | 비고 |
