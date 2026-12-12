@@ -450,15 +450,15 @@ public class EditTests
     public async Task S4_AC85_ToolbarCommands_AreEnabledWhenEditable_AndUndoRedoFollowStack()
     {
         using var h = await OpenedAsync();
-        Assert.True(h.Find<Avalonia.Controls.Button>("S4.Toolbar.Move").IsEnabled);
-        Assert.False(h.Find<Avalonia.Controls.Button>("S4.Toolbar.Undo").IsEnabled);
+        Assert.True(h.Find<Avalonia.Controls.Button>("S4.EditBar.Move").IsEnabled);
+        Assert.False(h.Find<Avalonia.Controls.Button>("S4.EditBar.Undo").IsEnabled);
         h.Vm.Drawing!.Session.Selection.Set([Sample.H(1)]);
         h.Vm.DeleteSelectedCommand.Execute(null);
         Harness.Pump();
-        Assert.True(h.Find<Avalonia.Controls.Button>("S4.Toolbar.Undo").IsEnabled);
-        Assert.False(h.Find<Avalonia.Controls.Button>("S4.Toolbar.Redo").IsEnabled);
+        Assert.True(h.Find<Avalonia.Controls.Button>("S4.EditBar.Undo").IsEnabled);
+        Assert.False(h.Find<Avalonia.Controls.Button>("S4.EditBar.Redo").IsEnabled);
         h.Vm.UndoCommand.Execute(null);
         Harness.Pump();
-        Assert.True(h.Find<Avalonia.Controls.Button>("S4.Toolbar.Redo").IsEnabled);
+        Assert.True(h.Find<Avalonia.Controls.Button>("S4.EditBar.Redo").IsEnabled);
     }
 }

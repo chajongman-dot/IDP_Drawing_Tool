@@ -46,6 +46,7 @@ public partial class MainWindow : Window
                 await clipboard.SetTextAsync(text);
             }
         };
+        EditBar.AddHandler(Button.ClickEvent, OnEditBarClick);
         RecentMenu.SubmenuOpened += (_, _) => RebuildRecentMenu();
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
@@ -60,6 +61,26 @@ public partial class MainWindow : Window
     }
 
     private bool _closeApproved;
+
+    /// <summary>선택 단추: 진행 중인 편집·측정 명령을 취소한다(Esc와 같지만 선택은 지우지 않는다). 대기 상태에서는 아무 일도 없다.</summary>
+    private void OnEditBarSelect(object? sender, RoutedEventArgs e)
+    {
+        if (_vm.Drawing is { } d)
+        {
+            if (d.Edit.IsActive)
+            {
+                d.Edit.Cancel();
+            }
+            else if (d.Measure.IsActive)
+            {
+                d.Measure.Cancel();
+            }
+        }
+    }
+
+    /// <summary>막대 단추를 누른 뒤 포커스를 캔버스로 돌려 점 입력·한 글자 단축키를 이어서 쓰게 한다.</summary>
+    private void OnEditBarClick(object? sender, RoutedEventArgs e) =>
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => MainCanvas.Focus());
 
     /// <summary>창 닫기(✕·Alt+F4·끝내기): 미저장 변경이 있으면 저장 확인을 먼저 한다(AC-77). 확인이 끝날 때까지 닫기를 미룬다.</summary>
     private void OnClosing(object? sender, WindowClosingEventArgs e)
@@ -93,7 +114,7 @@ public partial class MainWindow : Window
     /// <summary>시험용: 속성·레이어 패널이 차지하는 열 너비.</summary>
     internal double LayerColumnWidth => Body.ColumnDefinitions[0].ActualWidth > 0 ? Body.ColumnDefinitions[0].ActualWidth : Body.ColumnDefinitions[0].Width.Value;
 
-    internal double PropertyColumnWidth => Body.ColumnDefinitions[4].Width.Value;
+    internal double PropertyColumnWidth => Body.ColumnDefinitions[5].Width.Value;
 
     private void RestorePlacement()
     {
@@ -119,8 +140,8 @@ public partial class MainWindow : Window
         var w = _vm.Settings.Window;
         Body.ColumnDefinitions[0].Width = new GridLength(_vm.IsLayerPanelVisible ? w.LayerPanel.Width : 0);
         Body.ColumnDefinitions[1].Width = new GridLength(_vm.IsLayerPanelVisible ? 4 : 0);
-        Body.ColumnDefinitions[3].Width = new GridLength(_vm.IsPropertyPanelVisible ? 4 : 0);
-        Body.ColumnDefinitions[4].Width = new GridLength(_vm.IsPropertyPanelVisible ? w.PropertyPanel.Width : 0);
+        Body.ColumnDefinitions[4].Width = new GridLength(_vm.IsPropertyPanelVisible ? 4 : 0);
+        Body.ColumnDefinitions[5].Width = new GridLength(_vm.IsPropertyPanelVisible ? w.PropertyPanel.Width : 0);
     }
 
     private void TrackBounds()
@@ -135,7 +156,7 @@ public partial class MainWindow : Window
     private void SaveLayout()
     {
         var layerWidth = _vm.IsLayerPanelVisible ? Body.ColumnDefinitions[0].ActualWidth : 0;
-        var propWidth = _vm.IsPropertyPanelVisible ? Body.ColumnDefinitions[4].ActualWidth : 0;
+        var propWidth = _vm.IsPropertyPanelVisible ? Body.ColumnDefinitions[5].ActualWidth : 0;
         _vm.SaveWindowLayout(_normalBounds, WindowState == WindowState.Maximized, layerWidth, propWidth);
     }
 

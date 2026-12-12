@@ -545,7 +545,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
               + (Drawing.IsSaveBlocked ? " " + Strings.Get("title.saveBlockedSuffix") : string.Empty) + " — " + app;
     }
 
-    partial void OnDrawingChanged(DrawingViewModel? value) => UpdateTitle();
+    partial void OnDrawingChanged(DrawingViewModel? value)
+    {
+        UpdateTitle();
+        NotifyEditBar();
+    }
 }
 
 /// <summary>시작할 때 읽은 설정과 손상 여부(알림 띠 notice.settingsReset).</summary>

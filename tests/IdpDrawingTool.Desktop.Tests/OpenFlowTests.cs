@@ -224,9 +224,10 @@ public class OpenFlowTests
         Assert.NotNull(h.FindOrNull<Avalonia.Controls.Button>("S4.Notice.ReadOnly.Details"));
         foreach (var id in new[] { "Save", "Delete", "Move", "Copy", "Line", "EditText", "ChangeLayer", "Undo", "Redo", "CurrentLayer" })
         {
-            var c = h.Find<Avalonia.Controls.Control>("S4.Toolbar." + id);
+            var c = h.Find<Avalonia.Controls.Control>((id is "Save" or "CurrentLayer" ? "S4.Toolbar." : "S4.EditBar.") + id);
             Assert.False(c.IsEnabled, id);
-            Assert.Equal(Strings.Get("tip.readOnly"), Avalonia.Controls.ToolTip.GetTip(c));
+            var tip = (string)Avalonia.Controls.ToolTip.GetTip(c)!;
+            Assert.StartsWith(Strings.Get("tip.readOnly"), tip, StringComparison.Ordinal);
         }
 
         Assert.False(h.Find<Avalonia.Controls.MenuItem>("S4.Menu.File.Save").IsEnabled);

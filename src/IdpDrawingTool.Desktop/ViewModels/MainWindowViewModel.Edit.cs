@@ -28,6 +28,7 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(EditToolTip));
         OnPropertyChanged(nameof(IsReadOnly));
         OnPropertyChanged(nameof(IsDrawingDirty));
+        NotifyEditBar();
     }
 
     public bool IsDrawingDirty => Drawing?.IsDirty ?? false;
@@ -40,6 +41,9 @@ public sealed partial class MainWindowViewModel
         d.TextEditRequested += OnTextEditRequested;
         d.Edit.LayerPickRequested += OnLayerPickRequested;
         d.CurrentLayerOffRequested += OnCurrentLayerOff;
+        d.Edit.Changed += OnBarStateChanged;
+        d.Measure.Changed += OnBarStateChanged;
+        d.Session.Selection.Changed += OnBarStateChanged;
     }
 
     private void DetachDrawing(DrawingViewModel d)
@@ -50,6 +54,9 @@ public sealed partial class MainWindowViewModel
         d.TextEditRequested -= OnTextEditRequested;
         d.Edit.LayerPickRequested -= OnLayerPickRequested;
         d.CurrentLayerOffRequested -= OnCurrentLayerOff;
+        d.Edit.Changed -= OnBarStateChanged;
+        d.Measure.Changed -= OnBarStateChanged;
+        d.Session.Selection.Changed -= OnBarStateChanged;
     }
 
     private void OnDrawingDirtied(object? sender, EventArgs e)

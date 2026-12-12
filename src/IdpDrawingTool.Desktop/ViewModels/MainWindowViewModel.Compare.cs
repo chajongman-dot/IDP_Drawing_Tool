@@ -27,6 +27,7 @@ public sealed partial class MainWindowViewModel
 
     partial void OnCompareChanged(CompareWorkspaceViewModel? value)
     {
+        NotifyEditBar();
         UpdateTitle();
         OnPropertyChanged(nameof(IsPropertyPanelVisible));
         OnPropertyChanged(nameof(IsLayerPanelVisible));

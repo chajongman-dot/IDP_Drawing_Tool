@@ -234,8 +234,8 @@ public class SaveFlowTests
         Assert.True(h.IsEffectivelyVisible("S4.Status.SaveBlocked"));
         Assert.False(h.Vm.IsEditEnabled);
         Assert.False(h.Find<Avalonia.Controls.Button>("S4.Toolbar.Save").IsEnabled);
-        Assert.False(h.Find<Avalonia.Controls.Button>("S4.Toolbar.Move").IsEnabled);
-        Assert.Equal(Strings.Get("tip.saveBlocked"), Avalonia.Controls.ToolTip.GetTip(h.Find<Avalonia.Controls.Button>("S4.Toolbar.Move")));
+        Assert.False(h.Find<Avalonia.Controls.Button>("S4.EditBar.Move").IsEnabled);
+        Assert.StartsWith(Strings.Get("tip.saveBlocked"), (string)Avalonia.Controls.ToolTip.GetTip(h.Find<Avalonia.Controls.Button>("S4.EditBar.Move"))!, StringComparison.Ordinal);
 
         // 이후 저장·편집 단축키는 상태 표시줄 메시지만(반복 모달 방지).
         var calls = h.Files.SaveCalls.Count;
