@@ -22,6 +22,11 @@
     <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding SaveAsCommand}" />
     <KeyBinding Gesture="Ctrl+Z" Command="{Binding UndoCommand}" />
     <KeyBinding Gesture="Ctrl+Y" Command="{Binding RedoCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+Z" Command="{Binding RedoCommand}" />
+    <KeyBinding Gesture="Ctrl+L" Command="{Binding StartEditCommand}" CommandParameter="ChangeLayer" />
+    <KeyBinding Gesture="F5" Command="{Binding RecompareCommand}" />
+    <KeyBinding Gesture="Ctrl+E" Command="{Binding ExportDiffCommand}" />
+    <KeyBinding Gesture="Ctrl+OemComma" Command="{Binding ShowSettingsCommand}" />
     <KeyBinding Gesture="F2" Command="{Binding EditTextCommand}" />
     <KeyBinding Gesture="F8" Command="{Binding NextDiffCommand}" />
     <KeyBinding Gesture="Shift+F8" Command="{Binding PrevDiffCommand}" />
@@ -65,7 +70,7 @@
         <MenuItem Header="{DynamicResource menu.file.saveAs}" InputGesture="Ctrl+Shift+S" Command="{Binding SaveAsCommand}" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.File.SaveAs" />
         <MenuItem Header="{DynamicResource menu.file.close}" InputGesture="Ctrl+W" Command="{Binding CloseDrawingCommand}" IsEnabled="{Binding HasDrawing}" AutomationProperties.AutomationId="S4.Menu.File.Close" />
         <Separator />
-        <MenuItem Header="{DynamicResource menu.file.settings}" Command="{Binding ShowSettingsCommand}" AutomationProperties.AutomationId="S4.Menu.File.Settings" />
+        <MenuItem Header="{DynamicResource menu.file.settings}" InputGesture="Ctrl+OemComma" Command="{Binding ShowSettingsCommand}" AutomationProperties.AutomationId="S4.Menu.File.Settings" />
         <Separator />
         <MenuItem Header="{DynamicResource menu.file.exit}" InputGesture="Alt+F4" Command="{Binding ExitCommand}" AutomationProperties.AutomationId="S4.Menu.File.Exit" />
       </MenuItem>
@@ -80,7 +85,7 @@
         <MenuItem Header="{DynamicResource menu.edit.copy}" InputGesture="C" Command="{Binding StartEditCommand}" CommandParameter="Copy" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" />
         <MenuItem Header="{DynamicResource menu.edit.line}" InputGesture="L" Command="{Binding StartEditCommand}" CommandParameter="Line" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" />
         <MenuItem Header="{DynamicResource menu.edit.editText}" InputGesture="F2" Command="{Binding EditTextCommand}" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" />
-        <MenuItem Header="{DynamicResource menu.edit.changeLayer}" Command="{Binding StartEditCommand}" CommandParameter="ChangeLayer" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" />
+        <MenuItem Header="{DynamicResource menu.edit.changeLayer}" InputGesture="Ctrl+L" Command="{Binding StartEditCommand}" CommandParameter="ChangeLayer" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" />
       </MenuItem>
       <MenuItem Header="{DynamicResource menu.view}" AutomationProperties.AutomationId="S4.Menu.View">
         <MenuItem Header="{DynamicResource menu.view.zoomExtents}" InputGesture="Home" Command="{Binding ZoomExtentsCommand}" IsEnabled="{Binding HasDrawing}" />
@@ -103,11 +108,11 @@
       </MenuItem>
       <MenuItem Header="{DynamicResource menu.compare}" AutomationProperties.AutomationId="S4.Menu.Compare">
         <MenuItem Header="{DynamicResource menu.compare.setup}" InputGesture="Ctrl+Shift+C" Command="{Binding StartCompareCommand}" AutomationProperties.AutomationId="S4.Menu.Compare.Setup" />
-        <MenuItem Header="{DynamicResource menu.compare.rerun}" Command="{Binding RecompareCommand}" IsEnabled="{Binding IsCompareOpen}" />
+        <MenuItem Header="{DynamicResource menu.compare.rerun}" InputGesture="F5" Command="{Binding RecompareCommand}" IsEnabled="{Binding IsCompareOpen}" />
         <Separator />
         <MenuItem Header="{DynamicResource menu.compare.next}" InputGesture="F8" Command="{Binding NextDiffCommand}" IsEnabled="{Binding IsCompareOpen}" />
         <MenuItem Header="{DynamicResource menu.compare.prev}" InputGesture="Shift+F8" Command="{Binding PrevDiffCommand}" IsEnabled="{Binding IsCompareOpen}" />
-        <MenuItem Header="{DynamicResource menu.compare.export}" Command="{Binding ExportDiffCommand}" IsEnabled="{Binding CanExportDiff}" />
+        <MenuItem Header="{DynamicResource menu.compare.export}" InputGesture="Ctrl+E" Command="{Binding ExportDiffCommand}" IsEnabled="{Binding CanExportDiff}" />
         <Separator />
         <MenuItem Header="{DynamicResource menu.compare.close}" Command="{Binding CloseCompareCommand}" IsEnabled="{Binding IsCompareOpen}" />
       </MenuItem>

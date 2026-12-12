@@ -204,7 +204,7 @@ public sealed partial class MainWindowViewModel
     // ---- 설정(S-8) ------------------------------------------------------------------
 
     [RelayCommand]
-    private Task ShowSettingsAsync() => OpenSettingsAsync(null);
+    private Task ShowSettingsAsync() => Drawing is { IsSaving: true } ? Task.CompletedTask : OpenSettingsAsync(null);
 
     /// <summary><paramref name="prefillFont"/>: S-9에서 넘어온 원래 글꼴 이름(새 행을 채운 채 연다).</summary>
     public async Task OpenSettingsAsync(string? prefillFont)

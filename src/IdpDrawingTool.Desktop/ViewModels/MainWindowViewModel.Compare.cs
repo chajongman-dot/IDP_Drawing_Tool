@@ -46,7 +46,7 @@ public sealed partial class MainWindowViewModel
     private void ToggleDiffKind(string? kind) => Compare?.ToggleKindCommand.Execute(kind);
 
     [RelayCommand]
-    private Task RecompareAsync() => RunCompareAsync(reuse: true);
+    private Task RecompareAsync() => IsCompareOpen ? RunCompareAsync(reuse: true) : Task.CompletedTask;
 
     [RelayCommand]
     private async Task CloseCompareAsync()
@@ -308,7 +308,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private async Task ExportDiffAsync()
     {
-        if (Compare is not { } c)
+        if (Compare is not { } c || !CanExportDiff)
         {
             return;
         }
