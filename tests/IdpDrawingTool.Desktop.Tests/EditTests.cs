@@ -56,8 +56,8 @@ public class EditTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-91")]
-    public async Task S4_AC91_Move_RelativeDisplacementAtBasePointStage_AppliesDirectly()
+    [Trait("AC", "AC-90")]
+    public async Task S4_AC90_Move_RelativeDisplacementAtBasePointStage_AppliesDirectly()
     {
         using var h = await OpenedAsync();
         var d = h.Vm.Drawing!;
@@ -68,8 +68,8 @@ public class EditTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-92")]
-    public async Task S4_AC92_Copy_PlacesOnce_KeepsOriginal_SelectsCopy()
+    [Trait("AC", "AC-91")]
+    public async Task S4_AC91_Copy_PlacesOnce_KeepsOriginal_SelectsCopy()
     {
         using var h = await OpenedAsync();
         var d = h.Vm.Drawing!;
@@ -89,8 +89,8 @@ public class EditTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-94")]
-    public async Task S4_AC94_Line_ContinuousUntilEnterOrEsc_ZeroLengthRejected_Undo()
+    [Trait("AC", "AC-93")]
+    public async Task S4_AC93_Line_ContinuousUntilEnterOrEsc_ZeroLengthRejected_Undo()
     {
         using var h = await OpenedAsync();
         var d = h.Vm.Drawing!;
@@ -114,8 +114,9 @@ public class EditTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-94")]
-    public async Task S4_AC94_Line_UsesCurrentLayer_AndEscCancelsKeepingSelection()
+    [Trait("AC", "AC-93")]
+    [Trait("AC", "AC-26")]
+    public async Task S4_AC93_Line_UsesCurrentLayer_AndEscCancelsKeepingSelection()
     {
         using var h = await OpenedAsync();
         var d = h.Vm.Drawing!;
@@ -162,8 +163,8 @@ public class EditTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-96")]
-    public async Task S4_AC96_MoveWithOnlyUnsupportedKinds_ShowsNoEditableMessage()
+    [Trait("AC", "AC-90")]
+    public async Task S4_AC90_MoveWithOnlyUnsupportedKinds_ShowsNoEditableMessage()
     {
         var model = Sample.Model([new UnsupportedEntity(Sample.H(1), Sample.Outline, CadColor.ByLayer, "ByLayer", "3DSOLID", null)]);
         using var h = await OpenedAsync(model: model);
@@ -255,8 +256,8 @@ public class EditTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-93")]
-    public async Task S4_AC93_CurrentLayer_IsNotUndoable_AndOffLayerShowsNotice()
+    [Trait("AC", "AC-99")]
+    public async Task S4_AC99_CurrentLayer_IsNotUndoable_AndOffLayerShowsNotice()
     {
         using var h = await OpenedAsync();
         var d = h.Vm.Drawing!;
@@ -269,7 +270,6 @@ public class EditTests
     }
 
     [AvaloniaTheory]
-    [Trait("AC", "AC-95")]
     [InlineData("1,2", true, 1, 2)]
     [InlineData(" 1 , 2 ", true, 1, 2)]
     [InlineData("-1.5,2.25", true, -1.5, 2.25)]
@@ -285,7 +285,8 @@ public class EditTests
     [InlineData("@5<", false, 0, 0)]
     [InlineData("1000000000000,1", true, 1e12, 1)]
     [InlineData("1000000000001,1", false, 0, 0)]
-    public void S4_AC95_PointParser_Boundaries(string input, bool valid, double x, double y)
+    [Trait("AC", "AC-90")]
+    public void S4_AC90_PointParser_Boundaries(string input, bool valid, double x, double y)
     {
         var parsed = PointParser.Parse(input, new Point2(10, 20));
         Assert.Equal(valid, parsed.IsValid);
@@ -301,8 +302,8 @@ public class EditTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-95")]
-    public void S4_AC95_PointParser_RelativeWithoutPreviousPoint_And_TooLargeMessages()
+    [Trait("AC", "AC-90")]
+    public void S4_AC90_PointParser_RelativeWithoutPreviousPoint_And_TooLargeMessages()
     {
         Assert.Equal("prompt.error.noPrevPoint", PointParser.Parse("@1,1", null).ErrorKey);
         Assert.Equal("prompt.error.tooLarge", PointParser.Parse("1000000000001,1", null).ErrorKey);
@@ -310,8 +311,8 @@ public class EditTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-95")]
-    public async Task S4_AC95_PointInput_InvalidKeepsStageAndShowsError_ValidAdvances()
+    [Trait("AC", "AC-90")]
+    public async Task S4_AC90_PointInput_InvalidKeepsStageAndShowsError_ValidAdvances()
     {
         using var h = await OpenedAsync();
         var d = h.Vm.Drawing!;
@@ -328,6 +329,7 @@ public class EditTests
 
     [AvaloniaFact]
     [Trait("AC", "AC-87")]
+    [Trait("AC", "AC-88")]
     public async Task S4_AC87_Snap_F3SessionOnly_EndpointSquareMidpointTriangle()
     {
         using var h = await OpenedAsync(model: Sample.Model([Sample.Line(1, 0, 0, 100, 0)]));
@@ -355,8 +357,9 @@ public class EditTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-110")]
-    public async Task S4_AC110_ReadOnly_AllEditAndSaveInactive_HotkeysOnlyShowStatus_DrawingUnchanged()
+    [Trait("AC", "AC-112")]
+    [Trait("AC", "AC-113")]
+    public async Task S4_AC112_ReadOnly_AllEditAndSaveInactive_HotkeysOnlyShowStatus_DrawingUnchanged()
     {
         using var h = await OpenedAsync(ReadOnlyReason.HandleSeedInvalid);
         var d = h.Vm.Drawing!;
@@ -406,8 +409,8 @@ public class EditTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-110")]
-    public async Task S4_AC110_ReadOnly_CloseNeedsNoConfirmation_AC113()
+    [Trait("AC", "AC-113")]
+    public async Task S4_AC113_ReadOnly_CloseNeedsNoConfirmation()
     {
         using var h = await OpenedAsync(ReadOnlyReason.HandleCheckFailed);
         await h.Vm.CloseDrawingCommand.ExecuteAsync(null);
@@ -416,8 +419,10 @@ public class EditTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-89")]
-    public async Task S4_AC89_Shortcuts_MCL_OnlyOnCanvasFocus_StartCommands()
+    [Trait("AC", "AC-90")]
+    [Trait("AC", "AC-91")]
+    [Trait("AC", "AC-93")]
+    public async Task S4_AC90_Shortcuts_MCL_OnlyOnCanvasFocus_StartCommands()
     {
         using var h = await OpenedAsync();
         var d = h.Vm.Drawing!;
@@ -441,8 +446,8 @@ public class EditTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-100")]
-    public async Task S4_AC100_ToolbarCommands_AreEnabledWhenEditable_AndUndoRedoFollowStack()
+    [Trait("AC", "AC-85")]
+    public async Task S4_AC85_ToolbarCommands_AreEnabledWhenEditable_AndUndoRedoFollowStack()
     {
         using var h = await OpenedAsync();
         Assert.True(h.Find<Avalonia.Controls.Button>("S4.Toolbar.Move").IsEnabled);

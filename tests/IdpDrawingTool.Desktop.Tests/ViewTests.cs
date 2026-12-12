@@ -25,8 +25,10 @@ public class ViewTests
     private static Point2 AtScreen(DrawingViewModel d, double sx, double sy) => d.Viewport.ToWorld(sx, sy);
 
     [AvaloniaFact]
-    [Trait("AC", "AC-10")]
-    public async Task S4_AC10_LayerToggle_HidesItemsFromDisplayFilter_AndViewOnly()
+    [Trait("AC", "AC-21")]
+    [Trait("AC", "AC-22")]
+    [Trait("AC", "AC-11")]
+    public async Task S4_AC21_LayerToggle_HidesItemsFromDisplayFilter_AndViewOnly()
     {
         using var h = await OpenedAsync();
         var d = h.Vm.Drawing!;
@@ -45,8 +47,8 @@ public class ViewTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-10")]
-    public async Task S4_AC10_LayerList_NaturalOrder_OffAndFrozenCannotToggle()
+    [Trait("AC", "AC-20")]
+    public async Task S4_AC20_LayerList_NaturalOrder_OffAndFrozenCannotToggle()
     {
         using var h = await OpenedAsync();
         var names = h.Vm.Drawing!.Layers.Select(l => l.Name).ToList();
@@ -85,6 +87,8 @@ public class ViewTests
 
     [AvaloniaFact]
     [Trait("AC", "AC-24")]
+    [Trait("AC", "AC-25")]
+    [Trait("AC", "AC-26")]
     public async Task S4_AC24_AC25_WindowSelectsInside_CrossingSelectsTouching_ShiftToggles()
     {
         var model = Sample.Model([Sample.Line(1, 0, 0, 10, 0), Sample.Line(2, 5, 5, 30, 5)]);
@@ -100,8 +104,8 @@ public class ViewTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-26")]
-    public async Task S4_AC26_LockedAndHiddenLayers_NotSelectable_LockedShowsStatus()
+    [Trait("AC", "AC-27")]
+    public async Task S4_AC27_LockedAndHiddenLayers_NotSelectable_LockedShowsStatus()
     {
         var model = Sample.Model([Sample.Line(1, 0, 0, 10, 0, Sample.Locked), Sample.Line(2, 0, 5, 10, 5, Sample.Outline)]);
         using var h = await OpenedAsync(model: model);
@@ -117,8 +121,10 @@ public class ViewTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-21")]
-    public async Task S4_AC21_MeasureDistanceAngleArea_ResultsShown()
+    [Trait("AC", "AC-39")]
+    [Trait("AC", "AC-40")]
+    [Trait("AC", "AC-41")]
+    public async Task S4_AC39_MeasureDistanceAngleArea_ResultsShown()
     {
         var square = new PolylineEntity(Sample.H(5), Sample.Outline, CadColor.ByLayer, "ByLayer", [new PolylineVertex(new Point2(0, 0), 0), new PolylineVertex(new Point2(10, 0), 0), new PolylineVertex(new Point2(10, 10), 0), new PolylineVertex(new Point2(0, 10), 0)], true, PolylineSource.LightWeight, 0);
         using var h = await OpenedAsync(model: Sample.Model([square, Sample.Line(6, 0, 20, 10, 20)]));
@@ -143,8 +149,8 @@ public class ViewTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-21")]
-    public async Task S4_AC21_AngleThreePoints_Is90Degrees()
+    [Trait("AC", "AC-40")]
+    public async Task S4_AC40_AngleThreePoints_Is90Degrees()
     {
         using var h = await OpenedAsync(model: Sample.Model([Sample.Line(1, 0, 0, 10, 0)]));
         var d = h.Vm.Drawing!;
@@ -157,8 +163,9 @@ public class ViewTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-18")]
-    public void S4_AC18_Viewport_ZoomKeepsCursorPoint_LimitsReported_EmptyExtentsNoNaN()
+    [Trait("AC", "AC-15")]
+    [Trait("AC", "AC-17")]
+    public void S4_AC15_Viewport_ZoomKeepsCursorPoint_LimitsReported_EmptyExtentsNoNaN()
     {
         var vp = new Viewport();
         vp.SetSize(800, 600);
@@ -179,8 +186,8 @@ public class ViewTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-18")]
-    public async Task S4_AC18_ZoomCommandsAndHomeKey_ChangeViewport()
+    [Trait("AC", "AC-17")]
+    public async Task S4_AC17_ZoomCommandsAndHomeKey_ChangeViewport()
     {
         using var h = await OpenedAsync();
         var vp = h.Vm.Drawing!.Viewport;
@@ -192,8 +199,8 @@ public class ViewTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-100")]
-    public void S1_AC100_WindowPlacement_Rules()
+    [Trait("Spec", "settings-and-window")]
+    public void S1_Spec_WindowPlacement_Rules()
     {
         var screens = new[] { new WorkArea(0, 0, 1920, 1080) };
         var def = WindowPlacement.Resolve(new WindowLayout(), screens);
@@ -210,8 +217,8 @@ public class ViewTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-100")]
-    public void S1_AC100_OffScreenSavedPosition_StartsAtDefaultPlacement_AndSavesOnClose()
+    [Trait("Spec", "settings-and-window")]
+    public void S1_Spec_OffScreenSavedPosition_StartsAtDefaultPlacement_AndSavesOnClose()
     {
         using var h = Harness.Create(p => new JsonSettingsStore(p.SettingsFile, new LoggerConfiguration().CreateLogger())
             .Save(new AppSettings { Window = new WindowLayout { Bounds = new WindowBounds(99999, 99999, 1300, 800) } }));
@@ -223,8 +230,8 @@ public class ViewTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-100")]
-    public async Task S1_AC100_PropertyPanel_AutoCollapsesBelow1280()
+    [Trait("Spec", "settings-and-window")]
+    public async Task S1_Spec_PropertyPanel_AutoCollapsesBelow1280()
     {
         using var h = await OpenedAsync();
         h.Vm.SetWindowWidth(1100);
@@ -234,8 +241,8 @@ public class ViewTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-101")]
-    public void S1_AC101_CorruptSettings_MovedToInvalid_DefaultsAndNoticeShown()
+    [Trait("Spec", "settings-and-window")]
+    public void S1_Spec_CorruptSettings_MovedToInvalid_DefaultsAndNoticeShown()
     {
         using var h = Harness.Create(p => File.WriteAllText(p.SettingsFile, "{ 이건 JSON이 아니다"));
         Assert.True(File.Exists(h.Paths.SettingsFile + ".invalid"));
@@ -246,8 +253,8 @@ public class ViewTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-102")]
-    public async Task S1_AC102_RecentFiles_ShownNewestFirst_MaxTen_Dedupe_ClearPersisted()
+    [Trait("AC", "AC-42")]
+    public async Task S1_AC42_RecentFiles_ShownNewestFirst_MaxTen_Dedupe_ClearPersisted()
     {
         using var h = Harness.Create();
         for (var i = 1; i <= 12; i++)
@@ -274,8 +281,8 @@ public class ViewTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-102")]
-    public async Task S1_AC102_RecentFileMissing_RemovedFromList()
+    [Trait("AC", "AC-43")]
+    public async Task S1_AC43_RecentFileMissing_RemovedFromList()
     {
         using var h = Harness.Create();
         var path = h.OpenFake("사라질.dwg", Sample.Doc(Sample.TwelveKinds()));
@@ -286,8 +293,8 @@ public class ViewTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-103")]
-    public async Task AC103_Logging_CompactJson_NoFullPathsInLogFile()
+    [Trait("AC", "AC-36")]
+    public async Task AC36_Logging_CompactJson_NoFullPathsInLogFile()
     {
         using var h = await OpenedAsync();
         h.Services.Dispose();

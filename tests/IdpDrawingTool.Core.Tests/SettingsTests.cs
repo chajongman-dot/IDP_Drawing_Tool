@@ -9,8 +9,8 @@ public class SettingsTests
     private static AppSettings Sanitize(AppSettings s) => AppSettingsValidator.Sanitize(s, Screens);
 
     [Fact]
-    [Trait("AC", "AC-87")]
-    public void AC87_Defaults_MatchArchitecture58()
+    [Trait("Spec", "settings-and-window")]
+    public void Spec_Defaults_MatchArchitecture58()
     {
         var s = new AppSettings();
         Assert.Equal(1, s.SchemaVersion);
@@ -29,8 +29,8 @@ public class SettingsTests
     }
 
     [Fact]
-    [Trait("AC", "AC-87")]
-    public void AC87_Sanitize_ValidSettings_Unchanged()
+    [Trait("Spec", "settings-and-window")]
+    public void Spec_Sanitize_ValidSettings_Unchanged()
     {
         var s = new AppSettings
         {
@@ -45,13 +45,13 @@ public class SettingsTests
     }
 
     [Theory]
-    [Trait("AC", "AC-87")]
     [InlineData(0.0)]
     [InlineData(-1.0)]
     [InlineData(1000.0001)]
     [InlineData(double.NaN)]
     [InlineData(double.PositiveInfinity)]
-    public void AC87_Sanitize_ToleranceOutOfRange_FallsBackToDefault(double tolerance)
+    [Trait("Spec", "settings-and-window")]
+    public void Spec_Sanitize_ToleranceOutOfRange_FallsBackToDefault(double tolerance)
     {
         var r = Sanitize(new AppSettings { Compare = new CompareDefaults { Tolerance = tolerance, GeometryOnly = true } });
         Assert.Equal(0.001, r.Compare.Tolerance);
@@ -59,15 +59,15 @@ public class SettingsTests
     }
 
     [Theory]
-    [Trait("AC", "AC-87")]
     [InlineData(1000.0)]
     [InlineData(0.0000001)]
-    public void AC87_Sanitize_ToleranceBoundaryInside_Kept(double tolerance) =>
+    [Trait("Spec", "settings-and-window")]
+    public void Spec_Sanitize_ToleranceBoundaryInside_Kept(double tolerance) =>
         Assert.Equal(tolerance, Sanitize(new AppSettings { Compare = new CompareDefaults { Tolerance = tolerance } }).Compare.Tolerance);
 
     [Fact]
-    [Trait("AC", "AC-87")]
-    public void AC87_Sanitize_BoundsOffAllScreens_Dropped_PartiallyVisibleKept()
+    [Trait("Spec", "settings-and-window")]
+    public void Spec_Sanitize_BoundsOffAllScreens_Dropped_PartiallyVisibleKept()
     {
         var off = Sanitize(new AppSettings { Window = new WindowLayout { Bounds = new WindowBounds(5000, 0, 1200, 800) } });
         Assert.Null(off.Window.Bounds);
@@ -78,8 +78,8 @@ public class SettingsTests
     }
 
     [Fact]
-    [Trait("AC", "AC-87")]
-    public void AC87_Sanitize_BoundsSmallerThanMinimum_ClampedUp_NaNDropped()
+    [Trait("Spec", "settings-and-window")]
+    public void Spec_Sanitize_BoundsSmallerThanMinimum_ClampedUp_NaNDropped()
     {
         var small = Sanitize(new AppSettings { Window = new WindowLayout { Bounds = new WindowBounds(0, 0, 300, 200) } });
         Assert.Equal(1024, small.Window.Bounds!.Width);
@@ -89,20 +89,20 @@ public class SettingsTests
     }
 
     [Fact]
-    [Trait("AC", "AC-87")]
-    public void AC87_Sanitize_NoScreens_BoundsDropped() =>
+    [Trait("Spec", "settings-and-window")]
+    public void Spec_Sanitize_NoScreens_BoundsDropped() =>
         Assert.Null(AppSettingsValidator.Sanitize(
             new AppSettings { Window = new WindowLayout { Bounds = new WindowBounds(0, 0, 1200, 800) } }, []).Window.Bounds);
 
     [Theory]
-    [Trait("AC", "AC-87")]
     [InlineData(100, 200)] // 200~400
     [InlineData(5000, 400)]
     [InlineData(200, 200)]
     [InlineData(400, 400)]
     [InlineData(-3, 240)] // 음수 → 기본값
     [InlineData(double.NaN, 240)]
-    public void AC87_Sanitize_LayerPanelWidth_ClampedOrDefault(double width, double expected)
+    [Trait("Spec", "settings-and-window")]
+    public void Spec_Sanitize_LayerPanelWidth_ClampedOrDefault(double width, double expected)
     {
         var r = Sanitize(new AppSettings { Window = new WindowLayout { LayerPanel = new PanelState(width, true) } });
         Assert.Equal(expected, r.Window.LayerPanel.Width);
@@ -110,8 +110,8 @@ public class SettingsTests
     }
 
     [Fact]
-    [Trait("AC", "AC-87")]
-    public void AC87_Sanitize_PropertyAndDiffPanelRanges()
+    [Trait("Spec", "settings-and-window")]
+    public void Spec_Sanitize_PropertyAndDiffPanelRanges()
     {
         var r = Sanitize(new AppSettings
         {
@@ -122,8 +122,8 @@ public class SettingsTests
     }
 
     [Fact]
-    [Trait("AC", "AC-87")]
-    public void AC87_Sanitize_InvalidEnumAndLogLevel_FallBackToDefault()
+    [Trait("Spec", "settings-and-window")]
+    public void Spec_Sanitize_InvalidEnumAndLogLevel_FallBackToDefault()
     {
         var r = Sanitize(new AppSettings { Background = (Background)7, LogLevel = "Trace" });
         Assert.Equal(Background.Black, r.Background);
@@ -131,14 +131,14 @@ public class SettingsTests
     }
 
     [Theory]
-    [Trait("AC", "AC-87")]
     [InlineData(@"C:\Fonts\evil.ttf")]
     [InlineData("/Library/Fonts/x")]
     [InlineData("evil.ttf")]
     [InlineData("EVIL.OTF")]
     [InlineData("")]
     [InlineData("  ")]
-    public void AC87_Sanitize_FontMapping_PathOrFontFileReplacement_Dropped(string replacement)
+    [Trait("Spec", "settings-and-window")]
+    public void Spec_Sanitize_FontMapping_PathOrFontFileReplacement_Dropped(string replacement)
     {
         var good = new FontMapping("a.shx", "Sample Sans");
         var r = Sanitize(new AppSettings { FontMappings = [new FontMapping("sample_kr.shx", replacement), good] });
@@ -146,17 +146,17 @@ public class SettingsTests
     }
 
     [Fact]
-    [Trait("AC", "AC-87")]
-    public void AC87_Sanitize_DefaultFontPath_ReplacedByDefault() =>
+    [Trait("Spec", "settings-and-window")]
+    public void Spec_Sanitize_DefaultFontPath_ReplacedByDefault() =>
         Assert.Equal(AppSettings.DefaultFontName, Sanitize(new AppSettings { DefaultFont = "../x.ttf" }).DefaultFont);
 
     [Theory]
-    [Trait("AC", "AC-87")]
     [InlineData(0, false)]
     [InlineData(-1, false)]
     [InlineData(1, true)]
     [InlineData(2, false)]
-    public void AC87_IsSupportedSchema_FutureOrInvalidRejected(int version, bool expected) =>
+    [Trait("Spec", "settings-and-window")]
+    public void Spec_IsSupportedSchema_FutureOrInvalidRejected(int version, bool expected) =>
         Assert.Equal(expected, AppSettingsValidator.IsSupportedSchema(version));
 
     [Fact]

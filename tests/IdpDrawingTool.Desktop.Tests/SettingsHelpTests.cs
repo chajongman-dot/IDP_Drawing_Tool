@@ -191,8 +191,9 @@ public class SettingsHelpTests
     }
 
     [AvaloniaFact]
+    [Trait("AC", "AC-78")]
     [Trait("AC", "AC-107")]
-    public void S7_AC107_SaveVersionDialog_RendersOnlyWritableItems_AndVariantButtons()
+    public void S7_AC78_SaveVersionDialog_RendersOnlyWritableItems_AndVariantButtons()
     {
         var overwrite = new SaveVersionDialog(new SaveVersionViewModel(DwgVersion.AC1015, "구형.dwg", true, true, SaveVersionPolicy.WritableVersions, DwgVersion.AC1032));
         overwrite.Show();
@@ -236,8 +237,8 @@ public class SettingsHelpTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-52")]
-    public void S5_AC52_MemoryBudget_BoundaryEqualKeeps_OneByteOverCloses()
+    [Trait("AC", "AC-48")]
+    public void S5_AC48_MemoryBudget_BoundaryEqualKeeps_OneByteOverCloses()
     {
         var budget = new MemoryBudget(() => 1000, multiplier: 2, limitBytes: 1100);
         Assert.Equal(1100, budget.EstimateBytes(20, 30));

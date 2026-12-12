@@ -194,8 +194,8 @@ public class SaveFlowTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-83")]
-    public async Task S7_AC83_SaveTargetReadOnly_OffersSaveAs_SaveFailed_ShowsErrorAndStaysDirty()
+    [Trait("AC", "AC-79")]
+    public async Task S7_AC79_SaveTargetReadOnly_OffersSaveAs_SaveFailed_ShowsErrorAndStaysDirty()
     {
         using var h = await OpenedAsync();
         h.Files.OnSave = (_, r) => r.IsSaveAs ? new SaveResult.Success(r.TargetPath, r.Version, false, 0) : new SaveResult.Failure(ErrorCode.SaveTargetReadOnly);
@@ -216,8 +216,9 @@ public class SaveFlowTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-109")]
-    public async Task S7_AC109_SessionCorrupted_BlocksEditAndSave_ShowsBadgeAndTitle_DialogOnlyOnce()
+    [Trait("AC", "AC-79")]
+    [Trait("AC", "AC-112")]
+    public async Task S7_AC79_SessionCorrupted_BlocksEditAndSave_ShowsBadgeAndTitle_DialogOnlyOnce()
     {
         using var h = await OpenedAsync();
         var d = h.Vm.Drawing!;
@@ -251,8 +252,9 @@ public class SaveFlowTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-109")]
-    public async Task S7_AC109_SessionCorrupted_CloseUsesDiscardDialog_NotSavePrompt_CancelKeepsDrawing()
+    [Trait("AC", "AC-79")]
+    [Trait("AC", "AC-77")]
+    public async Task S7_AC79_SessionCorrupted_CloseUsesDiscardDialog_NotSavePrompt_CancelKeepsDrawing()
     {
         using var h = await OpenedAsync();
         h.Files.OnSave = (_, _) => new SaveResult.Failure(ErrorCode.SessionCorrupted);
@@ -269,8 +271,8 @@ public class SaveFlowTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-109")]
-    public async Task S7_AC109_SessionCorrupted_CloseAndReopen_ReopensSamePath()
+    [Trait("AC", "AC-79")]
+    public async Task S7_AC79_SessionCorrupted_CloseAndReopen_ReopensSamePath()
     {
         using var h = await OpenedAsync();
         h.Files.OnSave = (_, _) => new SaveResult.Failure(ErrorCode.SessionCorrupted);
@@ -319,6 +321,7 @@ public class SaveFlowTests
 
     [AvaloniaFact]
     [Trait("AC", "AC-77")]
+    [Trait("AC", "AC-7")]
     public async Task S7_AC77_UnsavedConfirm_OnOpeningAnotherFile_AndNotWhenClean()
     {
         using var h = await OpenedAsync();
@@ -349,8 +352,8 @@ public class SaveFlowTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-108")]
-    public async Task S7_AC108_HandleRemapAfterSave_KeepsSelection_RereadsPropertyPanel()
+    [Trait("AC", "AC-91")]
+    public async Task S7_AC91_HandleRemapAfterSave_KeepsSelection_RereadsPropertyPanel()
     {
         using var h = await OpenedAsync();
         var d = h.Vm.Drawing!;
@@ -377,8 +380,9 @@ public class SaveFlowTests
     }
 
     [AvaloniaFact]
+    [Trait("AC", "AC-78")]
     [Trait("AC", "AC-108")]
-    public async Task S7_AC108_SaveVersionDialogViewModel_ListsWritableOnly_HidesBackupNoteWhenAlreadyBackedUp()
+    public async Task S7_AC78_SaveVersionDialogViewModel_ListsWritableOnly_HidesBackupNoteWhenAlreadyBackedUp()
     {
         var vm = new SaveVersionViewModel(DwgVersion.AC1018, "원본.dwg", true, false, [DwgVersion.AC1015, DwgVersion.AC1018, DwgVersion.AC1021, DwgVersion.AC1032], DwgVersion.AC1032);
         Assert.Equal(["AC1032", "AC1021"], vm.Items.Select(i => i.Code));

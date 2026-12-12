@@ -54,8 +54,8 @@ public class CompareTests
     private static CompareSetupViewModel NewSetup(Harness h) => new(h.Files, h.FileDialog, null, null, new Core.Settings.CompareDefaults(), [], false, ["0", Sample.Outline]);
 
     [AvaloniaFact]
-    [Trait("AC", "AC-49")]
-    public async Task S5_AC49_PathSelection_ProbesImmediately_ShowsChecking_DisablesCompareUntilBothOk()
+    [Trait("AC", "AC-48")]
+    public async Task S5_AC48_PathSelection_ProbesImmediately_ShowsChecking_DisablesCompareUntilBothOk()
     {
         var (h, a, b) = await ReadyAsync();
         using var host = h;
@@ -75,12 +75,12 @@ public class CompareTests
     }
 
     [AvaloniaTheory]
-    [Trait("AC", "AC-50")]
     [InlineData(ErrorCode.UnsupportedVersion, "inline.UnsupportedVersion.unknown")]
     [InlineData(ErrorCode.CorruptFile, "inline.CorruptFile")]
     [InlineData(ErrorCode.FileNotFound, "inline.FileNotFound")]
     [InlineData(ErrorCode.FileLocked, "inline.FileLocked")]
-    public async Task S5_AC50_ProbeErrors_AreInline_DisableCompare(ErrorCode code, string key)
+    [Trait("AC", "AC-51")]
+    public async Task S5_AC51_ProbeErrors_AreInline_DisableCompare(ErrorCode code, string key)
     {
         var (h, a, b) = await ReadyAsync();
         using var host = h;
@@ -113,8 +113,8 @@ public class CompareTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-49")]
-    public async Task S5_AC49_StaleProbeResult_IsDiscarded_WhenPathChangesAgain()
+    [Trait("AC", "AC-48")]
+    public async Task S5_AC48_StaleProbeResult_IsDiscarded_WhenPathChangesAgain()
     {
         var (h, a, b) = await ReadyAsync();
         using var host = h;
@@ -134,6 +134,7 @@ public class CompareTests
 
     [AvaloniaFact]
     [Trait("AC", "AC-49")]
+    [Trait("AC", "AC-50")]
     public async Task S5_AC49_SameFile_DisablesCompare_Swap_CarriesStates_NonDwgIsInlineError()
     {
         var (h, a, b) = await ReadyAsync();
@@ -208,8 +209,9 @@ public class CompareTests
     // ---- 실행·메모리 정책 --------------------------------------------------------------
 
     [AvaloniaFact]
-    [Trait("AC", "AC-52")]
-    public async Task S6_AC52_Run_ReadOnlyDrawingsAllowed_OpenedWithoutRetainForSave_ShowsResult()
+    [Trait("AC", "AC-114")]
+    [Trait("AC", "AC-48")]
+    public async Task S6_AC114_Run_ReadOnlyDrawingsAllowed_OpenedWithoutRetainForSave_ShowsResult()
     {
         var (h, a, b) = await ReadyAsync(ReadOnlyReason.HandleSeedInvalid);
         using var host = h;
@@ -227,8 +229,8 @@ public class CompareTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-52")]
-    public async Task S6_AC52_ViewDrawingWithinBudget_IsKept_CachesReleasedWhileComparing_RebuiltOnClose()
+    [Trait("AC", "AC-48")]
+    public async Task S6_AC48_ViewDrawingWithinBudget_IsKept_CachesReleasedWhileComparing_RebuiltOnClose()
     {
         var (h, a, b) = await ReadyAsync();
         using var host = h;
@@ -253,8 +255,8 @@ public class CompareTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-52")]
-    public async Task S6_AC52_ViewDrawingOverBudget_AsksToCloseView_ThenCloseGoesToStartScreen()
+    [Trait("AC", "AC-48")]
+    public async Task S6_AC48_ViewDrawingOverBudget_AsksToCloseView_ThenCloseGoesToStartScreen()
     {
         var (h, a, b) = await ReadyAsync();
         using var host = h;
@@ -272,8 +274,8 @@ public class CompareTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-52")]
-    public async Task S6_AC52_OverBudget_CancelReturnsToSetup_ViewStaysOpen()
+    [Trait("AC", "AC-48")]
+    public async Task S6_AC48_OverBudget_CancelReturnsToSetup_ViewStaysOpen()
     {
         var (h, a, b) = await ReadyAsync();
         using var host = h;
@@ -295,8 +297,9 @@ public class CompareTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-52")]
-    public async Task S6_AC52_OverBudgetAndUnsaved_SaveFirstThenCompare_AndCompareWithoutSaveDiscards()
+    [Trait("AC", "AC-48")]
+    [Trait("AC", "AC-77")]
+    public async Task S6_AC48_OverBudgetAndUnsaved_SaveFirstThenCompare_AndCompareWithoutSaveDiscards()
     {
         var (h, a, b) = await ReadyAsync();
         using var host = h;
@@ -318,8 +321,9 @@ public class CompareTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-52")]
-    public async Task S6_AC52_OverBudgetAndUnsaved_SaveFailureStopsCompare()
+    [Trait("AC", "AC-48")]
+    [Trait("AC", "AC-79")]
+    public async Task S6_AC48_OverBudgetAndUnsaved_SaveFailureStopsCompare()
     {
         var (h, a, b) = await ReadyAsync();
         using var host = h;
@@ -369,8 +373,8 @@ public class CompareTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-51")]
-    public async Task S6_AC51_ProgressDialog_ShowsSevenStepsAfterDelay_CancelReturnsToSetup()
+    [Trait("AC", "AC-52")]
+    public async Task S6_AC52_ProgressDialog_ShowsSevenStepsAfterDelay_CancelReturnsToSetup()
     {
         var (h, a, b) = await ReadyAsync();
         using var host = h;
@@ -458,6 +462,8 @@ public class CompareTests
 
     [AvaloniaFact]
     [Trait("AC", "AC-70")]
+    [Trait("AC", "AC-72")]
+    [Trait("AC", "AC-69")]
     public async Task S6_AC70_DiffList_CoreOrder_Selection_FocusesBothSides_F8Wraps()
     {
         var (h, a, b) = await ReadyAsync();
@@ -491,8 +497,8 @@ public class CompareTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-70")]
-    public async Task S6_AC70_ClickingDiffObjectOnCanvas_SelectsRow_UnchangedClickIgnored()
+    [Trait("AC", "AC-66")]
+    public async Task S6_AC66_ClickingDiffObjectOnCanvas_SelectsRow_UnchangedClickIgnored()
     {
         var (h, a, b) = await ReadyAsync();
         using var host = h;
@@ -584,8 +590,8 @@ public class CompareTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-52")]
-    public async Task S6_AC52_NoDifferences_ShowsEmptyMessage()
+    [Trait("AC", "AC-68")]
+    public async Task S6_AC68_NoDifferences_ShowsEmptyMessage()
     {
         var h = Harness.Create();
         using var host = h;
@@ -599,8 +605,8 @@ public class CompareTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-72")]
-    public async Task S6_AC72_ExportCsv_WritesHeaderAndOneRowPerDiff_FailureShowsExportError()
+    [Trait("AC", "AC-76")]
+    public async Task S6_AC76_ExportCsv_WritesHeaderAndOneRowPerDiff_FailureShowsExportError()
     {
         var (h, a, b) = await ReadyAsync();
         using var host = h;
@@ -621,8 +627,8 @@ public class CompareTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-52")]
-    public async Task S6_AC52_CloseCompare_WithoutView_GoesToStartScreen_RecompareReusesLastSetup()
+    [Trait("AC", "AC-48")]
+    public async Task S6_AC48_CloseCompare_WithoutView_GoesToStartScreen_RecompareReusesLastSetup()
     {
         var (h, a, b) = await ReadyAsync();
         using var host = h;
@@ -637,8 +643,8 @@ public class CompareTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-52")]
-    public async Task S6_AC52_CompareCanvases_RenderDifferenceColours()
+    [Trait("AC", "AC-63")]
+    public async Task S6_AC63_CompareCanvases_RenderDifferenceColours()
     {
         var (h, a, b) = await ReadyAsync();
         using var host = h;

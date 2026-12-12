@@ -1,6 +1,6 @@
 # 테스트 계획
 
-상태: 작성 중 (개발 전 계획 작성 완료 2026-12-12, 같은 날 요구 변경 2건(AC-78 수정, AC-107~AC-114)·스파이크 SP-1·SP-2 결과 반영. 테스트 코드 작성·실행 후 결과를 채우면 완료)
+상태: 완료(Mac 자동 시험 기준, 수동 항목 대기). 2026-12-13 QA 실행·검증 단계 반영(실행 결과 9절, AC 커버리지 1.6절, 결함 9.1절, 수동 확인 10.1절). 이전 계획 상태: 개발 전 계획 작성 2026-12-12.
 
 > 기본 모드로 작성했다. 입력: `docs/requirements.md`(승인됨), `docs/architecture.md`(승인됨, 2026-12-12 승인 후 보완 커밋 41203fb 반영), `docs/spikes/spike-plan.md`(승인됨, 6cecf11 반영), `docs/ui-guide.md`(승인됨, 승인 후 보완 커밋 fbf65e6 반영: `confirm.closeViewForCompare*`, `inline.*`), 스킬 `cad-acadsharp`, `stack-avalonia`.
 > 2026-12-12 갱신: 요구 변경 2건(저장 버전 AC1021 이상 제한 / HANDSEED 비정상 파일 읽기 전용)과 `docs/spikes/SP-1-result.md`·`SP-2-result.md`의 확인된 사실을 반영했다(변경 이력 11절). architecture는 3.3 임시 ID·핸들 정책, 3.4 읽기 전용, 5.2 `ErrorCode`, 5.3 `SaveVersionPolicy`, 13절 시험 행, ui-guide는 S-3 c-1, S-4 읽기 전용 상태, S-7 b·e·f, 12절 AutomationId 기준이다. 두 문서 상태는 재승인 대상이다.
@@ -32,140 +32,266 @@
 - 표의 테스트 이름은 계획 단계 이름이다. 구현 때 같은 접두어(`AC{n}_`)를 유지하면 뒤 부분은 바꿀 수 있다.
 
 ## 1. 인수 조건 ↔ 테스트 매핑
-상태 값: 미작성 / 작성 / 통과 / 실패 / 미검증 / 폐기. 지금은 모두 **미작성**(테스트 코드 없음).
+상태 값: 미작성 / 작성 / 통과 / 실패 / 미검증 / 폐기 / 수동 대기 / 미커버. **2026-12-13 실행 후 값**이며 시험 개수는 코드의 `Trait("AC", …)`를 스크립트로 수집해 센 값이다(1.6절). 표의 "테스트 이름"은 계획 단계 이름이라 실제 메서드 이름과 다를 수 있다(실제 이름은 코드에서 `--filter "AC=AC-n"`으로 조회).
 "수동" 열의 M-n은 10절 수동 확인 목록 번호다.
 
 ### 1.1 보기 (F-1~F-12)
 | 인수 조건 ID | 화면 ID | 테스트 이름 | 종류 | 프로젝트 | 수동 | 상태 |
 |---|---|---|---|---|---|---|
-| AC-1 | S-1, S-4 | `AC1_Open_FxBasic_AllModelSpaceEntitiesLoaded`<br>`S1_AC1_CtrlO_SelectFile_OpensAndZoomsExtents` | 통합, UI | Dwg, Desktop | - | 미작성 |
-| AC-2 | S-1, S-4 | `S1_AC2_DropSingleDwg_SameResultAsOpen`<br>`S4_AC2_DropMultipleFiles_OpensFirst_ShowsMultiDropNotice`<br>`S4_AC2_DropNonDwg_Ignored_ShowsNotice` | UI | Desktop | M-4 (탐색기 끌기) | 미작성 |
-| AC-3 | S-2 | `S2_AC3_OpenInProgress_ShowsStagesAndCancel`<br>`S2_AC3_OpenInProgress_UiThreadProcessesInputWithin100ms` (가짜 서비스로 열기를 멈춰 둠) | UI | Desktop | M-4 (창 이동) | 미작성 |
-| AC-4 | S-2, S-1, S-4 | `AC4_OpenAsync_Cancelled_ReturnsCancelled_NoDocument`<br>`S2_AC4_CancelOpen_FromStart_ReturnsToS1`<br>`S2_AC4_CancelOpen_WithPreviousDrawing_KeepsPrevious` | 통합, UI | Dwg, Desktop | - | 미작성 |
-| AC-5 | - | `AC5_OpenAndClose_SourceSha256AndLastWriteUnchanged` (호환성 세트 전 파일) | 통합 | Dwg | - | 미작성 |
-| AC-6 | S-3 | `AC6_Open_OtherProcessHoldsReadWriteShare_Succeeds`<br>`AC6_Open_ExclusiveLock_ReturnsFileLocked` `[WindowsOnly]`<br>`S3_AC6_FileLocked_ShowsLockedMessage_AppStillUsable` | 통합, UI | Dwg, Desktop | M-4 (ZWCAD가 연 파일) | 미작성 |
-| AC-7 | S-4, S-7 | `S4_AC7_OpenAnother_NoChanges_ReplacesDrawing`<br>`S4_AC7_OpenAnother_WithChanges_ShowsUnsavedConfirm` | UI | Desktop | - | 미작성 |
-| AC-8 | S-4 | `AC8_Read_FxBasic_TwelveKinds_CoordinatesMatchExpectedJson`<br>`AC8_DisplayList_EachKind_ScreenTransformMatchesWorld`<br>`AC8_Spline_ApproximationWithinScreenTolerance`<br>`AC8_Hatch_BoundaryOutline_SolidFilled`<br>`AC8_Dimension_DrawsAnonymousBlock` / `AC8_Dimension_MissingBlock_DrawsDefinitionLines`<br>`S4_AC8_FxBasic_ScreenshotMatchesBaseline` | 통합, 단위, UI | Dwg, Core, Desktop | M-6 (ZWCAD 화면과 눈 비교) | 미작성 |
-| AC-9 | S-4 | `AC9_NestedInsert_ThreeLevels_CumulativeTransform` (축척·회전·음수 축척)<br>`AC9_Read_FxNested_InsertTransformsMatchExpected`<br>`AC9_BlockCycle_Broken_NoStackOverflow` / `AC9_NestingDepthOver32_Stopped` | 단위, 통합 | Core, Dwg | M-6 | 미작성 |
-| AC-10 | S-4 | `AC10_ColorResolver_ByLayer_UsesLayerColor`<br>`AC10_ColorResolver_ByBlock_UsesInsertColor`<br>`AC10_ColorResolver_Aci1To255_MatchesStandardTable`<br>`AC10_ColorResolver_TrueColor` / `AC10_ColorResolver_ByBlockAtTopLevel_AsAci7` `[가정]` | 단위 | Core | - | 미작성 |
-| AC-11 | S-4 | `AC11_VisibilityFilter_OffOrFrozenLayer_NotInDisplayList`<br>`AC11_BlockContentOnFrozenLayer_Hidden` | 단위 | Core | - | 미작성 |
-| AC-12 | S-4 | `AC12_Read_FxKorean_TextEqualsSource` (AC1015·AC1018·AC1032, 코드 페이지. **AC1015·AC1018 판 입력은 ZWCAD가 저장한 FX-KOREAN-LEGACY 필요**: ACadSharp는 이 두 형식에 한글을 쓰지 못해 `?`가 되므로(SP-1 2b) 생성기 파일은 읽기 시험 입력이 될 수 없다)<br>`S4_AC12_BundledFont_ContainsAllHangulGlyphsInFixture` | 통합, UI | Dwg, Desktop | M-6 | 미작성 `[스파이크 의존 SP-4]` |
-| AC-13 | S-4 | `AC13_Viewport_FarCoordinates_MaxZoom_ScreenErrorBelowHalfPixel`<br>`AC13_Read_FxFar_CoordinatesExact`<br>`S4_AC13_FxFar_MaxZoom_Pan1px_NoJitterInScreenshot` | 단위(뷰포트), 통합, UI | Core/Desktop, Dwg, Desktop | M-6 | 미작성 |
-| AC-14 | S-4, S-11 | `AC14_DisplayList_DashedLinetype_DrawnSolid`<br>`S11_AC14_HelpDisplayLimits_ShowsSolidSubstitution` | 단위, UI | Core, Desktop | - | 미작성 |
-| AC-15 | S-4 | `AC15_ZoomAt_CursorWorldPointStaysFixed` (1.2배 단계, 확대 한계 1e-6~1e6)<br>`S4_AC15_Wheel_ZoomsAtCursor` | 단위(뷰포트), UI | Core/Desktop, Desktop | - | 미작성 |
-| AC-16 | S-4 | `AC16_Pan_MovesInDragDirection`<br>`S4_AC16_MiddleDrag_Pans` / `S4_AC16_SpaceLeftDrag_Pans` | 단위(뷰포트), UI | Core/Desktop, Desktop | - | 미작성 |
-| AC-17 | S-4 | `AC17_ZoomExtents_AllVisibleEntitiesInView`<br>`AC17_ZoomExtents_EmptyDrawing_NoNaN`<br>`S4_AC17_Home_MiddleDoubleClick_ToolbarButton_ZoomExtents` | 단위(뷰포트), UI | Core/Desktop, Desktop | - | 미작성 |
-| AC-18 | S-4 | `S4_AC18_PointerMove_StatusBarShowsWorldXY_WithDrawingPrecision` (LUPREC 0·3·8)<br>`S4_AC18_PointerLeavesCanvas_ShowsDash` | UI | Desktop | - | 미작성 |
-| AC-19 | S-4 | `AC19_FxPerf_ZoomPan_FrameTimeP95` (8절 측정) | 성능 | Perf | M-5 (기준 PC) | 미작성 `[스파이크 의존 SP-3]` |
-| AC-20 | S-4 | `S4_AC20_LayerPanel_ListsAllLayers_NameColorOnFrozenLocked` (자연 정렬 포함) | UI | Desktop | - | 미작성 |
-| AC-21 | S-4 | `S4_AC21_ToggleLayerVisibility_HidesAndShowsImmediately` (표시 목록 항목 수 + 스크린샷) | UI | Desktop | - | 미작성 |
-| AC-22 | S-4 | `AC22_ViewVisibility_NotPartOfModel`<br>`S4_AC22_HideLayer_SaveReopen_LayerOnStateUnchanged` | 단위, UI+왕복 | Core, Desktop | - | 미작성 |
-| AC-23 | S-4 | `AC23_Pick_Within5px_Selects` / `AC23_Pick_At5_01px_NotSelected`<br>`AC23_Pick_Overlapping_SelectsTopmostByDrawOrder`<br>`S4_AC23_Click_HighlightsSelection`<br>`S4_AC23_Scaling150_TolIs7_5PhysicalPx` | 단위, UI | Core, Desktop | M-4 (배율 150%) | 미작성 |
-| AC-24 | S-4 | `AC24_Window_LeftToRight_OnlyFullyInside` (경계 위는 포함 `[가정]`)<br>`AC24_Window_InsertUsesBlockInnerGeometry` | 단위 | Core | - | 미작성 |
-| AC-25 | S-4 | `AC25_Crossing_RightToLeft_IntersectingOrInside`<br>`AC25_Crossing_LineThroughWindowEndpointsOutside_Selected`<br>`AC25_Crossing_WindowInsideCircleNotTouching_NotSelected` `[가정]` | 단위 | Core | - | 미작성 |
-| AC-26 | S-4 | `AC26_SelectionSet_Remove_ShiftClick`<br>`S4_AC26_Esc_Idle_ClearsSelection`<br>`S4_AC26_Esc_DuringCommand_CancelsCommand_KeepsSelection` | 단위, UI | Core, Desktop | - | 미작성 |
-| AC-27 | S-4 | `AC27_LockedLayer_NotSelectedByClickWindowCrossing`<br>`AC27_OffFrozenPanelHidden_NotSelectable`<br>`AC27_EditCommand_LockedHandles_ExcludedByCore`(UI 우회 호출)<br>`S4_AC27_ClickLocked_ShowsLockedPickStatus` | 단위, UI | Core, Desktop | - | 미작성 |
-| AC-28 | S-4 | `S4_AC28_SingleSelection_ShowsCommonAndKindProperties` (Theory: 선·원·호·폴리선·문자·블록 참조·치수)<br>`AC28_PolylineLength_WithBulge` | UI, 단위 | Desktop, Core | - | 미작성 |
-| AC-29 | S-4 | `S4_AC29_MultiSelection_ShowsCountAndPerKindCounts` | UI | Desktop | - | 미작성 |
-| AC-30 | S-4 | `S4_AC30_PropertyPanel_ReadOnly_ModelUnchanged_NotDirty` | UI | Desktop | - | 미작성 |
-| AC-31 | S-3 | `AC31_Probe_AC1014_AC1012_AC1009_UnsupportedVersion`<br>`AC31_Probe_UnknownHeader_UnsupportedVersionUnknown`<br>`AC31_Probe_ReadsHeaderOnly` (헤더 뒤 무작위 바이트여도 UnsupportedVersion)<br>`S3_AC31_ShowsFileVersionAndSupportedRange_AppContinues` | 통합, UI | Dwg, Desktop | - | 미작성 |
-| AC-32 | S-3 | `AC32_Open_FxBad_ReturnsCorruptFile` (Theory: 50%·90% 자름, 텍스트 파일, 0바이트, 헤더만 AC1032)<br>`AC32_Open_MutatedFiles_NoProcessCrash` `[Fuzz]`<br>`S3_AC32_CorruptFile_ShowsMessage_NextOpenSucceeds` | 통합, UI | Dwg, Desktop | - | 미작성 `[스파이크 의존 SP-5]` |
-| AC-33 | S-3, S-4 | `AC33_Open_FxUnsupported_SkippedEntitiesCountedByKind_OthersLoaded`<br>`S4_AC33_NoticeBar_ShowsSkippedKindsAndCounts` | 통합, UI | Dwg, Desktop | - | 미작성 |
-| AC-34 | S-3, S-5 | `AC34_Probe_Exactly200MB_NoWarning` / `AC34_Probe_200MBPlus1Byte_FileTooLarge` (희소 파일)<br>`S3_AC34_LargeFile_Continue_Opens` / `S3_AC34_LargeFile_Cancel_ReturnsPrevious` / `S3_AC34_DefaultButtonIsCancel`<br>`S5_AC34_LargeFile_InlineWarning_CompareEnabled_OpensWithAccepted` | 통합, UI | Dwg, Desktop | - | 미작성 |
-| AC-35 | S-3 | `AC35_OpenOptions_DefaultTimeout_120s`<br>`AC35_Open_TimeoutExceeded_ReturnsOpenTimeout_PreviousKept` (시간 제한 200ms 주입 + 느린 가짜 읽기)<br>`S3_AC35_Timeout_ShowsMessage_AppContinues` | 단위, 통합, UI | Core, Dwg, Desktop | - | 미작성 `[스파이크 의존 SP-5]` |
-| AC-36 | S-3 | `S3_AC36_ErrorDialog_NoExceptionMessageStackOrFullPath` (모든 ErrorCode)<br>`AC36_ErrorLog_HasCodeAndStack_FileNameOnly_NoTextContent` | UI, 통합 | Desktop, Dwg | - | 미작성 |
-| AC-37 | S-4 | `AC37_Open_FxXref_ExternalReferencesFileNamesOnly_NotDrawn`<br>`S4_AC37_NoticeBar_ShowsXrefCountAndNames` | 통합, UI | Dwg, Desktop | - | 미작성 |
-| AC-38 | S-4 | `AC38_Read_FxLayout_LayoutsWithPaperSpaceEntities`<br>`S4_AC38_LayoutTab_ShowsPaperSpace_EditingDisabled_NoticeShown` | 통합, UI | Dwg, Desktop | - | 미작성 |
-| AC-39 | S-4 | `AC39_Distance_ReturnsDistanceDxDy` (3-4-5, 음수 Δ, 같은 점=0, 원거리 좌표)<br>`S4_AC39_MeasureDistance_FormatsWithDrawingPrecision` | 단위, UI | Core, Desktop | - | 미작성 |
-| AC-40 | S-4 | `AC40_Angle_VertexTwoPoints` (0·45·90·180°, 범위 0~180)<br>`AC40_Angle_TwoLines` (평행=0)<br>`AC40_Angle_CoincidentPoints_ReturnsUndefined` `[가정]`<br>`S4_AC40_MeasureAngle_ByLinesButton` | 단위, UI | Core, Desktop | - | 미작성 |
-| AC-41 | S-4 | `AC41_Area_ClosedPolyline_AreaPerimeter` (사각형, 벌지 반원)<br>`AC41_Area_Circle_PiR2`<br>`AC41_Area_OpenPolylineOrLine_NotClosed`<br>`S4_AC41_NotClosed_ShowsPromptError` | 단위, UI | Core, Desktop | - | 미작성 |
-| AC-42 | S-1 | `AC42_RecentFiles_AddMovesToTop_Max10`<br>`AC42_RecentFiles_DuplicateCaseInsensitive_MovedNotDuplicated`<br>`S1_AC42_RecentList_PersistsAfterRestart` (임시 설정 폴더) | 단위, UI | Desktop | - | 미작성 |
-| AC-43 | S-1 | `S1_AC43_RecentMissingFile_ShowsNotFoundRecent_RemovesItem` | UI | Desktop | - | 미작성 |
-| AC-44 | S-4 | `AC44_FontResolver_UnmappedShx_UsesDefaultFont`<br>`AC44_FontResolver_MappedShx_UsesMapping`<br>`AC44_FontResolver_TrueTypeNotInstalled_UsesDefault` `[가정]` | 단위 | Core | - | 미작성 `[스파이크 의존 SP-4]` |
-| AC-45 | S-9 | `AC45_FontResolver_Report_ListsFontsAndResult`<br>`S9_AC45_FontReport_SortedDefaultMappedTrueType`<br>`S9_AC45_NoTextStyles_ShowsEmpty` | 단위, UI | Core, Desktop | - | 미작성 |
-| AC-46 | S-8, S-9 | `S8_AC46_AddMapping_ReopenDrawing_Applied`<br>`S8_AC46_Mapping_PersistsAfterRestart`<br>`S9_AC46_AddSelectedMapping_OpensS8WithName` | UI | Desktop | - | 미작성 |
-| AC-47 | S-4, S-8 | `AC47_ColorResolver_Aci7_InvertsWithBackground`<br>`S4_AC47_CtrlB_TogglesImmediately_PersistsAfterRestart` | 단위, UI | Core, Desktop | - | 미작성 |
+| AC-1 | S-1, S-4 | `AC1_Open_FxBasic_AllModelSpaceEntitiesLoaded`<br>`S1_AC1_CtrlO_SelectFile_OpensAndZoomsExtents` | 통합, UI | Dwg, Desktop | - | 통과(자동 5개: Desktop/Dwg) |
+| AC-2 | S-1, S-4 | `S1_AC2_DropSingleDwg_SameResultAsOpen`<br>`S4_AC2_DropMultipleFiles_OpensFirst_ShowsMultiDropNotice`<br>`S4_AC2_DropNonDwg_Ignored_ShowsNotice` | UI | Desktop | M-4 (탐색기 끌기) | 통과(자동 1개: Desktop) / 수동 대기 |
+| AC-3 | S-2 | `S2_AC3_OpenInProgress_ShowsStagesAndCancel`<br>`S2_AC3_OpenInProgress_UiThreadProcessesInputWithin100ms` (가짜 서비스로 열기를 멈춰 둠) | UI | Desktop | M-4 (창 이동) | 통과(자동 2개: Desktop/Dwg) / 수동 대기 |
+| AC-4 | S-2, S-1, S-4 | `AC4_OpenAsync_Cancelled_ReturnsCancelled_NoDocument`<br>`S2_AC4_CancelOpen_FromStart_ReturnsToS1`<br>`S2_AC4_CancelOpen_WithPreviousDrawing_KeepsPrevious` | 통합, UI | Dwg, Desktop | - | 통과(자동 4개: Desktop/Dwg) |
+| AC-5 | - | `AC5_OpenAndClose_SourceSha256AndLastWriteUnchanged` (호환성 세트 전 파일) | 통합 | Dwg | - | 통과(자동 1개: Dwg) |
+| AC-6 | S-3 | `AC6_Open_OtherProcessHoldsReadWriteShare_Succeeds`<br>`AC6_Open_ExclusiveLock_ReturnsFileLocked` `[WindowsOnly]`<br>`S3_AC6_FileLocked_ShowsLockedMessage_AppStillUsable` | 통합, UI | Dwg, Desktop | M-4 (ZWCAD가 연 파일) | 통과(자동 2개: Dwg) / 수동 대기 |
+| AC-7 | S-4, S-7 | `S4_AC7_OpenAnother_NoChanges_ReplacesDrawing`<br>`S4_AC7_OpenAnother_WithChanges_ShowsUnsavedConfirm` | UI | Desktop | - | 통과(자동 1개: Desktop) |
+| AC-8 | S-4 | `AC8_Read_FxBasic_TwelveKinds_CoordinatesMatchExpectedJson`<br>`AC8_DisplayList_EachKind_ScreenTransformMatchesWorld`<br>`AC8_Spline_ApproximationWithinScreenTolerance`<br>`AC8_Hatch_BoundaryOutline_SolidFilled`<br>`AC8_Dimension_DrawsAnonymousBlock` / `AC8_Dimension_MissingBlock_DrawsDefinitionLines`<br>`S4_AC8_FxBasic_ScreenshotMatchesBaseline` | 통합, 단위, UI | Dwg, Core, Desktop | M-6 (ZWCAD 화면과 눈 비교) | 통과(자동 12개: Desktop/Dwg) / 수동 대기 |
+| AC-9 | S-4 | `AC9_NestedInsert_ThreeLevels_CumulativeTransform` (축척·회전·음수 축척)<br>`AC9_Read_FxNested_InsertTransformsMatchExpected`<br>`AC9_BlockCycle_Broken_NoStackOverflow` / `AC9_NestingDepthOver32_Stopped` | 단위, 통합 | Core, Dwg | M-6 | 통과(자동 4개: Core) / 수동 대기 |
+| AC-10 | S-4 | `AC10_ColorResolver_ByLayer_UsesLayerColor`<br>`AC10_ColorResolver_ByBlock_UsesInsertColor`<br>`AC10_ColorResolver_Aci1To255_MatchesStandardTable`<br>`AC10_ColorResolver_TrueColor` / `AC10_ColorResolver_ByBlockAtTopLevel_AsAci7` `[가정]` | 단위 | Core | - | 통과(자동 1개: Desktop) |
+| AC-11 | S-4 | `AC11_VisibilityFilter_OffOrFrozenLayer_NotInDisplayList`<br>`AC11_BlockContentOnFrozenLayer_Hidden` | 단위 | Core | - | 통과(자동 3개: Core/Desktop) |
+| AC-12 | S-4 | `AC12_Read_FxKorean_TextEqualsSource` (AC1015·AC1018·AC1032, 코드 페이지. **AC1015·AC1018 판 입력은 ZWCAD가 저장한 FX-KOREAN-LEGACY 필요**: ACadSharp는 이 두 형식에 한글을 쓰지 못해 `?`가 되므로(SP-1 2b) 생성기 파일은 읽기 시험 입력이 될 수 없다)<br>`S4_AC12_BundledFont_ContainsAllHangulGlyphsInFixture` | 통합, UI | Dwg, Desktop | M-6 | 부분 통과(자동 2개: Desktop/Dwg; 구형 한글 입력 파일(FX-KOREAN-LEGACY) 없음) / 수동 대기 `[스파이크 의존 SP-4]` |
+| AC-13 | S-4 | `AC13_Viewport_FarCoordinates_MaxZoom_ScreenErrorBelowHalfPixel`<br>`AC13_Read_FxFar_CoordinatesExact`<br>`S4_AC13_FxFar_MaxZoom_Pan1px_NoJitterInScreenshot` | 단위(뷰포트), 통합, UI | Core/Desktop, Dwg, Desktop | M-6 | 통과(자동 2개: Core/Desktop) / 수동 대기 |
+| AC-14 | S-4, S-11 | `AC14_DisplayList_DashedLinetype_DrawnSolid`<br>`S11_AC14_HelpDisplayLimits_ShowsSolidSubstitution` | 단위, UI | Core, Desktop | - | 통과(자동 3개: Desktop) |
+| AC-15 | S-4 | `AC15_ZoomAt_CursorWorldPointStaysFixed` (1.2배 단계, 확대 한계 1e-6~1e6)<br>`S4_AC15_Wheel_ZoomsAtCursor` | 단위(뷰포트), UI | Core/Desktop, Desktop | - | 통과(자동 1개: Desktop) |
+| AC-16 | S-4 | `AC16_Pan_MovesInDragDirection`<br>`S4_AC16_MiddleDrag_Pans` / `S4_AC16_SpaceLeftDrag_Pans` | 단위(뷰포트), UI | Core/Desktop, Desktop | - | 통과(자동 2개: Desktop) |
+| AC-17 | S-4 | `AC17_ZoomExtents_AllVisibleEntitiesInView`<br>`AC17_ZoomExtents_EmptyDrawing_NoNaN`<br>`S4_AC17_Home_MiddleDoubleClick_ToolbarButton_ZoomExtents` | 단위(뷰포트), UI | Core/Desktop, Desktop | - | 통과(자동 2개: Desktop) |
+| AC-18 | S-4 | `S4_AC18_PointerMove_StatusBarShowsWorldXY_WithDrawingPrecision` (LUPREC 0·3·8)<br>`S4_AC18_PointerLeavesCanvas_ShowsDash` | UI | Desktop | - | 통과(자동 2개: Desktop) |
+| AC-19 | S-4 | `AC19_FxPerf_ZoomPan_FrameTimeP95` (8절 측정) | 성능 | Perf | M-5 (기준 PC) | 미커버(기준 PC 측정 대기, M-5) `[스파이크 의존 SP-3]` |
+| AC-20 | S-4 | `S4_AC20_LayerPanel_ListsAllLayers_NameColorOnFrozenLocked` (자연 정렬 포함) | UI | Desktop | - | 통과(자동 1개: Desktop) |
+| AC-21 | S-4 | `S4_AC21_ToggleLayerVisibility_HidesAndShowsImmediately` (표시 목록 항목 수 + 스크린샷) | UI | Desktop | - | 통과(자동 1개: Desktop) |
+| AC-22 | S-4 | `AC22_ViewVisibility_NotPartOfModel`<br>`S4_AC22_HideLayer_SaveReopen_LayerOnStateUnchanged` | 단위, UI+왕복 | Core, Desktop | - | 통과(자동 1개: Desktop) |
+| AC-23 | S-4 | `AC23_Pick_Within5px_Selects` / `AC23_Pick_At5_01px_NotSelected`<br>`AC23_Pick_Overlapping_SelectsTopmostByDrawOrder`<br>`S4_AC23_Click_HighlightsSelection`<br>`S4_AC23_Scaling150_TolIs7_5PhysicalPx` | 단위, UI | Core, Desktop | M-4 (배율 150%) | 통과(자동 6개: Core/Desktop) / 수동 대기 |
+| AC-24 | S-4 | `AC24_Window_LeftToRight_OnlyFullyInside` (경계 위는 포함 `[가정]`)<br>`AC24_Window_InsertUsesBlockInnerGeometry` | 단위 | Core | - | 통과(자동 4개: Core/Desktop) |
+| AC-25 | S-4 | `AC25_Crossing_RightToLeft_IntersectingOrInside`<br>`AC25_Crossing_LineThroughWindowEndpointsOutside_Selected`<br>`AC25_Crossing_WindowInsideCircleNotTouching_NotSelected` `[가정]` | 단위 | Core | - | 통과(자동 5개: Core/Desktop) |
+| AC-26 | S-4 | `AC26_SelectionSet_Remove_ShiftClick`<br>`S4_AC26_Esc_Idle_ClearsSelection`<br>`S4_AC26_Esc_DuringCommand_CancelsCommand_KeepsSelection` | 단위, UI | Core, Desktop | - | 통과(자동 3개: Core/Desktop) |
+| AC-27 | S-4 | `AC27_LockedLayer_NotSelectedByClickWindowCrossing`<br>`AC27_OffFrozenPanelHidden_NotSelectable`<br>`AC27_EditCommand_LockedHandles_ExcludedByCore`(UI 우회 호출)<br>`S4_AC27_ClickLocked_ShowsLockedPickStatus` | 단위, UI | Core, Desktop | - | 통과(자동 5개: Core/Desktop) |
+| AC-28 | S-4 | `S4_AC28_SingleSelection_ShowsCommonAndKindProperties` (Theory: 선·원·호·폴리선·문자·블록 참조·치수)<br>`AC28_PolylineLength_WithBulge` | UI, 단위 | Desktop, Core | - | 통과(자동 1개: Desktop) |
+| AC-29 | S-4 | `S4_AC29_MultiSelection_ShowsCountAndPerKindCounts` | UI | Desktop | - | 통과(자동 2개: Desktop) |
+| AC-30 | S-4 | `S4_AC30_PropertyPanel_ReadOnly_ModelUnchanged_NotDirty` | UI | Desktop | - | 통과(자동 1개: Core) |
+| AC-31 | S-3 | `AC31_Probe_AC1014_AC1012_AC1009_UnsupportedVersion`<br>`AC31_Probe_UnknownHeader_UnsupportedVersionUnknown`<br>`AC31_Probe_ReadsHeaderOnly` (헤더 뒤 무작위 바이트여도 UnsupportedVersion)<br>`S3_AC31_ShowsFileVersionAndSupportedRange_AppContinues` | 통합, UI | Dwg, Desktop | - | 통과(자동 3개: Desktop/Dwg) |
+| AC-32 | S-3 | `AC32_Open_FxBad_ReturnsCorruptFile` (Theory: 50%·90% 자름, 텍스트 파일, 0바이트, 헤더만 AC1032)<br>`AC32_Open_MutatedFiles_NoProcessCrash` `[Fuzz]`<br>`S3_AC32_CorruptFile_ShowsMessage_NextOpenSucceeds` | 통합, UI | Dwg, Desktop | - | 통과(자동 7개: Dwg) `[스파이크 의존 SP-5]` |
+| AC-33 | S-3, S-4 | `AC33_Open_FxUnsupported_SkippedEntitiesCountedByKind_OthersLoaded`<br>`S4_AC33_NoticeBar_ShowsSkippedKindsAndCounts` | 통합, UI | Dwg, Desktop | - | 통과(자동 2개: Desktop/Dwg) |
+| AC-34 | S-3, S-5 | `AC34_Probe_Exactly200MB_NoWarning` / `AC34_Probe_200MBPlus1Byte_FileTooLarge` (희소 파일)<br>`S3_AC34_LargeFile_Continue_Opens` / `S3_AC34_LargeFile_Cancel_ReturnsPrevious` / `S3_AC34_DefaultButtonIsCancel`<br>`S5_AC34_LargeFile_InlineWarning_CompareEnabled_OpensWithAccepted` | 통합, UI | Dwg, Desktop | - | 통과(자동 3개: Desktop/Dwg) |
+| AC-35 | S-3 | `AC35_OpenOptions_DefaultTimeout_120s`<br>`AC35_Open_TimeoutExceeded_ReturnsOpenTimeout_PreviousKept` (시간 제한 200ms 주입 + 느린 가짜 읽기)<br>`S3_AC35_Timeout_ShowsMessage_AppContinues` | 단위, 통합, UI | Core, Dwg, Desktop | - | 통과(자동 2개: Dwg) `[스파이크 의존 SP-5]` |
+| AC-36 | S-3 | `S3_AC36_ErrorDialog_NoExceptionMessageStackOrFullPath` (모든 ErrorCode)<br>`AC36_ErrorLog_HasCodeAndStack_FileNameOnly_NoTextContent` | UI, 통합 | Desktop, Dwg | - | 통과(자동 4개: Desktop) |
+| AC-37 | S-4 | `AC37_Open_FxXref_ExternalReferencesFileNamesOnly_NotDrawn`<br>`S4_AC37_NoticeBar_ShowsXrefCountAndNames` | 통합, UI | Dwg, Desktop | - | 통과(자동 2개: Desktop/Dwg) |
+| AC-38 | S-4 | `AC38_Read_FxLayout_LayoutsWithPaperSpaceEntities`<br>`S4_AC38_LayoutTab_ShowsPaperSpace_EditingDisabled_NoticeShown` | 통합, UI | Dwg, Desktop | - | 통과(자동 1개: Dwg) |
+| AC-39 | S-4 | `AC39_Distance_ReturnsDistanceDxDy` (3-4-5, 음수 Δ, 같은 점=0, 원거리 좌표)<br>`S4_AC39_MeasureDistance_FormatsWithDrawingPrecision` | 단위, UI | Core, Desktop | - | 통과(자동 3개: Core/Desktop) |
+| AC-40 | S-4 | `AC40_Angle_VertexTwoPoints` (0·45·90·180°, 범위 0~180)<br>`AC40_Angle_TwoLines` (평행=0)<br>`AC40_Angle_CoincidentPoints_ReturnsUndefined` `[가정]`<br>`S4_AC40_MeasureAngle_ByLinesButton` | 단위, UI | Core, Desktop | - | 통과(자동 5개: Core/Desktop) |
+| AC-41 | S-4 | `AC41_Area_ClosedPolyline_AreaPerimeter` (사각형, 벌지 반원)<br>`AC41_Area_Circle_PiR2`<br>`AC41_Area_OpenPolylineOrLine_NotClosed`<br>`S4_AC41_NotClosed_ShowsPromptError` | 단위, UI | Core, Desktop | - | 통과(자동 6개: Core/Desktop) |
+| AC-42 | S-1 | `AC42_RecentFiles_AddMovesToTop_Max10`<br>`AC42_RecentFiles_DuplicateCaseInsensitive_MovedNotDuplicated`<br>`S1_AC42_RecentList_PersistsAfterRestart` (임시 설정 폴더) | 단위, UI | Desktop | - | 통과(자동 2개: Desktop) |
+| AC-43 | S-1 | `S1_AC43_RecentMissingFile_ShowsNotFoundRecent_RemovesItem` | UI | Desktop | - | 통과(자동 1개: Desktop) |
+| AC-44 | S-4 | `AC44_FontResolver_UnmappedShx_UsesDefaultFont`<br>`AC44_FontResolver_MappedShx_UsesMapping`<br>`AC44_FontResolver_TrueTypeNotInstalled_UsesDefault` `[가정]` | 단위 | Core | - | 통과(자동 1개: Desktop) `[스파이크 의존 SP-4]` |
+| AC-45 | S-9 | `AC45_FontResolver_Report_ListsFontsAndResult`<br>`S9_AC45_FontReport_SortedDefaultMappedTrueType`<br>`S9_AC45_NoTextStyles_ShowsEmpty` | 단위, UI | Core, Desktop | - | 통과(자동 2개: Desktop) |
+| AC-46 | S-8, S-9 | `S8_AC46_AddMapping_ReopenDrawing_Applied`<br>`S8_AC46_Mapping_PersistsAfterRestart`<br>`S9_AC46_AddSelectedMapping_OpensS8WithName` | UI | Desktop | - | 통과(자동 3개: Desktop) |
+| AC-47 | S-4, S-8 | `AC47_ColorResolver_Aci7_InvertsWithBackground`<br>`S4_AC47_CtrlB_TogglesImmediately_PersistsAfterRestart` | 단위, UI | Core, Desktop | - | 통과(자동 4개: Desktop) |
 
 ### 1.2 비교 (F-13~F-18)
 | 인수 조건 ID | 화면 ID | 테스트 이름 | 종류 | 프로젝트 | 수동 | 상태 |
 |---|---|---|---|---|---|---|
-| AC-48 | S-5, S-6 | `S5_AC48_SelectAAndB_Compare_OpensResultWorkspace` | UI | Desktop | - | 미작성 |
-| AC-49 | S-5 | `S5_AC49_SwapAB_SwapsPaths_KeepsOptions_ReprobesBoth`<br>`AC49_CompareSwapped_AddedDeletedInverted_ChangedSame` | UI, 단위 | Desktop, Core | - | 미작성 |
-| AC-50 | S-5 | `S5_AC50_SamePath_ShowsSameFile_CompareDisabled` (대소문자 차이, `..`, 상대 경로)<br>`AC50_PathNormalization_EquivalentPathsEqual` | UI, 단위 | Desktop | - | 미작성 |
-| AC-51 | S-3, S-5 | `S5_AC51_BCorrupt_ShowsTargetBAndReason_ReturnsToS5_FieldErrorBorder`<br>`S5_AC51_AUnsupportedVersionAtOpenTime_ShowsTargetA` (Probe 뒤 파일이 바뀐 경우) | UI | Desktop | - | 미작성 |
-| AC-52 | S-2, S-5 | `S2_AC52_CompareCancel_ReturnsToS5_StatusCancelled`<br>`AC52_CompareAsync_CancellationHonored` | UI, 단위 | Desktop, Core | - | 미작성 |
-| AC-53 | - | `AC53_Compare_SourcesSha256AndLastWriteUnchanged` | 통합 | Dwg | - | 미작성 |
-| AC-54 | S-6 | `AC54_Compare50kPlus50k_Under30s` (8절) | 성능 | Perf | M-5 | 미작성 |
-| AC-55 | S-6 | `AC55_Classify_AddedDeletedChangedUnchanged` | 단위 | Core | - | 미작성 |
-| AC-56 | S-6 | `AC56_SameHandleSameKind_Matched`<br>`AC56_SameHandleDifferentKind_NotMatched_DeletedAndAdded`<br>`AC56_HandleChangedIdenticalCopy_GeometryFallbackUnchanged`<br>`AC56_GeometryFallback_NeverProducesChanged`<br>`AC56_GeometryFallback_DifferentLayer_NotMatched`<br>`AC56_GeometryFallback_Duplicates_OneToOneByHandleOrder` | 단위 | Core | M-2 (ZWCAD 핸들 유지) | 미작성 `[스파이크 의존 SP-2]` |
-| AC-57 | S-6 | `AC57_EachProperty_ChangeRecordedWithKey` (Theory: 기하, 반지름, 레이어, 색, 선종류, 문자 내용, 문자 높이, 블록 이름, 삽입점, 축척, 회전, 속성값)<br>`AC57_MultipleChanges_AllRecorded` | 단위 | Core | - | 미작성 |
-| AC-58 | S-6 | `AC58_DiffBelowTolerance_Same` (0.0009)<br>`AC58_DiffEqualTolerance_Same` (0.001, `[가정]` 상대 오차 1e-12 허용)<br>`AC58_DiffAboveTolerance_Changed` (0.0011)<br>`AC58_ArcAngle_ComparedViaEndpoints` `[가정]` | 단위 | Core | - | 미작성 |
-| AC-59 | S-6 | `AC59_DrawOrderOnly_ZeroDiffs`<br>`AC59_FxCmpOrder_StorageOrderOnly_ZeroDiffs` | 단위, 통합 | Core, Dwg | - | 미작성 |
-| AC-60 | S-6 | `AC60_PaperSpaceEntities_NotCompared_FlagSet`<br>`S6_AC60_ShowsPaperSpaceIgnoredLabel` | 단위, UI | Core, Desktop | - | 미작성 |
-| AC-61 | S-6 | `AC61_BlockDefinitionChanged_InsertChanged_WithBlockDefinitionKey`<br>`AC61_NestedBlockChanged_PropagatesToOuterInsert`<br>`AC61_AnonymousDimensionBlock_NotPropagated` | 단위 | Core | - | 미작성 |
-| AC-62 | S-6 | `AC62_GoldenPairs_ResultEqualsExpectedJson` (FX-CMP-GOLD 전 쌍, 누락 0·오탐 0)<br>`AC62_FxRev_ResultEqualsHumanAnswerList` (ZWCAD 개정본) | 통합 | Dwg (+Core) | M-3 (FX-REV 제작) | 미작성 |
-| AC-63 | S-6 | `AC63_DiffStyleMap_StatusToColorPerCanvas`<br>`S6_AC63_SideBySide_HeadersAndLegends`<br>`S6_AC63_Screenshot_MatchesBaseline` | 단위, UI | Core/Desktop, Desktop | - | 미작성 |
-| AC-64 | S-6 | `S6_AC64_CountsEqualDiffListPerKind_AfterExcludedLayers` | UI | Desktop | - | 미작성 |
-| AC-65 | S-6 | `S6_AC65_ToggleKind_HidesInBothCanvases` (체크 상자, Ctrl+1~4)<br>`S6_AC65_ToggledOffKind_HiddenInList` `[가정]` | UI | Desktop | - | 미작성 |
-| AC-66 | S-6 | `S6_AC66_ClickChangedOnA_HighlightsBothAndSelectsRow`<br>`S6_AC66_ClickUnchanged_NoAction` | UI | Desktop | - | 미작성 |
-| AC-67 | S-6 | `AC67_SyncedViewport_SharedCenterAndScale`<br>`S6_AC67_ZoomPanExtentsOnEitherSide_RangeDiffWithin1Px` (배율 100%·150%, 홀수 폭) | 단위(뷰포트), UI | Core/Desktop, Desktop | M-4 (실제 Windows 배율) | 미작성 |
-| AC-68 | S-6 | `S6_AC68_NoDiffs_ShowsNoDifferences`<br>`S6_AC68_OnlyLayerDiffs_ShowsLayerOnlyMessage` | UI | Desktop | - | 미작성 |
-| AC-69 | S-6 | `AC69_ChangeSummary_Format` (반지름, 레이어, 문자 20자 생략, 위치 이동, 블록 정의 변경, "외 N개")<br>`S6_AC69_DiffList_ColumnsPerRow` | 단위, UI | Core, Desktop | - | 미작성 |
-| AC-70 | S-6 | `S6_AC70_SelectRow_BothViewsFitObject_HighlightPerKind` (삭제=A, 추가=B, 변경=양쪽, 최소 표시 크기) | UI | Desktop | - | 미작성 |
-| AC-71 | S-6 | `S6_AC71_FilterByKindAndLayer_OnlyMatchingRows`<br>`S6_AC71_FilterNoMatch_ShowsEmptyFilter` | UI | Desktop | - | 미작성 |
-| AC-72 | S-6 | `S6_AC72_F8_ShiftF8_FollowFilteredOrder`<br>`S6_AC72_WrapAround_ShowsWrapStatus` | UI | Desktop | - | 미작성 |
-| AC-73 | S-5, S-6 | `AC73_Moved0_01_Tolerance0_001_Changed`<br>`AC73_Moved0_01_Tolerance0_1_Unchanged`<br>`S5_AC73_ChangeTolerance_Rerun_NewResult` | 단위, UI | Core, Desktop | - | 미작성 |
-| AC-74 | S-5, S-6 | `AC74_ExcludedLayer_RemovedFromResultsAndCounts`<br>`AC74_ExcludedOnEitherSide_Removed` `[가정]`<br>`AC74_ExcludedLayer_CaseInsensitive` | 단위 | Core | - | 미작성 |
-| AC-75 | S-5 | `AC75_GeometryOnly_ColorLinetypeDiff_Unchanged`<br>`AC75_GeometryOnly_LayerDiff_StillChanged` `[가정]` | 단위 | Core | - | 미작성 |
-| AC-76 | S-6 | `AC76_Csv_HeaderColumns_Utf8Bom_KoreanReadBack`<br>`AC76_Csv_QuotesCommasNewlines_Escaped`<br>`AC76_Csv_FormulaInjection_Prefixed` (`= + - @`)<br>`S6_AC76_Export_FullListRegardlessOfFilter` `[가정]` / `S6_AC76_ExportReadOnlyTarget_ShowsExportError` | 단위, UI | Core, Desktop | M-4 (엑셀에서 열기) | 미작성 |
-| AC-105 | S-6 | `AC105_LayerDiffs_AddDeleteColorLinetypeOnFrozenLocked`<br>`AC105_HeaderSettingsChanged_NotReported`<br>`S6_AC105_LayerDiffTab_RowsAndEmptyMessage` | 단위, UI | Core, Desktop | - | 미작성 |
-| AC-106 | S-6 | `S6_AC106_PointerMoveOnA_SyncCursorOnBAtSameWorldPoint`<br>`S6_AC106_PointerLeavesBoth_SyncCursorRemoved` | UI | Desktop | - | 미작성 |
+| AC-48 | S-5, S-6 | `S5_AC48_SelectAAndB_Compare_OpensResultWorkspace` | UI | Desktop | - | 통과(자동 10개: Desktop) |
+| AC-49 | S-5 | `S5_AC49_SwapAB_SwapsPaths_KeepsOptions_ReprobesBoth`<br>`AC49_CompareSwapped_AddedDeletedInverted_ChangedSame` | UI, 단위 | Desktop, Core | - | 통과(자동 1개: Desktop) |
+| AC-50 | S-5 | `S5_AC50_SamePath_ShowsSameFile_CompareDisabled` (대소문자 차이, `..`, 상대 경로)<br>`AC50_PathNormalization_EquivalentPathsEqual` | UI, 단위 | Desktop | - | 통과(자동 1개: Desktop) |
+| AC-51 | S-3, S-5 | `S5_AC51_BCorrupt_ShowsTargetBAndReason_ReturnsToS5_FieldErrorBorder`<br>`S5_AC51_AUnsupportedVersionAtOpenTime_ShowsTargetA` (Probe 뒤 파일이 바뀐 경우) | UI | Desktop | - | 통과(자동 2개: Desktop) |
+| AC-52 | S-2, S-5 | `S2_AC52_CompareCancel_ReturnsToS5_StatusCancelled`<br>`AC52_CompareAsync_CancellationHonored` | UI, 단위 | Desktop, Core | - | 통과(자동 3개: Core/Desktop) |
+| AC-53 | - | `AC53_Compare_SourcesSha256AndLastWriteUnchanged` | 통합 | Dwg | - | 통과(자동 2개: Core) |
+| AC-54 | S-6 | `AC54_Compare50kPlus50k_Under30s` (8절) | 성능 | Perf | M-5 | 통과(Mac smoke, 참고) / 기준 PC 측정 대기(M-5) |
+| AC-55 | S-6 | `AC55_Classify_AddedDeletedChangedUnchanged` | 단위 | Core | - | 통과(자동 2개: Core) |
+| AC-56 | S-6 | `AC56_SameHandleSameKind_Matched`<br>`AC56_SameHandleDifferentKind_NotMatched_DeletedAndAdded`<br>`AC56_HandleChangedIdenticalCopy_GeometryFallbackUnchanged`<br>`AC56_GeometryFallback_NeverProducesChanged`<br>`AC56_GeometryFallback_DifferentLayer_NotMatched`<br>`AC56_GeometryFallback_Duplicates_OneToOneByHandleOrder` | 단위 | Core | M-2 (ZWCAD 핸들 유지) | 통과(자동 8개: Core) / 수동 대기 `[스파이크 의존 SP-2]` |
+| AC-57 | S-6 | `AC57_EachProperty_ChangeRecordedWithKey` (Theory: 기하, 반지름, 레이어, 색, 선종류, 문자 내용, 문자 높이, 블록 이름, 삽입점, 축척, 회전, 속성값)<br>`AC57_MultipleChanges_AllRecorded` | 단위 | Core | - | 통과(자동 3개: Core) |
+| AC-58 | S-6 | `AC58_DiffBelowTolerance_Same` (0.0009)<br>`AC58_DiffEqualTolerance_Same` (0.001, `[가정]` 상대 오차 1e-12 허용)<br>`AC58_DiffAboveTolerance_Changed` (0.0011)<br>`AC58_ArcAngle_ComparedViaEndpoints` `[가정]` | 단위 | Core | - | 통과(자동 3개: Core) |
+| AC-59 | S-6 | `AC59_DrawOrderOnly_ZeroDiffs`<br>`AC59_FxCmpOrder_StorageOrderOnly_ZeroDiffs` | 단위, 통합 | Core, Dwg | - | 통과(자동 1개: Core) |
+| AC-60 | S-6 | `AC60_PaperSpaceEntities_NotCompared_FlagSet`<br>`S6_AC60_ShowsPaperSpaceIgnoredLabel` | 단위, UI | Core, Desktop | - | 통과(자동 1개: Core) |
+| AC-61 | S-6 | `AC61_BlockDefinitionChanged_InsertChanged_WithBlockDefinitionKey`<br>`AC61_NestedBlockChanged_PropagatesToOuterInsert`<br>`AC61_AnonymousDimensionBlock_NotPropagated` | 단위 | Core | - | 통과(자동 4개: Core) |
+| AC-62 | S-6 | `AC62_GoldenPairs_ResultEqualsExpectedJson` (FX-CMP-GOLD 전 쌍, 누락 0·오탐 0)<br>`AC62_FxRev_ResultEqualsHumanAnswerList` (ZWCAD 개정본) | 통합 | Dwg (+Core) | M-3 (FX-REV 제작) | 통과(자동 3개: Core) / 수동 대기 |
+| AC-63 | S-6 | `AC63_DiffStyleMap_StatusToColorPerCanvas`<br>`S6_AC63_SideBySide_HeadersAndLegends`<br>`S6_AC63_Screenshot_MatchesBaseline` | 단위, UI | Core/Desktop, Desktop | - | 통과(자동 2개: Desktop) |
+| AC-64 | S-6 | `S6_AC64_CountsEqualDiffListPerKind_AfterExcludedLayers` | UI | Desktop | - | 통과(자동 1개: Desktop) |
+| AC-65 | S-6 | `S6_AC65_ToggleKind_HidesInBothCanvases` (체크 상자, Ctrl+1~4)<br>`S6_AC65_ToggledOffKind_HiddenInList` `[가정]` | UI | Desktop | - | 통과(자동 1개: Desktop) |
+| AC-66 | S-6 | `S6_AC66_ClickChangedOnA_HighlightsBothAndSelectsRow`<br>`S6_AC66_ClickUnchanged_NoAction` | UI | Desktop | - | 통과(자동 1개: Desktop) |
+| AC-67 | S-6 | `AC67_SyncedViewport_SharedCenterAndScale`<br>`S6_AC67_ZoomPanExtentsOnEitherSide_RangeDiffWithin1Px` (배율 100%·150%, 홀수 폭) | 단위(뷰포트), UI | Core/Desktop, Desktop | M-4 (실제 Windows 배율) | 통과(자동 1개: Desktop) / 수동 대기 |
+| AC-68 | S-6 | `S6_AC68_NoDiffs_ShowsNoDifferences`<br>`S6_AC68_OnlyLayerDiffs_ShowsLayerOnlyMessage` | UI | Desktop | - | 통과(자동 1개: Desktop) |
+| AC-69 | S-6 | `AC69_ChangeSummary_Format` (반지름, 레이어, 문자 20자 생략, 위치 이동, 블록 정의 변경, "외 N개")<br>`S6_AC69_DiffList_ColumnsPerRow` | 단위, UI | Core, Desktop | - | 통과(자동 2개: Core/Desktop) |
+| AC-70 | S-6 | `S6_AC70_SelectRow_BothViewsFitObject_HighlightPerKind` (삭제=A, 추가=B, 변경=양쪽, 최소 표시 크기) | UI | Desktop | - | 통과(자동 1개: Desktop) |
+| AC-71 | S-6 | `S6_AC71_FilterByKindAndLayer_OnlyMatchingRows`<br>`S6_AC71_FilterNoMatch_ShowsEmptyFilter` | UI | Desktop | - | 통과(자동 3개: Core/Desktop) |
+| AC-72 | S-6 | `S6_AC72_F8_ShiftF8_FollowFilteredOrder`<br>`S6_AC72_WrapAround_ShowsWrapStatus` | UI | Desktop | - | 통과(자동 1개: Desktop) |
+| AC-73 | S-5, S-6 | `AC73_Moved0_01_Tolerance0_001_Changed`<br>`AC73_Moved0_01_Tolerance0_1_Unchanged`<br>`S5_AC73_ChangeTolerance_Rerun_NewResult` | 단위, UI | Core, Desktop | - | 통과(자동 4개: Core/Desktop) |
+| AC-74 | S-5, S-6 | `AC74_ExcludedLayer_RemovedFromResultsAndCounts`<br>`AC74_ExcludedOnEitherSide_Removed` `[가정]`<br>`AC74_ExcludedLayer_CaseInsensitive` | 단위 | Core | - | 통과(자동 4개: Core/Desktop) |
+| AC-75 | S-5 | `AC75_GeometryOnly_ColorLinetypeDiff_Unchanged`<br>`AC75_GeometryOnly_LayerDiff_StillChanged` `[가정]` | 단위 | Core | - | 통과(자동 2개: Core) |
+| AC-76 | S-6 | `AC76_Csv_HeaderColumns_Utf8Bom_KoreanReadBack`<br>`AC76_Csv_QuotesCommasNewlines_Escaped`<br>`AC76_Csv_FormulaInjection_Prefixed` (`= + - @`)<br>`S6_AC76_Export_FullListRegardlessOfFilter` `[가정]` / `S6_AC76_ExportReadOnlyTarget_ShowsExportError` | 단위, UI | Core, Desktop | M-4 (엑셀에서 열기) | 통과(자동 7개: Core/Desktop) / 수동 대기 |
+| AC-105 | S-6 | `AC105_LayerDiffs_AddDeleteColorLinetypeOnFrozenLocked`<br>`AC105_HeaderSettingsChanged_NotReported`<br>`S6_AC105_LayerDiffTab_RowsAndEmptyMessage` | 단위, UI | Core, Desktop | - | 통과(자동 5개: Core/Desktop) |
+| AC-106 | S-6 | `S6_AC106_PointerMoveOnA_SyncCursorOnBAtSameWorldPoint`<br>`S6_AC106_PointerLeavesBoth_SyncCursorRemoved` | UI | Desktop | - | 통과(자동 1개: Desktop) |
 
 ### 1.3 편집 공통 (F-19~F-21)
 | 인수 조건 ID | 화면 ID | 테스트 이름 | 종류 | 프로젝트 | 수동 | 상태 |
 |---|---|---|---|---|---|---|
-| AC-77 | S-4, S-7 | `S4_AC77_FirstEdit_TitleAsterisk`<br>`S4_AC77_UndoToSavedPoint_AsteriskCleared`<br>`S7_AC77_CloseOrOpenWithChanges_SaveDontSaveCancel` (각 버튼 결과, 기본 버튼=저장, Esc=취소)<br>`S7_AC77_SaveFails_OriginalActionAborted` | UI | Desktop | - | 미작성 |
-| AC-78 | S-7 | `AC78_WritableVersions_Equals_AC1021_AC1024_AC1027_AC1032` (AC1015·AC1018 없음)<br>`AC78_SaveVersionPolicy_SourceWritable_Theory` (원본 AC1021·1024·1027·1032 → 선택 창 없음, 초기 버전 = 원본 버전, 저장·다른 이름으로 저장 모두)<br>`AC78_DefaultSaveVersion_IsAC1032` `[가정, ZWCAD 열림 확인 대기]`<br>`AC78_Save_SourceWritable_SavedInSameVersion` (Theory 4개 버전, 다시 읽어 `Probe` 버전 확인)<br>`AC78_SaveAsync_RequestVersionAc1015OrAc1018_UnsupportedSaveVersion_NoTempFile_OriginalUnchanged` (방어용 거절, 원본 해시 불변, 임시 파일 없음)<br>`AC78_VersionList_SameForAnsiAndKoreanDrawings` (비ANSI 문자 유무와 무관)<br>`S7_AC78_VersionDialog_ListsOnlyFour_NoItemAc1015Ac1018` (AutomationId `S7.SaveVersion.Item.AC1015`·`.AC1018` **없음**, `.AC1032`·`.AC1027`·`.AC1024`·`.AC1021` 순서, 사유 한 줄 `S7.SaveVersion.LegacyNote` 보임)<br>`S7_AC78_VersionDialog_DefaultSelected_AC1032`<br>`S7_AC78_SourceAc1032_CtrlS_NoDialog_SavesDirectly` | 단위, 왕복, UI | Core, Dwg, Desktop | M-1 | 미작성 `[ZWCAD 열림은 M-1 대기]` |
-| AC-79 | S-7 | `AC79_SafeFileSaver_FailAtWrite/Flush/Verify/Replace_OriginalSha256Unchanged_TempRemoved` (Theory, 실패 주입)<br>`S7_AC79_SaveFailed_ShowsMessage` | 단위, UI | Core, Desktop | - | 미작성 |
-| AC-80 | S-7 | `AC80_FirstOverwrite_CreatesBakWithOriginalContent`<br>`AC80_SecondSaveSameSession_BakUnchanged`<br>`AC80_ExistingBak_Overwritten` `[가정]`<br>`AC80_SaveAs_NoBak` | 단위 | Core | - | 미작성 |
-| AC-81 | S-7 | `AC81_Overwrite_UnreadInfo_NeedsConfirmation`<br>`S7_AC81_LossWarning_SaveAsDefault_SaveAnyway_Cancel`<br>`S7_AC81_SaveAs_NoLossWarning`<br>`S7_AC81_AfterSaveAnyway_NotAskedAgainSameCount` `[가정]` | 통합, UI | Dwg, Desktop | - | 미작성 `[스파이크 의존 SP-1]` |
-| AC-82 | S-7 | `AC82_SaveAs_NewFileCreated_OriginalUnchanged`<br>`S7_AC82_SaveAs_TitleRecentAndEditTargetBecomeNewPath`<br>`S7_AC82_SaveAs_NoExtension_AppendsDwg` | 통합, UI | Dwg, Desktop | - | 미작성 |
-| AC-83 | - | `AC83_RoundTrip_NoEdit_CountKindCoordsLayersHandlesEqual` (호환성 세트 × WritableVersions = AC1021·1024·1027·1032. AC1015·AC1018은 저장 대상이 아니므로 이 시험에서 뺀다. SP-1: ACadSharp 재읽기 기준 불일치 0)<br>`AC83_RoundTrip_AfterEachCommand_ReopensAsEdited` (6개 명령)<br>`AC83_RoundTrip_UntouchedEntities_CoordinatesBitIdentical` | 왕복 | Dwg | M-1 | 미작성 `[ZWCAD 열림은 M-1 대기]` |
-| AC-84 | - | (자동 없음) | 수동 | - | **M-1** | 미작성 |
-| AC-85 | S-4 | `AC85_EachCommand_Undo_RestoresModel_Redo_Reapplies` (Theory: 삭제·이동·복사·선·문자·레이어 변경)<br>`S4_AC85_CtrlZ_CtrlY_CtrlShiftZ` | 단위, UI | Core, Desktop | - | 미작성 |
-| AC-86 | S-4 | `AC86_Undo50Steps_AllRestored`<br>`AC86_Capacity100_OldestDropped`<br>`AC86_UndoAfterSave_Works_BecomesDirty` | 단위 | Core | - | 미작성 |
-| AC-87 | S-4 | `AC87_Snap_EndpointMidpoint_Within10px`<br>`AC87_Snap_Beyond10px_None`<br>`AC87_Snap_MultipleCandidates_NearestWins`<br>`AC87_Snap_InsideBlock_TransformedPoints`<br>`AC87_Snap_CircleAndFullEllipse_NoCandidates`<br>`AC87_Snap_ArcAndBulgeSegment_EndAndMid`<br>`AC87_Snap_MidpointDisabled_OnlyEndpoint`<br>`S4_AC87_Marker_ShowsKind_ClickUsesExactCoordinate` | 단위, UI | Core, Desktop | - | 미작성 |
-| AC-88 | S-4 | `S4_AC88_F3_TogglesSnapImmediately_ButtonAndStatusBar`<br>`S4_AC88_ToolbarSnapChange_NotWrittenToSettings` (세션 한정, architecture 5.8) | UI | Desktop | - | 미작성 |
+| AC-77 | S-4, S-7 | `S4_AC77_FirstEdit_TitleAsterisk`<br>`S4_AC77_UndoToSavedPoint_AsteriskCleared`<br>`S7_AC77_CloseOrOpenWithChanges_SaveDontSaveCancel` (각 버튼 결과, 기본 버튼=저장, Esc=취소)<br>`S7_AC77_SaveFails_OriginalActionAborted` | UI | Desktop | - | 통과(자동 7개: Desktop) |
+| AC-78 | S-7 | `AC78_WritableVersions_Equals_AC1021_AC1024_AC1027_AC1032` (AC1015·AC1018 없음)<br>`AC78_SaveVersionPolicy_SourceWritable_Theory` (원본 AC1021·1024·1027·1032 → 선택 창 없음, 초기 버전 = 원본 버전, 저장·다른 이름으로 저장 모두)<br>`AC78_DefaultSaveVersion_IsAC1032` `[가정, ZWCAD 열림 확인 대기]`<br>`AC78_Save_SourceWritable_SavedInSameVersion` (Theory 4개 버전, 다시 읽어 `Probe` 버전 확인)<br>`AC78_SaveAsync_RequestVersionAc1015OrAc1018_UnsupportedSaveVersion_NoTempFile_OriginalUnchanged` (방어용 거절, 원본 해시 불변, 임시 파일 없음)<br>`AC78_VersionList_SameForAnsiAndKoreanDrawings` (비ANSI 문자 유무와 무관)<br>`S7_AC78_VersionDialog_ListsOnlyFour_NoItemAc1015Ac1018` (AutomationId `S7.SaveVersion.Item.AC1015`·`.AC1018` **없음**, `.AC1032`·`.AC1027`·`.AC1024`·`.AC1021` 순서, 사유 한 줄 `S7.SaveVersion.LegacyNote` 보임)<br>`S7_AC78_VersionDialog_DefaultSelected_AC1032`<br>`S7_AC78_SourceAc1032_CtrlS_NoDialog_SavesDirectly` | 단위, 왕복, UI | Core, Dwg, Desktop | M-1 | 통과(자동 8개: Core/Desktop/Dwg) / 수동 대기 `[ZWCAD 열림은 M-1 대기]` |
+| AC-79 | S-7 | `AC79_SafeFileSaver_FailAtWrite/Flush/Verify/Replace_OriginalSha256Unchanged_TempRemoved` (Theory, 실패 주입)<br>`S7_AC79_SaveFailed_ShowsMessage` | 단위, UI | Core, Desktop | - | 통과(자동 11개: Desktop/Dwg) |
+| AC-80 | S-7 | `AC80_FirstOverwrite_CreatesBakWithOriginalContent`<br>`AC80_SecondSaveSameSession_BakUnchanged`<br>`AC80_ExistingBak_Overwritten` `[가정]`<br>`AC80_SaveAs_NoBak` | 단위 | Core | - | 통과(자동 1개: Dwg) |
+| AC-81 | S-7 | `AC81_Overwrite_UnreadInfo_NeedsConfirmation`<br>`S7_AC81_LossWarning_SaveAsDefault_SaveAnyway_Cancel`<br>`S7_AC81_SaveAs_NoLossWarning`<br>`S7_AC81_AfterSaveAnyway_NotAskedAgainSameCount` `[가정]` | 통합, UI | Dwg, Desktop | - | 통과(자동 5개: Desktop/Dwg) `[스파이크 의존 SP-1]` |
+| AC-82 | S-7 | `AC82_SaveAs_NewFileCreated_OriginalUnchanged`<br>`S7_AC82_SaveAs_TitleRecentAndEditTargetBecomeNewPath`<br>`S7_AC82_SaveAs_NoExtension_AppendsDwg` | 통합, UI | Dwg, Desktop | - | 통과(자동 4개: Desktop/Dwg) |
+| AC-83 | - | `AC83_RoundTrip_NoEdit_CountKindCoordsLayersHandlesEqual` (호환성 세트 × WritableVersions = AC1021·1024·1027·1032. AC1015·AC1018은 저장 대상이 아니므로 이 시험에서 뺀다. SP-1: ACadSharp 재읽기 기준 불일치 0)<br>`AC83_RoundTrip_AfterEachCommand_ReopensAsEdited` (6개 명령)<br>`AC83_RoundTrip_UntouchedEntities_CoordinatesBitIdentical` | 왕복 | Dwg | M-1 | 통과(자동 4개: Dwg) / 수동 대기 `[ZWCAD 열림은 M-1 대기]` |
+| AC-84 | - | (자동 없음) | 수동 | - | **M-1** | 수동 대기(M-1) |
+| AC-85 | S-4 | `AC85_EachCommand_Undo_RestoresModel_Redo_Reapplies` (Theory: 삭제·이동·복사·선·문자·레이어 변경)<br>`S4_AC85_CtrlZ_CtrlY_CtrlShiftZ` | 단위, UI | Core, Desktop | - | 통과(자동 4개: Core/Desktop) |
+| AC-86 | S-4 | `AC86_Undo50Steps_AllRestored`<br>`AC86_Capacity100_OldestDropped`<br>`AC86_UndoAfterSave_Works_BecomesDirty` | 단위 | Core | - | 통과(자동 9개: Core/Dwg) |
+| AC-87 | S-4 | `AC87_Snap_EndpointMidpoint_Within10px`<br>`AC87_Snap_Beyond10px_None`<br>`AC87_Snap_MultipleCandidates_NearestWins`<br>`AC87_Snap_InsideBlock_TransformedPoints`<br>`AC87_Snap_CircleAndFullEllipse_NoCandidates`<br>`AC87_Snap_ArcAndBulgeSegment_EndAndMid`<br>`AC87_Snap_MidpointDisabled_OnlyEndpoint`<br>`S4_AC87_Marker_ShowsKind_ClickUsesExactCoordinate` | 단위, UI | Core, Desktop | - | 통과(자동 11개: Core/Desktop) |
+| AC-88 | S-4 | `S4_AC88_F3_TogglesSnapImmediately_ButtonAndStatusBar`<br>`S4_AC88_ToolbarSnapChange_NotWrittenToSettings` (세션 한정, architecture 5.8) | UI | Desktop | - | 통과(자동 3개: Core/Desktop) |
 
 ### 1.4 편집 1차 범위 (F-22~F-32 중 유효)
 | 인수 조건 ID | 화면 ID | 테스트 이름 | 종류 | 프로젝트 | 수동 | 상태 |
 |---|---|---|---|---|---|---|
-| AC-89 | S-4 | `AC89_Delete_RemovesEntities`<br>`AC89_DeleteSaveReopen_Absent`<br>`S4_AC89_DeleteKey_ShowsDeletedStatus` | 단위, 왕복, UI | Core, Dwg, Desktop | - | 미작성 |
-| AC-90 | S-4 | `AC90_Move_EachKind_GeometryDisplaced_OtherPropertiesSame` (Theory: 12종)<br>`AC90_MoveSaveReopen_Displaced`<br>`S4_AC90_Move_BaseTarget_And_AtDxDy`<br>`S4_AC90_NonMovableKinds_ExcludedWithWarning` `[스파이크 의존 SP-6]` | 단위, 왕복, UI | Core, Dwg, Desktop | M-1 (편집 반영 파일) | 미작성 |
-| AC-91 | S-4 | `AC91_Copy_NewTempIds_SameProperties_OriginalUnchanged` (복사본은 `Handle.IsTemporary`, 원본 핸들·속성 불변)<br>`AC91_Copy_InsertWithAttributes_AttribNewHandles`<br>`AC91_CopySaveReopen_NoHandleCollision_HandleSeedAboveMaxHandle` (저장 뒤 다시 읽은 도면의 핸들 중복 0, 파일 HANDSEED > 최대 핸들, 복사본 핸들 = 대응표 값)<br>`S4_AC91_Copy_SelectsNewCopies`<br>`S4_AC91_PropertyHandle_PendingText_ThenRealHandleAfterSave` (1.5절 d) | 단위, 왕복, UI | Core, Dwg, Desktop | M-1 | 미작성 `[스파이크 의존 SP-6]` (SP-2 핸들 정책은 1.5절 d에서 시험) |
-| AC-93 | S-4 | `AC93_AddLine_OnCurrentLayer`<br>`S4_AC93_LineTool_ContinuousSegments_OneUndoEach`<br>`S4_AC93_ZeroLength_ShowsZeroLineError` | 단위, UI | Core, Desktop | - | 미작성 |
-| AC-97 | S-10 | `AC97_EditText_OnlyContentChanges` (TEXT, 서식 없는 MTEXT, 서식 있는 MTEXT 원문)<br>`AC97_EditTextKorean_SaveReopen_Intact`<br>`S10_AC97_DoubleClickOrF2_OpensEditor`<br>`S10_AC97_UnchangedContent_NoCommand` | 단위, 왕복, UI | Core, Dwg, Desktop | M-4 (한글 IME) | 미작성 |
-| AC-99 | S-4 | `AC99_ChangeLayer_OnlyLayerChanges`<br>`AC99_SetCurrentLayer_NewLinesGoThere_NotUndoable`<br>`AC99_ChangeLayer_ToLockedLayer_Allowed` `[가정]`<br>`AC99_CurrentLayer_SavedAsClayer` `[가정]`<br>`S4_AC99_CtrlL_PickerPopup_StatusMessage` | 단위, 왕복, UI | Core, Dwg, Desktop | - | 미작성 |
+| AC-89 | S-4 | `AC89_Delete_RemovesEntities`<br>`AC89_DeleteSaveReopen_Absent`<br>`S4_AC89_DeleteKey_ShowsDeletedStatus` | 단위, 왕복, UI | Core, Dwg, Desktop | - | 통과(자동 7개: Core/Desktop/Dwg) |
+| AC-90 | S-4 | `AC90_Move_EachKind_GeometryDisplaced_OtherPropertiesSame` (Theory: 12종)<br>`AC90_MoveSaveReopen_Displaced`<br>`S4_AC90_Move_BaseTarget_And_AtDxDy`<br>`S4_AC90_NonMovableKinds_ExcludedWithWarning` `[스파이크 의존 SP-6]` | 단위, 왕복, UI | Core, Dwg, Desktop | M-1 (편집 반영 파일) | 통과(자동 15개: Core/Desktop/Dwg) / 수동 대기 |
+| AC-91 | S-4 | `AC91_Copy_NewTempIds_SameProperties_OriginalUnchanged` (복사본은 `Handle.IsTemporary`, 원본 핸들·속성 불변)<br>`AC91_Copy_InsertWithAttributes_AttribNewHandles`<br>`AC91_CopySaveReopen_NoHandleCollision_HandleSeedAboveMaxHandle` (저장 뒤 다시 읽은 도면의 핸들 중복 0, 파일 HANDSEED > 최대 핸들, 복사본 핸들 = 대응표 값)<br>`S4_AC91_Copy_SelectsNewCopies`<br>`S4_AC91_PropertyHandle_PendingText_ThenRealHandleAfterSave` (1.5절 d) | 단위, 왕복, UI | Core, Dwg, Desktop | M-1 | 통과(자동 28개: Core/Desktop/Dwg) / 수동 대기 `[스파이크 의존 SP-6]` (SP-2 핸들 정책은 1.5절 d에서 시험) |
+| AC-93 | S-4 | `AC93_AddLine_OnCurrentLayer`<br>`S4_AC93_LineTool_ContinuousSegments_OneUndoEach`<br>`S4_AC93_ZeroLength_ShowsZeroLineError` | 단위, UI | Core, Desktop | - | 통과(자동 7개: Core/Desktop/Dwg) |
+| AC-97 | S-10 | `AC97_EditText_OnlyContentChanges` (TEXT, 서식 없는 MTEXT, 서식 있는 MTEXT 원문)<br>`AC97_EditTextKorean_SaveReopen_Intact`<br>`S10_AC97_DoubleClickOrF2_OpensEditor`<br>`S10_AC97_UnchangedContent_NoCommand` | 단위, 왕복, UI | Core, Dwg, Desktop | M-4 (한글 IME) | 통과(자동 7개: Core/Desktop/Dwg) / 수동 대기 |
+| AC-99 | S-4 | `AC99_ChangeLayer_OnlyLayerChanges`<br>`AC99_SetCurrentLayer_NewLinesGoThere_NotUndoable`<br>`AC99_ChangeLayer_ToLockedLayer_Allowed` `[가정]`<br>`AC99_CurrentLayer_SavedAsClayer` `[가정]`<br>`S4_AC99_CtrlL_PickerPopup_StatusMessage` | 단위, 왕복, UI | Core, Dwg, Desktop | - | 통과(자동 7개: Core/Desktop/Dwg) |
 
 ### 1.4-1 저장 버전·읽기 전용 (AC-107~AC-114, 2026-12-12 추가)
 입력 파일(6.1절): AC1015·AC1018 판은 FX-VERSIONS, 한글이 든 구형 판은 FX-KOREAN-LEGACY(ZWCAD 제작), 비정상 HANDSEED 파일은 FX-HANDSEED-BAD(FixtureGen이 FX-BASIC에서 파생). 화면 문구는 키(`save.*`, `notice.readOnly.*`, `dialog.readOnly.*`, `error.*`)가 문구 사전과 같은지로 확인한다.
 
 | 인수 조건 ID | 화면 ID | 테스트 이름 | 종류 | 프로젝트 | 수동 | 상태 |
 |---|---|---|---|---|---|---|
-| AC-107 | S-7 | `AC107_SaveVersionPolicy_SourceAc1015Ac1018_NeedsVersionChoice_ShowDowngradeNotice_InitialAc1032` (Theory: 두 형식 × 저장·다른 이름으로 저장)<br>`AC107_SaveVersionPolicy_SourceAc1021Plus_SaveAs_NoChoice_OriginalFormatProposed` (Q-19, architecture 5.3 주석)<br>`S7_AC107_CtrlS_Ac1015Source_ShowsNoticeAndVersionDialog` (안내 = `save.versionUpgradeNotice`, `S7.SaveVersion.Notice`·`.OriginalFormat`·`.BackupNote`, 버튼 `.Overwrite`(기본)·`.SaveAs`·`.Cancel`)<br>`S7_AC107_SaveAs_Ac1018Source_B2Dialog_NoOverwriteButton_NoBackupNote`<br>`S7_AC107_Cancel_NothingWritten_DirtyUnchanged_FileHashUnchanged`<br>`S7_AC107_FromCloseConfirm_SaveThenVersionCancel_AbortsOriginalAction` (ui-guide S-7 흐름)<br>`S7_AC107_OrderIs_VersionDialog_Then_LossWarning` (b → c)<br>`S7_AC107_Ac1021Source_CtrlS_NoVersionDialog` | 단위, UI | Core, Desktop | M-9 | 미작성 |
-| AC-108 | S-7, S-4 | `AC108_Overwrite_Ac1015Source_BakHoldsOriginalBytes_SavedAtChosenVersion` (`.bak` SHA-256 = 열기 전 원본, 새 파일 `Probe` 버전 = 선택 버전, Theory 4개 선택 버전)<br>`AC108_SaveAs_Ac1018Source_OriginalHashAndMtimeUnchanged_NoBak`<br>`AC108_AfterSave_SourceVersionAndHeaderSourceVersionUpdated_SecondCtrlS_NoDialog`<br>`AC108_SaveFails_SourceVersionUnchanged`<br>`S4_AC108_StatusBarVersion_UpdatedAfterSave` (`S4.Status.Version`, `status.savedUpgraded`)<br>`S4_AC108_SaveAs_TitleRecentEditTargetFollowNewPath` | 통합, UI | Dwg, Desktop | M-9 | 미작성 |
-| AC-109 | - | `AC109_RoundTrip_KoreanAc1015Ac1018_To_Ac1021Plus_TextEqualsSource` (Theory: 원본 AC1015·AC1018 × 저장 AC1021·1024·1027·1032, TEXT·MTEXT·문자 스타일·레이어 이름·블록 이름의 한글, 입력 FX-KOREAN-LEGACY)<br>`AC109_Save_NoQuestionMarkSubstitution_AllStringFields` (저장 파일 전체 문자열에 `?` 없음, 원본에 `?`가 없을 때)<br>`AC109_Overwrite_BakKeepsOriginalKoreanBytes`<br>`S4_AC109_Ac1015Korean_SaveReopen_DisplayedTextEqualsBefore` | 왕복, UI | Dwg, Desktop | M-10 | 미작성 `[스파이크 의존 SP-4: 열 때 한글 정상 디코딩]`, 입력 파일 제작 필요 |
-| AC-110 | S-1, S-4 | `AC110_Open_HandleSeedBelowMax_Succeeds_IsReadOnly_ReasonHandleSeedInvalid` (FX-HANDSEED-BAD 변형: 낮춤 / 최대와 같음 / 비그래픽 객체가 최대)<br>`AC110_HandleSeedCheck_Boundary_SeedEqualsMax_Invalid_SeedMaxPlus1_Valid` (메모리 문서, Theory)<br>`AC110_HandleSeedCheck_MaxHandleCoversNonGraphicalObjectsAndTables`<br>`AC110_HandleSeedCheck_Throws_ReasonHandleCheckFailed_OpensReadOnly` `[가정]`<br>`AC110_Open_NormalFixtures_NotReadOnly` (호환성 세트 전부. 오탐 0, ZWCAD 제작 파일은 출처별로 따로 보고)<br>`AC110_ViewTools_ReadOnlyDoc_SameResultsAsNormalCopy` (표시 목록 항목 수·확대·레이어 켜고 끄기·선택·속성·측정 값이 HANDSEED만 고친 같은 도면과 같음)<br>`AC110_OpenForCompare_RetainForSaveFalse_NoHandleCheck`<br>`S4_AC110_OpenReadOnly_NoErrorDialog_ViewToolsEnabled` | 통합, 단위, UI | Dwg, Core, Desktop | M-11 | 미작성 `[스파이크 의존 SP-3: 점검 시간]` |
-| AC-111 | S-3, S-4 | `S4_AC111_TitleHasReadOnlySuffix_NoAsterisk` (`Shell.Window`, `title.readOnlySuffix`)<br>`S4_AC111_StatusBadge_ReadOnly_SymbolAndText` (`S4.Status.ReadOnly`, 글자 + 🔒)<br>`S3_AC111_NoticeBar_OnceAfterOpen_TextPerReason` (`S4.Notice.ReadOnly`, `HandleSeedInvalid`·`HandleCheckFailed`·generic 문구가 사전과 같음)<br>`S3_AC111_NoticeClosed_BadgeRemains_NoticeNotReshown`<br>`S3_AC111_BadgeClickOrEnter_OpensReasonDialog` (`S3.ReadOnlyReason`, `.Ok` 하나)<br>`S3_AC111_NoticeDetails_OpensSameReasonDialog`<br>`S3_AC111_CompareRoundTrip_NoticeNotReshown`<br>`S3_AC111_CloseAndReopenSameFile_NoticeShownAgain` `[가정]`<br>`S3_AC111_ReasonDialog_NoFullPathNoExceptionText` `[Security]` | UI | Desktop | M-9 | 미작성 |
-| AC-112 | S-4, S-10 | `AC112_CommandStack_Execute_ReadOnly_RejectedDocumentReadOnly` (Theory: 삭제·이동·복사·선·문자 수정·레이어 변경 + `SetCurrentLayer`. 모델·`PendingSaveHandles`·스택 불변)<br>`AC112_UndoRedo_ReadOnly_NoOp_CanUndoFalse`<br>`S4_AC112_EditToolbarMenuAndCurrentLayer_Disabled` (`S4.Toolbar.Delete`·`.Move`·`.Copy`·`.Line`·`.EditText`·`.ChangeLayer`·`.Undo`·`.Redo`·`.CurrentLayer`, 메뉴, 레이어 우클릭 `S4.Layers.Menu.SetCurrent`·`.MoveSelection`)<br>`S4_AC112_DisabledControls_HaveTooltipTipReadOnly` (`ToolTip.ShowOnDisabled`)<br>`S4_AC112_Shortcuts_Delete_M_C_L_F2_CtrlL_CtrlZ_ShowReadOnlyBlockedStatus_ModelUnchanged`<br>`S4_AC112_LayerDoubleClick_ShowsBlockedStatus_CurrentLayerUnchanged`<br>`S4_AC112_PropertyPanel_HasNoEditControls`<br>`S10_AC112_DoubleClickText_F2_EditorNotOpened`<br>`S4_AC112_LayerVisibilityToggle_StillWorks_NotDirty` (보기 상태는 허용)<br>`S3_AC112_UiBypass_CoreReturnsDocumentReadOnly_ShowsErrorDialog` (`S3.Error.DocumentReadOnly`) | 단위, UI | Core, Desktop | M-9 | 미작성 |
-| AC-113 | S-4, S-7 | `AC113_SaveAsync_ReadOnly_FailureDocumentReadOnly_NoTempFile` (원본 SHA-256·수정 일시·폴더 파일 목록 불변)<br>`AC113_FormatSessionApplyChanges_ReadOnly_Throws`<br>`AC113_ReadOnlySession_EditAndSaveAttempts_CadDocumentUnchanged` (아래 1.5절 e)<br>`AC113_IsDirty_AlwaysFalse_ReadOnly`<br>`S4_AC113_SaveAndSaveAs_Disabled_ToolbarMenuAndCtrlS` (`S4.Toolbar.Save`, `S4.Menu.File.Save`·`.SaveAs`, 단축키 → `status.readOnlySaveBlocked`)<br>`S7_AC113_Close_OpenAnother_NoSaveConfirm_ReadOnlyDoc` (`S7.Unsaved.*` 안 뜸) | 단위, 통합, UI | Core, Dwg, Desktop | M-9 | 미작성 |
-| AC-114 | S-5, S-6 | `S5_AC114_ReadOnlyDoc_AsA_AsB_SelectableWithoutNotice_CompareEnabled`<br>`AC114_Compare_HandleSeedBadVsFixedPair_ResultEqualsExpected` (HANDSEED만 다른 쌍 → 차이 0, FX-HANDSEED-BAD 쌍)<br>`AC114_CompareAsync_ReadOnlyFile_OpensWithRetainForSaveFalse`<br>`AC114_Compare_ReadOnlySources_Sha256AndLastWriteUnchanged` (AC-53)<br>`S6_AC114_ResultScreen_NoReadOnlyBadge`<br>`S6_AC114_CloseCompare_BackToS4_StillReadOnly_NoticeNotReshown`<br>`S4_AC114_ReadOnlyViewDrawing_PrefillsA_OpensS5` | 통합, UI | Dwg, Desktop | - | 미작성 |
+| AC-107 | S-7 | `AC107_SaveVersionPolicy_SourceAc1015Ac1018_NeedsVersionChoice_ShowDowngradeNotice_InitialAc1032` (Theory: 두 형식 × 저장·다른 이름으로 저장)<br>`AC107_SaveVersionPolicy_SourceAc1021Plus_SaveAs_NoChoice_OriginalFormatProposed` (Q-19, architecture 5.3 주석)<br>`S7_AC107_CtrlS_Ac1015Source_ShowsNoticeAndVersionDialog` (안내 = `save.versionUpgradeNotice`, `S7.SaveVersion.Notice`·`.OriginalFormat`·`.BackupNote`, 버튼 `.Overwrite`(기본)·`.SaveAs`·`.Cancel`)<br>`S7_AC107_SaveAs_Ac1018Source_B2Dialog_NoOverwriteButton_NoBackupNote`<br>`S7_AC107_Cancel_NothingWritten_DirtyUnchanged_FileHashUnchanged`<br>`S7_AC107_FromCloseConfirm_SaveThenVersionCancel_AbortsOriginalAction` (ui-guide S-7 흐름)<br>`S7_AC107_OrderIs_VersionDialog_Then_LossWarning` (b → c)<br>`S7_AC107_Ac1021Source_CtrlS_NoVersionDialog` | 단위, UI | Core, Desktop | M-9 | 통과(자동 5개: Core/Desktop) / 수동 대기 |
+| AC-108 | S-7, S-4 | `AC108_Overwrite_Ac1015Source_BakHoldsOriginalBytes_SavedAtChosenVersion` (`.bak` SHA-256 = 열기 전 원본, 새 파일 `Probe` 버전 = 선택 버전, Theory 4개 선택 버전)<br>`AC108_SaveAs_Ac1018Source_OriginalHashAndMtimeUnchanged_NoBak`<br>`AC108_AfterSave_SourceVersionAndHeaderSourceVersionUpdated_SecondCtrlS_NoDialog`<br>`AC108_SaveFails_SourceVersionUnchanged`<br>`S4_AC108_StatusBarVersion_UpdatedAfterSave` (`S4.Status.Version`, `status.savedUpgraded`)<br>`S4_AC108_SaveAs_TitleRecentEditTargetFollowNewPath` | 통합, UI | Dwg, Desktop | M-9 | 통과(자동 3개: Core/Desktop) / 수동 대기 |
+| AC-109 | - | `AC109_RoundTrip_KoreanAc1015Ac1018_To_Ac1021Plus_TextEqualsSource` (Theory: 원본 AC1015·AC1018 × 저장 AC1021·1024·1027·1032, TEXT·MTEXT·문자 스타일·레이어 이름·블록 이름의 한글, 입력 FX-KOREAN-LEGACY)<br>`AC109_Save_NoQuestionMarkSubstitution_AllStringFields` (저장 파일 전체 문자열에 `?` 없음, 원본에 `?`가 없을 때)<br>`AC109_Overwrite_BakKeepsOriginalKoreanBytes`<br>`S4_AC109_Ac1015Korean_SaveReopen_DisplayedTextEqualsBefore` | 왕복, UI | Dwg, Desktop | M-10 | 부분 통과(자동 1개: Dwg; 구형 한글 왕복은 ACadSharp가 AC1015·AC1018에 한글을 쓰지 못해 자동 불가, M-10) / 수동 대기 `[스파이크 의존 SP-4: 열 때 한글 정상 디코딩]`, 입력 파일 제작 필요 |
+| AC-110 | S-1, S-4 | `AC110_Open_HandleSeedBelowMax_Succeeds_IsReadOnly_ReasonHandleSeedInvalid` (FX-HANDSEED-BAD 변형: 낮춤 / 최대와 같음 / 비그래픽 객체가 최대)<br>`AC110_HandleSeedCheck_Boundary_SeedEqualsMax_Invalid_SeedMaxPlus1_Valid` (메모리 문서, Theory)<br>`AC110_HandleSeedCheck_MaxHandleCoversNonGraphicalObjectsAndTables`<br>`AC110_HandleSeedCheck_Throws_ReasonHandleCheckFailed_OpensReadOnly` `[가정]`<br>`AC110_Open_NormalFixtures_NotReadOnly` (호환성 세트 전부. 오탐 0, ZWCAD 제작 파일은 출처별로 따로 보고)<br>`AC110_ViewTools_ReadOnlyDoc_SameResultsAsNormalCopy` (표시 목록 항목 수·확대·레이어 켜고 끄기·선택·속성·측정 값이 HANDSEED만 고친 같은 도면과 같음)<br>`AC110_OpenForCompare_RetainForSaveFalse_NoHandleCheck`<br>`S4_AC110_OpenReadOnly_NoErrorDialog_ViewToolsEnabled` | 통합, 단위, UI | Dwg, Core, Desktop | M-11 | 통과(자동 7개: Core/Desktop/Dwg) / 수동 대기 `[스파이크 의존 SP-3: 점검 시간]` |
+| AC-111 | S-3, S-4 | `S4_AC111_TitleHasReadOnlySuffix_NoAsterisk` (`Shell.Window`, `title.readOnlySuffix`)<br>`S4_AC111_StatusBadge_ReadOnly_SymbolAndText` (`S4.Status.ReadOnly`, 글자 + 🔒)<br>`S3_AC111_NoticeBar_OnceAfterOpen_TextPerReason` (`S4.Notice.ReadOnly`, `HandleSeedInvalid`·`HandleCheckFailed`·generic 문구가 사전과 같음)<br>`S3_AC111_NoticeClosed_BadgeRemains_NoticeNotReshown`<br>`S3_AC111_BadgeClickOrEnter_OpensReasonDialog` (`S3.ReadOnlyReason`, `.Ok` 하나)<br>`S3_AC111_NoticeDetails_OpensSameReasonDialog`<br>`S3_AC111_CompareRoundTrip_NoticeNotReshown`<br>`S3_AC111_CloseAndReopenSameFile_NoticeShownAgain` `[가정]`<br>`S3_AC111_ReasonDialog_NoFullPathNoExceptionText` `[Security]` | UI | Desktop | M-9 | 통과(자동 3개: Desktop) / 수동 대기 |
+| AC-112 | S-4, S-10 | `AC112_CommandStack_Execute_ReadOnly_RejectedDocumentReadOnly` (Theory: 삭제·이동·복사·선·문자 수정·레이어 변경 + `SetCurrentLayer`. 모델·`PendingSaveHandles`·스택 불변)<br>`AC112_UndoRedo_ReadOnly_NoOp_CanUndoFalse`<br>`S4_AC112_EditToolbarMenuAndCurrentLayer_Disabled` (`S4.Toolbar.Delete`·`.Move`·`.Copy`·`.Line`·`.EditText`·`.ChangeLayer`·`.Undo`·`.Redo`·`.CurrentLayer`, 메뉴, 레이어 우클릭 `S4.Layers.Menu.SetCurrent`·`.MoveSelection`)<br>`S4_AC112_DisabledControls_HaveTooltipTipReadOnly` (`ToolTip.ShowOnDisabled`)<br>`S4_AC112_Shortcuts_Delete_M_C_L_F2_CtrlL_CtrlZ_ShowReadOnlyBlockedStatus_ModelUnchanged`<br>`S4_AC112_LayerDoubleClick_ShowsBlockedStatus_CurrentLayerUnchanged`<br>`S4_AC112_PropertyPanel_HasNoEditControls`<br>`S10_AC112_DoubleClickText_F2_EditorNotOpened`<br>`S4_AC112_LayerVisibilityToggle_StillWorks_NotDirty` (보기 상태는 허용)<br>`S3_AC112_UiBypass_CoreReturnsDocumentReadOnly_ShowsErrorDialog` (`S3.Error.DocumentReadOnly`) | 단위, UI | Core, Desktop | M-9 | 통과(자동 8개: Core/Desktop/Dwg) / 수동 대기 |
+| AC-113 | S-4, S-7 | `AC113_SaveAsync_ReadOnly_FailureDocumentReadOnly_NoTempFile` (원본 SHA-256·수정 일시·폴더 파일 목록 불변)<br>`AC113_FormatSessionApplyChanges_ReadOnly_Throws`<br>`AC113_ReadOnlySession_EditAndSaveAttempts_CadDocumentUnchanged` (아래 1.5절 e)<br>`AC113_IsDirty_AlwaysFalse_ReadOnly`<br>`S4_AC113_SaveAndSaveAs_Disabled_ToolbarMenuAndCtrlS` (`S4.Toolbar.Save`, `S4.Menu.File.Save`·`.SaveAs`, 단축키 → `status.readOnlySaveBlocked`)<br>`S7_AC113_Close_OpenAnother_NoSaveConfirm_ReadOnlyDoc` (`S7.Unsaved.*` 안 뜸) | 단위, 통합, UI | Core, Dwg, Desktop | M-9 | 통과(자동 5개: Core/Desktop/Dwg) / 수동 대기 |
+| AC-114 | S-5, S-6 | `S5_AC114_ReadOnlyDoc_AsA_AsB_SelectableWithoutNotice_CompareEnabled`<br>`AC114_Compare_HandleSeedBadVsFixedPair_ResultEqualsExpected` (HANDSEED만 다른 쌍 → 차이 0, FX-HANDSEED-BAD 쌍)<br>`AC114_CompareAsync_ReadOnlyFile_OpensWithRetainForSaveFalse`<br>`AC114_Compare_ReadOnlySources_Sha256AndLastWriteUnchanged` (AC-53)<br>`S6_AC114_ResultScreen_NoReadOnlyBadge`<br>`S6_AC114_CloseCompare_BackToS4_StillReadOnly_NoticeNotReshown`<br>`S4_AC114_ReadOnlyViewDrawing_PrefillsA_OpensS5` | 통합, UI | Dwg, Desktop | - | 통과(자동 2개: Desktop/Dwg) |
 
 - **매핑되지 않은 인수 조건: 없음.** 유효 AC 104개 모두 매핑했다(스크립트로 1절 표의 AC 행을 세어 확인: 104행, 중복·누락 0).
 - 자동 테스트가 있는 AC: **103개**. 수동으로만 확인하는 AC: **1개(AC-84)**.
 - 자동 테스트 + 수동 보완이 필요한 AC(1절 표 수동 열에 M-n이 있는 행): **26개** — AC-2, AC-3, AC-6, AC-8, AC-9, AC-12, AC-13, AC-19, AC-23, AC-54, AC-56, AC-62, AC-67, AC-76, AC-78, AC-83, AC-90, AC-91, AC-97, AC-107, AC-108, AC-109, AC-110, AC-111, AC-112, AC-113. (이전 계획 19개 + 이번 추가 7개. AC-78·83·90·91은 M-1에서 ZWCAD 열림을 함께 확인, AC-107~AC-113은 M-9~M-11에서 실제 표시·실제 파일 확인.)
 - 입력 파일 제작이 있어야 시험을 쓸 수 있는 AC(새 항목): AC-109(FX-KOREAN-LEGACY, 사람 ZWCAD), AC-110~AC-114(FX-HANDSEED-BAD, FixtureGen).
 - 기준 PC에서 측정해야 판정할 수 있는 AC: AC-19, AC-54(Mac·CI 값은 참고).
+
+### 1.6 AC 커버리지 현황 (코드 대조, 2026-12-13)
+방법: `tests/` 아래 `*.cs`에서 `[Trait("AC", "AC-n")]`을 메서드 단위로 수집(Theory는 1개로 셈, 스크립트는 QA 작업 임시 폴더). 유효 AC 104개 기준, 폐기 AC는 제외했다.
+
+| 구분 | 건수 | AC |
+|---|---|---|
+| (a) 자동 시험이 있음 | **102** | 아래 표 |
+| (b) 자동 시험이 없음 | **2** | AC-19(성능 p95 100ms, `PerfTests`는 콘솔 앱이라 Mac 기준 값 없음, 기준 PC 필요 M-5), AC-84(ZWCAD 2024 열림, 사람 M-1) |
+| (c) 계획에는 있는데 코드에 없는 항목 | 개별 시험 이름 단위로 다수 | 계획 표의 시험 이름은 후보였고 구현 때 합치거나 이름이 달라졌다. AC 단위로는 (b) 2개를 뺀 모두 1개 이상 자동 시험이 있다. 개별 미구현 항목은 아래 "미구현 계획 항목" 참고 |
+| 수동 확인이 함께 필요 | 24 | AC-2·3·6·8·9·12·13·23·56·62·67·76·78·83·90·91·97·107~113 (1절 표 "수동" 열, 사람이 할 일은 10.1절) |
+| 부분 통과 | 2 | AC-12(구형 한글 입력 파일 없음), AC-109(ACadSharp가 AC1015·AC1018에 한글을 쓰지 못해 구형 한글 왕복 자동 불가, M-10) |
+
+**미구현 계획 항목(자동화 가능하지만 이번 단계에서 하지 않은 것 또는 불가)**
+- 불가(Mac·Headless 한계): `WindowsOnly` 배타 잠금(AC-6 Windows), 쓰기 권한 없는 폴더 ACL, 실제 창 이동·끌어다 놓기·배율 150%·IME(M-4), 스크린샷 기준선 비교(`S4_AC8_FxBasic_ScreenshotMatchesBaseline` 등: Headless 캡처가 "비어 있지 않음" 수준만 확인).
+- 보류: 호환성 세트 전 파일(`FX-*`) 대상 시험 중 ZWCAD가 만들어야 하는 파일(FX-BASIC-ZW, FX-NESTED-ZW, FX-KOREAN, FX-KOREAN-LEGACY, FX-VERSIONS, FX-REV, FX-UNSUP) — `tests/fixtures/zwcad/`에 파일이 없어 해당 시험은 생성기·`sample.dxf` 변환으로 대신했다(M-3).
+- 구현 보류(auto-dev-log 단위 5): S-7 저장 진행 대화상자, 매핑 추가 버튼 연결, 현재 레이어 표시, 실행 취소 툴팁 명령 이름 → 해당 UI 시험도 없음.
+- `OutOfMemoryGuard`의 3GB 작업 집합 감시 동작 시험(Dwg는 코드에 있으나 시험 없음, Desktop은 오류 문구 표시만 시험), `Geom_CurveApproximation_PointCountCapped`, 야간 `Fuzz` 확장은 계획에만 있고 코드 없음(Dwg의 `AC32_*never_throw` 무작위 3종은 있음). 감시 값 주입 시임이 `src/`에 필요해 QA가 추가하지 못했다(구현 담당 요청: 작업 집합 측정 함수 주입).
+
+AC별 자동 시험 수:
+
+| AC | Core | Dwg | Desktop | 합계 |
+|---|---|---|---|---|
+| AC-1 | 0 | 3 | 2 | 5 |
+| AC-2 | 0 | 0 | 1 | 1 |
+| AC-3 | 0 | 1 | 1 | 2 |
+| AC-4 | 0 | 2 | 2 | 4 |
+| AC-5 | 0 | 1 | 0 | 1 |
+| AC-6 | 0 | 2 | 0 | 2 |
+| AC-7 | 0 | 0 | 1 | 1 |
+| AC-8 | 0 | 7 | 5 | 12 |
+| AC-9 | 4 | 0 | 0 | 4 |
+| AC-10 | 0 | 0 | 1 | 1 |
+| AC-11 | 2 | 0 | 1 | 3 |
+| AC-12 | 0 | 1 | 1 | 2 |
+| AC-13 | 1 | 0 | 1 | 2 |
+| AC-14 | 0 | 0 | 3 | 3 |
+| AC-15 | 0 | 0 | 1 | 1 |
+| AC-16 | 0 | 0 | 2 | 2 |
+| AC-17 | 0 | 0 | 2 | 2 |
+| AC-18 | 0 | 0 | 2 | 2 |
+| AC-19 | 0 | 0 | 0 | 0 |
+| AC-20 | 0 | 0 | 1 | 1 |
+| AC-21 | 0 | 0 | 1 | 1 |
+| AC-22 | 0 | 0 | 1 | 1 |
+| AC-23 | 5 | 0 | 1 | 6 |
+| AC-24 | 3 | 0 | 1 | 4 |
+| AC-25 | 4 | 0 | 1 | 5 |
+| AC-26 | 1 | 0 | 2 | 3 |
+| AC-27 | 4 | 0 | 1 | 5 |
+| AC-28 | 0 | 0 | 1 | 1 |
+| AC-29 | 0 | 0 | 2 | 2 |
+| AC-30 | 1 | 0 | 0 | 1 |
+| AC-31 | 0 | 2 | 1 | 3 |
+| AC-32 | 0 | 7 | 0 | 7 |
+| AC-33 | 0 | 1 | 1 | 2 |
+| AC-34 | 0 | 1 | 2 | 3 |
+| AC-35 | 0 | 2 | 0 | 2 |
+| AC-36 | 0 | 0 | 4 | 4 |
+| AC-37 | 0 | 1 | 1 | 2 |
+| AC-38 | 0 | 1 | 0 | 1 |
+| AC-39 | 2 | 0 | 1 | 3 |
+| AC-40 | 3 | 0 | 2 | 5 |
+| AC-41 | 5 | 0 | 1 | 6 |
+| AC-42 | 0 | 0 | 2 | 2 |
+| AC-43 | 0 | 0 | 1 | 1 |
+| AC-44 | 0 | 0 | 1 | 1 |
+| AC-45 | 0 | 0 | 2 | 2 |
+| AC-46 | 0 | 0 | 3 | 3 |
+| AC-47 | 0 | 0 | 4 | 4 |
+| AC-48 | 0 | 0 | 10 | 10 |
+| AC-49 | 0 | 0 | 1 | 1 |
+| AC-50 | 0 | 0 | 1 | 1 |
+| AC-51 | 0 | 0 | 2 | 2 |
+| AC-52 | 2 | 0 | 1 | 3 |
+| AC-53 | 2 | 0 | 0 | 2 |
+| AC-54 | 2 | 0 | 0 | 2 |
+| AC-55 | 2 | 0 | 0 | 2 |
+| AC-56 | 8 | 0 | 0 | 8 |
+| AC-57 | 3 | 0 | 0 | 3 |
+| AC-58 | 3 | 0 | 0 | 3 |
+| AC-59 | 1 | 0 | 0 | 1 |
+| AC-60 | 1 | 0 | 0 | 1 |
+| AC-61 | 4 | 0 | 0 | 4 |
+| AC-62 | 3 | 0 | 0 | 3 |
+| AC-63 | 0 | 0 | 2 | 2 |
+| AC-64 | 0 | 0 | 1 | 1 |
+| AC-65 | 0 | 0 | 1 | 1 |
+| AC-66 | 0 | 0 | 1 | 1 |
+| AC-67 | 0 | 0 | 1 | 1 |
+| AC-68 | 0 | 0 | 1 | 1 |
+| AC-69 | 1 | 0 | 1 | 2 |
+| AC-70 | 0 | 0 | 1 | 1 |
+| AC-71 | 2 | 0 | 1 | 3 |
+| AC-72 | 0 | 0 | 1 | 1 |
+| AC-73 | 2 | 0 | 2 | 4 |
+| AC-74 | 3 | 0 | 1 | 4 |
+| AC-75 | 2 | 0 | 0 | 2 |
+| AC-76 | 6 | 0 | 1 | 7 |
+| AC-77 | 0 | 0 | 7 | 7 |
+| AC-78 | 5 | 1 | 2 | 8 |
+| AC-79 | 0 | 6 | 5 | 11 |
+| AC-80 | 0 | 1 | 0 | 1 |
+| AC-81 | 0 | 3 | 2 | 5 |
+| AC-82 | 0 | 2 | 2 | 4 |
+| AC-83 | 0 | 4 | 0 | 4 |
+| AC-84 | 0 | 0 | 0 | 0 |
+| AC-85 | 3 | 0 | 1 | 4 |
+| AC-86 | 6 | 3 | 0 | 9 |
+| AC-87 | 10 | 0 | 1 | 11 |
+| AC-88 | 2 | 0 | 1 | 3 |
+| AC-89 | 4 | 1 | 2 | 7 |
+| AC-90 | 5 | 2 | 8 | 15 |
+| AC-91 | 17 | 8 | 3 | 28 |
+| AC-93 | 3 | 1 | 3 | 7 |
+| AC-97 | 3 | 1 | 3 | 7 |
+| AC-99 | 4 | 1 | 2 | 7 |
+| AC-105 | 3 | 0 | 2 | 5 |
+| AC-106 | 0 | 0 | 1 | 1 |
+| AC-107 | 1 | 0 | 4 | 5 |
+| AC-108 | 2 | 0 | 1 | 3 |
+| AC-109 | 0 | 1 | 0 | 1 |
+| AC-110 | 1 | 4 | 2 | 7 |
+| AC-111 | 0 | 0 | 3 | 3 |
+| AC-112 | 4 | 1 | 3 | 8 |
+| AC-113 | 2 | 1 | 2 | 5 |
+| AC-114 | 0 | 1 | 1 | 2 |
 
 ### 1.5 AC 밖 설계 항목 시험 (architecture 승인 후 보완, 2026-12-12)
 AC에 직접 없지만 architecture 5.2·5.8·9.1이 정한 동작이다. 관련 AC를 이름에 붙인다.
@@ -469,7 +595,7 @@ AC에 직접 없지만 architecture 5.2·5.8·9.1이 정한 동작이다. 관련
 | FX-FAR | (5,000,000, 5,000,000) 근처 짧은 선·원(길이 0.01~1) | AC-13 | 제작 필요 | FixtureGen | `far/` |
 | FX-KOREAN | 한글 TEXT·MTEXT, TrueType 스타일 1, SHX 스타일 2(가상 `sample_kr.shx`, `txt.shx`), AC1032 판(+ ZWCAD 기본 형식 판). **AC1015·AC1018 판은 아래 FX-KOREAN-LEGACY로 분리** | AC-12, 44~46, 97 | 제작 필요 | **사람 ZWCAD(가상 내용)** 권장, 보조로 FixtureGen(AC1021 이상만) | `korean/`, `zwcad/` |
 | **FX-KOREAN-LEGACY** (신규) | FX-KOREAN과 같은 가상 한글 내용(TEXT·MTEXT, 한글 레이어 이름 1·블록 이름 1·문자 스타일 이름 포함)을 **AC1015(R2000)판과 AC1018(R2004)판** 두 파일로. 코드 페이지 ANSI_949 | AC-12(구형 읽기), **AC-109**, AC-107·AC-108(한글 도면 판) | **제작 필요** | **사람 ZWCAD 2024**: 새 도면에 가상 한글 작성 → 다른 이름으로 저장(2000, 2004 형식). **FixtureGen으로는 만들 수 없다**: ACadSharp가 이 두 형식에 한글을 쓰면 `?`로 치환됨(SP-1 2b), 코드 페이지를 바꿔도 깨짐. 만든 뒤 저장소에 넣기 전에 팀장이 이름 목록 확인 | `zwcad/` |
-| **FX-HANDSEED-BAD** (신규) | FX-BASIC에서 파생, 헤더 HANDSEED만 바꾼 변형: (a) 최대 핸들보다 훨씬 낮음(0x10) (b) 최대 핸들과 같음(경계, 비정상) (c) 최대 핸들 + 1(경계, **정상** 대조) (d) 최대 핸들이 사전·테이블 같은 비그래픽 객체이고 엔티티 최대보다 낮은 HANDSEED (e) 점검 실패 유도(구조가 깨져 최대 핸들 계산이 예외, `HandleCheckFailed`용, 가능할 때) + HANDSEED만 고친 정상 짝 `*-fixed.dwg` | AC-110~AC-114(AC-114 비교 쌍 포함), 1.5절 f | **제작 필요** | FixtureGen(가상 도면). **만든 직후 다시 읽어 HANDSEED가 의도한 값으로 쓰였는지 자체 검증**(ACadSharp 쓰기가 값을 다시 계산해 덮어쓰면 방법을 바꿔야 함, 위험 7절). 사람 ZWCAD 불필요 | `generated/readonly/` (커밋 안 함) |
+| **FX-HANDSEED-BAD** (신규) | FX-BASIC에서 파생, 헤더 HANDSEED만 바꾼 변형: (a) 최대 핸들보다 훨씬 낮음(0x10) (b) 최대 핸들과 같음(경계, 비정상) (c) 최대 핸들 + 1(경계, **정상** 대조) (d) 최대 핸들이 사전·테이블 같은 비그래픽 객체이고 엔티티 최대보다 낮은 HANDSEED (e) 점검 실패 유도(구조가 깨져 최대 핸들 계산이 예외, `HandleCheckFailed`용, 가능할 때) + HANDSEED만 고친 정상 짝 `*-fixed.dwg` | AC-110~AC-114(AC-114 비교 쌍 포함), 1.5절 f | **제작 필요** | **[정정 2026-12-13]** FixtureGen으로 파일을 만들 수 없음이 확인됐다(ACadSharp 쓰기가 HANDSEED를 올려 씀). 파일 변형(a)~(d)는 `AfterRead` 시뮬레이션(메모리 문서의 `HandleSeed` 변경)으로 시험하고, 파일 자체는 만들지 않는다. 실제 비정상 파일은 M-11에서 사람이 확인 | `generated/readonly/` (커밋 안 함) |
 | 세션 오염용 입력 | 파일 없음. 정상 FX-BASIC 복사본을 열고 **테스트 코드가** 런타임에 HANDSEED를 낮추거나 반영기 가짜로 `Add` 예외 주입(1.5절 g) | 1.5절 g, AC-79 | 파일 불필요 | 테스트 코드 | - |
 | FX-VERSIONS | 같은 내용을 AC1015~AC1032 6개 형식으로 (읽기 시험은 6개 전부, **저장 시험 대상은 AC1021 이상 4개**, AC1015·AC1018 판은 "원본이 구형일 때 저장" 시험 AC-107·AC-108의 입력) | AC-1, 31, 78, 83, 107, 108 (호환성 세트) | 제작 필요 | **사람 ZWCAD "다른 이름으로 저장"** | `versions/` |
 | FX-PERF | 객체 약 10만(블록 참조 20%, 문자 10%), 약 20MB | AC-19, 9.2 열기·메모리 | 제작 필요 | FixtureGen, 시드 고정, 커밋 안 함 | `generated/` |
@@ -509,7 +635,7 @@ AC에 직접 없지만 architecture 5.2·5.8·9.1이 정한 동작이다. 관련
 | 메모리 예산 임시값 `k=25`가 실제와 다를 수 있음 | architecture 9.1 | 분기 테스트는 `k` 주입, 실제 값은 SP-3 측정 후 성능 측정에서 확인 |
 | 구형(AC1015·AC1018) 한글 파일을 ACadSharp로 만들 수 없어 AC-109·AC-12 구형 읽기가 사람 제작 파일에 달림. 파일이 늦으면 해당 시험은 "미검증" | SP-1 2b, 6.1 FX-KOREAN-LEGACY | M-3·M-10에 제작 추가. 그 사이 AC-109 중 `?` 치환 방지는 AC1021 이상 한글 도면 왕복(`AC83`)으로만 간접 확인 |
 | 비정상 HANDSEED 파일은 인위적으로 만든 상태에서만 시험됨. 실제 파일에서 얼마나 흔한지, ZWCAD 재저장이 고치는지 모름 | SP-2 남은 위험, ui-guide Q-23 | M-11(회사 PC에서 건수만 기록). 해결 힌트 문구는 확인 전이라 단정하지 않음 |
-| FixtureGen이 HANDSEED를 낮춰 쓰려 해도 ACadSharp 쓰기가 값을 다시 계산할 수 있음 | 6.1 FX-HANDSEED-BAD | 생성 직후 재읽기로 자체 검증. 실패하면 바이너리 패치(DWG 헤더 CRC 고려) 또는 `HandleSeedCheck` 단위 시험(메모리 문서)만으로 대체하고 통합 시험은 "미검증" |
+| **[확인됨 2026-12-12, 단위 2]** ACadSharp 쓰기는 HANDSEED를 항상 최대 핸들보다 크게 다시 계산한다. 따라서 FixtureGen으로 HANDSEED가 낮은 파일을 **만들 수 없다**. | 6.1 FX-HANDSEED-BAD | 파일 수준 시험은 `DwgReaderOptions.AfterRead`로 읽은 직후 `Header.HandleSeed`를 낮추는 **시뮬레이션**으로 대체했다(`SafetyTests.AC110_*`, 경계 최대−5·같음·+1 포함). 실제 파일(ZWCAD 등이 만든 비정상 HANDSEED)은 사람 확인(M-11). `AC110_ACadSharp_writer_always_stores_a_seed_above_the_maximum_handle…` 시험이 이 사실이 바뀌면(ACadSharp 업그레이드) 실패해 알려 준다 |
 | 열 때 점검이 ACadSharp가 읽지 않고 버린 객체(`KeepUnknown*=false`)의 핸들을 세지 못하면 오탐(정상 판정) → 저장 때 `Add` 예외 가능 | architecture 3.4, SP-1 `KeepUnknownEntities` | 점검 누락을 안전장치(`SessionCorrupted`, 1.5절 g)가 받는지 시험. 점검 범위 질문 T-22 |
 | `Add` 예외 주입을 리플렉션에 의존하면 ACadSharp 판 올림 때 깨질 수 있음 | 1.5절 g | 반영기 가짜 시임(테스트 가능성 요청 #6)을 우선, 리플렉션은 보조 |
 | 비활성 컨트롤 툴팁·실제 배지 색은 Headless에서 눈으로 확인 불가 | ui-guide S-4 읽기 전용 | 속성·텍스트는 자동, 실제 표시는 M-9 |
@@ -544,11 +670,30 @@ devops가 만든 `scripts/test.sh`·`test.ps1`(솔루션의 xUnit 프로젝트 �
 | 일시 | 종류 | 명령 | 통과 | 실패 | 건너뜀 | 비고 |
 |---|---|---|---|---|---|---|
 | 2026-12-12 | - | (실행 없음) | - | - | - | 개발 전 계획 단계. 테스트 코드·테스트 프로젝트 없음. 픽스처 이동만 함(SHA-256 이동 전후 동일 확인) |
+| 2026-12-13 (기준 실행) | 단위 Core | `./scripts/test.sh` (Release, Mac) | 250 | 0 | 0 | 실행 전 기준값 |
+| 2026-12-13 (기준 실행) | 통합·왕복 Dwg | 같음 | 97 | 0 | 0 | |
+| 2026-12-13 (기준 실행) | UI Headless Desktop | 같음 | 163 | 0 | 0 | |
+| **2026-12-13 (QA 보강 후 최종)** | 단위 Core | `./scripts/test.sh` (Release, Mac, .NET 10) | **253** | 0 | 0 | +3: AC-62 정답 쌍 시험 |
+| 2026-12-13 | 통합·왕복 Dwg | 같음 | **97** | 0 | 0 | 변경 없음(AC 라벨 1건 정정) |
+| 2026-12-13 | UI Headless Desktop | 같음 | **182** | 0 | 0 | +19: AC-16·18·28·29 시험 16, 보안·아키텍처 3. 잘못 붙은 AC 라벨 약 50건 정정(9.2절) |
+| 2026-12-13 | **합계** | | **532** | **0** | **0** | 환경: Mac mini(Darwin 25.6), Avalonia Headless. Windows 실제 창·ZWCAD·기준 PC 성능은 실행하지 못함(10절). PerfTests는 콘솔 앱이라 이 명령에서 제외 |
+| 2026-12-13 | 커버리지 | (측정 못 함) | - | - | - | `coverlet`이 `Directory.Packages.props`·시험 프로젝트에 없고 `src/`·빌드 파일 소유 밖이라 추가하지 않았다. 측정하려면 `coverlet.collector` 패키지(+lock) 추가가 필요하다(팀장 결정) |
+
+### 9.1 발견한 결함
+| 번호 | 내용 | 심각도 | 재현 | 관련 AC·파일 | 담당 |
+|---|---|---|---|---|---|
+| (이번 실행에서 구현 결함 없음) | 모든 자동 시험 통과. 시험 코드의 AC 라벨 오류는 9.2절 | - | - | - | - |
+
+### 9.2 시험 코드 추적성 정정(QA, 2026-12-13)
+구현 단계에서 Desktop 시험에 붙은 `Trait("AC")`·메서드 이름 접두어가 requirements의 AC 번호와 어긋나 있었다(예: 폐기 AC-92·94~96·100~103을 라벨로 사용, 레이어 켜기·끄기가 AC-10, 측정이 AC-21, 최근 파일이 AC-102, 읽기 전용 편집 비활성이 AC-110 등). 이 상태로는 AC 커버리지가 실제보다 높게 보인다. 약 50개 시험의 Trait·메서드 이름을 requirements 기준으로 바로잡았다(시험 내용은 그대로). 창 배치·손상 설정 복구·설정 값 보정처럼 AC가 없는 시험은 `Trait("Spec", "settings-and-window")`로 분리했다. 구현 문서(auto-dev-log)에 AC 번호 기준을 requirements로 통일하도록 알릴 것.
 
 ## 10. 미검증 항목
 | 항목 | 사유 | 실행 위치(CI Windows 러너, 회사 PC 등) |
 |---|---|---|
-| 전체 자동 테스트 | 아직 구현 전 | Mac, CI |
+| Windows에서의 자동 테스트 전체 실행 | 이번 실행은 Mac만(결과 9절). Windows 러너 결과 없음 | CI Windows 러너 (scripts/test.ps1) |
+| 코드 줄 커버리지 | coverlet 미도입 | 팀장이 패키지 추가 결정 후 Mac·CI |
+| 실제 창 확인 항목(auto-dev-log 단위 4·5 행): 마우스 휠·가운데 버튼 이동, 끌어다 놓기, 한글 글꼴 대체 모양, 고DPI·다중 모니터 창 복원, 최근 파일 메뉴, 시안과 시각 비교, 큰 도면 렌더링 속도, ACI 색 원표 일치, 한글 IME 조합 중 Enter, 창 닫기 미저장 확인, 저장 대화상자, 배율 125~200% 레이아웃, 두 캔버스 동기 체감, 실제 DWG 저장(AC1015·AC1018 원본 버전 선택·.bak·읽기 전용 파일) | Headless로 못 봄 | Windows PC (M-4, M-9) |
+| 회사 PC ZWCAD 2024 구간 A~D(SP-1·SP-2 확인: 저장 DWG 열림, 개정본 핸들 유지, FX-KOREAN-LEGACY 등 tests/fixtures/zwcad/ 도면 제작) | 앱 밖 프로그램, 사람 확인 | 회사 PC (M-1, M-2, M-3, M-10, M-11) |
 | AC-84 ZWCAD 2024에서 열림 | 앱 밖 프로그램, 사람 확인 | 회사 PC (M-1) |
 | AC-56 전제: ZWCAD 개정본 핸들 유지 | 사람 확인 | 회사 PC (M-2) |
 | AC-19, AC-54, 열기 10초, 메모리 1.5GB | 기준 PC 측정 필요 | 기준 사양 Windows PC (M-5) |
@@ -577,9 +722,21 @@ devops가 만든 `scripts/test.sh`·`test.ps1`(솔루션의 xUnit 프로젝트 �
 | M-10 | 구형(AC1015·AC1018) 한글 도면 왕복과 ZWCAD 열림 | AC-109, AC-12, AC-84 보완, SP-1 4단계 | ① FX-KOREAN-LEGACY 두 파일을 ZWCAD에서 만들어 한글이 보이는지 확인(제작, M-3) ② 앱에서 열어 한글이 □·?·깨짐 없이 보이는지(AC-12, SP-4) ③ 앱에서 Ctrl+S → AC1032(기본)로 저장(`.bak` 생성) ④ 저장 파일을 ZWCAD 2024에서 열어 한글 문자열이 ②와 같은지, AUDIT 오류 0 ⑤ 다른 이름으로 저장도 한 번 | 한글 보존, 열기 오류 0, `.bak`이 원본과 같음, 앱 표시 형식이 AC1032로 바뀜 | 회사 PC, 사람 |
 | M-11 | 비정상 HANDSEED 실제 사례와 ZWCAD 재저장 효과 | AC-110, AC-111, ui-guide Q-23 해결 힌트, SP-2 남은 위험 | ① 회사 PC에서 평소 쓰는 도면 형식 몇 종을 앱으로 열어 읽기 전용으로 열린 건수(사유 코드별)만 기록(M-8과 같은 방식, 파일·이름 반출 금지) ② FX-HANDSEED-BAD(a)를 ZWCAD 2024에서 열고 `AUDIT` → 다른 이름으로 저장 → 앱으로 다시 열어 읽기 전용이 풀리는지 ③ 반대로 정상 가상 도면이 읽기 전용으로 잘못 열리지 않는지(오탐) | 오탐 0. ②의 결과를 기록해 사유 대화상자의 해결 힌트 문구를 유지·삭제할지 팀장이 결정 | 회사 PC, 사람 |
 
+### 10.2 사람이 할 일 요약 (2026-12-13 최신)
+| 순서 | 할 일 | 목록 | 위치 |
+|---|---|---|---|
+| 1 | ZWCAD 2024에서 SP-1·SP-2 구간 A~B(필수): 앱이 저장한 DWG가 열리는지, 개정본 핸들이 유지되는지. 실패하면 설계 일부(기본 저장 AC1032, 핸들 대응) 재결정 | M-1, M-2 | 회사 PC |
+| 2 | ZWCAD로 tests/fixtures/zwcad/ 도면 제작(FX-KOREAN-LEGACY 등 6.1절). 이후 QA에 알려 AC-12·AC-109 시험 추가 | M-3, M-10 | 회사 PC |
+| 3 | 구간 C~D: 한글 도면 화면 비교, FX-REV 정답 목록 대조(AC-62 실제 파일 판), HANDSEED 비정상 실제 사례 | M-6, M-10, M-11 | 회사 PC |
+| 4 | Windows exe 실제 창 확인(10절 실제 창 목록: 배율·IME·끌어다 놓기·저장 대화상자·읽기 전용 표시) | M-4, M-9 | Windows PC |
+| 5 | 기준 PC(4코어·8GB·내장 그래픽)에서 성능 측정: AC-19(p95 100ms), AC-54(30초), 열기 10초, 메모리 1.5GB. **기준 PC 필요, Mac 값은 참고만** | M-5 | 기준 사양 Windows PC |
+| 6 | CI Windows 러너에서 test.ps1 실행(WindowsOnly 포함) | - | CI |
+| 7 | auto-dev-log의 가정 ①~⑧과 비교 결정(색·선종류만 바뀐 객체를 변경으로 볼지 등) 검토 | - | 사람 |
+
 ## 11. 변경 이력
 | 날짜 | 변경 내용 | 사유 |
 |---|---|---|
+| 2026-12-13 | **QA 실행·검증 단계.** 전체 시험 실행(Core 250·Dwg 97·Desktop 163 기준값, 보강 후 253·97·182 전부 통과), AC와 시험 코드 대조(1.6절), Desktop 시험의 잘못된 AC 라벨 정정(9.2절), AC-16·18·28·29·62 시험과 보안·아키텍처 시험 3개 추가, FX-HANDSEED-BAD를 AfterRead 시뮬레이션 방식으로 정정(6.1·7절), 실행 결과·결함·수동 항목 최신화(9·10절), 상태를 완료(Mac 자동 시험 기준, 수동 항목 대기)로 변경 | 팀장 지시(auto dev) |
 | 2026-12-12 | 최초 작성: 유효 AC 96개 매핑(폐기 AC 제외, AC-105·106 포함), 실패 경로·경계값, Core 계약 테스트, Headless 흐름, 테스트 ID 요청, 회귀 세트, 픽스처 목록(제작 필요 포함), 성능 측정 방법, 수동 확인 목록 M-1~M-8 | 개발 전 테스트 계획 |
 | 2026-12-12 | architecture 승인 후 보완 반영: 1.5절 설정 복원 검증(화면 밖 창 위치, 패널 너비 자르기, 잘못된 필드만 기본값), 스냅 끝점·중점 기본값, S-5 Probe 인라인 오류·[비교] 활성 조건, 메모리 예산 분기(유지 / 닫기 확인 / 저장 확인 선행) | 팀장 지시, architecture 5.2·5.8·9.1 |
 | 2026-12-12 | ui-guide 승인 후 보완(fbf65e6) 반영: S-5 `inline.*` 문구별 시험, 메모리 예산 분기를 `confirm.closeViewForCompare` / `…Unsaved`(저장 확인 합친 대화상자, 저장 실패 시 S-5) 기준으로 재작성, AutomationId 요청 추가, 열린 질문 T-17~T-19 | ui-guide 보완, 팀장 재지시 |

@@ -85,6 +85,7 @@ public class RenderingTests
 
     [AvaloniaFact]
     [Trait("AC", "AC-47")]
+    [Trait("AC", "AC-10")]
     public void AC47_ColorResolver_Aci7_FollowsBackground_ByLayerByBlockResolved()
     {
         var model = Sample.Model([]);
@@ -140,6 +141,8 @@ public class RenderingTests
     }
 
     [AvaloniaFact]
+    [Trait("AC", "AC-45")]
+    [Trait("AC", "AC-44")]
     [Trait("AC", "AC-12")]
     public void S9_AC45_FontResolver_Report_SortedDefaultMappedTrueType_AndKoreanFallback()
     {

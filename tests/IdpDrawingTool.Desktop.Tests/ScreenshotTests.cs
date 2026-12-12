@@ -29,7 +29,8 @@ public class ScreenshotTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-67")]
+    [Trait("AC", "AC-63")]
+    [Trait("AC", "AC-64")]
     public async Task S6_Capture_CompareResult()
     {
         var h = Harness.Create();
@@ -52,7 +53,7 @@ public class ScreenshotTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-89")]
+    [Trait("AC", "AC-90")]
     public async Task S4_Capture_EditingWithMovePreview()
     {
         var h = Harness.Create();

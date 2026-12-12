@@ -206,8 +206,10 @@ public class OpenFlowTests
     }
 
     [AvaloniaFact]
+    [Trait("AC", "AC-111")]
     [Trait("AC", "AC-110")]
-    public async Task S4_AC110_ReadOnly_TitleBadgeNoticeOnce_DisabledEditTools_ReasonDialog()
+    [Trait("AC", "AC-112")]
+    public async Task S4_AC111_ReadOnly_TitleBadgeNoticeOnce_DisabledEditTools_ReasonDialog()
     {
         using var h = Harness.Create();
         var path = h.OpenFake("읽기전용.dwg", Sample.Doc(Sample.TwelveKinds(), ReadOnlyReason.HandleSeedInvalid));
@@ -243,6 +245,7 @@ public class OpenFlowTests
 
     [AvaloniaFact]
     [Trait("AC", "AC-110")]
+    [Trait("AC", "AC-111")]
     public async Task S4_AC110_HandleCheckFailed_UsesItsOwnWording()
     {
         using var h = Harness.Create();
@@ -252,8 +255,8 @@ public class OpenFlowTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-110")]
-    public async Task S4_AC110_NormalDrawing_NoReadOnlyBadge_TitleHasNoSuffix()
+    [Trait("AC", "AC-111")]
+    public async Task S4_AC111_NormalDrawing_NoReadOnlyBadge_TitleHasNoSuffix()
     {
         using var h = Harness.Create();
         var path = h.OpenFake("보통.dwg", Sample.Doc(Sample.TwelveKinds()));
@@ -266,6 +269,7 @@ public class OpenFlowTests
 
     [AvaloniaFact]
     [Trait("AC", "AC-33")]
+    [Trait("AC", "AC-37")]
     public async Task S4_AC33_AC37_NoticeBar_SkippedKinds_Xref_AndNewOpenClearsOld()
     {
         using var h = Harness.Create();
