@@ -1,0 +1,254 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using IdpDrawingTool.Core.Geometry;
+using IdpDrawingTool.Core.Model;
+using IdpDrawingTool.Core.Selection;
+using IdpDrawingTool.Desktop.Rendering;
+using IdpDrawingTool.Desktop.Services;
+using IdpDrawingTool.Desktop.ViewModels;
+using SkiaSharp;
+
+namespace IdpDrawingTool.Desktop.Controls;
+
+/// <summary>정적 층: 도면 객체. 확대·이동·표시 전환·배경 전환 때만 다시 그린다(architecture 5.9).</summary>
+public sealed class StaticLayer : Control
+{
+    public DrawingViewModel? Drawing { get; set; }
+
+    /// <summary>시험용 진단: 마지막 프레임에 실제 그린 항목·도형 수와 프레임 번호.</summary>
+    public int DrawnItems { get; private set; }
+
+    public int DrawnOps { get; private set; }
+
+    public int Frames { get; private set; }
+
+    public override void Render(DrawingContext context)
+    {
+        if (Drawing is not { } vm || Bounds.Width <= 0 || Bounds.Height <= 0)
+        {
+            return;
+        }
+
+        context.Custom(new SkiaDrawOperation(new Rect(Bounds.Size), c => Draw(c, vm)));
+    }
+
+    private void Draw(SKCanvas canvas, DrawingViewModel vm)
+    {
+        var filter = vm.DisplayFilter();
+        var layerVisible = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        bool IsVisible(string layer)
+        {
+            if (!layerVisible.TryGetValue(layer, out var v))
+            {
+                layerVisible[layer] = v = filter.IsLayerVisible(layer);
+            }
+
+            return v;
+        }
+
+        var (items, ops) = DisplayPainter.Paint(canvas, vm.Display, vm.Viewport, vm.Background, IsVisible, item => IsVisible(item.Layer) ? 0 : -1, 1, null);
+        DrawnItems = items;
+        DrawnOps = ops;
+        Frames++;
+    }
+}
+
+/// <summary>오버레이 층: 선택 강조, 측정선, 스냅 표시, 창 선택 사각형, 커서. 마우스 이동은 이 층만 다시 그린다.</summary>
+public sealed class OverlayLayer : Control
+{
+    public DrawingViewModel? Drawing { get; set; }
+
+    public Point? CursorScreen { get; set; }
+
+    public (Point From, Point To)? Rubber { get; set; }
+
+    public override void Render(DrawingContext context)
+    {
+        if (Drawing is not { } vm || Bounds.Width <= 0 || Bounds.Height <= 0)
+        {
+            return;
+        }
+
+        context.Custom(new SkiaDrawOperation(new Rect(Bounds.Size), c => Draw(c, vm)));
+    }
+
+    private void Draw(SKCanvas canvas, DrawingViewModel vm)
+    {
+        var pal = CanvasPalette.For(vm.Background);
+        DrawSelection(canvas, vm, pal);
+        DrawMeasure(canvas, vm, pal);
+        DrawEdit(canvas, vm, pal);
+        DrawSnap(canvas, vm, pal);
+        DrawRubber(canvas, pal);
+        DrawCursor(canvas, pal);
+    }
+
+    private static SKPaint Dashed(SKColor color, float width, float on, float off) => new()
+    {
+        Color = color,
+        IsAntialias = true,
+        Style = SKPaintStyle.Stroke,
+        StrokeWidth = width,
+        PathEffect = SKPathEffect.CreateDash([on, off], 0),
+    };
+
+    private static void DrawSelection(SKCanvas canvas, DrawingViewModel vm, CanvasPalette pal)
+    {
+        if (vm.Session.Selection.Count == 0)
+        {
+            return;
+        }
+
+        using var paint = Dashed(pal.Selection, pal.HighlightWidth, pal.SelectionDash, pal.SelectionGap);
+        DrawOutlines(canvas, vm, vm.Session.Selection.Handles, paint, new Vector2(0, 0));
+    }
+
+    /// <summary>편집 미리보기: 이동·복사 유령(점선), 고무줄 선, 스냅 글자.</summary>
+    private void DrawEdit(SKCanvas canvas, DrawingViewModel vm, CanvasPalette pal)
+    {
+        var edit = vm.Edit;
+        if (!edit.IsActive || edit.Cursor is not { } cursor)
+        {
+            return;
+        }
+
+        if (edit.PreviewFrom is { } from)
+        {
+            var (fx, fy) = vm.Viewport.ToScreen(from);
+            var (cx, cy) = vm.Viewport.ToScreen(cursor);
+            using var rubber = Dashed(pal.Preview, 1, pal.PreviewDash, pal.PreviewDash);
+            canvas.DrawLine((float)fx, (float)fy, (float)cx, (float)cy, rubber);
+            if (edit.GhostHandles.Count > 0)
+            {
+                DrawOutlines(canvas, vm, edit.GhostHandles, rubber, cursor - from);
+            }
+        }
+    }
+
+    private static void DrawOutlines(SKCanvas canvas, DrawingViewModel vm, IEnumerable<Handle> handles, SKPaint paint, Vector2 offset)
+    {
+        var display = vm.Display;
+        var vp = vm.Viewport;
+        SKPoint S(SKPoint p)
+        {
+            var (x, y) = vp.ToScreen(new Point2(p.X + display.LocalOrigin.X + offset.X, p.Y + display.LocalOrigin.Y + offset.Y));
+            return new SKPoint((float)x, (float)y);
+        }
+
+        var filter = vm.DisplayFilter();
+        foreach (var h in handles)
+        {
+            if (!display.Index.TryGetValue(h, out var idx) || !filter.IsLayerVisible(display.Items[idx].Layer))
+            {
+                continue;
+            }
+
+            var item = display.Items[idx];
+            for (var i = item.First; i < item.First + item.Count; i++)
+            {
+                var op = display.Ops[i];
+                if (op.Kind == OpKind.Text)
+                {
+                    var b = op.Bounds;
+                    var corners = new[] { S(new SKPoint(b.Left, b.Top)), S(new SKPoint(b.Right, b.Top)), S(new SKPoint(b.Right, b.Bottom)), S(new SKPoint(b.Left, b.Bottom)) };
+                    canvas.DrawPoints(SKPointMode.Polygon, [.. corners, corners[0]], paint);
+                }
+                else if (op.Kind == OpKind.Poly)
+                {
+                    canvas.DrawPoints(SKPointMode.Polygon, op.Points.Select(S).ToArray(), paint);
+                }
+                else
+                {
+                    var at = 0;
+                    foreach (var len in op.LoopLengths)
+                    {
+                        var loop = op.Points[at..(at + len)].Select(S).ToArray();
+                        canvas.DrawPoints(SKPointMode.Polygon, [.. loop, loop[0]], paint);
+                        at += len;
+                    }
+                }
+            }
+        }
+    }
+
+    private void DrawMeasure(SKCanvas canvas, DrawingViewModel vm, CanvasPalette pal)
+    {
+        var pts = vm.Measure.Points.Select(p => vm.Viewport.ToScreen(p)).Select(p => new SKPoint((float)p.X, (float)p.Y)).ToList();
+        if (pts.Count == 0)
+        {
+            return;
+        }
+
+        if (vm.Measure.IsActive && CursorScreen is { } cur)
+        {
+            var end = vm.HoverSnap is { } s ? vm.Viewport.ToScreen(s.Point) : (cur.X, cur.Y);
+            pts.Add(new SKPoint((float)end.Item1, (float)end.Item2));
+        }
+
+        using var paint = Dashed(pal.Preview, 1, pal.PreviewDash, pal.PreviewDash);
+        canvas.DrawPoints(SKPointMode.Polygon, [.. pts], paint);
+    }
+
+    private static void DrawSnap(SKCanvas canvas, DrawingViewModel vm, CanvasPalette pal)
+    {
+        if (vm.HoverSnap is not { } snap)
+        {
+            return;
+        }
+
+        var (x, y) = vm.Viewport.ToScreen(snap.Point);
+        var half = pal.SnapMarkerSize / 2;
+        using var paint = new SKPaint { Color = pal.Snap, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = pal.SnapStroke };
+        if (snap.Kind == Core.Snapping.SnapKind.Endpoint)
+        {
+            canvas.DrawRect((float)x - half, (float)y - half, pal.SnapMarkerSize, pal.SnapMarkerSize, paint); // □ 끝점
+        }
+        else
+        {
+            using var tri = new SKPath();
+            tri.MoveTo((float)x, (float)y - half);
+            tri.LineTo((float)x + half, (float)y + half);
+            tri.LineTo((float)x - half, (float)y + half);
+            tri.Close();
+            canvas.DrawPath(tri, paint); // △ 중점
+        }
+
+        // 색만으로 구분하지 않는다: 기호 옆에 글자(끝점·중점).
+        using var font = new SKFont(SKTypeface.Default, 12);
+        using var text = new SKPaint { Color = pal.Snap, IsAntialias = true };
+        canvas.DrawText(Strings.Get("status.snapKind." + snap.Kind), (float)x + half + 4, (float)y - half, font, text);
+    }
+
+    private void DrawRubber(SKCanvas canvas, CanvasPalette pal)
+    {
+        if (Rubber is not { } r)
+        {
+            return;
+        }
+
+        var crossing = r.To.X < r.From.X;
+        var rect = new SKRect((float)Math.Min(r.From.X, r.To.X), (float)Math.Min(r.From.Y, r.To.Y), (float)Math.Max(r.From.X, r.To.X), (float)Math.Max(r.From.Y, r.To.Y));
+        using var fill = new SKPaint { Color = crossing ? pal.CrossingFill : pal.WindowFill, Style = SKPaintStyle.Fill };
+        canvas.DrawRect(rect, fill);
+        using var stroke = crossing
+            ? Dashed(pal.CrossingStroke, 1, pal.PreviewDash, pal.PreviewDash)
+            : new SKPaint { Color = pal.WindowStroke, Style = SKPaintStyle.Stroke, StrokeWidth = 1 };
+        canvas.DrawRect(rect, stroke);
+    }
+
+    private void DrawCursor(SKCanvas canvas, CanvasPalette pal)
+    {
+        if (CursorScreen is not { } c)
+        {
+            return;
+        }
+
+        using var paint = new SKPaint { Color = pal.Cursor, Style = SKPaintStyle.Stroke, StrokeWidth = 1 };
+        var x = (float)c.X;
+        var y = (float)c.Y;
+        canvas.DrawLine(x - pal.CursorRadius, y, x + pal.CursorRadius, y, paint);
+        canvas.DrawLine(x, y - pal.CursorRadius, x, y + pal.CursorRadius, paint);
+        canvas.DrawRect(x - (pal.CursorBox / 2), y - (pal.CursorBox / 2), pal.CursorBox, pal.CursorBox, paint);
+    }
+}

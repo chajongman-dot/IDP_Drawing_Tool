@@ -1,0 +1,75 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:IdpDrawingTool.Desktop.ViewModels"
+        x:Class="IdpDrawingTool.Desktop.Views.CompareSetupDialog"
+        x:DataType="vm:CompareSetupViewModel"
+        Width="640" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BrushSurface}"
+        AutomationProperties.AutomationId="S5.Setup">
+  <Window.Styles>
+    <Style Selector="TextBox.invalid"><Setter Property="BorderBrush" Value="{DynamicResource BrushDanger}" /></Style>
+    <Style Selector="TextBlock.state-ok"><Setter Property="Foreground" Value="{DynamicResource BrushSuccess}" /></Style>
+    <Style Selector="TextBlock.state-warning"><Setter Property="Foreground" Value="{DynamicResource BrushWarning}" /></Style>
+    <Style Selector="TextBlock.state-error"><Setter Property="Foreground" Value="{DynamicResource BrushDanger}" /></Style>
+    <Style Selector="TextBlock.state-probing"><Setter Property="Foreground" Value="{DynamicResource BrushTextMuted}" /></Style>
+  </Window.Styles>
+  <StackPanel Margin="{DynamicResource Pad4}" Spacing="{DynamicResource Space2}">
+    <!-- A -->
+    <TextBlock Text="{DynamicResource s5.fileA}" FontWeight="SemiBold" />
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Name="RowA">
+      <TextBox Text="{Binding FileA, Mode=OneWay}" IsReadOnly="True" Classes.invalid="{Binding FailedA}" Watermark="{DynamicResource s5.pickA}" AutomationProperties.AutomationId="S5.FileA" />
+      <Button Grid.Column="1" Content="{DynamicResource btn.browse}" Command="{Binding BrowseACommand}" AutomationProperties.AutomationId="S5.FileA.Browse" />
+    </Grid>
+    <TextBlock Name="StatusA" Text="{Binding StateA.Text}" IsVisible="{Binding StateA.HasMessage}" TextWrapping="Wrap" AutomationProperties.AutomationId="S5.FileA.Status" />
+    <!-- 바꾸기 -->
+    <Button HorizontalAlignment="Center" Content="{DynamicResource btn.swapAB}" Command="{Binding SwapCommand}" AutomationProperties.AutomationId="S5.Swap" />
+    <!-- B -->
+    <TextBlock Text="{DynamicResource s5.fileB}" FontWeight="SemiBold" />
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Name="RowB">
+      <TextBox Text="{Binding FileB, Mode=OneWay}" IsReadOnly="True" Classes.invalid="{Binding FailedB}" Watermark="{DynamicResource s5.pickB}" AutomationProperties.AutomationId="S5.FileB" />
+      <Button Grid.Column="1" Content="{DynamicResource btn.browse}" Command="{Binding BrowseBCommand}" AutomationProperties.AutomationId="S5.FileB.Browse" />
+    </Grid>
+    <TextBlock Name="StatusB" Text="{Binding StateB.Text}" IsVisible="{Binding StateB.HasMessage}" TextWrapping="Wrap" AutomationProperties.AutomationId="S5.FileB.Status" />
+    <TextBlock Text="{Binding SameFileError}" Foreground="{DynamicResource BrushDanger}" IsVisible="{Binding SameFileError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" AutomationProperties.AutomationId="S5.SameFile.Error" />
+    <TextBlock Text="{Binding FailureText}" IsVisible="False" />
+
+    <!-- 옵션 -->
+    <TextBlock Text="{DynamicResource s5.options}" FontWeight="SemiBold" Margin="0,8,0,0" />
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <TextBlock VerticalAlignment="Center" Text="{DynamicResource label.tolerance}" />
+      <TextBox Width="140" Text="{Binding Tolerance, Mode=TwoWay}" AutomationProperties.AutomationId="S5.Tolerance" />
+      <TextBlock VerticalAlignment="Center" Classes="muted" Text="{DynamicResource s5.toleranceUnit}" />
+    </StackPanel>
+    <TextBlock Text="{Binding ToleranceError}" Foreground="{DynamicResource BrushDanger}" IsVisible="{Binding ToleranceError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" AutomationProperties.AutomationId="S5.Tolerance.Error" />
+    <CheckBox Content="{DynamicResource label.geometryOnly}" IsChecked="{Binding GeometryOnly, Mode=TwoWay}" AutomationProperties.AutomationId="S5.GeometryOnly" />
+    <TextBlock Text="{DynamicResource label.excludedLayers}" />
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+      <TextBox Text="{Binding ExcludedText, Mode=TwoWay}" AutomationProperties.AutomationId="S5.ExcludedLayers" />
+      <Button Grid.Column="1" Content="{DynamicResource btn.layerList}" IsEnabled="{Binding HasKnownLayers}" AutomationProperties.AutomationId="S5.LayerPicker">
+        <Button.Flyout>
+          <Flyout>
+            <ScrollViewer MaxHeight="260">
+              <ItemsControl ItemsSource="{Binding KnownLayers}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <CheckBox Content="{Binding}" Tag="{Binding}" Click="OnLayerToggled" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Flyout>
+        </Button.Flyout>
+      </Button>
+    </Grid>
+    <TextBlock Classes="muted" Text="{DynamicResource s5.excludedHint}" />
+    <TextBlock Text="{Binding ExcludedError}" Foreground="{DynamicResource BrushDanger}" IsVisible="{Binding ExcludedError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" AutomationProperties.AutomationId="S5.ExcludedLayers.Error" />
+    <TextBlock Classes="muted" Text="{DynamicResource s5.paperSpaceNote}" TextWrapping="Wrap" />
+    <TextBlock Classes="muted" Text="{DynamicResource s5.unsavedNote}" TextWrapping="Wrap" IsVisible="{Binding ShowUnsavedNote}" AutomationProperties.AutomationId="S5.UnsavedNote" />
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Space2}" Margin="0,8,0,0">
+      <Button Content="{DynamicResource btn.compare}" IsDefault="True" IsEnabled="{Binding CanCompare}" Click="OnCompare" AutomationProperties.AutomationId="S5.Compare" />
+      <Button Content="{DynamicResource btn.cancel}" IsCancel="True" Click="OnCancel" AutomationProperties.AutomationId="S5.Cancel" />
+    </StackPanel>
+  </StackPanel>
+</Window>

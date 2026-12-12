@@ -1,0 +1,40 @@
+<Project>
+  <!-- 모든 프로젝트 공통 설정. 버전 원본은 루트 VERSION 파일 하나다(scripts/bump-version 으로 바꾼다). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+
+    <!-- 경고는 오류로. 단, NuGet 취약점 감사(NU190x)는 새 공지가 나올 때마다 빌드가 깨지지 않도록
+         경고로 두고 scripts/lint 의 취약점 점검에서 실패시킨다. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904;NU1905</WarningsNotAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+
+    <!-- 의존성 고정: 각 프로젝트의 packages.lock.json 을 커밋한다. CI 는 locked-mode 로 복원한다. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <!-- 배포 RID 를 모든 프로젝트에 둔다. publish -r win-x64 가 참조 프로젝트까지 RID 로 복원하므로,
+         모든 lock 파일에 win-x64 항목이 처음부터 있어야 publish 뒤에도 lock 파일이 바뀌지 않는다. -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+
+    <IsPackable>false</IsPackable>
+    <Product>IdpDrawingTool</Product>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <IdpVersion>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)VERSION').Trim())</IdpVersion>
+    <Version>$(IdpVersion)</Version>
+    <AssemblyVersion>$(IdpVersion).0</AssemblyVersion>
+    <FileVersion>$(IdpVersion).0</FileVersion>
+    <InformationalVersion>$(IdpVersion)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(CI)' == 'true' Or '$(LOCKED_MODE)' == '1'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+</Project>

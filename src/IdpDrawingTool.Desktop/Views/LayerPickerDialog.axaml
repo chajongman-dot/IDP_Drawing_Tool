@@ -1,0 +1,32 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:IdpDrawingTool.Desktop.ViewModels"
+        x:Class="IdpDrawingTool.Desktop.Views.LayerPickerDialog"
+        x:DataType="vm:LayerPickerViewModel"
+        Width="360" Height="420" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BrushSurface}"
+        AutomationProperties.AutomationId="S4.LayerPicker">
+  <DockPanel Margin="{DynamicResource Pad3}">
+    <TextBlock DockPanel.Dock="Top" Text="{DynamicResource tool.changeLayer}" FontWeight="SemiBold" Margin="0,0,0,8" />
+    <TextBox DockPanel.Dock="Top" Text="{Binding Search, Mode=TwoWay}" Margin="0,0,0,8" AutomationProperties.AutomationId="S4.LayerPicker.Search" />
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Space2}" Margin="0,8,0,0">
+      <Button Content="{DynamicResource btn.ok}" IsDefault="True" Click="OnOk" AutomationProperties.AutomationId="S4.LayerPicker.Ok" />
+      <Button Content="{DynamicResource btn.cancel}" IsCancel="True" Click="OnCancel" AutomationProperties.AutomationId="S4.LayerPicker.Cancel" />
+    </StackPanel>
+    <ListBox ItemsSource="{Binding Filtered}" SelectedItem="{Binding Selected, Mode=TwoWay}" DoubleTapped="OnDoubleTapped" AutomationProperties.AutomationId="S4.LayerPicker.List">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:LayerItemViewModel">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Grid ColumnDefinitions="6,6" Width="12" Height="12">
+              <Rectangle Fill="{Binding SwatchLeft}" />
+              <Rectangle Grid.Column="1" Fill="{Binding SwatchRight}" />
+            </Grid>
+            <TextBlock Text="{Binding Name}" />
+            <TextBlock Text="{Binding StateText}" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</Window>

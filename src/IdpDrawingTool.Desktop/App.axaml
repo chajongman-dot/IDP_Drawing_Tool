@@ -1,0 +1,39 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="IdpDrawingTool.Desktop.App"
+             RequestedThemeVariant="Light">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://IdpDrawingTool/Themes/Tokens.axaml" />
+        <ResourceInclude Source="avares://IdpDrawingTool/Themes/CanvasTokens.axaml" />
+        <ResourceInclude Source="avares://IdpDrawingTool/Resources/Strings.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme />
+    <Style Selector="Window">
+      <Setter Property="FontSize" Value="{DynamicResource FontSm}" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{DynamicResource BrushTextMuted}" />
+    </Style>
+    <Style Selector="TextBlock.mono">
+      <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
+    </Style>
+    <Style Selector="SelectableTextBlock.mono">
+      <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
+    </Style>
+    <Style Selector="SelectableTextBlock.italic">
+      <Setter Property="FontStyle" Value="Italic" />
+      <Setter Property="Foreground" Value="{DynamicResource BrushTextMuted}" />
+    </Style>
+    <Style Selector="Button.tool">
+      <Setter Property="MinHeight" Value="{DynamicResource ControlHeight}" />
+      <Setter Property="MinWidth" Value="{DynamicResource ControlHeight}" />
+      <Setter Property="Padding" Value="{DynamicResource Pad2}" />
+      <Setter Property="CornerRadius" Value="{DynamicResource RadiusSm}" />
+    </Style>
+  </Application.Styles>
+</Application>

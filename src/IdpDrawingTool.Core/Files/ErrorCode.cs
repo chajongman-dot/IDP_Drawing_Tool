@@ -1,0 +1,47 @@
+namespace IdpDrawingTool.Core.Files;
+
+/// <summary>실패 사유 코드(architecture 5.2). 사용자 문구는 ui-guide 문구 사전이 코드별로 정한다.</summary>
+public enum ErrorCode
+{
+    UnsupportedVersion,
+    CorruptFile,
+    FileLocked,
+    FileNotFound,
+    FileTooLarge,
+    OpenTimeout,
+    Cancelled,
+    OutOfMemoryGuard,
+    SaveFailed,
+    SaveTargetReadOnly,
+
+    /// <summary><c>SaveAsync</c>가 <c>request.Version ∉ WritableVersions</c>일 때 돌려주는 방어용 실패 하나뿐.</summary>
+    UnsupportedSaveVersion,
+
+    /// <summary>읽기 전용 도면에 편집·저장을 시도함. UI 비활성이 새어 나갔을 때의 최종 방어 코드(3.4).</summary>
+    DocumentReadOnly,
+
+    /// <summary>저장 중 <c>Add</c> 예외로 문서가 오염됨. 이 세션의 저장을 모두 거부한다(3.3).</summary>
+    SessionCorrupted,
+
+    SameFile,
+    Unexpected,
+
+    // --- 편집 명령 거절 사유 [가정: architecture 5.4 공통 규칙을 코드로 표현] ---
+
+    /// <summary>대상이 비었거나 잠긴 레이어·없는 핸들만 있어 명령을 만들 수 없음.</summary>
+    EmptyTarget,
+
+    /// <summary>잠긴 레이어에는 객체를 추가할 수 없음.</summary>
+    LayerLocked,
+
+    LayerNotFound,
+
+    /// <summary>이 명령으로 편집할 수 없는 종류(예: 문자가 아닌 객체의 내용 수정).</summary>
+    InvalidTarget,
+
+    /// <summary>좌표가 유한하지 않거나 길이 0인 선 등 입력값 오류.</summary>
+    InvalidArgument,
+
+    /// <summary>바뀌는 것이 없음(예: 같은 문자 내용).</summary>
+    NoChange,
+}

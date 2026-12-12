@@ -1,0 +1,133 @@
+using IdpDrawingTool.Core.Files;
+using IdpDrawingTool.Core.Geometry;
+using IdpDrawingTool.Core.Model;
+using IdpDrawingTool.Core.Selection;
+
+namespace IdpDrawingTool.Core.Editing;
+
+/// <summary>열린 도면 하나의 편집 상태(architecture 5.4).</summary>
+public sealed class EditSession
+{
+    private readonly HashSet<Handle> _pending = [];
+    private readonly Dictionary<Handle, Handle> _copySources = [];
+    private ulong _tempSequence;
+    private long _savedStateId;
+
+    public EditSession(DrawingModel model, ReadOnlyReason? readOnlyReason = null)
+    {
+        Model = model ?? throw new ArgumentNullException(nameof(model));
+        ReadOnlyReason = readOnlyReason;
+        Stack = new CommandStack(this);
+    }
+
+    public DrawingModel Model { get; }
+
+    public CommandStack Stack { get; }
+
+    public SelectionSet Selection { get; } = new();
+
+    public bool IsReadOnly => ReadOnlyReason is not null;
+
+    public ReadOnlyReason? ReadOnlyReason { get; }
+
+    /// <summary>마지막 저장 이후 바뀐 상태인가. 읽기 전용 도면은 항상 false(AC-113).</summary>
+    public bool IsDirty => !IsReadOnly && Stack.StateId != _savedStateId;
+
+    public string CurrentLayer => Model.Header.CurrentLayer;
+
+    /// <summary>마지막 저장 이후 손댄 핸들(실행 취소한 것 포함). 저장 때 어댑터에 넘긴다.</summary>
+    public IReadOnlySet<Handle> PendingSaveHandles => _pending;
+
+    /// <summary>저장 성공 뒤 호출. 저장 기준점을 현재 위치로 옮기고 펜딩을 비운다. Undo 스택은 지우지 않는다(AC-86).</summary>
+    public void MarkSaved()
+    {
+        _savedStateId = Stack.StateId;
+        _pending.Clear();
+    }
+
+    /// <summary>
+    /// 아직 저장되지 않은 복사본 핸들 → 원본 핸들. 어댑터가 원본 객체를 <c>Clone</c>해 선형·두께 같은 속성을 유지하는 데 쓴다.
+    /// 저장으로 핸들이 확정되면 항목이 빠진다.
+    /// </summary>
+    public IReadOnlyDictionary<Handle, Handle> CopySources => _copySources;
+
+    /// <summary>임시 ID 발급(최상위 비트 1). 세션 안에서 증가하므로 중복이 없다.</summary>
+    public Handle NewTempId() => Handle.Temporary(++_tempSequence);
+
+    /// <summary>
+    /// 현재 레이어 설정. Undo 대상이 아니고 변경 표시(IsDirty)도 하지 않는다 [가정: 헤더 CLAYER로만 저장].
+    /// 읽기 전용이면 <see cref="ErrorCode.DocumentReadOnly"/>.
+    /// </summary>
+    public EditResult SetCurrentLayer(string layer)
+    {
+        if (IsReadOnly)
+        {
+            return EditResult.Rejected(ErrorCode.DocumentReadOnly);
+        }
+
+        if (!Model.Layers.TryGetValue(layer, out var found))
+        {
+            return EditResult.Rejected(ErrorCode.LayerNotFound);
+        }
+
+        Model.Header = Model.Header with { CurrentLayer = found.Name };
+        return EditResult.Ok([]);
+    }
+
+    /// <summary>
+    /// 어댑터가 <c>Add</c> 직후 읽은 실제 핸들로 임시 ID를 바꾼다(3.3). 모델·Undo/Redo 스택·PendingSaveHandles·선택에 반영한다.
+    /// 값이 임시 ID이면 <see cref="ArgumentException"/>.
+    /// </summary>
+    public void ApplyHandleRemap(IReadOnlyDictionary<Handle, Handle> map)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        if (map.Values.Any(v => v.IsTemporary))
+        {
+            throw new ArgumentException("remap target must be a real handle", nameof(map));
+        }
+
+        Model.ModelSpace.Remap(map);
+        Stack.RemapHandles(map);
+        foreach (var key in map.Keys)
+        {
+            _copySources.Remove(key);
+        }
+
+        foreach (var key in _copySources.Keys.ToList())
+        {
+            _copySources[key] = map.TryGetValue(_copySources[key], out var n) ? n : _copySources[key];
+        }
+
+        var mapped = _pending.Select(h => map.TryGetValue(h, out var n) ? n : h).ToList();
+        _pending.Clear();
+        _pending.UnionWith(mapped);
+        Selection.Remap(map);
+    }
+
+    /// <summary>
+    /// 저장 뒤 어댑터가 복사한 치수의 새 익명 블록(*D)을 알린다. 키는 <see cref="ApplyHandleRemap"/> 호출 전의 (임시) 핸들.
+    /// 모델에 블록 정의를 더하고 치수가 그 블록을 오프셋 없이 가리키게 한다
+    /// [가정: SP-6 표시 후보 (a) 오프셋 방식을 유지하되, 저장 뒤에는 어댑터가 확정한 블록 이름으로 바꾼다].
+    /// 변경 표시·Undo 단계에는 영향이 없다.
+    /// </summary>
+    public void ApplyDimensionBlocks(IReadOnlyDictionary<Handle, DimensionBlockInfo> blocks)
+    {
+        ArgumentNullException.ThrowIfNull(blocks);
+        foreach (var (handle, info) in blocks)
+        {
+            if (Model.Find(handle) is DimensionEntity d)
+            {
+                Model.SetBlock(info.Definition);
+                Model.ModelSpace.Replace(d with { BlockName = info.Definition.Name, BlockOffset = Vector2.Zero });
+            }
+        }
+
+        Stack.RemapDimensionBlocks(blocks);
+    }
+
+    internal void AddPending(IEnumerable<Handle> handles) => _pending.UnionWith(handles);
+
+    internal void RegisterCopy(Handle copy, Handle original) => _copySources[copy] = original;
+
+    internal void UnregisterCopy(Handle copy) => _copySources.Remove(copy);
+}

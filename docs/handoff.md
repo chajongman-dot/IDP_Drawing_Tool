@@ -1,6 +1,14 @@
 # 회사 PC 이어받기
 
-회사에서는 이 저장소를 Bitbucket으로 옮겨 계속 개발한다. 회사 CI는 Jenkins/Bamboo, 패키지는 사내 미러를 쓴다. (devops가 최신으로 유지)
+회사에서는 이 저장소를 Bitbucket으로 옮겨 계속 개발한다. 회사 CI는 Jenkins/Bamboo, 패키지는 사내 미러를 쓴다. (devops가 최신으로 유지. 최종 갱신 2026-12-13, 버전 0.1.0, devops 2차)
+
+이 앱은 **데스크톱 독립 앱**이다. 서버·DB·로그인·API가 없으므로 Docker, 마이그레이션, `/health`, 계약 테스트, E2E 단계가 없다. 사내 정보(회사 이름, URL, 계정, 사내 경로)는 이 저장소에 쓰지 않고 자리표시자 `<사내값>`으로 둔다.
+
+## 0. 먼저 알아 둘 것 (정직한 현황)
+- 자동 시험 540개(Core 254, Dwg 101, Desktop 185)와 린트·빌드는 **Mac에서만** 실행했다.
+- **한 번도 실행되지 않은 것**: `scripts/*.ps1` 전부, `.github/workflows/ci.yml`(GitHub Actions), `ci/Jenkinsfile`. 문법·동작은 `.sh`와 같게 짠 것이고 실제 Windows·CI 서버에서 처음 돌릴 때 고칠 곳이 나올 수 있다.
+- **사람이 확인하지 못한 것**: ZWCAD 2024에서 이 앱이 저장한 DWG가 열리는지, ZWCAD 개정본에서 핸들이 유지되는지, Windows 실제 창 동작, 기준 PC 성능. 8절에 표로 모았다.
+- 코드 서명, 번들 한글 글꼴은 미정이다(9절).
 
 ## 1. GitHub → Bitbucket 이전
 ```
@@ -9,38 +17,138 @@ cd <저장소>.git
 git push --mirror <Bitbucket 저장소 URL>
 ```
 - 이전 후: main 브랜치 보호, PR 기본 설명에 `docs/templates/pr-template.md` 내용 등록
-- 이후 PR은 Bitbucket 웹 화면에서 만든다. 리뷰 기록은 `docs/reviews/`를 쓴다.
+- 이후 PR은 Bitbucket 웹 화면에서 만든다. 팀장 지침의 `gh pr create`/`gh pr review`는 쓰지 못하므로, PR 본문은 `docs/templates/pr-template.md` 형식(이번 PR 초안: `docs/reviews/pr-body-feature-requirements.md`)을 붙여 넣고, 리뷰 기록은 `docs/reviews/<브랜치>-r<회차>.md`로 남긴다. 머지·승인은 사람이 한다.
 - `.claude/`(에이전트·스킬)는 git에서 제외되어 있어 이전되지 않는다. `AGENTS.md`가 안내하는 스택 규칙 파일(`.claude/skills/*/SKILL.md`)이 필요하면 팀 저장소(sw_agent_team)의 `.claude/skills/`를 회사 PC의 프로젝트 폴더에 직접 복사한다(커밋하지 않는다).
 
-## 2. 패키지 미러 (사내 주소는 저장소에 쓰지 않는다)
+## 2. 개발 환경과 패키지 미러 (사내 주소는 저장소에 쓰지 않는다)
+### 2.1 .NET 10 SDK
+- `global.json`이 .NET 10 SDK 10.0.100 이상(최신 기능 버전)을 요구한다. 확인: `dotnet --version`, `dotnet --list-sdks`. 없으면 사내 소프트웨어 배포 경로로 .NET 10 SDK를 설치한다(설치 파일 위치는 `<사내값>`).
+- 이 저장소에 `nuget.config`는 없다(사내 주소를 쓰지 않으려는 의도).
+
+### 2.2 NuGet 미러
 | 도구 | 환경변수 | 확인 방법 |
 |---|---|---|
-| npm | NPM_CONFIG_REGISTRY | `npm config get registry` |
-| pip | PIP_INDEX_URL | `pip config list` |
-| NuGet | NUGET_SOURCE_URL | `dotnet nuget list source` |
-- 미러에 없을 수 있는 의존성:
+| NuGet (스크립트) | `NUGET_SOURCE_URL` | `dotnet nuget list source` |
+- `NUGET_SOURCE_URL`은 **`scripts/`의 복원 단계에만 적용**된다. 값이 있으면 그 미러만 쓰고, 없으면 nuget.org 또는 사용자 NuGet 설정을 쓴다.
+- PowerShell 설정 예: `$env:NUGET_SOURCE_URL = '<사내값: NuGet 미러 주소>'` (영구 설정은 Windows 사용자 환경변수).
+- **Visual Studio·Rider로 열 때는 이 환경변수를 읽지 않는다.** 사용자 NuGet 설정(도구 > NuGet 패키지 관리자 > 패키지 원본)에 사내 미러를 직접 등록한다. 저장소에는 넣지 않는다.
+- 미러에 취약점 감사 데이터가 없으면 `lint`의 취약점 점검이 실패할 수 있다. 그때만 `$env:SKIP_VULN_CHECK = '1'`로 생략하고 이유를 PR에 적는다.
+- `LOCKED_MODE=1`이면 `packages.lock.json`과 다를 때 복원이 실패한다(CI 기본값). 의존성을 바꾸면 lock 파일도 함께 커밋한다.
+- 미러에 있어야 할 패키지(전이 의존 포함, 버전은 `Directory.Packages.props`와 `packages.lock.json`): ACadSharp 3.8.67, Avalonia 11.3.23 계열(Avalonia, Desktop, Themes.Fluent, Skia, Win32, Controls.ColorPicker, Remote.Protocol, Themes.Simple, Diagnostics, BuildServices 11.3.2, Angle.Windows.Natives 2.1.25547.20250602, Native·FreeDesktop·X11), SkiaSharp 2.88.9와 NativeAssets, HarfBuzzSharp 8.3.1.1과 NativeAssets, MicroCom.Runtime 0.11.0, Tmds.DBus.Protocol 0.21.3, CommunityToolkit.Mvvm 8.4.2, Microsoft.Extensions.DependencyInjection(+Abstractions) 10.0.16, Serilog 4.4.2, Serilog.Sinks.File 8.0.0, Serilog.Formatting.Compact 3.1.0. 시험용: xunit 2.9.3, xunit.runner.visualstudio 3.1.5, Microsoft.NET.Test.Sdk 18.13.0, Avalonia.Headless.XUnit 11.3.23. **없는 패키지가 있으면 미러 관리자에게 추가를 요청**하고 그 목록을 PR에 적는다.
+- 자체 포함 배포(`-r win-x64`)는 런타임 팩(Microsoft.NETCore.App.Runtime.win-x64 등)을 NuGet에서 받으므로 이것도 미러에 필요할 수 있다: 확인 필요(`publish.ps1` 첫 실행 때 복원 오류로 드러남).
 
-## 3. 설치·실행 (PowerShell)
-(devops가 기입. PROJECT.md 5절과 같게)
+## 3. 빌드·테스트·배포 (PowerShell, `PROJECT.md` 5절과 같다)
+저장소 루트에서 실행한다. `.sh`(Mac·Linux)와 `.ps1`은 같은 일을 하고 같은 종료 코드(0 성공)를 낸다.
+```
+.\scripts\setup.ps1          # SDK 확인 + NuGet 복원
+.\scripts\lint.ps1           # 서식(dotnet format 검사) + 취약 패키지 점검
+.\scripts\build.ps1          # Release 빌드, 경고 0이 기준(경고=오류)
+.\scripts\test.ps1           # 단위·통합·Headless UI 시험 (TRX는 artifacts\test-results\)
+.\scripts\publish.ps1        # win-x64 자체 포함 폴더 + zip
+.\scripts\run.ps1            # 앱 실행(Debug)
+.\scripts\bump-version.ps1 patch   # 또는 minor, major, X.Y.Z (VERSION만 바꾼다)
+```
+- 배포 산출물: `artifacts\IdpDrawingTool-<버전>-win-x64.zip`(안에 `IdpDrawingTool.exe`, `THIRD-PARTY-NOTICES.md` 포함). 풀어서 실행하며 설치·관리자 권한이 필요 없다. 업데이트는 새 zip으로 교체한다.
+- Mac에서는 `publish.sh`로 같은 zip을 만들 수 있고 이번 단계에서 생성(232개 파일, 약 46MB)을 확인했다. Windows에서 만든 zip과 파일 목록이 같은지는 확인하지 않았다.
+- 버전은 `VERSION` 한 곳. `bump-version`은 `VERSION`만 바꾸고 `Directory.Build.props`가 빌드 때 읽는다. 커밋·태그는 하지 않는다. 올린 뒤 `CHANGELOG.md`에 항목을 추가한다. 태그(`vX.Y.Z`)는 사람이 머지한 뒤 지시할 때만 만든다. 모바일·서버가 없어 `versionCode`·강제 업데이트 기준은 없다.
+- Docker 없이 실행: 이 앱은 DB·서버가 없어 Docker가 필요 없다. .NET 10 SDK만 있으면 된다.
 
 ## 4. 회사 CI 연결
-- Jenkins: `ci/Jenkinsfile` 사용. Windows 에이전트는 `scripts/*.ps1`을 부른다.
-- Bamboo: 같은 스크립트를 단계(Task)로 등록한다.
-- 필요한 자격 증명(이름만):
+### 4.1 GitHub Actions (`.github/workflows/ci.yml`, 개인 Mac 쪽 저장소용)
+- PR·main push·수동 실행: ubuntu(`.sh`)와 windows(`.ps1`)에서 setup → lint → build → test, TRX를 아티팩트로 저장. windows에서 `publish.ps1 win-x64` 후 zip을 아티팩트로 저장.
+- 로직은 모두 `scripts/`에 있고 CI 파일은 순서대로 부르기만 한다. 권한은 `contents: read`, 비밀값 사용 없음.
+- **한 번도 실행되지 않았다.** 첫 실행에서 액션 버전, ubuntu에서의 Avalonia Headless 시험 동작, windows의 `.ps1`이 처음 검증된다. 코드 서명 단계는 없다(TODO 주석).
+### 4.2 Jenkins (`ci/Jenkinsfile`)
+- 같은 스크립트를 같은 순서로 부르는 예시다(setup, lint, build, test, publish). Windows 에이전트는 `powershell './scripts/<name>.ps1'`, Linux 에이전트는 `sh './scripts/<name>.sh'`로 바꾼다.
+- 채울 값: 에이전트 라벨 `<사내값: windows-agent-label>`, 에이전트 또는 Jenkins 전역 환경변수 `NUGET_SOURCE_URL`. 저장소에는 쓰지 않는다. 서버 주소·자격 증명은 추정하지 않았다.
+- **한 번도 실행되지 않았다.** TRX는 `archiveArtifacts`로 보관만 한다(결과 표시는 플러그인 설치에 따름, 확인 필요).
+### 4.3 Bamboo
+같은 스크립트를 Task(Script, PowerShell)로 순서대로 등록하면 된다: `.\scripts\setup.ps1` → `lint` → `build` → `test` → `publish`. 환경변수 `NUGET_SOURCE_URL`은 플랜 변수 또는 에이전트 환경에 둔다. 아티팩트 정의 패턴: `artifacts/test-results/**`, `artifacts/*.zip`.
+### 4.4 필요한 자격 증명 (이름만)
+- 현재 없음. 코드 서명을 도입하면 인증서와 비밀번호를 GitHub Secrets / Jenkins Credentials에만 둔다.
 
 ## 5. 사내 환경에서 채울 값 (실제 값은 쓰지 않는다)
 | 환경변수 | 용도 | 비고 |
 |---|---|---|
-| | | |
+| `NUGET_SOURCE_URL` | 사내 NuGet 미러 | 스크립트에만 적용. VS·Rider는 사용자 NuGet 설정에 직접 등록 |
+| `LOCKED_MODE` | `1`이면 lock 파일 불일치 시 실패 | CI에서 사용 |
+| `SKIP_VULN_CHECK` | `1`이면 취약점 점검 생략 | 미러에 감사 데이터가 없을 때만 |
+| `CONFIGURATION` | 빌드 구성 | 기본 Release(run은 Debug) |
+| (Jenkins) 에이전트 라벨 | `ci/Jenkinsfile` | `<사내값>` 자리표시자 |
 
 ## 6. 사내 환경에서 바꿀 것
-- 사내 연동 어댑터 구현 위치:
-- DB 스키마 매핑:
+- 사내 연동 어댑터: 없다(오프라인 독립 앱, 서버·사내 시스템 연동 없음).
+- DB 스키마 매핑: 해당 없음.
+- 배포 경로: 사내 배포 경로(공유 폴더, 소프트웨어 배포 시스템 등)는 사람이 정한다: `<사내값>`.
 
-## 7. Mac에서 실행하지 못한 테스트
-| 테스트 | 회사에서 실행 방법 |
-|---|---|
+## 7. 이전 후 설정
+- Bitbucket: main 보호, PR 기본 설명 등록(위 1절). Jenkins/Bamboo에서 저장소·브랜치 감지 연결은 `<사내값>`.
+- `.claude/` 스킬 복사(위 1절)가 필요한 경우만.
 
-## 8. 수정할 때 알아둘 것
-- 설계 의도는 `docs/architecture.md`, `docs/db-design.md` 참고
-- 코딩 규칙은 `AGENTS.md`, 명령은 `PROJECT.md` 5절
+## 8. 사람이 확인할 항목 (우선순위 순)
+`docs/auto-dev-log.md`의 "사람이 확인할 항목"을 중복 없이 모았다. 이 앱은 auto dev로 진행되어 아래 항목과 가정이 사람 검토 전이다. 검토 후 auto-dev-log의 "사람 검토 일시"를 채우고 문서 `상태`를 `승인됨`으로 바꾼다.
+공통 원칙: 회사 도면은 앱 저장소·로그·문서로 옮기지 않는다. 가상 도면으로만 확인하고 결과는 건수·통과 여부만 적는다(`docs/test-plan.md` 10.1절).
+
+### 8.1 가장 먼저: ZWCAD 열림·핸들 유지 (회사 PC, ZWCAD 2024)
+| # | 항목 | 절차·근거 | 실패하면 |
+|---|---|---|---|
+| 1 | 앱이 저장한 DWG(기본 AC1032)가 ZWCAD 2024에서 열림 (M-1, AC-84·78·83) | `docs/spikes/human-check-sp1-sp2.md` **구간 A(5분, 먼저), 구간 B(저장 형식별)**. 문제가 있으면 구간 A에서 멈추고 알린다 | 기본 저장 형식 재결정(AC1027 → AC1024), 설계 일부 재결정 |
+| 2 | ZWCAD 개정본에서 핸들 유지 (M-2, AC-56, SP-2) | 같은 문서 **구간 D**(D-1 핸들 일치, D-2 FX-REV 만들기, D-3 앱→ZWCAD→앱). 손대지 않은 객체 핸들 유지 100% | 비교(F-14)를 핸들 기반에서 바꿔야 함 |
+| 3 | 편집 반영 파일(치수 이동·복사)이 ZWCAD에서 맞게 보임 | 같은 문서 **구간 C** (SP-6 치수 표시 방식 확정 근거) | 치수·해치 이동·복사 제외 검토 |
+| 4 | ZWCAD로 `tests/fixtures/zwcad/` 도면 제작 (M-3) | `tests/fixtures/zwcad/README.md` 표의 6종(FX-BASIC-ZW, FX-NESTED-ZW, FX-KOREAN-ZW, **FX-KOREAN-LEGACY-AC1015·AC1018**, FX-UNSUP-ZW, FX-REV-A·B+정답 목록). 만든 뒤 `tests/fixtures/README.md` 파일 목록에 한 줄씩 추가하고 qa-tester에 알린다 | AC-12·AC-109는 부분 통과로 남음 |
+| 5 | 구형(AC1015·AC1018) 한글 도면 왕복과 ZWCAD 열림 (M-10, AC-109) | `docs/test-plan.md` 10.1 M-10 | 한글 손상 시 저장 버전 정책 재검토 |
+| 6 | 실제 ZWCAD 파일에서 읽기 전용 오탐·HANDSEED (M-11, AC-110) | M-11. ZWCAD로 `AUDIT` 후 재저장하면 읽기 전용이 풀리는지, 정상 가상 도면이 잘못 읽기 전용이 되지 않는지 | 사유 대화상자 힌트 문구 유지·삭제 결정 |
+| 7 | **실제 ZWCAD 파일에서 정상 저장이 `SaveFailed`가 되지 않는지** (재읽기 객체 수 비교 오탐, 리뷰 Q4) | Wipeout·OLE·프록시 등이 든 가상 도면(FX-UNSUP-ZW)을 열어 편집 없이 저장해 본다. 미지원 객체 집계(Wipeout·실제 OLE·프록시)도 같이 확인 | 객체 수 비교에서 읽되 쓰지 못하는 종류 제외 |
+| 8 | 회사 도면 열기 성공률 (M-8, 지표 1) | 형식별 시도 수·성공 수·실패 ErrorCode 수·읽기 전용 건수만 기록, 95% 이상이 기준 | |
+| 9 | ZWCAD와 화면 눈 비교 (M-6) | FX-BASIC-ZW 등을 ZWCAD와 앱에 같은 범위로 띄워 비교(한글 □·? 없음, ACI 색 원표 일치) | |
+
+### 8.2 다음: Windows 실제 창 (Windows PC, zip을 풀어 실행)
+| # | 항목 | 비고 |
+|---|---|---|
+| 10 | Windows exe 스모크 (M-4): .NET 미설치 PC에서 zip 실행, 탐색기 끌어다 놓기(여러 파일은 첫 DWG만), 열기 중 창 이동·취소, ZWCAD가 연 파일 열기(AC-6), 배율 125~200% 레이아웃, 마우스 휠·가운데 버튼 이동, 두 캔버스 동기 체감, CSV를 엑셀에서 열기, 정보 화면 버전, SmartScreen·백신 경고 기록 | |
+| 11 | 한글 IME 조합 중 Enter (S-10 등), 고DPI·다중 모니터 창 위치 복원, 최근 파일 메뉴, 한글 글꼴 대체 모양(SP-4) | |
+| 12 | 읽기 전용·저장 형식·세션 오염 안내의 실제 표시 (M-9): 제목 `[읽기 전용]`, 알림 띠, 비활성 도구의 툴팁이 실제로 뜨는지, AC1015·AC1018 저장 형식 창 문구 | |
+| 13 | 저장 흐름 (Windows): 저장 대화상자, 창 닫기 미저장 확인, 실제 DWG 저장(AC1015·AC1018 원본 버전 선택, `.bak`, 읽기 전용 파일), **저장 중 입력 차단 체감**, 다른 프로그램이 연 파일(`FileLocked`), **`File.Replace` 실패(잠긴 파일) 시나리오** | 코드는 실패 시 원본 보존이나 Windows에서 실제로 확인한 적 없음 |
+| 14 | 시안(`docs/ui-mockups/`)과 시각 비교, 스크린샷은 Headless 캡처뿐 | |
+| 15 | 창 닫기 중 저장 중이면 표시가 없음(리뷰 N9) 체감 | |
+
+### 8.3 성능 (기준 사양 Windows PC: 4코어·8GB·내장 그래픽)
+| # | 항목 | 기준 |
+|---|---|---|
+| 16 | M-5: AC-19 마우스 반응 p95 100ms, AC-54 비교 30초(`[비교]` 클릭 → 결과 화면), 열기 10초, 메모리 1.5GB. `tests/IdpDrawingTool.PerfTests`(콘솔 앱, `test`에 포함되지 않음)와 성능 기록 | 기준 PC 준비 담당은 사람(T-6). Mac 값(5만 쌍 비교 54ms)은 참고만 |
+| 17 | **대량 복사 뒤 저장 시 UI 멈춤**(`ChangeApplier.Apply`·재읽기 객체 수 세기가 UI 스레드에서 O(n), 리뷰 N8) | 위 측정에 포함 |
+| 18 | 대형 도면 렌더링 속도, 편집 시 `SceneIndex` 전체 재구성(O(n)) 비용, 비교 매칭 성능(리뷰 Q1), 열기·닫기·비교 반복 시 메모리 누수(리뷰 Q2, 두 도면 VM 해제) | 수동 관찰 |
+
+### 8.4 기타 결정·검토 (사람 판단)
+| # | 항목 | 현재 값(가정) |
+|---|---|---|
+| 19 | 가정 ①~⑧ 검토: AC1015·AC1018 저장은 항상 불가, HANDSEED 점검 오류도 읽기 전용, 저장 후 삭제 객체 Undo 시 새 핸들, 원본 AC1021+는 다른 이름 저장도 형식 창 없음, 읽기 전용 안내는 알림 띠, 기본 저장 형식 AC1032, 한글 글꼴 번들(후보 Noto Sans KR·나눔고딕), 스냅 끝점·중점(토글은 세션 한정) | `docs/auto-dev-log.md` 1행 |
+| 20 | 비교에서 색·선종류만 바뀐 객체를 변경으로 볼지 (현재 변경, GeometryOnly면 무시) | 변경 |
+| 21 | 편집 규칙 가정: 잠긴 레이어의 객체는 편집 제외, 잠긴 레이어로의 이동은 허용 | |
+| 22 | `.bak` 이름이 `a.dwg.bak`(확장자 포함)이어도 되는지, 다른 이름으로 저장한 새 경로는 이후 덮어쓸 때 `.bak`이 없어도 되는지 (AC-80, 리뷰 N1) | 허용으로 구현 |
+| 23 | 작업 집합 3GB 감시를 구현할지, 요구를 조정할지 (현재 미구현, 시험 시임 필요) | |
+| 24 | `DISP`·`TOOLS`가 설계와 달리 Desktop에 있는 구조를 승인할지 | 구현 현실에 맞춰 문서 수정 |
+| 25 | 코드 서명 여부(사내 인증서 서명 / 사내 배포 경로) | 미정, 서명 없이 빌드 |
+| 26 | 앱 표시 이름("도면 도구" 임시) | 임시 |
+| 27 | 번들 한글 글꼴 결정(SP-4 비교 후), 비교 메모리 추정 상수 25(SP-3 전 임시값) | 미정 |
+| 28 | 미구현·보류 14행 중 이번 PR에서 할 것 선택(저장 진행 대화상자 등, `docs/architecture.md` 16절) | 보류 |
+| 29 | 리뷰 N5(저장 어댑터 주석에 UI 문맥 전제 명시)·N6(시험 이름)·N7(`OnSaved` 예외 위치)·`DrawingOpener.LogException`이 치환된 메시지를 로그에 남김 정정 | `src` 수정 필요, 이번 단계에서 미수정 |
+| 30 | coverlet 커버리지 측정 패키지 추가 여부 | 미결 |
+| 31 | CI Windows 러너에서 `test.ps1` 실행(`WindowsOnly` 시험 포함), Mac 시험과 결과가 같은지 | 4.1절 |
+| 32 | 시험 Trait와 requirements AC 번호 표본 대조(리뷰 Q3), architecture 변경(ErrorCode 6개 등)은 반영됨(`docs/architecture.md` 17절) | |
+
+## 9. 알려진 위험·미정
+- **재읽기 객체 수 비교 오탐 가능성**: 저장 검증이 모델 공간 엔티티 수를 비교한다. ACadSharp가 읽되 쓰지 못하는 객체가 든 도면의 정상 저장이 `SaveFailed`가 될 수 있다(원본 파일은 보존). 8.1의 7번으로 확인.
+- **대량 복사 후 저장 UI 멈춤**: 도면 반영(`ChangeApplier.Apply`)이 UI 스레드에서 돈다(Core 상태를 UI 스레드에서만 바꾸는 불변식 때문). 8.3의 17번.
+- **`File.Replace` 잠긴 파일**: 교체 대상 파일을 다른 프로그램이 잡고 있으면 실패한다. 실패 시 원본·임시 파일 처리는 코드로 확인했으나 Windows 실제 시나리오는 시험하지 않았다. 8.2의 13번.
+- **코드 서명 미정**: 서명하지 않은 exe는 SmartScreen·백신 경고가 날 수 있다. 서명 인증서·절차는 사람이 정한다. 결정되면 `ci.yml`·`Jenkinsfile`의 TODO(code-signing) 자리에 서명 단계를 넣고 인증서는 Secrets/Credentials에 둔다. 설치 파일(MSIX, Inno Setup 등)은 만들지 않았다(포터블 zip만).
+- **한글 글꼴 번들 미정**(SP-4): 지금은 설치된 글꼴 후보를 순서대로 찾는다. PC에 후보 글꼴이 없으면 한글이 네모로 보일 수 있다. 번들하면 라이선스를 `THIRD-PARTY-NOTICES.md`에 추가한다.
+- 제3자 고지 일부(SkiaSharp 네이티브 포함 소프트웨어, ANGLE 전문, .NET 런타임 고지)의 배포물 포함은 `확인 필요`로 남아 있다(`THIRD-PARTY-NOTICES.md`).
+- 이 앱이 만든 DWG를 ZWCAD가 여는지는 아직 사람이 확인하지 않았다. 배포 전 8.1의 1·2번이 선행 조건이다.
+
+## 10. 수정할 때 알아둘 것
+- 설계 의도는 `docs/architecture.md`(16절 보류, 17절 변경 이력), 요구는 `docs/requirements.md`, 화면 규칙은 `docs/ui-guide.md`.
+- 코딩 규칙은 `AGENTS.md`, 명령은 `PROJECT.md` 5절. 의존성을 바꾸면 PR에 이유를 쓰고 `packages.lock.json`과 `THIRD-PARTY-NOTICES.md`도 갱신한다.
+- ACadSharp 버전을 올릴 때는 `Directory.Packages.props` 주석대로 호환성 세트·왕복 시험을 다시 돌린다(`.claude/skills/cad-acadsharp/SKILL.md`가 있으면 참고).
+- 중요한 불변식: Core 상태(문서 모델·선택·실행 취소 스택)는 UI 스레드에서만 바꾼다. 저장의 파일 쓰기만 백그라운드다. `ACadSharp`는 `IdpDrawingTool.Dwg`에서만 참조한다. `CadDocument.RestoreHandles()`는 호출하지 않는다.
+- 로그에는 파일 경로·좌표·도면 내용을 남기지 않는다(파일 이름과 예외 형식만).

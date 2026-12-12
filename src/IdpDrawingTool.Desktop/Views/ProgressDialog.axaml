@@ -1,0 +1,36 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:svc="using:IdpDrawingTool.Desktop.Services"
+        x:Class="IdpDrawingTool.Desktop.Views.ProgressDialog"
+        x:DataType="svc:ProgressDialogModel"
+        Width="440" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BrushSurface}"
+        AutomationProperties.AutomationId="S2.Open">
+  <Window.Styles>
+    <Style Selector="TextBlock.current">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource BrushPrimary}" />
+    </Style>
+  </Window.Styles>
+  <StackPanel Margin="{DynamicResource Pad4}" Spacing="{DynamicResource Space2}">
+    <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" AutomationProperties.AutomationId="S2.Open.FileName" />
+    <ItemsControl ItemsSource="{Binding Stages}" AutomationProperties.AutomationId="S2.Open.Stages">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="svc:StageRow">
+          <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space2}">
+            <TextBlock Text="{Binding Mark}" />
+            <TextBlock Text="{Binding Name}" Classes.current="{Binding IsCurrent}" />
+          </StackPanel>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <ProgressBar IsIndeterminate="{Binding IsIndeterminate}" Value="{Binding BarValue}" Minimum="0" Maximum="100"
+                 AutomationProperties.AutomationId="S2.Open.Bar" />
+    <TextBlock Text="{Binding StageText}" Foreground="{DynamicResource BrushTextMuted}" AutomationProperties.AutomationId="S2.Open.StageText" />
+    <TextBlock Text="{Binding ElapsedText}" Foreground="{DynamicResource BrushTextMuted}" FontSize="{DynamicResource FontXs}"
+               AutomationProperties.AutomationId="S2.Open.Elapsed" />
+    <Button HorizontalAlignment="Right" Content="{Binding CancelText}" IsEnabled="{Binding !IsCanceling}" IsCancel="True"
+            AutomationProperties.AutomationId="S2.Open.Cancel" Click="OnCancel" />
+  </StackPanel>
+</Window>

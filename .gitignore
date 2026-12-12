@@ -21,3 +21,8 @@ Thumbs.db
 
 # 실제 도면은 저장소에 넣지 않는다 (공개 샘플은 tests/fixtures/ 에만)
 *.bak
+
+# 스크립트 산출물 (빌드 결과, 테스트 결과, publish 폴더·zip)
+artifacts/
+*.trx
+*.binlog

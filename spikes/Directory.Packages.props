@@ -1,0 +1,4 @@
+<Project>
+  <!-- spikes 격리: 루트의 중앙 패키지 관리를 끊는다. -->
+  <PropertyGroup><ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally></PropertyGroup>
+</Project>

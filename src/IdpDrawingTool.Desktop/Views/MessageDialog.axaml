@@ -1,0 +1,53 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:svc="using:IdpDrawingTool.Desktop.Services"
+        x:Class="IdpDrawingTool.Desktop.Views.MessageDialog"
+        x:DataType="svc:MessageDialogModel"
+        Width="460" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BrushSurface}">
+  <Window.Styles>
+    <Style Selector="TextBlock.icon">
+      <Setter Property="FontSize" Value="{DynamicResource FontXl}" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="TextBlock.icon.error"><Setter Property="Foreground" Value="{DynamicResource BrushDanger}" /></Style>
+    <Style Selector="TextBlock.icon.warning"><Setter Property="Foreground" Value="{DynamicResource BrushWarning}" /></Style>
+    <Style Selector="TextBlock.icon.info"><Setter Property="Foreground" Value="{DynamicResource BrushInfo}" /></Style>
+  </Window.Styles>
+  <Grid RowDefinitions="Auto,Auto" Margin="{DynamicResource Pad4}">
+    <Grid ColumnDefinitions="Auto,*">
+      <TextBlock Name="IconText" Classes="icon" Text="{Binding IconGlyph}" Margin="0,0,12,0" />
+      <StackPanel Grid.Column="1" Spacing="{DynamicResource Space2}">
+        <TextBlock Name="Emphasis" Text="{Binding EmphasisLine}" FontWeight="SemiBold" TextWrapping="Wrap"
+                   IsVisible="{Binding EmphasisLine, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <ItemsControl ItemsSource="{Binding Lines}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,4" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Name="FileLine" Text="{Binding FileLine}" Foreground="{DynamicResource BrushTextMuted}"
+                   IsVisible="{Binding FileLine, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock Name="LogHint" Text="{Binding LogHint}" Foreground="{DynamicResource BrushTextMuted}"
+                   IsVisible="{Binding LogHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </StackPanel>
+    </Grid>
+    <DockPanel Grid.Row="1" Margin="0,16,0,0">
+      <Button Name="LogFolderButton" DockPanel.Dock="Left" Content="{Binding LogFolderText}" IsVisible="{Binding ShowLogFolderButton}"
+              AutomationProperties.AutomationId="S3.Error.OpenLogFolder" Click="OnLogFolder" />
+      <ItemsControl ItemsSource="{Binding Buttons}" HorizontalAlignment="Right">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space2}" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="svc:DialogButton">
+            <Button Content="{Binding Text}" IsDefault="{Binding IsDefault}" IsCancel="{Binding IsCancel}"
+                    AutomationProperties.AutomationId="{Binding AutomationId}" Tag="{Binding Id}" Click="OnButton" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </DockPanel>
+  </Grid>
+</Window>

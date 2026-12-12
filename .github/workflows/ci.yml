@@ -1,0 +1,111 @@
+# CI 골격 (devops 1차). 로직은 scripts/ 에만 두고 여기서는 순서대로 부르기만 한다.
+# 회사 Jenkins 는 ci/Jenkinsfile 이 같은 스크립트를 같은 순서로 부른다.
+# 비밀값 사용 없음.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+  AVALONIA_TELEMETRY_OPTOUT: "1"
+  # packages.lock.json 과 다르면 복원 실패
+  LOCKED_MODE: "1"
+
+jobs:
+  build-test:
+    name: build-test (${{ matrix.os }})
+    # Mac 은 개발자 PC 에서 같은 .sh 스크립트로 확인한다. macOS 러너는 비공개 저장소에서 분 단가가 높아
+    # CI 는 ubuntu(.sh 경로 검증) + windows(.ps1 경로, 배포 대상 OS) 로 돌린다.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            shell: bash
+            ext: sh
+          - os: windows-latest
+            shell: pwsh
+            ext: ps1
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: "**/packages.lock.json"
+
+      - name: setup
+        shell: ${{ matrix.shell }}
+        run: ./scripts/setup.${{ matrix.ext }}
+
+      - name: lint
+        shell: ${{ matrix.shell }}
+        run: ./scripts/lint.${{ matrix.ext }}
+
+      - name: build
+        shell: ${{ matrix.shell }}
+        run: ./scripts/build.${{ matrix.ext }}
+
+      - name: test
+        shell: ${{ matrix.shell }}
+        run: ./scripts/test.${{ matrix.ext }}
+
+      - name: upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-${{ matrix.os }}
+          path: artifacts/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  publish-win-x64:
+    name: publish (win-x64 zip)
+    needs: build-test
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: "**/packages.lock.json"
+
+      - name: setup
+        shell: pwsh
+        run: ./scripts/setup.ps1
+
+      - name: publish
+        shell: pwsh
+        run: ./scripts/publish.ps1 win-x64
+
+      # TODO(code-signing): 서명 여부 미정 (docs/status.md 열린 질문, architecture 15절 4).
+      #   결정되면 여기서 서명 스크립트(scripts/sign.ps1, 미작성)를 부르고
+      #   인증서·비밀번호는 GitHub Secrets / Jenkins Credentials 에서만 받는다. 저장소에 넣지 않는다.
+
+      # TODO(exe-smoke): 배포 exe 실행 확인(창을 띄우는 GUI 라 CI 자동화 방식은 2차에서 정한다).
+
+      - name: upload zip
+        uses: actions/upload-artifact@v7
+        with:
+          name: IdpDrawingTool-win-x64
+          path: artifacts/*.zip
+          if-no-files-found: error
+          retention-days: 30

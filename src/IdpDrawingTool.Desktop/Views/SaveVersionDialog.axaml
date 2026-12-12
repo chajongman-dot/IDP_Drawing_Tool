@@ -1,0 +1,34 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:IdpDrawingTool.Desktop.ViewModels"
+        x:Class="IdpDrawingTool.Desktop.Views.SaveVersionDialog"
+        x:DataType="vm:SaveVersionViewModel"
+        Width="520" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BrushSurface}"
+        AutomationProperties.AutomationId="S7.SaveVersion">
+  <StackPanel Margin="{DynamicResource Pad4}" Spacing="{DynamicResource Space2}">
+    <Border BorderBrush="{DynamicResource BrushWarning}" BorderThickness="4,0,0,0" Padding="{DynamicResource Pad2}" Background="{DynamicResource BrushBackground}">
+      <StackPanel Spacing="{DynamicResource Space1}">
+        <TextBlock Text="{Binding Notice}" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.AutomationId="S7.SaveVersion.Notice" />
+        <TextBlock Classes="muted" Text="{Binding OriginalFormat}" TextWrapping="Wrap" AutomationProperties.AutomationId="S7.SaveVersion.OriginalFormat" />
+      </StackPanel>
+    </Border>
+    <ItemsControl ItemsSource="{Binding Items}" AutomationProperties.AutomationId="S7.SaveVersion.List">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:SaveVersionItem">
+          <RadioButton GroupName="version" Content="{Binding Label}" IsChecked="{Binding IsDefault, Mode=OneWay}" Tag="{Binding Version}"
+                       Checked="OnChecked" AutomationProperties.AutomationId="{Binding AutomationId}" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <TextBlock Classes="muted" Text="{Binding LegacyNote}" TextWrapping="Wrap" AutomationProperties.AutomationId="S7.SaveVersion.LegacyNote" />
+    <TextBlock Classes="muted" Text="{Binding BackupNote}" TextWrapping="Wrap" IsVisible="{Binding BackupNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+               AutomationProperties.AutomationId="S7.SaveVersion.BackupNote" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Space2}" Margin="0,8,0,0">
+      <Button Name="OverwriteButton" Content="{DynamicResource btn.save}" IsDefault="True" Click="OnOverwrite" AutomationProperties.AutomationId="S7.SaveVersion.Overwrite" />
+      <Button Name="SaveAsButton" Content="{DynamicResource btn.saveAs}" Click="OnSaveAs" AutomationProperties.AutomationId="S7.SaveVersion.SaveAs" />
+      <Button Content="{DynamicResource btn.cancel}" IsCancel="True" Click="OnCancel" AutomationProperties.AutomationId="S7.SaveVersion.Cancel" />
+    </StackPanel>
+  </StackPanel>
+</Window>

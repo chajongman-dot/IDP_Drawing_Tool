@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- DWG 파일 어댑터. ACadSharp 는 이 프로젝트에서만 참조한다(architecture 3.2절). -->
+  <PropertyGroup>
+    <RootNamespace>IdpDrawingTool.Dwg</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\IdpDrawingTool.Core\IdpDrawingTool.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ACadSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="IdpDrawingTool.Dwg.Tests" />
+  </ItemGroup>
+</Project>

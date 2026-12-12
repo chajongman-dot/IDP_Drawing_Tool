@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>S-2 진행 · S-3 오류·경고·읽기 전용 · S-7 저장 · S-10 문자 수정 대화상자 — 정적 시안 (가상 데이터)</title>
+<style>
+:root{
+  --color-primary:#2563EB;--color-primary-hover:#1D4ED8;--color-text:#111827;--color-text-muted:#4B5563;
+  --color-border:#D1D5DB;--color-surface:#FFFFFF;--color-background:#F3F4F6;--color-success:#15803D;
+  --color-warning:#B45309;--color-danger:#B91C1C;--color-info:#0369A1;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;
+  --font-xs:12px;--font-sm:14px;--font-md:16px;--font-lg:20px;--font-xl:24px;
+  --radius-sm:4px;--radius-md:8px;--control-height:32px;
+  --font-mono:Consolas,Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Malgun Gothic","맑은 고딕",system-ui,sans-serif;font-size:var(--font-sm);color:var(--color-text);background:#6B7280;padding:var(--space-6)}
+h1{font-size:var(--font-lg);color:#fff;margin:0 0 var(--space-2)}
+.note{color:#F9FAFB;font-size:var(--font-xs);margin:0 0 var(--space-6)}
+h2{font-size:var(--font-sm);color:#F9FAFB;margin:0 0 var(--space-2);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:var(--space-6);align-items:start}
+.dlg{background:var(--color-surface);border:1px solid #374151;border-radius:var(--radius-md);overflow:hidden}
+.dt{height:32px;display:flex;align-items:center;padding:0 var(--space-3);background:var(--color-background);border-bottom:1px solid var(--color-border);font-size:var(--font-xs)}
+.dt .x{margin-left:auto;color:var(--color-text-muted)}
+.db{padding:var(--space-4);display:grid;grid-template-columns:28px 1fr;gap:var(--space-2) var(--space-3)}
+.db.nogrid{display:block}
+.ic{font-size:20px;line-height:24px;font-weight:600;text-align:center}
+.ic.err{color:var(--color-danger)}.ic.warn{color:var(--color-warning)}.ic.info{color:var(--color-info)}
+.ttl{font-size:var(--font-md);font-weight:600;margin:0 0 var(--space-1)}
+.muted{color:var(--color-text-muted)}
+.small{font-size:var(--font-xs)}
+.mono{font-family:var(--font-mono)}
+.link{color:var(--color-primary)}
+.df{display:flex;gap:var(--space-2);justify-content:flex-end;align-items:center;padding:var(--space-3) var(--space-4);border-top:1px solid var(--color-border);background:var(--color-surface)}
+.df .left{margin-right:auto}
+.btn{height:var(--control-height);min-width:88px;padding:0 var(--space-3);border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-surface);display:inline-flex;align-items:center;justify-content:center;font-size:var(--font-sm)}
+.btn.def{background:var(--color-primary);border-color:var(--color-primary);color:#fff;font-weight:600}
+.btn.dis{opacity:.4}
+.stages{list-style:none;margin:var(--space-2) 0;padding:0}
+.stages li{display:grid;grid-template-columns:20px 1fr auto;height:24px;align-items:center}
+.stages .done{color:var(--color-success)}
+.stages .run{color:var(--color-primary);font-weight:600}
+.stages .wait{color:var(--color-text-muted)}
+.bar{height:8px;border-radius:4px;background:var(--color-background);border:1px solid var(--color-border);overflow:hidden;margin:var(--space-2) 0 var(--space-1)}
+.bar>i{display:block;height:100%;background:var(--color-primary)}
+.bar.indet>i{width:30%;animation:slide 1.4s linear infinite}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
+.field{margin:var(--space-2) 0}
+.input{height:var(--control-height);border:1px solid var(--color-border);border-radius:var(--radius-sm);display:flex;align-items:center;padding:0 var(--space-2);background:var(--color-surface)}
+.input.focus{border-color:var(--color-primary);box-shadow:0 0 0 1px var(--color-primary)}
+.input.err{border-color:var(--color-danger)}
+.errtext{color:var(--color-danger);font-size:var(--font-xs);margin-top:var(--space-1)}
+.radio{display:flex;align-items:center;gap:var(--space-2);height:28px}
+.radio .r{width:14px;height:14px;border:1px solid #6B7280;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}
+.radio .r.on::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--color-primary)}
+.placeholder{border:1px dashed var(--color-border);padding:var(--space-1) var(--space-2);color:var(--color-text-muted);font-size:var(--font-xs);border-radius:var(--radius-sm)}
+.textarea{border:1px solid var(--color-primary);border-radius:var(--radius-sm);padding:var(--space-2);font-family:var(--font-mono);font-size:var(--font-xs);min-height:72px;background:var(--color-surface);white-space:pre-wrap;word-break:break-all}
+.warnbox{border-left:4px solid var(--color-warning);background:var(--color-background);padding:var(--space-2) var(--space-3);margin-bottom:var(--space-2)}
+.notice{display:flex;align-items:center;gap:var(--space-2);height:32px;padding:0 var(--space-3);background:var(--color-surface);border-left:4px solid var(--color-info);border-bottom:1px solid var(--color-border)}
+.notice.warn{border-left-color:var(--color-warning)}
+.notice .i{color:var(--color-info);font-weight:600}.notice.warn .i{color:var(--color-warning)}
+.notice .act{margin-left:auto;color:var(--color-primary)}
+.notice .x{color:var(--color-text-muted);margin-left:var(--space-3)}
+.wide{grid-column:1 / -1}
+</style>
+</head>
+<body>
+<h1>대화상자 시안 — S-2 진행, S-3 오류·경고, S-7 저장 흐름, S-10 문자 내용 수정</h1>
+<p class="note">정적 시안 — 제품 코드가 아님. 파일 이름은 모두 가상. 문구는 ui-guide 11절 문구 사전과 같다. 굵은 파란 버튼 = 기본 버튼(Enter). Esc = 취소. 버튼은 오른쪽 정렬, 주 동작 → 부 동작 → 취소 순.</p>
+<div class="grid">
+
+<section><h2>S-2 열기 진행 (읽기 단계: 비율 없음)</h2>
+<div class="dlg" role="dialog" aria-label="도면 여는 중">
+  <div class="dt">도면 여는 중<span class="x">✕</span></div>
+  <div class="db nogrid">
+    <div><b>샘플-브래킷.dwg</b> <span class="muted small">(18.4MB)</span></div>
+    <ul class="stages">
+      <li><span class="done">✓</span><span>1. 형식 판별</span><span class="muted small">DWG 2013 형식</span></li>
+      <li><span class="run">●</span><span class="run">2. 읽기</span><span class="muted small">읽는 중…</span></li>
+      <li><span class="wait">○</span><span class="wait">3. 변환</span><span></span></li>
+      <li><span class="wait">○</span><span class="wait">4. 표시 준비</span><span></span></li>
+    </ul>
+    <div class="bar indet" role="progressbar" aria-label="읽는 중"><i></i></div>
+    <div class="muted small">경과 0:04 · 2분이 지나면 중단합니다</div>
+  </div>
+  <div class="df"><span class="btn">취소</span></div>
+</div></section>
+
+<section><h2>S-2 비교 진행 (A 변환 62%)</h2>
+<div class="dlg" role="dialog" aria-label="도면 비교 중">
+  <div class="dt">도면 비교 중<span class="x">✕</span></div>
+  <div class="db nogrid">
+    <div class="small"><b>A 기준</b> 샘플-브래킷_rev1.dwg</div>
+    <div class="small" style="margin:2px 0 var(--space-2) var(--space-4)"><span style="color:var(--color-success)">✓ 판별</span> · <span style="color:var(--color-success)">✓ 읽기</span> · <b style="color:var(--color-primary)">● 변환 62%</b></div>
+    <div class="small"><b>B 대상</b> 샘플-브래킷_rev2.dwg</div>
+    <div class="small muted" style="margin:2px 0 var(--space-2) var(--space-4)">○ 판별 · ○ 읽기 · ○ 변환</div>
+    <div class="small muted">○ 차이 판정</div>
+    <div class="bar" role="progressbar" aria-valuenow="3" aria-valuemax="7"><i style="width:38%"></i></div>
+    <div class="muted small">전체 단계 3/7 · 경과 0:07</div>
+  </div>
+  <div class="df"><span class="btn">취소</span></div>
+</div></section>
+
+<section><h2>S-2 취소 누른 직후</h2>
+<div class="dlg">
+  <div class="dt">도면 여는 중<span class="x">✕</span></div>
+  <div class="db nogrid">
+    <div><b>샘플-브래킷.dwg</b></div>
+    <div class="bar indet"><i></i></div>
+    <div class="muted small">취소가 끝나면 이전 화면으로 돌아갑니다. 상태 표시줄: "열기를 취소했습니다."</div>
+  </div>
+  <div class="df"><span class="btn dis">취소하는 중…</span></div>
+</div></section>
+
+<section><h2>S-3 (a) 오류 — CorruptFile</h2>
+<div class="dlg" role="alertdialog">
+  <div class="dt">열 수 없는 파일<span class="x">✕</span></div>
+  <div class="db"><span class="ic err">⛔</span><div>
+    <p class="ttl">열 수 없는 파일입니다.</p>
+    <div>파일이 손상되었거나 DWG 파일이 아닐 수 있습니다.</div>
+    <div class="muted small" style="margin-top:var(--space-2)">파일: 샘플-손상.dwg</div>
+    <div class="muted small">자세한 원인은 로그 파일에 기록했습니다.</div>
+  </div></div>
+  <div class="df"><span class="btn left">로그 폴더 열기</span><span class="btn def">확인</span></div>
+</div></section>
+
+<section><h2>S-3 (a) 오류 — UnsupportedVersion</h2>
+<div class="dlg" role="alertdialog">
+  <div class="dt">지원하지 않는 DWG 버전<span class="x">✕</span></div>
+  <div class="db"><span class="ic err">⛔</span><div>
+    <p class="ttl">샘플-구형.dwg은(는) R14 형식입니다.</p>
+    <div>이 앱은 DWG 2000 ~ DWG 2018 형식만 열 수 있습니다.</div>
+    <div class="muted small" style="margin-top:var(--space-2)">자세한 원인은 로그 파일에 기록했습니다.</div>
+  </div></div>
+  <div class="df"><span class="btn left">로그 폴더 열기</span><span class="btn def">확인</span></div>
+</div></section>
+
+<section><h2>S-3 (a) 비교 실패 — A 쪽 FileLocked</h2>
+<div class="dlg" role="alertdialog">
+  <div class="dt">비교할 수 없습니다<span class="x">✕</span></div>
+  <div class="db"><span class="ic err">⛔</span><div>
+    <p class="ttl">기준 도면(A)을 열 수 없습니다.</p>
+    <div>다른 프로그램이 파일을 사용 중이어서 열 수 없습니다. 그 프로그램에서 파일을 닫은 뒤 다시 여세요.</div>
+    <div class="muted small" style="margin-top:var(--space-2)">파일: 샘플-브래킷_rev1.dwg · 확인을 누르면 비교 설정으로 돌아갑니다.</div>
+    <div class="muted small">자세한 원인은 로그 파일에 기록했습니다.</div>
+  </div></div>
+  <div class="df"><span class="btn left">로그 폴더 열기</span><span class="btn def">확인</span></div>
+</div></section>
+
+<section><h2>S-3 (b) 확인 — 큰 파일(AC-34), 기본 버튼 = 취소</h2>
+<div class="dlg" role="alertdialog">
+  <div class="dt">큰 파일<span class="x">✕</span></div>
+  <div class="db"><span class="ic warn">⚠</span><div>
+    <p class="ttl">파일 크기가 245MB로 권장 상한(200MB)을 넘습니다.</p>
+    <div>여는 데 오래 걸리거나 메모리가 부족할 수 있습니다. 계속 여시겠습니까?</div>
+  </div></div>
+  <div class="df"><span class="btn">계속 열기</span><span class="btn def">취소</span></div>
+</div></section>
+
+<section><h2>S-3 (a) 예기치 않은 오류 — Unexpected</h2>
+<div class="dlg" role="alertdialog">
+  <div class="dt">예기치 않은 오류<span class="x">✕</span></div>
+  <div class="db"><span class="ic err">⛔</span><div>
+    <p class="ttl">예기치 않은 오류가 발생했습니다.</p>
+    <div>다시 시도해 보세요. 문제가 계속되면 로그 파일을 담당자에게 전달하세요.</div>
+    <div class="muted small" style="margin-top:var(--space-2)">자세한 원인은 로그 파일에 기록했습니다. (예외 내용·스택은 보이지 않음, AC-36)</div>
+  </div></div>
+  <div class="df"><span class="btn left">로그 폴더 열기</span><span class="btn def">확인</span></div>
+</div></section>
+
+<section class="wide"><h2>S-3 (c) 알림 띠 — 도구 모음 아래, 캔버스를 밀어 내림(최대 3줄)</h2>
+<div class="dlg">
+  <div class="notice"><span class="i">ⓘ</span>표시하지 못한 객체 7개: 3D 솔리드 4, 래스터 이미지 2, OLE 1<span class="act">자세히</span><span class="x">✕</span></div>
+  <div class="notice"><span class="i">ⓘ</span>외부 참조 2개는 표시하지 않음: 가상-배경.dwg, 가상-표제.dwg<span class="x" style="margin-left:auto">✕</span></div>
+  <div class="notice warn"><span class="i">⚠</span>설정 파일을 읽지 못해 기본 설정으로 시작했습니다. 이전 설정 파일은 settings.json.invalid로 보관했습니다.<span class="x" style="margin-left:auto">✕</span></div>
+</div></section>
+
+<section><h2>S-7 (a) 저장 확인 — 닫기·다른 파일 열기 때(AC-77)</h2>
+<div class="dlg" role="alertdialog">
+  <div class="dt">도면 도구<span class="x">✕</span></div>
+  <div class="db"><span class="ic warn">⚠</span><div>
+    <p class="ttl">샘플-브래킷.dwg의 변경 내용을 저장하시겠습니까?</p>
+    <div class="muted">저장하지 않으면 변경 내용이 사라집니다.</div>
+  </div></div>
+  <div class="df"><span class="btn def">저장</span><span class="btn">저장 안 함</span><span class="btn">취소</span></div>
+</div></section>
+
+<section><h2>S-7 (c) 정보 손실 경고 — 3지선다(AC-81), 기본 = 다른 이름으로 저장</h2>
+<div class="dlg" role="alertdialog">
+  <div class="dt">저장 전 확인<span class="x">✕</span></div>
+  <div class="db"><span class="ic warn">⚠</span><div>
+    <p class="ttl">읽지 못한 정보 12건이 저장 시 사라질 수 있습니다.</p>
+    <div>원본을 그대로 두려면 다른 이름으로 저장하세요.</div>
+    <div class="muted small" style="margin-top:var(--space-2)">읽지 못한 정보: 3D 솔리드, 래스터 이미지 등 <span class="link">자세히</span></div>
+  </div></div>
+  <div class="df"><span class="btn def">다른 이름으로 저장…</span><span class="btn">그래도 저장</span><span class="btn">취소</span></div>
+</div></section>
+
+<section><h2>S-7 (b-1) 저장 형식 선택 — 원본 DWG 2000(AC1015)에서 Ctrl+S (AC-78, AC-107, AC-108)</h2>
+<div class="dlg" role="dialog" aria-label="저장 형식 선택">
+  <div class="dt">저장 형식 선택<span class="x">✕</span></div>
+  <div class="db nogrid">
+    <div class="warnbox"><b>이 형식은 한글 등 문자를 보존하지 못해 더 높은 형식으로 저장합니다.</b><div class="muted small">원본 형식: DWG 2000 형식 (샘플-구형.dwg)</div></div>
+    <div role="radiogroup" aria-label="저장할 DWG 형식">
+      <div class="radio"><span class="r on"></span><b>DWG 2018 형식</b> <span class="muted small mono">AC1032</span> <span class="muted small">· 기본 · ZWCAD 2024 호환 형식(확인 예정)</span></div>
+      <div class="radio"><span class="r"></span>DWG 2013 형식 <span class="muted small mono">AC1027</span></div>
+      <div class="radio"><span class="r"></span>DWG 2010 형식 <span class="muted small mono">AC1024</span></div>
+      <div class="radio"><span class="r"></span>DWG 2007 형식 <span class="muted small mono">AC1021</span></div>
+    </div>
+    <div class="muted small" style="margin-top:var(--space-2)">ⓘ DWG 2000·2004 형식은 저장할 형식으로 고를 수 없습니다.</div>
+    <div class="muted small" style="margin-top:var(--space-1)">덮어쓰면 원본은 샘플-구형.dwg.bak으로 보관됩니다. 원본을 그대로 두려면 다른 이름으로 저장하세요.</div>
+  </div>
+  <div class="df"><span class="btn def">저장</span><span class="btn">다른 이름으로 저장…</span><span class="btn">취소</span></div>
+</div></section>
+
+<section><h2>S-7 (b-2) 저장 형식 선택 — 다른 이름으로 저장 때 원본이 DWG 2004(AC1018)</h2>
+<div class="dlg" role="dialog" aria-label="저장 형식 선택">
+  <div class="dt">저장 형식 선택<span class="x">✕</span></div>
+  <div class="db nogrid">
+    <div class="warnbox"><b>이 형식은 한글 등 문자를 보존하지 못해 더 높은 형식으로 저장합니다.</b><div class="muted small">원본 형식: DWG 2004 형식 (샘플-구형.dwg)</div></div>
+    <div role="radiogroup" aria-label="저장할 DWG 형식">
+      <div class="radio"><span class="r on"></span><b>DWG 2018 형식</b> <span class="muted small mono">AC1032</span> <span class="muted small">· 기본 · ZWCAD 2024 호환 형식(확인 예정)</span></div>
+      <div class="radio"><span class="r"></span>DWG 2013 형식 <span class="muted small mono">AC1027</span></div>
+      <div class="radio"><span class="r"></span>DWG 2010 형식 <span class="muted small mono">AC1024</span></div>
+      <div class="radio"><span class="r"></span>DWG 2007 형식 <span class="muted small mono">AC1021</span></div>
+    </div>
+    <div class="muted small" style="margin-top:var(--space-2)">ⓘ DWG 2000·2004 형식은 저장할 형식으로 고를 수 없습니다.</div>
+    <div class="muted small" style="margin-top:var(--space-1)">원본 파일은 바뀌지 않습니다.</div>
+  </div>
+  <div class="df"><span class="btn def">저장</span><span class="btn">취소</span></div>
+</div></section>
+
+<section><h2>S-7 (e) 세션 오염 — 저장 중 내부 오류, 이후 저장 거부 (기본 = 계속 보기)</h2>
+<div class="dlg" role="alertdialog">
+  <div class="dt">저장할 수 없음<span class="x">✕</span></div>
+  <div class="db"><span class="ic err">⛔</span><div>
+    <p class="ttl">이 도면은 더 이상 저장할 수 없습니다.</p>
+    <div>저장 중 내부 오류가 생겨 편집 상태가 올바르지 않을 수 있습니다. 원본 파일은 바뀌지 않았습니다.</div>
+    <div style="margin-top:var(--space-2)">도면을 닫고 다시 열어 주세요. 닫으면 저장하지 않은 편집 내용은 복구할 수 없습니다.</div>
+    <div class="muted small" style="margin-top:var(--space-2)">자세한 원인은 로그 파일에 기록했습니다.</div>
+  </div></div>
+  <div class="df"><span class="btn left">로그 폴더 열기</span><span class="btn">닫고 다시 열기</span><span class="btn def">계속 보기</span></div>
+</div></section>
+
+<section><h2>S-7 (f) 세션 오염 상태에서 닫기·열기 — 저장 선택 없음 (기본 = 취소)</h2>
+<div class="dlg" role="alertdialog">
+  <div class="dt">도면 도구<span class="x">✕</span></div>
+  <div class="db"><span class="ic warn">⚠</span><div>
+    <p class="ttl">샘플-브래킷.dwg은(는) 저장할 수 없는 상태입니다.</p>
+    <div>계속하면 저장하지 않은 편집 내용이 사라집니다.</div>
+  </div></div>
+  <div class="df"><span class="btn">버리고 계속</span><span class="btn def">취소</span></div>
+</div></section>
+
+<section><h2>S-3 (b) 읽기 전용 사유 — 상태 표시줄 "읽기 전용"을 눌렀을 때 (HandleSeedInvalid)</h2>
+<div class="dlg" role="dialog" aria-label="읽기 전용 도면">
+  <div class="dt">읽기 전용 도면<span class="x">✕</span></div>
+  <div class="db"><span class="ic info">ⓘ</span><div>
+    <p class="ttl">이 파일은 핸들 관리 정보가 올바르지 않아 편집·저장할 수 없습니다. 보기와 비교만 가능합니다.</p>
+    <div>원본 파일은 바뀌지 않았습니다. 확대·이동, 레이어 보기, 선택, 속성 확인, 측정, 비교는 평소처럼 쓸 수 있습니다.</div>
+    <div class="muted small" style="margin-top:var(--space-2)">다른 프로그램(예: ZWCAD)에서 다시 저장한 파일은 편집할 수 있을 수 있습니다.</div>
+  </div></div>
+  <div class="df"><span class="btn def">확인</span></div>
+</div></section>
+
+<section><h2>S-3 (b) 읽기 전용 사유 — HandleCheckFailed</h2>
+<div class="dlg" role="dialog" aria-label="읽기 전용 도면">
+  <div class="dt">읽기 전용 도면<span class="x">✕</span></div>
+  <div class="db"><span class="ic info">ⓘ</span><div>
+    <p class="ttl">이 파일은 핸들 관리 정보를 확인하지 못해 편집·저장할 수 없습니다. 보기와 비교만 가능합니다.</p>
+    <div>원본 파일은 바뀌지 않았습니다. 확대·이동, 레이어 보기, 선택, 속성 확인, 측정, 비교는 평소처럼 쓸 수 있습니다.</div>
+    <div class="muted small" style="margin-top:var(--space-2)">다른 프로그램(예: ZWCAD)에서 다시 저장한 파일은 편집할 수 있을 수 있습니다.</div>
+  </div></div>
+  <div class="df"><span class="btn def">확인</span></div>
+</div></section>
+
+<section><h2>S-3 (a) DocumentReadOnly — 비활성이 새어 나갔을 때의 최종 방어 문구</h2>
+<div class="dlg" role="alertdialog">
+  <div class="dt">읽기 전용 도면<span class="x">✕</span></div>
+  <div class="db"><span class="ic err">⛔</span><div>
+    <p class="ttl">읽기 전용 도면이라 편집하거나 저장할 수 없습니다.</p>
+    <div class="muted small" style="margin-top:var(--space-2)">자세한 원인은 로그 파일에 기록했습니다.</div>
+  </div></div>
+  <div class="df"><span class="btn left">로그 폴더 열기</span><span class="btn def">확인</span></div>
+</div></section>
+
+<section class="wide"><h2>S-3 (c) 알림 띠 — 읽기 전용으로 열린 직후 한 번 (경고 계열)</h2>
+<div class="dlg">
+  <div class="notice warn"><span class="i">⚠</span>이 파일은 핸들 관리 정보가 올바르지 않아 편집·저장할 수 없습니다. 보기와 비교만 가능합니다.<span class="act">자세히</span><span class="x">✕</span></div>
+</div></section>
+
+<section><h2>S-7 (d) 쓰기 권한 없음 — SaveTargetReadOnly</h2>
+<div class="dlg" role="alertdialog">
+  <div class="dt">저장할 수 없음<span class="x">✕</span></div>
+  <div class="db"><span class="ic err">⛔</span><div>
+    <p class="ttl">이 위치에 저장할 권한이 없거나 읽기 전용 파일입니다.</p>
+    <div>다른 이름으로 저장하세요.</div>
+  </div></div>
+  <div class="df"><span class="btn def">다른 이름으로 저장…</span><span class="btn">취소</span></div>
+</div></section>
+
+<section><h2>S-7 저장 실패 — SaveFailed (원본 보존 안내)</h2>
+<div class="dlg" role="alertdialog">
+  <div class="dt">저장 실패<span class="x">✕</span></div>
+  <div class="db"><span class="ic err">⛔</span><div>
+    <p class="ttl">저장하지 못했습니다. 원본 파일은 바뀌지 않았습니다.</p>
+    <div>디스크 공간과 폴더 권한을 확인한 뒤 다시 저장하거나 다른 이름으로 저장하세요.</div>
+    <div class="muted small" style="margin-top:var(--space-2)">자세한 원인은 로그 파일에 기록했습니다.</div>
+  </div></div>
+  <div class="df"><span class="btn left">로그 폴더 열기</span><span class="btn">다른 이름으로 저장…</span><span class="btn def">확인</span></div>
+</div></section>
+
+<section><h2>S-10 문자 내용 수정 — TEXT(한 줄)</h2>
+<div class="dlg" role="dialog">
+  <div class="dt">문자 내용 수정<span class="x">✕</span></div>
+  <div class="db nogrid">
+    <div class="muted small">종류 문자(TEXT) · 레이어 문자</div>
+    <div class="field"><div class="input focus"><span style="background:rgba(37,99,235,.25)">고정 구멍 4-Ø36</span></div></div>
+    <div class="muted small">위치·높이·글꼴·레이어는 바뀌지 않습니다.</div>
+  </div>
+  <div class="df"><span class="btn def">확인</span><span class="btn">취소</span></div>
+</div></section>
+
+<section><h2>S-10 문자 내용 수정 — 빈 내용 오류</h2>
+<div class="dlg" role="dialog">
+  <div class="dt">문자 내용 수정<span class="x">✕</span></div>
+  <div class="db nogrid">
+    <div class="muted small">종류 문자(TEXT) · 레이어 문자</div>
+    <div class="field"><div class="input err">&nbsp;</div><div class="errtext">내용을 입력하세요.</div></div>
+  </div>
+  <div class="df"><span class="btn def dis">확인</span><span class="btn">취소</span></div>
+</div></section>
+
+<section class="wide"><h2>S-10 문자 내용 수정 — MTEXT 서식 코드 있음 → 원문 편집</h2>
+<div class="dlg" role="dialog" style="max-width:640px">
+  <div class="dt">문자 내용 수정 (원문)<span class="x">✕</span></div>
+  <div class="db nogrid">
+    <div class="warnbox"><b style="color:var(--color-warning)">⚠ 서식 코드가 들어 있는 여러 줄 문자입니다.</b><br><span class="small">서식 코드를 그대로 편집합니다. \P는 줄바꿈입니다. 코드를 지우면 서식이 바뀝니다.</span></div>
+    <div class="textarea">{\fArial|b1;주의}\P표면 처리: 가상 도장 A\P모서리 C1 모따기</div>
+    <div class="muted small" style="margin-top:var(--space-1)">Ctrl+Enter 확인 · Esc 취소 · 종류 여러 줄 문자(MTEXT) · 레이어 문자</div>
+  </div>
+  <div class="df"><span class="btn def">확인</span><span class="btn">취소</span></div>
+</div></section>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:IdpDrawingTool.Desktop.ViewModels"
+        x:Class="IdpDrawingTool.Desktop.Views.HelpDialog"
+        x:DataType="vm:HelpViewModel"
+        Width="640" Height="520" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BrushSurface}"
+        AutomationProperties.AutomationId="S11.Help">
+  <DockPanel Margin="{DynamicResource Pad4}">
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Space2}" Margin="0,8,0,0">
+      <Button Content="{DynamicResource btn.openLogFolder}" Click="OnLogFolder" AutomationProperties.AutomationId="S11.OpenLogFolder" />
+      <Button Content="{DynamicResource btn.close}" IsDefault="True" IsCancel="True" Click="OnClose" AutomationProperties.AutomationId="S11.Close" />
+    </StackPanel>
+    <TabControl Name="Tabs">
+      <TabItem Header="{DynamicResource s11.tab.limits}" AutomationProperties.AutomationId="S11.Tab.Limits">
+        <ScrollViewer>
+          <StackPanel Margin="{DynamicResource Pad2}" Spacing="{DynamicResource Space2}">
+            <TextBlock Text="{Binding DisplayLimits}" TextWrapping="Wrap" AutomationProperties.AutomationId="S11.DisplayLimits" />
+            <TextBlock Text="{Binding LineTypeNotice}" TextWrapping="Wrap" AutomationProperties.AutomationId="S11.LineTypeNotice" />
+            <TextBlock Text="{Binding SupportedVersions}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding CompareScope}" TextWrapping="Wrap" />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+      <TabItem Header="{DynamicResource s11.tab.shortcuts}" AutomationProperties.AutomationId="S11.Tab.Shortcuts">
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding Shortcuts}" AutomationProperties.AutomationId="S11.ShortcutList">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ShortcutRow">
+                <Grid ColumnDefinitions="90,*,160,90" Height="{DynamicResource RowHeightDense}">
+                  <TextBlock Classes="muted" Text="{Binding Category}" />
+                  <TextBlock Grid.Column="1" Text="{Binding Action}" />
+                  <TextBlock Grid.Column="2" Classes="mono" Text="{Binding Keys}" />
+                  <TextBlock Grid.Column="3" Classes="muted" Text="{Binding Area}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </TabItem>
+      <TabItem Header="{DynamicResource s11.tab.about}" AutomationProperties.AutomationId="S11.Tab.About">
+        <ScrollViewer>
+          <StackPanel Margin="{DynamicResource Pad2}" Spacing="{DynamicResource Space2}">
+            <TextBlock Text="{DynamicResource app.name}" FontSize="{DynamicResource FontLg}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding VersionText}" AutomationProperties.AutomationId="S11.Version" />
+            <TextBlock Text="{Binding BuildDateText}" Classes="muted" />
+            <TextBlock Text="{Binding ThirdPartyTitle}" FontWeight="SemiBold" Margin="0,12,0,0" />
+            <TextBlock Text="{Binding ThirdPartyBody}" TextWrapping="Wrap" AutomationProperties.AutomationId="S11.ThirdParty" />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>

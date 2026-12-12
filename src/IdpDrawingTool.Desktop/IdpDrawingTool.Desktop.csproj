@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Avalonia 데스크톱 앱. 실행 파일 이름은 IdpDrawingTool(.exe) (architecture 12절). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>IdpDrawingTool</AssemblyName>
+    <RootNamespace>IdpDrawingTool.Desktop</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- 배포: 폴더 + zip, 단일 파일·트리밍 없음 (architecture 2·12절) -->
+    <PublishSingleFile>false</PublishSingleFile>
+    <PublishTrimmed>false</PublishTrimmed>
+    <PublishReadyToRun>false</PublishReadyToRun>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\IdpDrawingTool.Core\IdpDrawingTool.Core.csproj" />
+    <!-- Dwg 는 DI 구성(Composition/)에서만 쓴다 -->
+    <ProjectReference Include="..\IdpDrawingTool.Dwg\IdpDrawingTool.Dwg.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Avalonia.Skia" />
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="Serilog.Sinks.File" />
+    <PackageReference Include="Serilog.Formatting.Compact" />
+    <!-- 개발 도구(F12)는 Debug 에서만 쓴다. 참조 자체에 조건을 걸면 구성마다 lock 파일이 달라지므로
+         참조는 항상 두고 Release 에서는 자산을 빼서 배포물에 들어가지 않게 한다. -->
+    <PackageReference Include="Avalonia.Diagnostics">
+      <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
+      <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="IdpDrawingTool.Desktop.Tests" />
+  </ItemGroup>
+</Project>

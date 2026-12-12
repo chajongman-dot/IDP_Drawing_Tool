@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>S-6 비교 결과 (나란히 보기) — 정적 시안 (가상 데이터)</title>
+<style>
+:root{
+  --color-primary:#2563EB;--color-primary-hover:#1D4ED8;--color-text:#111827;--color-text-muted:#4B5563;
+  --color-border:#D1D5DB;--color-surface:#FFFFFF;--color-background:#F3F4F6;--color-success:#15803D;
+  --color-warning:#B45309;--color-danger:#B91C1C;--color-info:#0369A1;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;
+  --font-xs:12px;--font-sm:14px;--font-md:16px;--font-lg:20px;--font-xl:24px;
+  --radius-sm:4px;--radius-md:8px;--control-height:32px;
+  --row-height-dense:24px;--toolbar-height:40px;--statusbar-height:24px;
+  --font-mono:Consolas,Menlo,monospace;
+  /* UI 크롬(밝은 바탕) 위의 차이 색 = 흰 배경 값 (ui-guide 10.2) */
+  --ui-diff-deleted:#DC2626;--ui-diff-added:#15803D;--ui-diff-changed:#B45309;--ui-diff-unchanged:#8E949E;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"Malgun Gothic","맑은 고딕",system-ui,sans-serif;font-size:var(--font-sm);color:var(--color-text);background:#9CA3AF;padding:var(--space-4)}
+.note{max-width:1600px;margin:0 auto var(--space-2);font-size:var(--font-xs)}
+.bgtoggle{position:absolute;opacity:0;pointer-events:none}
+.app{max-width:1600px;height:900px;margin:0 auto;display:grid;grid-template-rows:30px 26px var(--toolbar-height) 36px 1fr var(--statusbar-height);background:var(--color-background);border:1px solid #6B7280}
+.titlebar{display:flex;align-items:center;padding:0 var(--space-3);background:var(--color-surface);border-bottom:1px solid var(--color-border);font-size:var(--font-xs)}
+.titlebar .win{margin-left:auto;letter-spacing:14px;color:var(--color-text-muted)}
+.menubar{display:flex;gap:var(--space-4);align-items:center;padding:0 var(--space-3);background:var(--color-surface);border-bottom:1px solid var(--color-border)}
+.toolbar{display:flex;align-items:center;gap:2px;padding:0 var(--space-2);border-bottom:1px solid var(--color-border)}
+.tb{height:32px;display:inline-flex;align-items:center;gap:var(--space-1);padding:0 var(--space-2);border-radius:var(--radius-sm);border:1px solid transparent}
+.tb:hover{background:var(--color-surface);border-color:var(--color-border)}
+.tb small{color:var(--color-text-muted);font-size:var(--font-xs)}
+.sep{width:1px;height:24px;background:var(--color-border);margin:0 var(--space-1)}
+.summary{display:flex;align-items:center;gap:var(--space-3);padding:0 var(--space-3);background:var(--color-surface);border-bottom:1px solid var(--color-border)}
+.tog{display:inline-flex;align-items:center;gap:var(--space-1)}
+.chk{width:14px;height:14px;border:1px solid #6B7280;border-radius:2px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;background:#fff}
+.chk.on{background:var(--color-primary);border-color:var(--color-primary);color:#fff}
+.kd{font-weight:600}
+.kd.del{color:var(--ui-diff-deleted)}.kd.add{color:var(--ui-diff-added)}.kd.chg{color:var(--ui-diff-changed)}.kd.same{color:var(--color-text-muted)}
+.summary .vs{width:1px;height:20px;background:var(--color-border)}
+.summary .meta{color:var(--color-text-muted);font-size:var(--font-xs)}
+.work{display:grid;grid-template-columns:1fr 1px 1fr 4px 380px;min-height:0}
+.pane{display:grid;grid-template-rows:48px 1fr;min-height:0;min-width:0}
+.ph{background:var(--color-surface);border-bottom:1px solid var(--color-border);padding:var(--space-1) var(--space-2);display:grid;grid-template-rows:20px 18px;gap:2px}
+.ph .r1{display:flex;align-items:center;gap:var(--space-2);white-space:nowrap;overflow:hidden}
+.badge{background:var(--color-text);color:#fff;border-radius:var(--radius-sm);padding:0 var(--space-2);font-size:var(--font-xs);font-weight:600}
+.ph .fn{overflow:hidden;text-overflow:ellipsis}
+.legend{display:flex;gap:var(--space-3);font-size:var(--font-xs);color:var(--color-text-muted);align-items:center}
+.legend .it{display:inline-flex;align-items:center;gap:var(--space-1)}
+.legend .sym{font-weight:600;color:var(--color-text);width:10px;text-align:center}
+.sq{width:12px;height:12px;display:inline-block;border:2px solid var(--cv-bg);outline:1px solid var(--color-border)}
+.divider{background:#6B7280}
+.split{background:var(--color-border)}
+.cv{--cv-bg:#000;--d-del:#F87171;--d-add:#4ADE80;--d-chg:#FBBF24;--d-same:#575D68;--focus:#E879F9;--sync:#22D3EE;--cursor:#fff;--lbl-bg:#1F2937;--lbl-tx:#F9FAFB}
+#bgw:checked ~ .cv{--cv-bg:#fff;--d-del:#DC2626;--d-add:#15803D;--d-chg:#B45309;--d-same:#8E949E;--focus:#A21CAF;--sync:#0E7490;--cursor:#000;--lbl-bg:#F9FAFB;--lbl-tx:#111827}
+.canvas{background:var(--cv-bg);min-height:0;position:relative}
+.canvas svg{width:100%;height:100%;display:block}
+.listpanel{background:var(--color-surface);display:grid;grid-template-rows:32px 36px 24px 1fr auto;min-height:0}
+.tabs{display:flex;border-bottom:1px solid var(--color-border)}
+.tabs span{padding:0 var(--space-3);display:flex;align-items:center}
+.tabs .on{font-weight:600;box-shadow:inset 0 -2px 0 var(--color-primary)}
+.filters{display:flex;gap:var(--space-2);align-items:center;padding:0 var(--space-2);border-bottom:1px solid var(--color-border);font-size:var(--font-xs);color:var(--color-text-muted)}
+.dd{height:26px;border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:0 var(--space-2);display:inline-flex;align-items:center;gap:var(--space-2);color:var(--color-text);background:var(--color-surface);min-width:96px}
+.dd::after{content:"▼";font-size:9px;color:var(--color-text-muted);margin-left:auto}
+.lhead,.row{display:grid;grid-template-columns:28px 58px 64px 64px 1fr;align-items:center;padding:0 var(--space-2);gap:var(--space-1)}
+.lhead{font-size:var(--font-xs);color:var(--color-text-muted);border-bottom:1px solid var(--color-border)}
+.rows{overflow:auto;min-height:0}
+.row{min-height:var(--row-height-dense);font-size:var(--font-sm);border-bottom:1px solid #F3F4F6}
+.row .no{font-family:var(--font-mono);color:var(--color-text-muted);font-size:var(--font-xs)}
+.row .sum{grid-column:2 / 6;font-size:var(--font-xs);color:var(--color-text-muted);padding-bottom:var(--space-1)}
+.row.sel{background:var(--color-primary);color:#fff}
+.row.sel .kd,.row.sel .no,.row.sel .sum{color:#fff}
+.detail{border-top:1px solid var(--color-border);font-size:var(--font-xs)}
+.detail .dh{padding:var(--space-1) var(--space-2);background:var(--color-background);color:var(--color-text-muted);display:flex}
+.detail .dh span:last-child{margin-left:auto}
+.detail table{width:100%;border-collapse:collapse}
+.detail td,.detail th{padding:2px var(--space-2);text-align:left;border-bottom:1px solid #F3F4F6;font-weight:400}
+.detail th{color:var(--color-text-muted)}
+.detail td.num{font-family:var(--font-mono);text-align:right}
+.status{display:flex;align-items:center;font-size:var(--font-xs);border-top:1px solid var(--color-border)}
+.status>span{padding:0 var(--space-3);border-right:1px solid var(--color-border);height:100%;display:flex;align-items:center}
+.status .mono{font-family:var(--font-mono)}
+</style>
+</head>
+<body>
+<p class="note">정적 시안 — 제품 코드가 아님. 파일·도면은 가상. 상황: 차이 목록에서 9번(중앙 구멍 반지름 변경)을 고른 상태, 커서는 A 화면 위, B 화면에는 같은 도면 좌표에 동기화 커서. 도구 모음의 ◐ 배경을 누르면 두 캔버스 배경이 함께 검정↔흰색으로 바뀐다(CSS만 사용). A·B 캔버스는 같은 크기(분할선 끌기 없음).</p>
+<input type="checkbox" id="bgw" class="bgtoggle" aria-label="배경 흰색">
+<div class="app cv">
+  <div class="titlebar">비교: 샘플-브래킷_rev1.dwg ↔ 샘플-브래킷_rev2.dwg — 도면 도구<span class="win">–□✕</span></div>
+  <div class="menubar"><span>파일</span><span>편집</span><span>보기</span><span>비교</span><span>도구</span><span>도움말</span></div>
+  <div class="toolbar" role="toolbar">
+    <span class="tb">⚙ 비교 설정…</span><span class="tb">↻ 다시 비교 <small>F5</small></span><span class="sep"></span>
+    <span class="tb">▲ 이전 차이 <small>Shift+F8</small></span><span class="tb">▼ 다음 차이 <small>F8</small></span><span class="sep"></span>
+    <span class="tb">⤢ 전체 보기</span><label class="tb" for="bgw">◐ 배경</label><span class="sep"></span>
+    <span class="tb">⇩ CSV로 내보내기…</span><span class="sep"></span><span class="tb">✕ 비교 닫기</span>
+  </div>
+  <div class="summary" role="group" aria-label="차이 종류별 표시와 건수">
+    <span class="meta">표시</span>
+    <span class="tog"><span class="chk on">✓</span><span class="kd del">− 삭제 3</span></span>
+    <span class="tog"><span class="chk on">✓</span><span class="kd add">+ 추가 5</span></span>
+    <span class="tog"><span class="chk on">✓</span><span class="kd chg">~ 변경 4</span></span>
+    <span class="tog"><span class="chk on">✓</span><span class="kd same">= 동일 38</span></span>
+    <span class="vs"></span><span>레이어 차이 2</span><span class="vs"></span>
+    <span class="meta">허용 오차 0.001 · 제외 레이어 1 · 기하만 비교 꺼짐</span><span class="vs"></span>
+    <span class="meta">ⓘ 배치 공간은 비교하지 않음</span>
+  </div>
+  <div class="work">
+    <!-- A -->
+    <section class="pane" aria-label="A 기준 도면">
+      <div class="ph">
+        <div class="r1"><span class="badge">A 기준(이전)</span><span class="fn" title="샘플-브래킷_rev1.dwg">샘플-브래킷_rev1.dwg</span></div>
+        <div class="legend"><span class="it"><span class="sym">−</span><span class="sq" style="background:var(--d-del)"></span>삭제</span><span class="it"><span class="sym">~</span><span class="sq" style="background:var(--d-chg)"></span>변경 전</span><span class="it"><span class="sym">=</span><span class="sq" style="background:var(--d-same)"></span>동일</span></div>
+      </div>
+      <div class="canvas">
+        <svg viewBox="100 60 760 460" preserveAspectRatio="xMidYMid meet" role="img" aria-label="A 화면">
+          <rect x="0" y="0" width="1000" height="600" fill="var(--cv-bg)"/>
+          <!-- 동일 (흐리게) -->
+          <g fill="none" stroke="var(--d-same)" stroke-width="1">
+            <path d="M150 120 H760 V440 H560 V400 H460 V440 H150 Z"/>
+            <circle cx="220" cy="180" r="18"/><circle cx="690" cy="180" r="18"/><circle cx="220" cy="380" r="18"/>
+            <path d="M192 180H248M220 152V208M662 180H718M690 152V208M192 380H248M220 352V408M390 270H520M455 205V335"/>
+            <path d="M150 115V78M760 115V78M150 90H760"/>
+            <rect x="250" y="300" width="110" height="50"/>
+          </g>
+          <g fill="var(--d-same)" font-family="Malgun Gothic,sans-serif" font-size="13"><text x="246" y="160">고정 구멍 4-Ø36</text><text x="455" y="84" text-anchor="middle">610</text></g>
+          <!-- 삭제 (A에만): 구멍 + 중심선 2 -->
+          <g fill="none" stroke="var(--d-del)" stroke-width="1.5">
+            <circle cx="690" cy="380" r="18"/><path d="M662 380H718M690 352V408"/>
+          </g>
+          <!-- 변경 전 -->
+          <g fill="none" stroke="var(--d-chg)" stroke-width="1.5"><path d="M600 140 L600 230"/></g>
+          <text x="512" y="232" fill="var(--d-chg)" font-family="Malgun Gothic,sans-serif" font-size="13">중앙 구멍 Ø100</text>
+          <!-- 선택한 차이 #9 (변경 전 형상) : cad-focus 2px + 꺾쇠 -->
+          <circle cx="455" cy="270" r="50" fill="none" stroke="var(--focus)" stroke-width="2"/>
+          <path d="M397 222V212H407M503 212H513V222M397 318V328H407M503 328H513V318" fill="none" stroke="var(--focus)" stroke-width="2"/>
+          <!-- 실제 커서 -->
+          <g stroke="var(--cursor)" fill="none"><path d="M580 300H600M604 300H624M602 278V298M602 302V322"/><rect x="599" y="297" width="6" height="6"/></g>
+        </svg>
+      </div>
+    </section>
+    <div class="divider" aria-hidden="true"></div>
+    <!-- B -->
+    <section class="pane" aria-label="B 대상 도면">
+      <div class="ph">
+        <div class="r1"><span class="badge">B 대상(이후)</span><span class="fn" title="샘플-브래킷_rev2.dwg">샘플-브래킷_rev2.dwg</span></div>
+        <div class="legend"><span class="it"><span class="sym">+</span><span class="sq" style="background:var(--d-add)"></span>추가</span><span class="it"><span class="sym">~</span><span class="sq" style="background:var(--d-chg)"></span>변경 후</span><span class="it"><span class="sym">=</span><span class="sq" style="background:var(--d-same)"></span>동일</span></div>
+      </div>
+      <div class="canvas">
+        <svg viewBox="100 60 760 460" preserveAspectRatio="xMidYMid meet" role="img" aria-label="B 화면">
+          <rect x="0" y="0" width="1000" height="600" fill="var(--cv-bg)"/>
+          <g fill="none" stroke="var(--d-same)" stroke-width="1">
+            <path d="M150 120 H760 V440 H560 V400 H460 V440 H150 Z"/>
+            <circle cx="220" cy="180" r="18"/><circle cx="690" cy="180" r="18"/><circle cx="220" cy="380" r="18"/>
+            <path d="M192 180H248M220 152V208M662 180H718M690 152V208M192 380H248M220 352V408M390 270H520M455 205V335"/>
+            <path d="M150 115V78M760 115V78M150 90H760"/>
+            <rect x="250" y="300" width="110" height="50"/>
+          </g>
+          <g fill="var(--d-same)" font-family="Malgun Gothic,sans-serif" font-size="13"><text x="246" y="160">고정 구멍 4-Ø36</text><text x="455" y="84" text-anchor="middle">610</text></g>
+          <!-- 추가 (B에만) -->
+          <g fill="none" stroke="var(--d-add)" stroke-width="1.5">
+            <circle cx="640" cy="360" r="18"/><path d="M612 360H668M640 332V388"/><path d="M380 140 L380 230"/>
+          </g>
+          <text x="580" y="425" fill="var(--d-add)" font-family="Malgun Gothic,sans-serif" font-size="13">R2 개정: 구멍 위치 변경</text>
+          <!-- 변경 후 -->
+          <g fill="none" stroke="var(--d-chg)" stroke-width="1.5"><path d="M600 140 L600 230"/></g>
+          <text x="518" y="226" fill="var(--d-chg)" font-family="Malgun Gothic,sans-serif" font-size="13">중앙 구멍 Ø112</text>
+          <!-- 선택한 차이 #9 (변경 후 형상) -->
+          <circle cx="455" cy="270" r="56" fill="none" stroke="var(--focus)" stroke-width="2"/>
+          <path d="M391 214V206H399M511 206H519V214M391 326V334H399M511 334H519V326" fill="none" stroke="var(--focus)" stroke-width="2"/>
+          <!-- 동기화 커서: 점선 십자 + 빈 원 (cad-sync-cursor) -->
+          <g stroke="var(--sync)" fill="none" stroke-width="1.5" stroke-dasharray="3 3"><path d="M580 300H596M608 300H624M602 278V294M602 306V322"/></g>
+          <circle cx="602" cy="300" r="3" fill="none" stroke="var(--sync)" stroke-width="1.5"/>
+        </svg>
+      </div>
+    </section>
+    <div class="split" aria-hidden="true"></div>
+    <!-- 차이 목록 -->
+    <aside class="listpanel" aria-label="차이 목록">
+      <div class="tabs"><span class="on">객체 차이 12</span><span>레이어 차이 2</span></div>
+      <div class="filters">종류 <span class="dd">전체</span> 레이어 <span class="dd">전체</span></div>
+      <div class="lhead"><span>#</span><span>종류</span><span>객체</span><span>레이어</span><span>요약</span></div>
+      <div class="rows" role="listbox">
+        <div class="row"><span class="no">1</span><span class="kd del">− 삭제</span><span>원</span><span>외형선</span><span></span></div>
+        <div class="row"><span class="no">2</span><span class="kd del">− 삭제</span><span>선</span><span>중심선</span><span></span></div>
+        <div class="row"><span class="no">3</span><span class="kd del">− 삭제</span><span>선</span><span>중심선</span><span></span></div>
+        <div class="row"><span class="no">4</span><span class="kd add">+ 추가</span><span>원</span><span>외형선</span><span></span></div>
+        <div class="row"><span class="no">5</span><span class="kd add">+ 추가</span><span>선</span><span>외형선</span><span></span></div>
+        <div class="row"><span class="no">6</span><span class="kd add">+ 추가</span><span>선</span><span>중심선</span><span></span></div>
+        <div class="row"><span class="no">7</span><span class="kd add">+ 추가</span><span>선</span><span>중심선</span><span></span></div>
+        <div class="row"><span class="no">8</span><span class="kd add">+ 추가</span><span>문자</span><span>문자</span><span></span></div>
+        <div class="row sel" aria-selected="true"><span class="no">9</span><span class="kd chg">~ 변경</span><span>원</span><span>외형선</span><span></span><span class="sum">반지름 50 → 56</span></div>
+        <div class="row"><span class="no">10</span><span class="kd chg">~ 변경</span><span>문자</span><span>문자</span><span></span><span class="sum">문자 '중앙 구멍 Ø100' → '중앙 구멍 Ø112'</span></div>
+        <div class="row"><span class="no">11</span><span class="kd chg">~ 변경</span><span>선</span><span>중심선</span><span></span><span class="sum">레이어 외형선 → 중심선</span></div>
+        <div class="row"><span class="no">12</span><span class="kd chg">~ 변경</span><span>블록 참조</span><span>표제란</span><span></span><span class="sum">블록 정의 변경 외 1개</span></div>
+      </div>
+      <div class="detail">
+        <div class="dh"><span>선택한 차이 #9 · 원 · 외형선</span><span>▾</span></div>
+        <table>
+          <tr><th>속성</th><th style="text-align:right">A</th><th style="text-align:right">B</th></tr>
+          <tr><td>반지름</td><td class="num">50.000</td><td class="num">56.000</td></tr>
+          <tr><td>핸들</td><td class="num">2F4</td><td class="num">2F4</td></tr>
+          <tr><td>위치 X, Y</td><td class="num">305.000, 170.000</td><td class="num">305.000, 170.000</td></tr>
+        </table>
+      </div>
+    </aside>
+  </div>
+  <div class="status">
+    <span class="mono">X 452.000&nbsp;&nbsp;Y 140.000 (두 화면 공통)</span><span>차이 12건 중 9번째</span><span>비교 시간 2.4초</span><span>A DWG 2013 형식 · B DWG 2013 형식</span>
+  </div>
+</div>
+</body>
+</html>

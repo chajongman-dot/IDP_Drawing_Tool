@@ -1,0 +1,37 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:r="using:IdpDrawingTool.Desktop.Rendering"
+        x:Class="IdpDrawingTool.Desktop.Views.FontReportDialog"
+        Width="600" Height="400" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BrushSurface}"
+        AutomationProperties.AutomationId="S9.FontReport">
+  <Grid RowDefinitions="Auto,*,Auto,Auto,Auto" Margin="{DynamicResource Pad4}">
+    <Grid ColumnDefinitions="*,*,120,*" Margin="0,0,0,8">
+      <TextBlock Text="{DynamicResource s9.col.style}" FontWeight="SemiBold" />
+      <TextBlock Grid.Column="1" Text="{DynamicResource s9.col.original}" FontWeight="SemiBold" />
+      <TextBlock Grid.Column="2" Text="{DynamicResource s9.col.result}" FontWeight="SemiBold" />
+      <TextBlock Grid.Column="3" Text="{DynamicResource s9.col.display}" FontWeight="SemiBold" />
+    </Grid>
+    <ScrollViewer Grid.Row="1">
+      <ItemsControl Name="Rows" AutomationProperties.AutomationId="S9.FontReport.List">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="r:FontReportRow">
+            <Grid ColumnDefinitions="*,*,120,*" Height="{DynamicResource RowHeightDense}">
+              <TextBlock Text="{Binding StyleName}" />
+              <TextBlock Grid.Column="1" Text="{Binding OriginalFont}" />
+              <TextBlock Grid.Column="2" Text="{Binding ResultText}" />
+              <TextBlock Grid.Column="3" Text="{Binding Resolved.Family}" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+    <TextBlock Name="Empty" Grid.Row="2" Text="{DynamicResource empty.textStyles}" Foreground="{DynamicResource BrushTextMuted}" />
+    <TextBlock Name="Summary" Grid.Row="3" AutomationProperties.AutomationId="S9.FontReport.Summary" />
+    <DockPanel Grid.Row="4" Margin="0,8,0,0">
+      <TextBlock DockPanel.Dock="Left" Text="{DynamicResource s9.note}" Foreground="{DynamicResource BrushTextMuted}" TextWrapping="Wrap" MaxWidth="440" />
+      <Button HorizontalAlignment="Right" Content="{DynamicResource btn.close}" IsCancel="True" IsDefault="True"
+              AutomationProperties.AutomationId="S9.FontReport.Close" Click="OnClose" />
+    </DockPanel>
+  </Grid>
+</Window>
