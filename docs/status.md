@@ -5,9 +5,9 @@
 | 항목 | 상태 |
 |---|---|
 | 요구사항 | 검토 대기 (차단 질문 해결, 승인 ①에서 함께 승인) |
-| 설계 (architecture, ui-guide. 데스크톱 독립 앱이라 openapi·db-design 없음) | requirements·architecture·spike-plan·ui-guide 모두 검토 대기 |
-| 승인 ① | 사람 검토 요청 중 (2026-12-12) |
-| 준비 (devops 1차, 테스트 계획) | 미착수 |
+| 설계 (architecture, ui-guide. 데스크톱 독립 앱이라 openapi·db-design 없음) | requirements·architecture·spike-plan·ui-guide 승인됨 (architecture 후속 보완 진행) |
+| 승인 ① | 승인됨 (2026-12-12) |
+| 준비 (devops 1차, 테스트 계획) | 진행 중 |
 | 구현 | 미착수 |
 | 검증 (테스트, 쿼리 성능 검토) | 미착수 |
 | 리뷰 | 미착수 |
@@ -21,8 +21,13 @@
 - 차단 질문 답변: 편집 1차=삭제·이동·복사·선·문자 수정·레이어 변경·실행 취소·저장 / 비교=같은 파일의 개정본, 핸들 기반 / 표시=나란히 보기만 / ZWCAD 2024 / 2026-12-12
 - dwg/ 샘플: sample.dxf는 사람이 ezdxf로 직접 만든 가상 도면(R2018 DXF), make-sample/Program.cs는 ACadSharp DWG 생성기 초안(미실행). 테스트 사용 가능, 테스트 준비 단계에서 qa-tester가 tests/fixtures/로 이동 / 2026-12-12
 - 스택(제안, 승인 ① 대상): .NET 10 LTS, Avalonia 11.3.23, ACadSharp 3.8.67 고정, Serilog, xUnit + Avalonia.Headless / 대안: WPF(Mac 불가), ODA(SP-1 실패 시) / 2026-12-12
+- 승인 ①: 사람이 설계 문서 4종 승인, 열린 질문은 모두 제안값 채택 / 2026-12-12
+  - 앱 표시 이름: "도면 도구"(제안값) / 기본 저장 형식 AC1032(DWG 2018, 회사 PC 확인 필요) / 번들 한글 글꼴 포함 / Avalonia 11.3 / 스냅 끝점·중점 / 캔버스 기본 배경 검정
+  - 승인 시 합의한 후속: ui-designer 지적 3건(AppSettings 필드, 비교 설정 즉시 Probe, 비교 중 메모리 상한)을 architect가 architecture에 반영 (변경 이력 기록)
 - 핵심 기능 범위: 도면 보기, 두 도면 비교, 간단한 2D 편집 (편집 상세는 사람이 나중에 정의) / 2026-12-12
 
 ## 열린 질문
+- 코드 서명: 제안값 없음. 1차는 서명 없이 빌드하고, 배포 전 사람이 결정 (사내 인증서 서명 / 사내 배포 경로)
+- 회사 PC 확인(사람): ZWCAD 2024에서 저장 DWG 열림, ZWCAD 개정본 핸들 유지 (SP-1·SP-2) — 일정 필요
 - 진행 모드(기본 / auto dev): 사람이 나중에 결정
 - (가정 가능) Q-27 스냅 범위(제안: 끝점·중점, 중), Q-28 비객체 변경 보고 방식: 승인 ① 때 확인

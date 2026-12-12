@@ -1,6 +1,6 @@
 # 아키텍처
 
-상태: 검토 대기
+상태: 승인됨 (승인 ①, 2026-12-12)
 
 > 기본 모드로 작성했다. 입력: `docs/requirements.md`(검토 대기, 차단 질문 해결됨), 스킬 `cad-acadsharp`, `stack-avalonia`, `stack-wpf`(비교용).
 > `[스파이크 확인]` 표시는 `docs/spikes/spike-plan.md`의 기술 검증 결과로 확정할 값이다. `[가정]`은 사람이 확인할 제안값이다(15절).

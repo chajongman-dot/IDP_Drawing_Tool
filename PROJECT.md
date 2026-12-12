@@ -7,7 +7,7 @@
 ZWCAD 없이 Windows PC에서 DWG 도면을 열어 보고, 두 도면의 차이를 비교하고, 간단한 2D 편집 후 ZWCAD에서 열 수 있는 DWG로 저장하는 데스크톱 독립 앱.
 
 ## 2. 현재 단계
-승인 ① 대기 (설계 문서 4종 검토 대기). 상세는 docs/status.md
+준비 (승인 ① 완료 2026-12-12 → devops 1차·테스트 계획 진행). 상세는 docs/status.md
 
 ## 3. 기술 스택
 (architect가 승인 ① 후 기입)

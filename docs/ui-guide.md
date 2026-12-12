@@ -1,6 +1,6 @@
 # UI 가이드
 
-상태: 검토 대기
+상태: 승인됨 (승인 ①, 2026-12-12)
 
 > 기본 모드로 작성했다. 입력: `docs/requirements.md`(검토 대기), `docs/architecture.md`(검토 대기), 스킬 `ui-design-tokens`, `stack-avalonia`.
 > 사람 확인이 필요한 제안값은 `[가정]`으로 표시했고, 모아서 13절에 질문으로 정리했다.
