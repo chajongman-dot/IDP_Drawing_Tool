@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <!-- SP-1 코드 재사용(읽기만): 경로 도우미·Tee·가상 도면 생성기 -->
+    <Compile Include="../SP-1-dwg-io/Util.cs" />
+    <Compile Include="../SP-1-dwg-io/Fixtures.cs" />
+    <!-- SP-10: 제품의 실제 Viewport·SyncedViewport·Point2를 수정 없이 컴파일에 포함(읽기만) -->
+    <Compile Include="../../src/IdpDrawingTool.Desktop/Rendering/Viewport.cs" Link="Linked/Viewport.cs" />
+    <Compile Include="../../src/IdpDrawingTool.Desktop/Rendering/SyncedViewport.cs" Link="Linked/SyncedViewport.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 제품 Core·Dwg 를 읽기 전용으로 참조(열기·비교 엔진 실제 호출). 제품 코드는 수정하지 않는다. -->
+    <ProjectReference Include="../../src/IdpDrawingTool.Dwg/IdpDrawingTool.Dwg.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="ACadSharp" Version="3.8.67" />
+  </ItemGroup>
+</Project>
