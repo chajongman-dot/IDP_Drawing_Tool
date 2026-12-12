@@ -5,8 +5,8 @@
 | 항목 | 상태 |
 |---|---|
 | 요구사항 | 검토 대기 (차단 질문 해결, 승인 ①에서 함께 승인) |
-| 설계 (architecture, ui-guide. 데스크톱 독립 앱이라 openapi·db-design 없음) | architecture·spike-plan 검토 대기, ui-guide 진행 중 (ui-designer) |
-| 승인 ① | 대기 / 승인됨 / 자동 진행(auto dev) |
+| 설계 (architecture, ui-guide. 데스크톱 독립 앱이라 openapi·db-design 없음) | requirements·architecture·spike-plan·ui-guide 모두 검토 대기 |
+| 승인 ① | 사람 검토 요청 중 (2026-12-12) |
 | 준비 (devops 1차, 테스트 계획) | 미착수 |
 | 구현 | 미착수 |
 | 검증 (테스트, 쿼리 성능 검토) | 미착수 |

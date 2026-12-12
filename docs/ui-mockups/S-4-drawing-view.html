@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>S-4 도면 보기 — 정적 시안 (가상 데이터)</title>
+<style>
+:root{
+  --color-primary:#2563EB;--color-primary-hover:#1D4ED8;--color-text:#111827;--color-text-muted:#4B5563;
+  --color-border:#D1D5DB;--color-surface:#FFFFFF;--color-background:#F3F4F6;--color-success:#15803D;
+  --color-warning:#B45309;--color-danger:#B91C1C;--color-info:#0369A1;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;
+  --font-xs:12px;--font-sm:14px;--font-md:16px;--font-lg:20px;--font-xl:24px;
+  --radius-sm:4px;--radius-md:8px;--control-height:32px;
+  /* 토큰 예외(ui-guide 10절) */
+  --row-height-dense:24px;--toolbar-height:40px;--statusbar-height:24px;--tab-height:28px;
+  --font-mono:Consolas,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"Malgun Gothic","맑은 고딕",system-ui,sans-serif;font-size:var(--font-sm);color:var(--color-text);background:#9CA3AF;padding:var(--space-4)}
+.note{max-width:1600px;margin:0 auto var(--space-2);font-size:var(--font-xs);color:#111827}
+.bgtoggle{position:absolute;opacity:0;pointer-events:none}
+.app{max-width:1600px;height:900px;margin:0 auto;display:grid;grid-template-rows:30px 26px var(--toolbar-height) auto 1fr var(--statusbar-height);background:var(--color-background);border:1px solid #6B7280}
+.titlebar{display:flex;align-items:center;padding:0 var(--space-3);background:var(--color-surface);border-bottom:1px solid var(--color-border);font-size:var(--font-xs)}
+.titlebar .win{margin-left:auto;letter-spacing:14px;color:var(--color-text-muted)}
+.menubar{display:flex;gap:var(--space-4);align-items:center;padding:0 var(--space-3);background:var(--color-surface);border-bottom:1px solid var(--color-border)}
+.toolbar{display:flex;align-items:center;gap:2px;padding:0 var(--space-2);border-bottom:1px solid var(--color-border)}
+.tb{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius-sm);border:1px solid transparent;font-size:15px;cursor:default;position:relative}
+.tb:hover{background:var(--color-surface);border-color:var(--color-border)}
+.tb.wide{width:auto;padding:0 var(--space-2);gap:var(--space-1);font-size:var(--font-sm)}
+.tb.on{background:rgba(37,99,235,.12);box-shadow:inset 0 -2px 0 var(--color-primary)}
+.tb.dis{opacity:.4}
+.sep{width:1px;height:24px;background:var(--color-border);margin:0 var(--space-1)}
+.combo{height:28px;display:inline-flex;align-items:center;gap:var(--space-2);padding:0 var(--space-2);border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-surface);min-width:150px}
+.combo .caret{margin-left:auto;color:var(--color-text-muted);font-size:10px}
+.sw{width:12px;height:12px;border:1px solid var(--color-border);display:inline-block;flex:none}
+.sw.aci7{background:linear-gradient(135deg,#fff 50%,#000 50%)}
+.lbl{font-size:var(--font-xs);color:var(--color-text-muted);margin:0 var(--space-1) 0 var(--space-2)}
+.notices{border-bottom:1px solid var(--color-border)}
+.notice{display:flex;align-items:center;gap:var(--space-2);height:32px;padding:0 var(--space-3);background:var(--color-surface);border-left:4px solid var(--color-info);border-bottom:1px solid var(--color-border)}
+.notice.warn{border-left-color:var(--color-warning)}
+.notice .ic{color:var(--color-info);font-weight:600}
+.notice.warn .ic{color:var(--color-warning)}
+.notice .act{margin-left:auto;color:var(--color-primary)}
+.notice .x{color:var(--color-text-muted);margin-left:var(--space-3)}
+.work{display:grid;grid-template-columns:240px 4px 1fr 4px 280px;min-height:0}
+.split{background:var(--color-border);cursor:col-resize}
+.panel{background:var(--color-surface);display:flex;flex-direction:column;min-height:0}
+.ph{height:28px;display:flex;align-items:center;padding:0 var(--space-2);font-weight:600;border-bottom:1px solid var(--color-border)}
+.ph .fold{margin-left:auto;color:var(--color-text-muted);font-weight:400}
+.search{margin:var(--space-2);height:28px;border:1px solid var(--color-border);border-radius:var(--radius-sm);display:flex;align-items:center;padding:0 var(--space-2);color:var(--color-text-muted);font-size:var(--font-xs)}
+.lhead,.lrow{display:grid;grid-template-columns:18px 22px 16px 1fr 44px;align-items:center;gap:var(--space-1);height:var(--row-height-dense);padding:0 var(--space-2)}
+.lhead{font-size:var(--font-xs);color:var(--color-text-muted);border-bottom:1px solid var(--color-border)}
+.lrow:hover{background:var(--color-background)}
+.lrow .cur{color:var(--color-primary)}
+.lrow .st{font-size:var(--font-xs);color:var(--color-text-muted);text-align:right}
+.lrow.locked .nm{color:var(--color-text-muted)}
+.chk{width:14px;height:14px;border:1px solid #6B7280;border-radius:2px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;background:#fff}
+.chk.on{background:var(--color-primary);border-color:var(--color-primary);color:#fff}
+.chk.dis{background:var(--color-background);border-color:var(--color-border);color:var(--color-text-muted)}
+.panel .foot{margin-top:auto;padding:var(--space-2);font-size:var(--font-xs);color:var(--color-text-muted);border-top:1px solid var(--color-border)}
+.center{display:grid;grid-template-rows:1fr var(--tab-height) 32px;min-height:0}
+.canvas{--cad-bg:#000;--aci7:#fff;--aci1:#FF0000;--aci2:#FFFF00;--aci3:#00FF00;--aci4:#00FFFF;--aci8:#808080;--cad-selection:#60A5FA;--cad-cursor:#fff;--cad-label-bg:#1F2937;--cad-label-text:#F9FAFB;
+  background:var(--cad-bg);position:relative;min-height:0;outline:1px solid var(--color-primary);outline-offset:-1px}
+#bgw:checked ~ .app .canvas{--cad-bg:#fff;--aci7:#000;--cad-selection:#1D4ED8;--cad-cursor:#000;--cad-label-bg:#F9FAFB;--cad-label-text:#111827}
+.canvas svg{width:100%;height:100%;display:block}
+.tabs{display:flex;align-items:flex-end;gap:2px;padding:0 var(--space-2);background:var(--color-background);border-top:1px solid var(--color-border)}
+.tab{height:24px;padding:0 var(--space-3);display:flex;align-items:center;border:1px solid var(--color-border);border-top:none;background:var(--color-background);font-size:var(--font-xs)}
+.tab.on{background:var(--color-surface);font-weight:600;box-shadow:inset 0 2px 0 var(--color-primary)}
+.prompt{display:flex;align-items:center;gap:var(--space-3);padding:0 var(--space-3);background:var(--color-surface);border-top:1px solid var(--color-border)}
+.prompt .msg{color:var(--color-text-muted)}
+.prompt .inp{width:200px;height:24px;border:1px solid var(--color-border);border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:var(--font-xs);display:flex;align-items:center;padding:0 var(--space-2);color:#9CA3AF;background:var(--color-background)}
+.props{overflow:auto}
+.sec{padding:var(--space-1) var(--space-2);font-size:var(--font-xs);color:var(--color-text-muted);background:var(--color-background);border-top:1px solid var(--color-border);border-bottom:1px solid var(--color-border)}
+.kv{display:grid;grid-template-columns:96px 1fr;align-items:center;height:var(--row-height-dense);padding:0 var(--space-2)}
+.kv .k{color:var(--color-text-muted)}
+.kv .v{user-select:text}
+.kv .v.num{font-family:var(--font-mono);text-align:right;padding-right:var(--space-2)}
+.kind{padding:var(--space-2);font-weight:600;font-size:var(--font-md)}
+.status{display:flex;align-items:center;font-size:var(--font-xs);background:var(--color-background);border-top:1px solid var(--color-border)}
+.status>span{padding:0 var(--space-3);border-right:1px solid var(--color-border);height:100%;display:flex;align-items:center}
+.status .mono{font-family:var(--font-mono);min-width:210px}
+.status .link{color:var(--color-primary);margin-left:auto;border-left:1px solid var(--color-border)}
+</style>
+</head>
+<body>
+<p class="note">정적 시안 — 제품 코드가 아님. 도면·파일 이름·경로는 모두 가상 값. 도구 모음의 ◐(배경) 버튼을 누르면 캔버스 배경이 검정↔흰색으로 바뀐다(CSS만 사용). 아이콘은 자리표시 기호.</p>
+<input type="checkbox" id="bgw" class="bgtoggle" aria-label="배경 흰색">
+<div class="app" role="application" aria-label="도면 도구">
+  <div class="titlebar">샘플-브래킷.dwg — 도면 도구<span class="win">–□✕</span></div>
+  <div class="menubar"><span>파일</span><span>편집</span><span>보기</span><span>비교</span><span>도구</span><span>도움말</span></div>
+  <div class="toolbar" role="toolbar">
+    <span class="tb" title="열기 (Ctrl+O)">📂</span><span class="tb" title="저장 (Ctrl+S)">💾</span><span class="sep"></span>
+    <span class="tb dis" title="실행 취소 (Ctrl+Z)">↶</span><span class="tb dis" title="다시 실행 (Ctrl+Y)">↷</span><span class="sep"></span>
+    <span class="tb" title="삭제 (Delete)">⌫</span><span class="tb" title="이동 (M)">✥</span><span class="tb" title="복사 (C)">⧉</span><span class="tb" title="선 (L)">╱</span><span class="tb dis" title="문자 내용 수정 (F2)">T</span><span class="tb" title="레이어 변경 (Ctrl+L)">≡</span><span class="sep"></span>
+    <span class="lbl">현재 레이어</span><span class="combo"><span class="sw aci7"></span>외형선<span class="caret">▼</span></span><span class="sep"></span>
+    <span class="tb wide on" title="스냅 켜기/끄기 (F3)">⌖ 스냅 <small>끝점·중점</small> ▾</span><span class="sep"></span>
+    <span class="tb wide" title="측정">📏 측정 ▾</span><span class="sep"></span>
+    <span class="tb" title="전체 보기 (Home)">⤢</span><label class="tb" for="bgw" title="배경 검정/흰색 (Ctrl+B)">◐</label>
+  </div>
+  <div class="notices" role="status">
+    <div class="notice"><span class="ic">ⓘ</span>표시하지 못한 객체 7개: 3D 솔리드 4, 래스터 이미지 2, OLE 1<span class="act">자세히</span><span class="x">✕</span></div>
+    <div class="notice warn"><span class="ic">⚠</span>글꼴 2개를 기본 글꼴로 대체해 표시합니다.<span class="act">글꼴 대체 현황</span><span class="x">✕</span></div>
+  </div>
+  <div class="work">
+    <aside class="panel" aria-label="레이어">
+      <div class="ph">레이어<span class="fold">◂</span></div>
+      <div class="search">🔍 레이어 이름 검색</div>
+      <div class="lhead" title="화면 표시 전환은 저장되지 않습니다"><span>현</span><span>표시</span><span>색</span><span>이름</span><span style="text-align:right">상태</span></div>
+      <div class="lrow"><span></span><span class="chk on">✓</span><span class="sw aci7"></span><span class="nm">0</span><span class="st"></span></div>
+      <div class="lrow" style="background:rgba(37,99,235,.08)"><span class="cur">●</span><span class="chk on">✓</span><span class="sw aci7"></span><span class="nm">외형선</span><span class="st"></span></div>
+      <div class="lrow"><span></span><span class="chk on">✓</span><span class="sw" style="background:#FF0000"></span><span class="nm">중심선</span><span class="st"></span></div>
+      <div class="lrow"><span></span><span class="chk on">✓</span><span class="sw" style="background:#00FF00"></span><span class="nm">치수</span><span class="st"></span></div>
+      <div class="lrow"><span></span><span class="chk on">✓</span><span class="sw" style="background:#FFFF00"></span><span class="nm">문자</span><span class="st"></span></div>
+      <div class="lrow"><span></span><span class="chk">&nbsp;</span><span class="sw" style="background:#808080"></span><span class="nm">해치</span><span class="st"></span></div>
+      <div class="lrow locked"><span></span><span class="chk on">✓</span><span class="sw" style="background:#00FFFF"></span><span class="nm">표제란</span><span class="st" title="잠금">🔒</span></div>
+      <div class="lrow" title="도면에서 꺼진 레이어입니다."><span></span><span class="chk dis">–</span><span class="sw" style="background:#0000FF"></span><span class="nm">참고</span><span class="st">○ 꺼짐</span></div>
+      <div class="lrow" title="도면에서 동결된 레이어입니다."><span></span><span class="chk dis">–</span><span class="sw" style="background:#FF00FF"></span><span class="nm">숨김</span><span class="st">❄ 동결</span></div>
+      <div class="foot">켜짐·동결·잠금은 도면 상태(읽기 전용). "표시"는 화면에서만 바뀌고 저장되지 않습니다.</div>
+    </aside>
+    <div class="split" aria-hidden="true"></div>
+    <section class="center">
+      <div class="canvas" aria-label="도면 캔버스">
+        <svg viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet" role="img" aria-label="가상 샘플 브래킷 도면">
+          <rect width="1000" height="600" fill="var(--cad-bg)"/>
+          <!-- 외형선 (ACI 7) -->
+          <path d="M150 120 H760 V440 H560 V400 H460 V440 H150 Z" fill="none" stroke="var(--aci7)" stroke-width="1"/>
+          <g fill="none" stroke="var(--aci7)" stroke-width="1">
+            <circle cx="220" cy="180" r="18"/><circle cx="220" cy="380" r="18"/><circle cx="690" cy="380" r="18"/><circle cx="455" cy="270" r="50"/>
+          </g>
+          <!-- 선택된 원: 점선 cad-selection -->
+          <circle cx="690" cy="180" r="18" fill="none" stroke="var(--cad-selection)" stroke-width="1.5" stroke-dasharray="6 4"/>
+          <!-- 중심선 (ACI 1). 1차는 선종류를 실선으로 표시(AC-14) -->
+          <g stroke="var(--aci1)" stroke-width="1">
+            <path d="M192 180H248M220 152V208M662 180H718M690 152V208M192 380H248M220 352V408M662 380H718M690 352V408M390 270H520M455 205V335"/>
+          </g>
+          <!-- 해치: 무늬 해치는 경계선만, SOLID만 채움 -->
+          <rect x="250" y="300" width="110" height="50" fill="none" stroke="var(--aci8)"/>
+          <rect x="722" y="410" width="26" height="20" fill="var(--aci8)" stroke="var(--aci8)"/>
+          <!-- 치수 (ACI 3) -->
+          <g stroke="var(--aci3)" fill="var(--aci3)" stroke-width="1">
+            <path d="M150 115V78M760 115V78M150 90H760M765 120H812M765 440H812M800 120V440" fill="none"/>
+            <path d="M150 90l12-4v8zM760 90l-12-4v8zM800 120l-4 12h8zM800 440l-4-12h8z" stroke="none"/>
+            <text x="455" y="84" font-size="14" text-anchor="middle" stroke="none" font-family="Malgun Gothic,sans-serif">610</text>
+            <text x="792" y="285" font-size="14" text-anchor="middle" stroke="none" transform="rotate(-90 792 285)" font-family="Malgun Gothic,sans-serif">320</text>
+          </g>
+          <!-- 문자 (ACI 2) -->
+          <g fill="var(--aci2)" font-family="Malgun Gothic,sans-serif" font-size="13">
+            <text x="246" y="160">고정 구멍 4-Ø36</text>
+            <text x="512" y="232">중앙 구멍 Ø100</text>
+            <text x="262" y="372">보강판 영역</text>
+          </g>
+          <!-- 표제란 (ACI 4, 잠금 레이어) -->
+          <g stroke="var(--aci4)" fill="none" stroke-width="1">
+            <rect x="780" y="470" width="200" height="110"/><path d="M780 505H980M780 540H980M870 505V580"/>
+          </g>
+          <g fill="var(--aci4)" font-family="Malgun Gothic,sans-serif" font-size="13">
+            <text x="790" y="493">샘플 브래킷 (가상 도면)</text>
+            <text x="790" y="527">도면번호</text><text x="880" y="527">SMP-0001</text>
+            <text x="790" y="563">축척</text><text x="880" y="563">1:1</text>
+          </g>
+          <!-- 커서 (짧은 십자 + 선택 상자) -->
+          <g stroke="var(--cad-cursor)" stroke-width="1" fill="none">
+            <path d="M578 322H598M602 322H622M600 300V320M600 324V344"/><rect x="597" y="319" width="6" height="6"/>
+          </g>
+        </svg>
+      </div>
+      <div class="tabs"><span class="tab on">모형</span><span class="tab">배치1</span><span class="tab">배치2</span></div>
+      <div class="prompt"><span class="msg">객체를 선택하세요</span><span class="inp">x,y 또는 @dx,dy</span><span class="msg" style="font-size:var(--font-xs)">점 입력 단계에서 활성</span></div>
+    </section>
+    <div class="split" aria-hidden="true"></div>
+    <aside class="panel props" aria-label="속성">
+      <div class="ph">속성<span class="fold">▸</span></div>
+      <div class="kind">원 <span style="font-weight:400;color:var(--color-text-muted);font-size:var(--font-sm)">(CIRCLE)</span></div>
+      <div class="sec">일반</div>
+      <div class="kv"><span class="k">레이어</span><span class="v">외형선</span></div>
+      <div class="kv"><span class="k">색</span><span class="v">BYLAYER (7)</span></div>
+      <div class="kv"><span class="k">선종류</span><span class="v">Continuous</span></div>
+      <div class="kv"><span class="k">핸들</span><span class="v" style="font-family:var(--font-mono)">2F1</span></div>
+      <div class="sec">기하</div>
+      <div class="kv"><span class="k">중심 X</span><span class="v num">540.000</span></div>
+      <div class="kv"><span class="k">중심 Y</span><span class="v num">260.000</span></div>
+      <div class="kv"><span class="k">반지름</span><span class="v num">18.000</span></div>
+      <div class="kv"><span class="k">둘레</span><span class="v num">113.097</span></div>
+      <div class="foot">읽기 전용 표시입니다. 값을 선택해 복사할 수 있습니다.</div>
+    </aside>
+  </div>
+  <div class="status">
+    <span class="mono">X 450.000&nbsp;&nbsp;Y 168.000</span>
+    <span>스냅 켜짐(끝점·중점)</span><span>선택 1개</span><span>소수 3자리</span><span>DWG 2013 형식</span><span>배경 검정</span>
+    <span class="link">ⓘ 표시 제한</span>
+  </div>
+</div>
+</body>
+</html>
