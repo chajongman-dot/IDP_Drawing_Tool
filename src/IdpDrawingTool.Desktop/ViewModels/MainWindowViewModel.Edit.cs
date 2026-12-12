@@ -174,6 +174,12 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
+        if (!d.IsEditAllowed)
+        {
+            d.NotifyEditBlocked();
+            return;
+        }
+
         var result = d.Session.Stack.Execute(new EditTextCommand(handle, model.Result));
         if (!result.IsSuccess)
         {

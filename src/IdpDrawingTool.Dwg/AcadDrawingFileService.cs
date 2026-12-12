@@ -76,26 +76,27 @@ public sealed class AcadDrawingFileService : IDrawingFileService
         }
     }
 
-    public Task<SaveResult> SaveAsync(DrawingDocument doc, SaveRequest request, CancellationToken ct)
+    public async Task<SaveResult> SaveAsync(DrawingDocument doc, SaveRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(doc);
         ArgumentNullException.ThrowIfNull(request);
         if (SavePreconditions.Check(doc, request) is { } early)
         {
-            return Task.FromResult<SaveResult>(early);
+            return early;
         }
 
         if (doc.FormatSession is not AcadSession session)
         {
-            return Task.FromResult<SaveResult>(new SaveResult.Failure(ErrorCode.Unexpected));
+            return new SaveResult.Failure(ErrorCode.Unexpected);
         }
 
         if (session.IsCorrupted)
         {
-            return Task.FromResult<SaveResult>(new SaveResult.Failure(ErrorCode.SessionCorrupted));
+            return new SaveResult.Failure(ErrorCode.SessionCorrupted);
         }
 
-        return Task.Run(() => SaveCore(doc, session, request, ct), CancellationToken.None);
+        // 호출한 문맥(UI 스레드)에서 시작하고 끝난다: 도면 모델·Undo·선택은 그 스레드에서만 바꾼다(architecture 5.3).
+        return await SaveCoreAsync(doc, session, request, ct).ConfigureAwait(true);
     }
 
     private static string SafeName(string? path) => string.IsNullOrEmpty(path) ? string.Empty : Path.GetFileName(path);
@@ -180,7 +181,7 @@ public sealed class AcadDrawingFileService : IDrawingFileService
         }
     }
 
-    private SaveResult SaveCore(DrawingDocument doc, AcadSession session, SaveRequest request, CancellationToken ct)
+    private async Task<SaveResult> SaveCoreAsync(DrawingDocument doc, AcadSession session, SaveRequest request, CancellationToken ct)
     {
         try
         {
@@ -205,7 +206,11 @@ public sealed class AcadDrawingFileService : IDrawingFileService
             try
             {
                 var makeBackup = session.BackedUpPaths.Add(target);
-                saved = SafeFileSaver.Save(target, p => _options.Writer.Write(cad, p), VerifyWritten, makeBackup, ct);
+                // 파일 쓰기·재읽기만 백그라운드. 이 동안 도면 모델·선택·Undo 는 건드리지 않는다(호출부가 입력을 막는다).
+                var expectedCount = CountReadable(cad.ModelSpace.Entities);
+                saved = await Task.Run(
+                    () => SafeFileSaver.Save(target, p => _options.Writer.Write(cad, p), p => VerifyWritten(p, expectedCount), makeBackup, ct),
+                    CancellationToken.None).ConfigureAwait(true);
             }
             catch
             {
@@ -243,8 +248,12 @@ public sealed class AcadDrawingFileService : IDrawingFileService
         }
     }
 
-    /// <summary>임시 파일을 다시 읽어 형식 판별과 객체 수를 확인한다(5.3 순서 4).</summary>
-    private static bool VerifyWritten(string path)
+    /// <summary>읽을 수 있는(미지원 UnknownEntity 가 아닌) 모델 공간 객체 수.</summary>
+    private static int CountReadable(IEnumerable<ACadSharp.Entities.Entity> entities) =>
+        entities.Count(e => e is not ACadSharp.Entities.UnknownEntity);
+
+    /// <summary>임시 파일을 다시 읽어 형식 판별과 모델 공간 객체 수를 확인한다(5.3 순서 4). 읽지 못하는 객체는 양쪽에서 뺀다.</summary>
+    private static bool VerifyWritten(string path, int expectedCount)
     {
         var probe = FileProbe.Probe(path);
         if (probe.Error is not null)
@@ -253,7 +262,7 @@ public sealed class AcadDrawingFileService : IDrawingFileService
         }
 
         using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        var reread = DwgReader.Read(fs, new DwgReaderConfiguration { Failsafe = false }, null);
-        return reread is not null;
+        var reread = DwgReader.Read(fs, new DwgReaderConfiguration { Failsafe = false, KeepUnknownEntities = true }, null);
+        return reread is not null && CountReadable(reread.ModelSpace.Entities) == expectedCount;
     }
 }

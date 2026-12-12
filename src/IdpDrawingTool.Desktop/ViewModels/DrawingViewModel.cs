@@ -144,7 +144,14 @@ public sealed partial class DrawingViewModel : ObservableObject
     private bool _isSaveBlocked;
 
     /// <summary>편집 입력(도구·단축키·두 번 클릭)을 받아들이는가: 읽기 전용도 저장 불가도 아님.</summary>
-    public bool IsEditAllowed => !IsReadOnly && !IsSaveBlocked;
+    public bool IsEditAllowed => !IsReadOnly && !IsSaveBlocked && !IsSaving;
+
+    /// <summary>
+    /// 파일을 쓰는 동안 true. 도면 모델·Undo·선택은 이 동안 바꾸지 않는다(편집·Undo·Redo·선택 변경 입력 무시, architecture 5.3).
+    /// 저장 결과 반영(핸들 대응·변경 표시)은 UI 스레드에서 이 값이 false 가 되기 전에 끝난다.
+    /// </summary>
+    [ObservableProperty]
+    private bool _isSaving;
 
     public bool IsDirty => Session.IsDirty;
 
@@ -185,6 +192,13 @@ public sealed partial class DrawingViewModel : ObservableObject
 
     public bool CachesReleased => _scene is null && Display.ItemCount == 0 && Model.ModelSpace.Count > 0;
 
+    partial void OnIsSavingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsEditAllowed));
+        OnPropertyChanged(nameof(CanUndo));
+        OnPropertyChanged(nameof(CanRedo));
+    }
+
     partial void OnIsSaveBlockedChanged(bool value)
     {
         OnPropertyChanged(nameof(IsEditAllowed));
@@ -194,7 +208,7 @@ public sealed partial class DrawingViewModel : ObservableObject
 
     /// <summary>편집 입력이 막힌 상태에서 시도했을 때 상태 표시줄 메시지(읽기 전용 / 저장 불가).</summary>
     public void NotifyEditBlocked() =>
-        RequestStatus(Strings.Get(IsReadOnly ? "status.readOnlyBlocked" : "status.corruptedSaveBlocked"));
+        RequestStatus(Strings.Get(IsReadOnly ? "status.readOnlyBlocked" : IsSaving ? "status.saving" : "status.corruptedSaveBlocked"));
 
     public string FormatPoint(Point2 p) => Measure_Format(p.X) + ", " + Measure_Format(p.Y);
 
@@ -325,6 +339,11 @@ public sealed partial class DrawingViewModel : ObservableObject
     /// <summary>왼쪽 클릭. 측정 중이면 점·객체 지정, 아니면 선택(5 DIP, AC-23).</summary>
     public void Click(Point2 world, bool shift)
     {
+        if (IsSaving)
+        {
+            return; // 저장 중에는 선택도 바꾸지 않는다.
+        }
+
         var tol = Viewport.ToWorldLength(5);
         if (Edit.NeedsPoint)
         {
@@ -371,6 +390,11 @@ public sealed partial class DrawingViewModel : ObservableObject
     /// <summary>끌기로 만든 사각형 선택: 왼→오른 = 창, 오른→왼 = 교차(AC-24, AC-25).</summary>
     public void SelectRectangle(Point2 from, Point2 to, bool shift)
     {
+        if (IsSaving)
+        {
+            return;
+        }
+
         var crossing = to.X < from.X;
         var handles = Hits.Window(new Extents2(from, to).Normalize(), crossing, VisibilityFilter.ForSelection(Model, Visibility));
         foreach (var h in handles)
@@ -388,6 +412,11 @@ public sealed partial class DrawingViewModel : ObservableObject
 
     public void SelectAll()
     {
+        if (IsSaving)
+        {
+            return;
+        }
+
         if (Display.Extents is not { } ext)
         {
             return;
@@ -399,6 +428,11 @@ public sealed partial class DrawingViewModel : ObservableObject
     /// <summary>Esc: 측정 중이면 측정 취소, 아니면 선택 해제(AC-26).</summary>
     public void Escape()
     {
+        if (IsSaving)
+        {
+            return;
+        }
+
         if (Edit.IsActive)
         {
             Edit.Cancel();
@@ -541,6 +575,11 @@ public sealed partial class DrawingViewModel : ObservableObject
     /// <summary>TEXT/MTEXT 두 번 클릭(AC-97): 편집 가능하면 수정 요청 이벤트, 아니면 상태 표시줄 메시지.</summary>
     public void DoubleClick(Point2 world)
     {
+        if (IsSaving)
+        {
+            return;
+        }
+
         var handle = Hits.Pick(world, Viewport.ToWorldLength(5), VisibilityFilter.ForSelection(Model, Visibility));
         if (handle is { } h && Model.Find(h) is TextEntity or MTextEntity)
         {
@@ -577,6 +616,11 @@ public sealed partial class DrawingViewModel : ObservableObject
 
     private void PruneSelection()
     {
+        if (IsSaving)
+        {
+            return;
+        }
+
         var gone = Session.Selection.Handles.Where(h => Model.Find(h) is null).ToList();
         if (gone.Count > 0)
         {

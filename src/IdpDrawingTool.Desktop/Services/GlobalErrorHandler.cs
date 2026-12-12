@@ -26,7 +26,7 @@ public sealed class GlobalErrorHandler(ILogger log, IDialogService dialogs)
 
     public void Handle(Exception? ex)
     {
-        log.Fatal("Unhandled error {ErrorCode} {ExceptionType} {Message} {Stack}", ErrorCode.Unexpected, ex?.GetType().Name, ex?.Message, ex?.StackTrace);
+        log.Fatal("Unhandled error {ErrorCode} {ExceptionType} {Stack}", ErrorCode.Unexpected, ex?.GetType().Name, ex?.StackTrace);
         if (Interlocked.Exchange(ref _showing, 1) == 1)
         {
             return;

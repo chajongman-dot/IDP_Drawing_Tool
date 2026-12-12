@@ -391,4 +391,106 @@ public class SaveFlowTests
         Assert.Equal(Strings.Get("save.legacyNote"), vm.LegacyNote);
         await Task.CompletedTask;
     }
+
+    [AvaloniaFact]
+    [Trait("S", "S-7")]
+    [Trait("AC", "AC-86")]
+    public async Task S7_B1_WhileSaving_EditUndoRedoSelectionAndCloseAreIgnored_AndNothingIsLostAfterwards()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        var gate = new TaskCompletionSource();
+        h.Files.SaveGate = () => gate.Task;
+        var undoBefore = d.Session.Stack.UndoCount;
+        var selectionBefore = d.Session.Selection.Handles.ToList();
+        var pendingBefore = d.Session.PendingSaveHandles.ToList();
+
+        var save = h.Vm.SaveCommand.ExecuteAsync(null);
+
+        Assert.True(d.IsSaving);
+        Assert.False(d.IsEditAllowed);
+        Assert.False(d.CanUndo);
+        Assert.False(d.Undo());
+        Assert.False(d.Redo());
+        Assert.False(d.DeleteSelection());
+        Assert.False(d.MoveSelectionToLayer("0"));
+        Assert.False(d.SetCurrentLayer("0"));
+        Assert.False(d.RequestTextEdit());
+        d.Escape();
+        d.SelectAll();
+        d.Click(new Point2(500, 500), shift: false);
+        d.SelectRectangle(new Point2(-1000, -1000), new Point2(1000, 1000), shift: false);
+        h.Vm.StartEditCommand.Execute("Move");
+        Assert.False(d.Edit.IsActive);
+        await h.Vm.CloseDrawingCommand.ExecuteAsync(null); // 닫기 무시
+        Assert.NotNull(h.Vm.Drawing);
+        Assert.True(h.Vm.NeedsExitConfirm);
+        Assert.False(await h.Vm.ConfirmExitAsync());
+        Assert.Equal(undoBefore, d.Session.Stack.UndoCount);
+        Assert.Equal(0, d.Session.Stack.RedoCount);
+        Assert.Equal(selectionBefore, d.Session.Selection.Handles.ToList());
+        Assert.Equal(pendingBefore.Count, d.Session.PendingSaveHandles.Count);
+
+        gate.SetResult();
+        await save;
+
+        Assert.False(d.IsSaving);
+        Assert.False(d.IsDirty);
+        Assert.Equal(undoBefore, d.Session.Stack.UndoCount); // 저장 중 편집 기록이 섞이지 않는다
+        Assert.True(d.Session.Stack.CanUndo);
+        Assert.True(d.IsEditAllowed);
+        Assert.True(d.Undo());
+        Assert.True(d.IsDirty);
+    }
+
+    [AvaloniaFact]
+    [Trait("S", "S-7")]
+    [Trait("AC", "AC-91")]
+    public async Task S7_B1_SaveResultIsAppliedOnTheUiThread_EvenWhenTheWriteFinishesOnAnotherThread()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        var uiThread = Environment.CurrentManagedThreadId;
+        var applied = new List<int>();
+        d.Dirtied += (_, _) => applied.Add(Environment.CurrentManagedThreadId);
+        d.Session.Selection.Changed += (_, _) => applied.Add(Environment.CurrentManagedThreadId);
+        h.Files.SaveGate = () => Task.Run(() => Thread.Sleep(20));
+        h.Files.OnSave = (doc, r) =>
+        {
+            doc.Edit.Selection.Set([Sample.H(2)]); // 저장 결과 반영 때 선택·속성 패널이 갱신되는 경우
+            return new SaveResult.Success(r.TargetPath, r.Version, false, 0);
+        };
+
+        await h.Vm.SaveCommand.ExecuteAsync(null);
+
+        Assert.NotEmpty(applied);
+        Assert.All(applied, id => Assert.Equal(uiThread, id));
+        Assert.False(d.IsSaving);
+        Assert.False(d.IsDirty);
+    }
+
+    [AvaloniaFact]
+    [Trait("S", "S-7")]
+    [Trait("AC", "AC-79")]
+    public async Task S7_B1_R3_AfterAFailedSave_InputIsAllowedAgain_AndTheSameDocumentCanBeSavedAgain()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        var attempts = 0;
+        h.Files.OnSave = (_, r) => ++attempts == 1 ? new SaveResult.Failure(ErrorCode.SaveFailed) : new SaveResult.Success(r.TargetPath, r.Version, false, 0);
+        h.Dialogs.Answer = m => m.Buttons.First(b => b.IsDefault).Id;
+
+        await h.Vm.SaveCommand.ExecuteAsync(null);
+
+        Assert.False(d.IsSaving);
+        Assert.True(d.IsEditAllowed);
+        Assert.True(d.IsDirty);
+        Assert.True(d.Undo());
+        Assert.True(d.Redo());
+
+        await h.Vm.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, attempts);
+        Assert.False(d.IsDirty);
+    }
 }

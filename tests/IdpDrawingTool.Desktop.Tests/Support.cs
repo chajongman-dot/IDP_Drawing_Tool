@@ -150,7 +150,24 @@ internal sealed class FakeFileService : IDrawingFileService
             : new OpenResult.Failure(ErrorCode.FileNotFound, Path.GetFileName(path));
     }
 
-    public Task<SaveResult> SaveAsync(DrawingDocument doc, SaveRequest request, CancellationToken ct)
+    /// <summary>저장 도중(파일 쓰는 중)을 흉내 내는 지연. 풀어 줄 때까지 SaveAsync 가 끝나지 않는다.</summary>
+    public Func<Task>? SaveGate { get; set; }
+
+    /// <summary>SaveAsync 가 호출된 스레드와 도면 상태를 바꾼 스레드(저장 반영이 호출 스레드에서 이뤄지는지 확인).</summary>
+    public int? SaveThreadId { get; private set; }
+
+    public async Task<SaveResult> SaveAsync(DrawingDocument doc, SaveRequest request, CancellationToken ct)
+    {
+        SaveThreadId = Environment.CurrentManagedThreadId;
+        if (SaveGate is { } gate)
+        {
+            await gate();
+        }
+
+        return SaveNow(doc, request);
+    }
+
+    private SaveResult SaveNow(DrawingDocument doc, SaveRequest request)
     {
         SaveCalls.Add((request.TargetPath, request));
         var result = OnSave?.Invoke(doc, request) ?? new SaveResult.Success(request.TargetPath, request.Version, false, 0);
@@ -160,7 +177,7 @@ internal sealed class FakeFileService : IDrawingFileService
             doc.Source = new SourceInfo(s.SavedPath, s.SavedVersion, DateTime.UtcNow);
         }
 
-        return Task.FromResult(result);
+        return result;
     }
 }
 

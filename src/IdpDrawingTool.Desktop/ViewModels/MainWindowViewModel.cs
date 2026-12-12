@@ -184,7 +184,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public async Task OpenPathAsync(string path, bool fromRecent = false)
     {
-        if (IsOpening)
+        if (IsOpening || Drawing is { IsSaving: true })
         {
             return;
         }
@@ -343,7 +343,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
-        if (Drawing is null)
+        if (Drawing is null or { IsSaving: true })
         {
             return;
         }

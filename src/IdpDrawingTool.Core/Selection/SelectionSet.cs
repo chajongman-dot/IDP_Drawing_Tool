@@ -53,6 +53,11 @@ public sealed class SelectionSet
 
     internal void Remap(IReadOnlyDictionary<Handle, Handle> map)
     {
+        if (!_handles.Any(map.ContainsKey))
+        {
+            return;
+        }
+
         var mapped = _handles.Select(h => map.TryGetValue(h, out var n) ? n : h).ToList();
         _handles.Clear();
         _handles.UnionWith(mapped);

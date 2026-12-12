@@ -116,14 +116,26 @@ public sealed partial class MainWindowViewModel
         {
             SetStatus(Strings.Get("status.saving"));
             SaveResult result;
+            // 저장 중에는 편집·Undo·선택 입력을 막는다. 결과 반영(OnSaved)은 IsSaving 이 풀리기 전, UI 스레드에서 한다.
+            d.Edit.Cancel();
+            d.IsSaving = true;
             try
             {
                 result = await _files.SaveAsync(d.Document, new SaveRequest(target, version, saveAs, accepted), CancellationToken.None);
+                if (result is SaveResult.Success ok)
+                {
+                    OnSaved(d, ok, target, originalVersion);
+                }
             }
             catch (Exception ex)
             {
                 _log.Error("Save crashed {ExceptionType}", ex.GetType().Name);
                 result = new SaveResult.Failure(ErrorCode.Unexpected);
+            }
+            finally
+            {
+                d.IsSaving = false;
+                NotifyEditState();
             }
 
             switch (result)
@@ -145,8 +157,7 @@ public sealed partial class MainWindowViewModel
 
                     SetStatus(Strings.Get("status.ready"));
                     return false;
-                case SaveResult.Success s:
-                    OnSaved(d, s, target, originalVersion);
+                case SaveResult.Success:
                     return true;
                 case SaveResult.Failure f:
                     return await OnSaveFailureAsync(d, f.Code);
@@ -235,6 +246,11 @@ public sealed partial class MainWindowViewModel
     /// <summary>닫기·열기·비교 시작 전 미저장 확인. 계속해도 되면 true. 읽기 전용은 확인 없음(AC-113), 저장 불가는 (f).</summary>
     public async Task<bool> ConfirmDiscardAsync(DrawingViewModel? d)
     {
+        if (_saving && d is not null && d.IsSaving)
+        {
+            return false; // 파일을 쓰는 중에는 닫기·열기·비교를 시작하지 않는다.
+        }
+
         if (d is null || d.IsReadOnly || !d.IsDirty)
         {
             return true;
@@ -254,8 +270,8 @@ public sealed partial class MainWindowViewModel
         };
     }
 
-    public bool NeedsExitConfirm => Drawing is { IsReadOnly: false, IsDirty: true };
+    public bool NeedsExitConfirm => _saving || Drawing is { IsReadOnly: false, IsDirty: true };
 
     /// <summary>창 닫기(✕·Alt+F4) 때 View가 부른다.</summary>
-    public Task<bool> ConfirmExitAsync() => ConfirmDiscardAsync(Drawing);
+    public Task<bool> ConfirmExitAsync() => _saving ? Task.FromResult(false) : ConfirmDiscardAsync(Drawing);
 }

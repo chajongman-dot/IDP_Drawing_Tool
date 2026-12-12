@@ -73,7 +73,7 @@ public sealed partial class MainWindowViewModel
     /// <summary>비교 흐름: S-5 → (예산 확인) → 두 도면 열기 → 비교 → S-6. 취소·실패면 S-5로 돌아온다(AC-51).</summary>
     public async Task RunCompareAsync(bool reuse)
     {
-        if (_comparing || IsOpening)
+        if (_comparing || IsOpening || Drawing is { IsSaving: true })
         {
             return;
         }
@@ -276,7 +276,7 @@ public sealed partial class MainWindowViewModel
         }
         catch (Exception ex)
         {
-            _log.Error("Compare crashed {ExceptionType} {Message}", ex.GetType().Name, ex.Message);
+            _log.Error("Compare crashed {ExceptionType}", ex.GetType().Name);
             return new CompareOutcome(null, false, ErrorCode.Unexpected, false);
         }
     }

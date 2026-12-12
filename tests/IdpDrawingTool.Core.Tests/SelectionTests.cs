@@ -270,4 +270,21 @@ public class SelectionTests
         Assert.Equal(H(501), t.Pick(new Point2((500 * 10) + 2, 100), 0.1, Sel(m)));
         Assert.Equal(11, t.Window(Box(4995, -1, 5105, 1), true, Sel(m)).Count);
     }
+
+    [Fact]
+    [Trait("AC", "AC-91")]
+    public void AC91_N2_handle_remap_raises_selection_Changed_only_when_a_selected_handle_actually_changes()
+    {
+        var (session, _) = TestData.Open(Ln(1, 0, 0, 10, 0), Ln(2, 0, 5, 10, 5));
+        session.Selection.Set([H(1)]);
+        var changed = 0;
+        session.Selection.Changed += (_, _) => changed++;
+
+        session.ApplyHandleRemap(new Dictionary<Handle, Handle> { [H(9)] = H(10) }); // 선택과 무관
+        Assert.Equal(0, changed);
+
+        session.ApplyHandleRemap(new Dictionary<Handle, Handle> { [H(1)] = H(11) });
+        Assert.Equal(1, changed);
+        Assert.Equal(H(11), Assert.Single(session.Selection.Handles));
+    }
 }
