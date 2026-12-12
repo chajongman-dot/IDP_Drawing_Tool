@@ -1,0 +1,3 @@
+<Project>
+  <!-- spikes 격리: 루트 Directory.Build.props 를 상속하지 않는다 (버리는 코드, 경고를 오류로 보지 않음). -->
+</Project>

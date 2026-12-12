@@ -1,0 +1,25 @@
+# SP-1 0단계
+- sample-from-generator.dwg: 8686B, 판 AC1032, 모형 공간 객체 5 (ARC 1, CIRCLE 1, LINE 2, LWPOLYLINE 1), 레이어 [0], 알림 0
+DXF 읽기: 판=AC1032, 모형 공간 객체 7: ARC 1, CIRCLE 1, ELLIPSE 1, LINE 2, LWPOLYLINE 1, TEXT 1
+- DXF 읽은 문서 vs 쓴 DWG 다시 읽은 문서: 객체 10->10, 종류/수 불일치 0, 레이어 0, 좌표 0, 문자 0, 블록 0, 기타속성 6, 핸들 0, 테이블 차이 18, 최대 좌표 차 0.0E+000
+  - [집계] other | LWPOLYLINE | Transparency.IsByLayer: 2건 (예 @77 True -> False)
+  - [집계] other | LWPOLYLINE | Transparency.Value: 2건 (예 @77 -1 -> 0)
+  - [집계] other | SOLID | Transparency.IsByLayer: 1건 (예 @7B True -> False)
+  - [집계] other | SOLID | Transparency.Value: 1건 (예 @7B -1 -> 0)
+  - 테이블 속성 불일치 Layers/0.PlotStyleName: 19 -> 0
+  - 테이블 속성 불일치 Layers/Defpoints.PlotStyleName: 19 -> 0
+  - 테이블 속성 불일치 Layers/OUTLINE.PlotStyleName: 19 -> 0
+  - 테이블 속성 불일치 Layers/CENTER.PlotStyleName: 19 -> 0
+  - 테이블 속성 불일치 Layers/TEXT.PlotStyleName: 19 -> 0
+  - 테이블 속성 불일치 DimStyles/Standard.DimensionFit: 0 -> 3
+  - 테이블 속성 불일치 DimStyles/EZDXF.DimensionFit: 0 -> 3
+  - 테이블 속성 불일치 DimStyles/EZ_M_100_H25_CM.DimensionFit: 0 -> 3
+  - 테이블 속성 불일치 DimStyles/EZ_M_50_H25_CM.DimensionFit: 0 -> 3
+  - 테이블 속성 불일치 DimStyles/EZ_M_25_H25_CM.DimensionFit: 0 -> 3
+- sample-from-dxf.dwg: 13680B, 판 AC1032, 모형 공간 객체 7 (ARC 1, CIRCLE 1, ELLIPSE 1, LINE 2, LWPOLYLINE 1, TEXT 1), 레이어 [0,Defpoints,OUTLINE,CENTER,TEXT], 알림 0
+- sample-from-dxf-AC1015.dwg: 19321B, 판 AC1015, 모형 공간 객체 7 (ARC 1, CIRCLE 1, ELLIPSE 1, LINE 2, LWPOLYLINE 1, TEXT 1), 레이어 [0,Defpoints,OUTLINE,CENTER,TEXT], 알림 0
+- sample-from-dxf-AC1018.dwg: 12049B, 판 AC1018, 모형 공간 객체 7 (ARC 1, CIRCLE 1, ELLIPSE 1, LINE 2, LWPOLYLINE 1, TEXT 1), 레이어 [0,Defpoints,OUTLINE,CENTER,TEXT], 알림 0
+- sample-from-dxf-AC1021.dwg: 23328B, 판 AC1021, 모형 공간 객체 7 (ARC 1, CIRCLE 1, ELLIPSE 1, LINE 2, LWPOLYLINE 1, TEXT 1), 레이어 [0,Defpoints,OUTLINE,CENTER,TEXT], 알림 0
+- sample-from-dxf-AC1024.dwg: 13616B, 판 AC1024, 모형 공간 객체 7 (ARC 1, CIRCLE 1, ELLIPSE 1, LINE 2, LWPOLYLINE 1, TEXT 1), 레이어 [0,Defpoints,OUTLINE,CENTER,TEXT], 알림 0
+- sample-from-dxf-AC1027.dwg: 13680B, 판 AC1027, 모형 공간 객체 7 (ARC 1, CIRCLE 1, ELLIPSE 1, LINE 2, LWPOLYLINE 1, TEXT 1), 레이어 [0,Defpoints,OUTLINE,CENTER,TEXT], 알림 0
+- sample-from-dxf-AC1032.dwg: 13680B, 판 AC1032, 모형 공간 객체 7 (ARC 1, CIRCLE 1, ELLIPSE 1, LINE 2, LWPOLYLINE 1, TEXT 1), 레이어 [0,Defpoints,OUTLINE,CENTER,TEXT], 알림 0
