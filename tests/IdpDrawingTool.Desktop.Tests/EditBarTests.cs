@@ -365,6 +365,32 @@ public class EditBarTests
     }
 
     [AvaloniaFact]
+    [Trait("AC", "AC-119")]
+    public async Task S4_AC119_MouseClick_ReturnsFocusToCanvas()
+    {
+        using var h = await OpenedAsync();
+        Click(h, Btn(h, "Snap"));
+        Harness.Pump();
+        Assert.True(h.Window.FindDescendantOfType<DrawingCanvas>()!.IsFocused);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(Key.Space, PhysicalKey.Space)]
+    [InlineData(Key.Enter, PhysicalKey.Enter)]
+    [Trait("AC", "AC-119")]
+    public async Task S4_AC119_KeyboardActivation_KeepsFocusOnBar(Key key, PhysicalKey physical)
+    {
+        using var h = await OpenedAsync();
+        var snap = Btn(h, "Snap");
+        snap.Focus();
+        Assert.True(snap.IsFocused);
+        h.Window.KeyPress(key, RawInputModifiers.None, physical, null);
+        h.Window.KeyRelease(key, RawInputModifiers.None, physical, null);
+        Harness.Pump();
+        Assert.True(snap.IsFocused);
+    }
+
+    [AvaloniaFact]
     [Trait("AC", "AC-120")]
     public async Task S4_AC120_TopToolbar_HasNoEditButtons_KeepsOthers_MenuAndShortcutsStillWork()
     {

@@ -47,6 +47,7 @@ public partial class MainWindow : Window
             }
         };
         EditBar.AddHandler(Button.ClickEvent, OnEditBarClick);
+        EditBar.AddHandler(PointerPressedEvent, OnEditBarPointerPressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         RecentMenu.SubmenuOpened += (_, _) => RebuildRecentMenu();
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
@@ -78,9 +79,41 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>막대 단추를 누른 뒤 포커스를 캔버스로 돌려 점 입력·한 글자 단축키를 이어서 쓰게 한다.</summary>
-    private void OnEditBarClick(object? sender, RoutedEventArgs e) =>
-        Avalonia.Threading.Dispatcher.UIThread.Post(() => MainCanvas.Focus());
+    private bool _editBarPointerDown;
+    private Control? _focusBeforeEditBarPress;
+
+    private void OnEditBarPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        _editBarPointerDown = true;
+        _focusBeforeEditBarPress = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control;
+    }
+
+    /// <summary>
+    /// 막대 단추를 마우스로 누른 뒤에만 포커스를 돌려 점 입력·한 글자 단축키를 이어서 쓰게 한다.
+    /// 누르기 전 포커스가 텍스트 입력이었으면 그 입력으로, 아니면 캔버스로. 키보드(Space/Enter) 실행이면 막대에 둔다(AC-119).
+    /// </summary>
+    private void OnEditBarClick(object? sender, RoutedEventArgs e)
+    {
+        if (!_editBarPointerDown)
+        {
+            return;
+        }
+
+        var previous = _focusBeforeEditBarPress;
+        _editBarPointerDown = false;
+        _focusBeforeEditBarPress = null;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (previous is TextBox { IsEffectivelyVisible: true, IsEnabled: true })
+            {
+                previous.Focus();
+            }
+            else
+            {
+                MainCanvas.Focus();
+            }
+        });
+    }
 
     /// <summary>창 닫기(✕·Alt+F4·끝내기): 미저장 변경이 있으면 저장 확인을 먼저 한다(AC-77). 확인이 끝날 때까지 닫기를 미룬다.</summary>
     private void OnClosing(object? sender, WindowClosingEventArgs e)
