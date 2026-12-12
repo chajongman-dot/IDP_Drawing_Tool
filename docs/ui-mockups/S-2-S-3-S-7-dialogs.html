@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>S-2 진행 · S-3 오류·경고 · S-7 저장 · S-10 문자 수정 대화상자 — 정적 시안 (가상 데이터)</title>
+<title>S-2 진행 · S-3 오류·경고·읽기 전용 · S-7 저장 · S-10 문자 수정 대화상자 — 정적 시안 (가상 데이터)</title>
 <style>
 :root{
   --color-primary:#2563EB;--color-primary-hover:#1D4ED8;--color-text:#111827;--color-text-muted:#4B5563;
@@ -196,19 +196,97 @@ h2{font-size:var(--font-sm);color:#F9FAFB;margin:0 0 var(--space-2);font-weight:
   <div class="df"><span class="btn def">다른 이름으로 저장…</span><span class="btn">그래도 저장</span><span class="btn">취소</span></div>
 </div></section>
 
-<section><h2>S-7 (b) 저장 형식 선택(AC-78) — 목록은 SP-1 결과로 확정</h2>
-<div class="dlg" role="dialog">
+<section><h2>S-7 (b-1) 저장 형식 선택 — 원본 DWG 2000(AC1015)에서 Ctrl+S (AC-78, AC-107, AC-108)</h2>
+<div class="dlg" role="dialog" aria-label="저장 형식 선택">
   <div class="dt">저장 형식 선택<span class="x">✕</span></div>
   <div class="db nogrid">
-    <div>원본 형식(R14 형식)으로는 저장할 수 없습니다. 저장할 DWG 형식을 고르세요.</div>
-    <div style="margin-top:var(--space-2)" role="radiogroup">
+    <div class="warnbox"><b>이 형식은 한글 등 문자를 보존하지 못해 더 높은 형식으로 저장합니다.</b><div class="muted small">원본 형식: DWG 2000 형식 (샘플-구형.dwg)</div></div>
+    <div role="radiogroup" aria-label="저장할 DWG 형식">
       <div class="radio"><span class="r on"></span><b>DWG 2018 형식</b> <span class="muted small mono">AC1032</span> <span class="muted small">· 기본 · ZWCAD 2024 호환 형식(확인 예정)</span></div>
       <div class="radio"><span class="r"></span>DWG 2013 형식 <span class="muted small mono">AC1027</span></div>
       <div class="radio"><span class="r"></span>DWG 2010 형식 <span class="muted small mono">AC1024</span></div>
-      <div class="placeholder">목록 자리: WritableVersions (SP-1 결과로 항목·문구 확정)</div>
+      <div class="radio"><span class="r"></span>DWG 2007 형식 <span class="muted small mono">AC1021</span></div>
     </div>
+    <div class="muted small" style="margin-top:var(--space-2)">ⓘ DWG 2000·2004 형식은 저장할 형식으로 고를 수 없습니다.</div>
+    <div class="muted small" style="margin-top:var(--space-1)">덮어쓰면 원본은 샘플-구형.dwg.bak으로 보관됩니다. 원본을 그대로 두려면 다른 이름으로 저장하세요.</div>
+  </div>
+  <div class="df"><span class="btn def">저장</span><span class="btn">다른 이름으로 저장…</span><span class="btn">취소</span></div>
+</div></section>
+
+<section><h2>S-7 (b-2) 저장 형식 선택 — 다른 이름으로 저장 때 원본이 DWG 2004(AC1018)</h2>
+<div class="dlg" role="dialog" aria-label="저장 형식 선택">
+  <div class="dt">저장 형식 선택<span class="x">✕</span></div>
+  <div class="db nogrid">
+    <div class="warnbox"><b>이 형식은 한글 등 문자를 보존하지 못해 더 높은 형식으로 저장합니다.</b><div class="muted small">원본 형식: DWG 2004 형식 (샘플-구형.dwg)</div></div>
+    <div role="radiogroup" aria-label="저장할 DWG 형식">
+      <div class="radio"><span class="r on"></span><b>DWG 2018 형식</b> <span class="muted small mono">AC1032</span> <span class="muted small">· 기본 · ZWCAD 2024 호환 형식(확인 예정)</span></div>
+      <div class="radio"><span class="r"></span>DWG 2013 형식 <span class="muted small mono">AC1027</span></div>
+      <div class="radio"><span class="r"></span>DWG 2010 형식 <span class="muted small mono">AC1024</span></div>
+      <div class="radio"><span class="r"></span>DWG 2007 형식 <span class="muted small mono">AC1021</span></div>
+    </div>
+    <div class="muted small" style="margin-top:var(--space-2)">ⓘ DWG 2000·2004 형식은 저장할 형식으로 고를 수 없습니다.</div>
+    <div class="muted small" style="margin-top:var(--space-1)">원본 파일은 바뀌지 않습니다.</div>
   </div>
   <div class="df"><span class="btn def">저장</span><span class="btn">취소</span></div>
+</div></section>
+
+<section><h2>S-7 (e) 세션 오염 — 저장 중 내부 오류, 이후 저장 거부 (기본 = 계속 보기)</h2>
+<div class="dlg" role="alertdialog">
+  <div class="dt">저장할 수 없음<span class="x">✕</span></div>
+  <div class="db"><span class="ic err">⛔</span><div>
+    <p class="ttl">이 도면은 더 이상 저장할 수 없습니다.</p>
+    <div>저장 중 내부 오류가 생겨 편집 상태가 올바르지 않을 수 있습니다. 원본 파일은 바뀌지 않았습니다.</div>
+    <div style="margin-top:var(--space-2)">도면을 닫고 다시 열어 주세요. 닫으면 저장하지 않은 편집 내용은 복구할 수 없습니다.</div>
+    <div class="muted small" style="margin-top:var(--space-2)">자세한 원인은 로그 파일에 기록했습니다.</div>
+  </div></div>
+  <div class="df"><span class="btn left">로그 폴더 열기</span><span class="btn">닫고 다시 열기</span><span class="btn def">계속 보기</span></div>
+</div></section>
+
+<section><h2>S-7 (f) 세션 오염 상태에서 닫기·열기 — 저장 선택 없음 (기본 = 취소)</h2>
+<div class="dlg" role="alertdialog">
+  <div class="dt">도면 도구<span class="x">✕</span></div>
+  <div class="db"><span class="ic warn">⚠</span><div>
+    <p class="ttl">샘플-브래킷.dwg은(는) 저장할 수 없는 상태입니다.</p>
+    <div>계속하면 저장하지 않은 편집 내용이 사라집니다.</div>
+  </div></div>
+  <div class="df"><span class="btn">버리고 계속</span><span class="btn def">취소</span></div>
+</div></section>
+
+<section><h2>S-3 (b) 읽기 전용 사유 — 상태 표시줄 "읽기 전용"을 눌렀을 때 (HandleSeedInvalid)</h2>
+<div class="dlg" role="dialog" aria-label="읽기 전용 도면">
+  <div class="dt">읽기 전용 도면<span class="x">✕</span></div>
+  <div class="db"><span class="ic info">ⓘ</span><div>
+    <p class="ttl">이 파일은 핸들 관리 정보가 올바르지 않아 편집·저장할 수 없습니다. 보기와 비교만 가능합니다.</p>
+    <div>원본 파일은 바뀌지 않았습니다. 확대·이동, 레이어 보기, 선택, 속성 확인, 측정, 비교는 평소처럼 쓸 수 있습니다.</div>
+    <div class="muted small" style="margin-top:var(--space-2)">다른 프로그램(예: ZWCAD)에서 다시 저장한 파일은 편집할 수 있을 수 있습니다.</div>
+  </div></div>
+  <div class="df"><span class="btn def">확인</span></div>
+</div></section>
+
+<section><h2>S-3 (b) 읽기 전용 사유 — HandleCheckFailed</h2>
+<div class="dlg" role="dialog" aria-label="읽기 전용 도면">
+  <div class="dt">읽기 전용 도면<span class="x">✕</span></div>
+  <div class="db"><span class="ic info">ⓘ</span><div>
+    <p class="ttl">이 파일은 핸들 관리 정보를 확인하지 못해 편집·저장할 수 없습니다. 보기와 비교만 가능합니다.</p>
+    <div>원본 파일은 바뀌지 않았습니다. 확대·이동, 레이어 보기, 선택, 속성 확인, 측정, 비교는 평소처럼 쓸 수 있습니다.</div>
+    <div class="muted small" style="margin-top:var(--space-2)">다른 프로그램(예: ZWCAD)에서 다시 저장한 파일은 편집할 수 있을 수 있습니다.</div>
+  </div></div>
+  <div class="df"><span class="btn def">확인</span></div>
+</div></section>
+
+<section><h2>S-3 (a) DocumentReadOnly — 비활성이 새어 나갔을 때의 최종 방어 문구</h2>
+<div class="dlg" role="alertdialog">
+  <div class="dt">읽기 전용 도면<span class="x">✕</span></div>
+  <div class="db"><span class="ic err">⛔</span><div>
+    <p class="ttl">읽기 전용 도면이라 편집하거나 저장할 수 없습니다.</p>
+    <div class="muted small" style="margin-top:var(--space-2)">자세한 원인은 로그 파일에 기록했습니다.</div>
+  </div></div>
+  <div class="df"><span class="btn left">로그 폴더 열기</span><span class="btn def">확인</span></div>
+</div></section>
+
+<section class="wide"><h2>S-3 (c) 알림 띠 — 읽기 전용으로 열린 직후 한 번 (경고 계열)</h2>
+<div class="dlg">
+  <div class="notice warn"><span class="i">⚠</span>이 파일은 핸들 관리 정보가 올바르지 않아 편집·저장할 수 없습니다. 보기와 비교만 가능합니다.<span class="act">자세히</span><span class="x">✕</span></div>
 </div></section>
 
 <section><h2>S-7 (d) 쓰기 권한 없음 — SaveTargetReadOnly</h2>

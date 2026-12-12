@@ -81,24 +81,40 @@ body{font-family:"Malgun Gothic","맑은 고딕",system-ui,sans-serif;font-size:
 .status>span{padding:0 var(--space-3);border-right:1px solid var(--color-border);height:100%;display:flex;align-items:center}
 .status .mono{font-family:var(--font-mono);min-width:210px}
 .status .link{color:var(--color-primary);margin-left:auto;border-left:1px solid var(--color-border)}
+/* 상태 토글(CSS만): 읽기 전용 열림 / 저장 전 새 객체 */
+.bgtoggle{position:absolute;opacity:0;pointer-events:none}
+.ro-only,.tmp-only,.status>span.ro-only{display:none}
+#rof:checked ~ .app .ro-only{display:flex}
+#rof:checked ~ .app .nro{display:none}
+#rof:checked ~ .app .rodis{opacity:.4}
+#tmph:checked ~ .app .tmp-only{display:grid}
+#tmph:checked ~ .app .ntmp{display:none}
+.status .rob{color:var(--color-warning);font-weight:600}
+.pend{color:var(--color-text-muted);font-style:italic}
+.togglebar{max-width:1600px;margin:0 auto var(--space-2);font-size:var(--font-xs);display:flex;gap:var(--space-4)}
+.togglebar label{border:1px solid #6B7280;background:#fff;padding:2px var(--space-2);border-radius:var(--radius-sm)}
 </style>
 </head>
 <body>
-<p class="note">정적 시안 — 제품 코드가 아님. 도면·파일 이름·경로는 모두 가상 값. 도구 모음의 ◐(배경) 버튼을 누르면 캔버스 배경이 검정↔흰색으로 바뀐다(CSS만 사용). 아이콘은 자리표시 기호.</p>
+<p class="note">정적 시안 — 제품 코드가 아님. 도면·파일 이름·경로는 모두 가상 값. 도구 모음의 ◐(배경) 버튼을 누르면 캔버스 배경이 검정↔흰색으로 바뀐다(CSS만 사용). 아래 두 버튼은 상태를 바꿔 본다: "읽기 전용으로 열림"(AC-110~AC-114), "저장 전 새 객체 선택"(임시 핸들 표시). 아이콘은 자리표시 기호.</p>
+<div class="togglebar"><label for="rof">☐ 읽기 전용으로 열림 보기</label><label for="tmph">☐ 저장 전 새 객체 선택 보기</label></div>
 <input type="checkbox" id="bgw" class="bgtoggle" aria-label="배경 흰색">
+<input type="checkbox" id="rof" class="bgtoggle" aria-label="읽기 전용으로 열림 보기">
+<input type="checkbox" id="tmph" class="bgtoggle" aria-label="저장 전 새 객체 선택 보기">
 <div class="app" role="application" aria-label="도면 도구">
-  <div class="titlebar">샘플-브래킷.dwg — 도면 도구<span class="win">–□✕</span></div>
+  <div class="titlebar">샘플-브래킷.dwg<span class="ro-only">&nbsp;[읽기 전용]</span>&nbsp;— 도면 도구<span class="win">–□✕</span></div>
   <div class="menubar"><span>파일</span><span>편집</span><span>보기</span><span>비교</span><span>도구</span><span>도움말</span></div>
   <div class="toolbar" role="toolbar">
-    <span class="tb" title="열기 (Ctrl+O)">📂</span><span class="tb" title="저장 (Ctrl+S)">💾</span><span class="sep"></span>
-    <span class="tb dis" title="실행 취소 (Ctrl+Z)">↶</span><span class="tb dis" title="다시 실행 (Ctrl+Y)">↷</span><span class="sep"></span>
-    <span class="tb" title="삭제 (Delete)">⌫</span><span class="tb" title="이동 (M)">✥</span><span class="tb" title="복사 (C)">⧉</span><span class="tb" title="선 (L)">╱</span><span class="tb dis" title="문자 내용 수정 (F2)">T</span><span class="tb" title="레이어 변경 (Ctrl+L)">≡</span><span class="sep"></span>
-    <span class="lbl">현재 레이어</span><span class="combo"><span class="sw aci7"></span>외형선<span class="caret">▼</span></span><span class="sep"></span>
+    <span class="tb" title="열기 (Ctrl+O)">📂</span><span class="tb rodis" title="저장 (Ctrl+S) — 읽기 전용 도면에서는 사용할 수 없습니다.">💾</span><span class="sep"></span>
+    <span class="tb dis rodis" title="실행 취소 (Ctrl+Z)">↶</span><span class="tb dis rodis" title="다시 실행 (Ctrl+Y)">↷</span><span class="sep"></span>
+    <span class="tb rodis" title="삭제 (Delete) — 읽기 전용 도면에서는 사용할 수 없습니다.">⌫</span><span class="tb rodis" title="이동 (M) — 읽기 전용 도면에서는 사용할 수 없습니다.">✥</span><span class="tb rodis" title="복사 (C) — 읽기 전용 도면에서는 사용할 수 없습니다.">⧉</span><span class="tb rodis" title="선 (L) — 읽기 전용 도면에서는 사용할 수 없습니다.">╱</span><span class="tb dis rodis" title="문자 내용 수정 (F2)">T</span><span class="tb rodis" title="레이어 변경 (Ctrl+L) — 읽기 전용 도면에서는 사용할 수 없습니다.">≡</span><span class="sep"></span>
+    <span class="lbl">현재 레이어</span><span class="combo rodis"><span class="sw aci7"></span>외형선<span class="caret">▼</span></span><span class="sep"></span>
     <span class="tb wide on" title="스냅 켜기/끄기 (F3)">⌖ 스냅 <small>끝점·중점</small> ▾</span><span class="sep"></span>
     <span class="tb wide" title="측정">📏 측정 ▾</span><span class="sep"></span>
     <span class="tb" title="전체 보기 (Home)">⤢</span><label class="tb" for="bgw" title="배경 검정/흰색 (Ctrl+B)">◐</label>
   </div>
   <div class="notices" role="status">
+    <div class="notice warn ro-only"><span class="ic">⚠</span>이 파일은 핸들 관리 정보가 올바르지 않아 편집·저장할 수 없습니다. 보기와 비교만 가능합니다.<span class="act">자세히</span><span class="x">✕</span></div>
     <div class="notice"><span class="ic">ⓘ</span>표시하지 못한 객체 7개: 3D 솔리드 4, 래스터 이미지 2, OLE 1<span class="act">자세히</span><span class="x">✕</span></div>
     <div class="notice warn"><span class="ic">⚠</span>글꼴 2개를 기본 글꼴로 대체해 표시합니다.<span class="act">글꼴 대체 현황</span><span class="x">✕</span></div>
   </div>
@@ -176,7 +192,8 @@ body{font-family:"Malgun Gothic","맑은 고딕",system-ui,sans-serif;font-size:
       <div class="kv"><span class="k">레이어</span><span class="v">외형선</span></div>
       <div class="kv"><span class="k">색</span><span class="v">BYLAYER (7)</span></div>
       <div class="kv"><span class="k">선종류</span><span class="v">Continuous</span></div>
-      <div class="kv"><span class="k">핸들</span><span class="v" style="font-family:var(--font-mono)">2F1</span></div>
+      <div class="kv ntmp"><span class="k">핸들</span><span class="v" style="font-family:var(--font-mono)">2F1</span></div>
+      <div class="kv tmp-only"><span class="k">핸들</span><span class="v pend" title="이 객체는 아직 저장되지 않아 핸들이 없습니다. 저장하면 핸들이 부여됩니다.">(저장 전)</span></div>
       <div class="sec">기하</div>
       <div class="kv"><span class="k">중심 X</span><span class="v num">540.000</span></div>
       <div class="kv"><span class="k">중심 Y</span><span class="v num">260.000</span></div>
@@ -187,7 +204,7 @@ body{font-family:"Malgun Gothic","맑은 고딕",system-ui,sans-serif;font-size:
   </div>
   <div class="status">
     <span class="mono">X 450.000&nbsp;&nbsp;Y 168.000</span>
-    <span>스냅 켜짐(끝점·중점)</span><span>선택 1개</span><span>소수 3자리</span><span>DWG 2013 형식</span><span>배경 검정</span>
+    <span>스냅 켜짐(끝점·중점)</span><span>선택 1개</span><span>소수 3자리</span><span>DWG 2013 형식</span><span class="ro-only rob" title="이유 보기">🔒 읽기 전용</span><span>배경 검정</span>
     <span class="link">ⓘ 표시 제한</span>
   </div>
 </div>
