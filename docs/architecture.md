@@ -7,6 +7,7 @@
 
 > 기본 모드로 작성했다. 입력: `docs/requirements.md`(검토 대기, 차단 질문 해결됨), 스킬 `cad-acadsharp`, `stack-avalonia`, `stack-wpf`(비교용).
 > 2026-12-12 변경: 스파이크 SP-1·SP-2 결과(`docs/spikes/SP-1-result.md`, `SP-2-result.md`)와 요구 변경 2건(AC-78 수정, AC-107~AC-114)을 반영했다(변경 이력). `[사람 확인 대기]`는 ZWCAD 2024가 있어야 확인되는 항목으로 확정이라 쓰지 않는다.
+> 2026-12-13 확장(auto dev): F-25 회전·F-27 원·F-28 호·F-33 색선종류·F-39 구역 줌의 설계를 5.4.1·5.7.1·4절·16절에 추가했다(변경 이력, 재승인 대상, 스파이크 SP-7~SP-10).
 > `[스파이크 확인]` 표시는 `docs/spikes/spike-plan.md`의 기술 검증 결과로 확정할 값이다. `[가정]`은 사람이 확인할 제안값이다(15절).
 > 팀 공통 문서 `docs/05-tech-stack-guide.md`가 저장소에 없어 선정 기준은 스킬 파일과 요구사항 9절을 따랐다.
 
@@ -147,7 +148,7 @@ flowchart LR
 - 비교 엔진은 입력 모델을 읽기만 한다.
 
 ## 4. 요구사항 추적표
-- 대상: requirements의 `유효` 기능·인수 조건 전부. 폐기(F-25, F-27~F-29, F-31, F-33~F-37, AC-92, AC-94~AC-96, AC-98, AC-100~AC-104)는 제외.
+- 대상: requirements의 `유효` 기능·인수 조건 전부. 폐기(F-29, F-31, F-34~F-37, AC-96, AC-98, AC-101~AC-104)는 제외. `[2026-12-13]` F-25·F-27·F-28·F-33은 `유효`로 되살아났고(옛 AC-92·94·95·100은 AC-121~AC-160으로 대체), F-39(구역 줌)와 F-38 막대의 새 단추가 추가됐다.
 - "관련 API" 열은 데스크톱 독립 앱이라 **Core 계약**(5절 번호)을 적는다.
 
 | 기능 ID | 인수 조건 ID | 담당 컴포넌트 | 관련 Core 계약 |
@@ -217,9 +218,32 @@ flowchart LR
 | F-26 | AC-93 | EDIT `AddLineCommand`, TOOLS | 5.4 |
 | F-30 | AC-97 | EDIT `EditTextCommand`, SHELL(문자 편집 창) | 5.4 |
 | F-32 | AC-99 | EDIT `ChangeLayerCommand`, `EditSession.CurrentLayer` | 5.4 |
+| F-25 | AC-121, AC-123, AC-124 | TOOLS(회전 상태 기계: 대상→기준점→각도/방향 점), SHELL(안내줄·단추) | 5.4.1 대화형 입력 |
+| F-25 | AC-122, AC-125, AC-126, AC-131 | EDIT `RotateCommand`, MODEL `Entity.Rotate` | 5.4.1 표(종류별 회전), `NoChange`·`InvalidArgument` |
+| F-25 | AC-127, AC-128 | EDIT(잠긴 레이어·종류 필터, `SkippedLocked`·`SkippedUnsupported`), SHELL(제외 안내) | 5.4.1 공통 검증 순서, `EmptyTarget`·`InvalidTarget` |
+| F-25 | AC-129 | EDIT, DWG `EntityWriter.Update`(치수·해치·속성 블록), 사람 수동 확인(ZWCAD) | 5.4.1 표, SP-7 |
+| F-25 | AC-130, AC-132 | EDIT `CommandStack`(읽기 전용 거절), TOOLS(Esc 취소), SHELL | 3.4, 5.4.1 |
+| F-27 | AC-133, AC-134, AC-136, AC-137 | EDIT `AddCircleCommand`, TOOLS(원 상태 기계), SHELL | 5.4.1 `InvalidArgument`·`LayerLocked` |
+| F-27 | AC-135, AC-138, AC-139 | DWG(임시→실제 핸들), EDIT, SHELL(비활성) | 3.3, 5.4.1 |
+| F-28 | AC-140~AC-143 | EDIT `AddArcCommand`, GEOM `ArcGeometry.FromThreePoints` | 5.4.1 3점→호, `DegenerateGeometry`, SP-8 |
+| F-28 | AC-144 | TOOLS(미리보기, 호 불가 표시) | 5.4.1 대화형 입력 |
+| F-28 | AC-145~AC-147 | DWG(ARC 쓰기), EDIT, SHELL(비활성) | 3.3, 5.4.1, SP-8 |
+| F-33 | AC-148, AC-151, AC-152 | SHELL(색·선종류 창, 안내문), MODEL `Linetypes`·`AvailableLinetypes` | 5.1, 5.4.1 선종류 표현 |
+| F-33 | AC-149, AC-150, AC-154~AC-157, AC-159 | EDIT `ChangeColorLinetypeCommand`, MODEL `CadColor.FromIndex`, DISP `ColorResolver` | 5.4.1, 5.7 |
+| F-33 | AC-153 | DWG `EntityWriter`(`ApplyStyle`·선종류 존재 검증), 사람 수동 확인(ZWCAD) | 5.3, 5.4.1, SP-9 |
+| F-33 | AC-158 | EDIT `CommandStack`(읽기 전용 거절), SHELL(비활성) | 3.4 |
+| F-33 | AC-160 | CMP(기존 색·선종류 판정, 변경 없음) | 5.5, 5.4.1 |
+| F-39 | AC-161~AC-166 | CANVAS/TOOLS `ZoomWindowTool`(상태 기계), SHELL(안내·커서) | 5.7.1 |
+| F-39 | AC-167 | CANVAS `Viewport.ZoomToWindow`(`MaxScale` 공통 한계) | 5.7.1 계산식 4, SP-10 |
+| F-39 | AC-168, AC-169, AC-176 | CANVAS/SHELL(`IsEditAllowed` 비적용, 편집 도구와 상호 배제) | 5.7.1 편집과의 관계 |
+| F-39 | AC-170 | CANVAS `SyncedViewport`(`Follow`) | 5.7.1 |
+| F-39 | AC-171, AC-172 | CANVAS(`ZoomExtents` 기존), 성능 | 5.7.1, 9절 |
+| F-38 | AC-115~AC-120 | SHELL(편집 도구 막대 구현됨) | ui-guide |
+| F-38 | AC-173, AC-175 | SHELL(막대 새 단추 5개: 회전·원·호·색선종류·구역 줌), ui-designer(위치·순서·아이콘) | 5.4.1, 5.7.1 |
+| F-27~F-33 | AC-174 | EDIT(O(대상 수) 명령 100ms), 로그 정책 | 9절, 8절 |
 
-- 빠진 요구: **없음**. 모든 유효 기능(F-1~F-24 중 유효, F-26, F-30, F-32)과 유효 인수 조건(AC-1~AC-91, AC-93, AC-97, AC-99, AC-105~AC-114)이 연결됐다. (2026-12-12 변경: AC-78 수정, AC-107~AC-114 추가 연결)
-- 조건부 연결(스파이크 결과에 따라 범위가 줄 수 있음): AC-78·AC-83·AC-84·AC-109(SP-1, ZWCAD 열림 `[사람 확인 대기]`), AC-56·AC-91(SP-2, ZWCAD 개정본 핸들 `[사람 확인 대기]`), AC-19(SP-3), AC-12·AC-44(SP-4), AC-32·AC-35(SP-5), AC-90·AC-91의 DIMENSION·HATCH·속성 블록(SP-6).
+- 빠진 요구: **없음**. 모든 유효 기능(F-1~F-24 중 유효, F-25~F-28, F-30, F-32, F-33, F-38, F-39)과 유효 인수 조건(AC-1~AC-91, AC-93, AC-97, AC-99, AC-105~AC-176)이 연결됐다. `[2026-12-13]` AC-115~AC-120은 이전 구현에서 연결됐으나 표에 빠져 있어 이번에 채웠다. (2026-12-12 변경: AC-78 수정, AC-107~AC-114 추가 연결)
+- 조건부 연결(스파이크 결과에 따라 범위가 줄 수 있음): AC-78·AC-83·AC-84·AC-109(SP-1, ZWCAD 열림 `[사람 확인 대기]`), AC-56·AC-91(SP-2, ZWCAD 개정본 핸들 `[사람 확인 대기]`), AC-19(SP-3), AC-12·AC-44(SP-4), AC-32·AC-35(SP-5), AC-90·AC-91의 DIMENSION·HATCH·속성 블록(SP-6), AC-129의 치수·해치·속성 블록 회전과 회전한 ELLIPSE·SPLINE(SP-7), AC-140~AC-145의 ARC 표현(SP-8), AC-149~AC-157의 색·선종류 쓰기(SP-9), AC-167·AC-172의 확대 한계·정밀도(SP-10).
 - 요구사항에 없는 기능은 설계하지 않았다. 9.3의 복구 파일(Q-25, 다음 단계)은 설계에서 자리만 두지 않는다.
 
 ## 5. Core 계약 (API 목록 대신)
@@ -240,6 +264,7 @@ DrawingModel
   ModelSpace      : EntityCollection                      // 그리기 순서 유지
   Layouts         : IReadOnlyList<Layout> { Name, TabOrder, EntityCollection PaperSpace }
   TextStyles      : IReadOnlyDictionary<string, TextStyle { Name, FontFile, BigFontFile, TrueTypeFamily?, WidthFactor, Oblique }>
+  Linetypes       : IReadOnlyList<string>                  // [2026-12-13 추가, 5.4.1] 도면에 정의된 선종류 이름(ByLayer·ByBlock 제외). AvailableLinetypes() = ByLayer·ByBlock·Continuous + Linetypes
   Extents(space)  : Extents2                               // 표시 대상만
   Find(Handle)    : Entity?
 
@@ -259,7 +284,7 @@ Entity (불변 레코드, 공통): Handle, Layer, Color, Linetype, EntityKind Ki
   MTextEntity       RawText(서식 코드 포함), Insert, Height, RefWidth, Rotation, Attachment, Style
   InsertEntity      BlockName, Insert, Scale(x,y), Rotation, Attributes[(Tag, Value, TextEntity 형상)]
   HatchEntity       PatternName, IsSolid, BoundaryLoops[폴리선 근사 경로]
-  DimensionEntity   DimKind, DefinitionPoints, Measurement, TextOverride?, BlockName(익명 *D)
+  DimensionEntity   DimKind, DefinitionPoints, Measurement, TextOverride?, BlockName(익명 *D), BlockOffset, BlockRotation(누적 회전, 기본 0, 5.4.1)
   UnsupportedEntity SourceTypeName, Bounds?            // 표시·편집 안 함, 개수 집계·손실 경고용
 ```
 - 엔티티는 **불변 레코드**다. 편집은 레코드를 새로 만들어 모델에서 바꿔 끼운다(Undo가 단순해지고 비교·표시 캐시와 공유가 안전).
@@ -305,16 +330,18 @@ LoadReport { DwgVersion Version;
   3. `[비교]` 활성 조건은 ui-guide S-5 조건 + 두 파일 모두 Probe 성공(또는 크기 경고만). Probe가 아직 끝나지 않았으면 `[비교]`는 비활성으로 두고 입력란에 "확인 중…"을 표시한다.
   4. Probe는 선택 시점의 사전 확인일 뿐이다. 비교를 시작할 때 `OpenAsync`가 같은 검사를 다시 하므로(파일이 그 사이 바뀌거나 잠길 수 있음), 그때 실패하면 기존 AC-51 흐름(A/B 표시 오류 → S-5)으로 처리한다.
   5. S-1·S-4의 일반 열기는 지금처럼 열기 직전에 `ProbeAsync` → 필요 시 `confirm.FileTooLarge` → `OpenAsync` 순서다.
-- 오류 코드(`ErrorCode`): `UnsupportedVersion`, `CorruptFile`, `FileLocked`, `FileNotFound`, `FileTooLarge`(경고), `OpenTimeout`, `Cancelled`, `OutOfMemoryGuard`, `SaveFailed`, `SaveTargetReadOnly`, `UnsupportedSaveVersion`, `DocumentReadOnly`(신규: 읽기 전용 도면에 편집·저장 시도, 3.4), `SessionCorrupted`(신규: 저장 중 `Add` 예외로 문서가 오염되어 이 세션의 저장을 모두 거부, 3.3. 닫고 다시 열어야 함), `SameFile`(비교), `Unexpected`. 사용자 문구는 ui-guide 문구 사전이 코드별로 정한다.
+- 오류 코드(`ErrorCode`): `UnsupportedVersion`, `CorruptFile`, `FileLocked`, `FileNotFound`, `FileTooLarge`(경고), `OpenTimeout`, `Cancelled`, `OutOfMemoryGuard`, `SaveFailed`, `SaveTargetReadOnly`, `UnsupportedSaveVersion`, `DocumentReadOnly`(신규: 읽기 전용 도면에 편집·저장 시도, 3.4), `DegenerateGeometry`·`LinetypeNotFound`(2026-12-13 신규, 5.4.1), `SessionCorrupted`(신규: 저장 중 `Add` 예외로 문서가 오염되어 이 세션의 저장을 모두 거부, 3.3. 닫고 다시 열어야 함), `SameFile`(비교), `Unexpected`. 사용자 문구는 ui-guide 문구 사전이 코드별로 정한다.
   - **`[구현 반영]` 편집 명령 거절용 코드 6개**(`ErrorCode`에 추가, 5.4 공통 규칙을 코드로 표현. 모두 `EditResult.Rejected(code)`로만 돌아가며 모델·`PendingSaveHandles`·Undo 스택은 바뀌지 않는다):
     | 코드 | 의미 | 발생 조건 |
     |---|---|---|
     | `EmptyTarget` | 명령 대상이 없다 | 대상이 비었거나 전부 잠긴 레이어·없는 핸들이라 걸러짐(삭제·이동·복사·레이어 변경). 문자 수정 대상 핸들이 없음. `Undo`/`Redo`가 비어 있을 때도 이 코드 |
-    | `LayerLocked` | 잠긴 레이어에는 객체를 추가할 수 없다 | `AddLineCommand`의 현재 레이어가 잠김. (이동·복사·레이어 변경의 **대상** 레이어로 잠긴 레이어를 고르는 것은 허용 `[가정]`) |
+    | `LayerLocked` | 잠긴 레이어에는 객체를 추가할 수 없다 | `AddLineCommand`·`AddCircleCommand`·`AddArcCommand`의 현재 레이어가 잠김. (이동·복사·레이어 변경의 **대상** 레이어로 잠긴 레이어를 고르는 것은 허용 `[가정]`) |
     | `LayerNotFound` | 레이어가 모델에 없다 | `SetCurrentLayer`·`ChangeLayerCommand`·`AddLineCommand`가 없는 레이어 이름을 받음 |
-    | `InvalidTarget` | 이 명령으로 편집할 수 없는 종류 | `EditTextCommand` 대상이 문자·여러 줄 문자가 아님 등 |
-    | `InvalidArgument` | 입력값 오류 | 좌표·변위가 유한하지 않음(NaN·무한대), 길이 0인 선, 복사에서 유한하지 않은 변위 |
-    | `NoChange` | 바뀌는 것이 없다 | `EditTextCommand`의 새 내용이 현재와 같음 |
+    | `InvalidTarget` | 이 명령으로 편집할 수 없는 종류 | `EditTextCommand` 대상이 문자·여러 줄 문자가 아님 등. `[2026-12-13]` `RotateCommand` 대상이 전부 회전 불가 종류(미지원·SP-7로 제외된 종류) |
+    | `InvalidArgument` | 입력값 오류 | 좌표·변위가 유한하지 않음(NaN·무한대), 길이 0인 선, 복사에서 유한하지 않은 변위. `[2026-12-13]` 원 반지름 ≤ 0 또는 > 1e9, 회전각·기준점 비유한, 색 번호 0~256 밖, 색·선종류 둘 다 null |
+    | `NoChange` | 바뀌는 것이 없다 | `EditTextCommand`의 새 내용이 현재와 같음. `[2026-12-13]` `RotateCommand`의 각도가 2π의 정수배, `ChangeColorLinetypeCommand`의 값이 모든 대상에서 이미 같음 |
+    | `DegenerateGeometry` | 기하가 성립하지 않는다 | `[2026-12-13 신규]` `AddArcCommand`의 세 점이 한 직선(0.001 이하)·점 겹침(0.001 이하)·외접 반지름 > 1e9 |
+    | `LinetypeNotFound` | 선종류가 도면에 없다 | `[2026-12-13 신규]` `ChangeColorLinetypeCommand`의 이름이 `AvailableLinetypes`에 없음 |
     UI는 이 코드로 상태 표시줄·명령 안내줄 문구를 고른다(사용자 문구는 ui-guide). 사용자에게 오류 대화상자로 보이는 코드가 아니다.
   - `UnsupportedSaveVersion`(변경): 사용처는 **`SaveAsync`가 `request.Version ∉ WritableVersions`일 때 돌려주는 방어용 실패 하나뿐**이다(예: 원본 AC1015로 `Ctrl+S`를 UI가 선택 창 없이 그대로 호출한 경우, 다른 이름으로 저장에 AC1018을 넘긴 경우). 정상 흐름에서는 UI가 `SaveVersionPolicy`로 먼저 걸러 이 오류가 사용자에게 보이지 않는다. 열기 쪽 `UnsupportedVersion`(AC1014 이하·AC1032 초과, AC-31)과 이름·용도가 다르므로 섞지 않는다.
   - `DocumentReadOnly`는 사용자 오류가 아니라 UI 비활성이 새어 나갔을 때의 최종 방어 코드다(문구 사전에는 일반 안내로 둠).
@@ -337,7 +364,7 @@ SaveVersionPolicy.Resolve(DwgVersion sourceVersion, bool isSaveAs) → { DwgVers
 - 순서 `[구현 반영: 스레드 구분 추가, 리뷰 r1 B1·R2 수정]`. 표시 **[UI]** 는 호출 스레드(UI)에서 실행하고 **[BG]** 만 백그라운드 `Task`다.
   - (0) **[UI]** `SavePreconditions`: `doc.Edit.IsReadOnly`면 `Failure(DocumentReadOnly)`, `request.Version ∉ WritableVersions`면 `Failure(UnsupportedSaveVersion)`(3.4, 5.2). 세션이 오염됐으면 `Failure(SessionCorrupted)`. 대상 파일이 읽기 전용 속성이면 `Failure(SaveTargetReadOnly)`.
   - (1) **[UI]** 덮어쓰기(`!IsSaveAs`)이고 `UnreadInfoCount > 0`이며 `LossWarningAccepted=false`면 `NeedsConfirmation`.
-  - (2) **[UI]** 어댑터가 손댄 핸들을 문서에 반영(3.3). 새 객체는 `Add` 직후 실제 핸들을 읽어 `EditSession.ApplyHandleRemap`으로 Core 모델·Undo 스택·`PendingSaveHandles`·선택 ID를 바꾼다. 저장 버전이 원본과 다르면 `Header.Version`을 대상 버전으로 바꾼다(SP-1 2단계 방식). 쓰기 전 읽을 수 있는 모델 공간 객체 수(`UnknownEntity` 제외)를 센다.
+  - (2) **[UI]** 어댑터가 손댄 핸들을 문서에 반영(3.3). 새 객체는 `Add` 직후 실제 핸들을 읽어 `EditSession.ApplyHandleRemap`으로 Core 모델·Undo 스택·`PendingSaveHandles`·선택 ID를 바꾼다. 저장 버전이 원본과 다르면 `Header.Version`을 대상 버전으로 바꾼다(SP-1 2단계 방식). 쓰기 전 읽을 수 있는 모델 공간 객체 수(`UnknownEntity` 제외)를 센다. `[2026-12-13]` 이 단계의 **문서를 건드리지 않는 준비**에서 보류 엔티티의 선종류 이름이 도면 `LineTypes`(또는 ByLayer·ByBlock)에 있는지 검사한다(5.4.1). 없으면 `ApplyException` → `SaveFailed`이고 문서·원본은 그대로. 회전·색 변경으로 생기는 추가 `Update` 작업(호 각도·문자 회전·치수 `UpdateBlock()` 등)도 이 단계(UI 스레드)에서 하므로 보류 핸들이 많을 때 UI 점유 시간이 늘 수 있다(16절, 측정 M-5와 함께).
   - (3) **[BG]** 같은 폴더에 숨김 임시 파일(`~<이름>.<무작위>.tmp`)로 쓰고 디스크에 flush.
   - (4) **[BG]** 임시 파일을 다시 열어 **검증**: 형식 판별 + **객체 수 확인**. `[구현 반영]` "객체 수 확인"은 **모델 공간 엔티티 수 비교**이며, ACadSharp가 읽을 수는 있어도 해석하지 못하는 `UnknownEntity`는 쓰기 전·재읽기 후 **양쪽에서 제외**한다. 수가 다르면(예: 쓴 뒤 사라지는 객체) `SaveFailed`이고 원본은 그대로다. 근거: 쓰기 손실을 파일 교체 전에 잡는다(리뷰 R2). 알려진 한계: ACadSharp가 읽지만 쓰지 못하는 객체(OLE 등)가 든 도면은 모든 저장이 `SaveFailed`가 될 수 있다(리뷰 Q4, 실제 도면 표본 확인 필요 `[사람 확인 대기]`).
   - (5) **[BG]** 이번 세션에서 이 대상 경로의 `.bak`을 아직 만들지 않았고 원본이 있으면 대상 **전체 파일 이름 뒤에 `.bak`을 붙인 이름**(예: `a.dwg.bak`)으로 복사(AC-80, 기존 `.bak`은 덮어씀 `[가정]`). 세션 기록(`BackedUpPaths`)은 경로 단위라 다른 이름으로 저장한 새 경로도 그 뒤 덮어쓰기에서는 `.bak`을 만들지 않는다(리뷰 N1, 의도된 동작, AC-80).
@@ -378,15 +405,19 @@ EditSession  { DrawingModel Model; CommandStack Stack; SelectionSet Selection; b
                void ApplyHandleRemap(IReadOnlyDictionary<Handle,Handle> map);   // 어댑터가 Add 직후 호출. 모델·Undo 스택·PendingSaveHandles·선택의 ID 교체
                void ApplyDimensionBlocks(IReadOnlyDictionary<Handle,DimensionBlockInfo> blocks) }  // [구현 반영] 저장 뒤 복사한 치수의 새 *D 블록 반영(변경 표시·Undo 단계 영향 없음)
 
-명령 (1차 범위만)
+명령 (1차 범위 + 2026-12-13 확장 4종)
   DeleteCommand(handles)                       F-22 / AC-89
   MoveCommand(handles, Vector2 delta)                      F-23 / AC-90   — 다른 속성 그대로
   CopyCommand(EditSession session, handles, Vector2 delta) F-24 / AC-91   — 새 객체는 임시 ID(session.NewTempId, 저장 때 실제 핸들로 교체), 속성 같음, 블록 속성(ATTRIB)도 임시 ID. 복사본→원본 핸들을 session에 기록(CopySources)
   AddLineCommand(EditSession session, Point2 a, Point2 b) F-26 / AC-93   — 생성 시점의 현재 레이어(session.CurrentLayer)에 임시 ID로 추가
   EditTextCommand(handle, string newText)                  F-30 / AC-97   — 내용만 바뀜(TEXT·MTEXT만)
   ChangeLayerCommand(handles, string layer)                F-32 / AC-99
+  RotateCommand(handles, Point2 pivot, double angleRad)                              F-25 / AC-121~AC-132 — 5.4.1
+  AddCircleCommand(EditSession session, Point2 center, double radius)                F-27 / AC-133~AC-139 — 5.4.1
+  AddArcCommand(EditSession session, Point2 start, Point2 mid, Point2 end)           F-28 / AC-140~AC-147 — 5.4.1
+  ChangeColorLinetypeCommand(handles, int? colorIndex, string? linetype)             F-33 / AC-148~AC-160 — 5.4.1
   EditSession.SetCurrentLayer(layer)                       AC-99           — 명령이 아님: Undo 대상 아님, 헤더 CLAYER로 저장 [가정]
-  // 6종 명령의 Name: Delete, Move, Copy, AddLine, EditText, ChangeLayer.   [구현 반영] CopyCommand·AddLineCommand는 임시 ID 발급 때문에 생성자가 EditSession을 받는다.
+  // 6종 명령의 Name: Delete, Move, Copy, AddLine, EditText, ChangeLayer. 확장 4종: Rotate, AddCircle, AddArc, ChangeColorLinetype(5.4.1).   [구현 반영] CopyCommand·AddLineCommand는 임시 ID 발급 때문에 생성자가 EditSession을 받는다.
 ```
 - 읽기 전용(3.4): `CommandStack.Execute`·`Undo`·`Redo`와 `SetCurrentLayer`는 `EditSession.IsReadOnly`면 아무것도 바꾸지 않고 `EditResult.Rejected(DocumentReadOnly)`를 돌려준다.
 - 공통 규칙: 잠긴 레이어의 객체는 명령 대상에서 뺀다(AC-27, 요구 6.4 공통). 대상이 비면 `Rejected(EmptyTarget)`(5.2의 거절 코드 표). 모든 명령은 `TouchedHandles`를 `PendingSaveHandles`에 더한다(Undo·Redo 때도). `[구현 반영]` 잠긴 레이어 규칙: 잠긴 레이어의 **객체**는 이동·복사·삭제·문자 수정·레이어 변경에서 제외하지만, 이동한 객체를 잠긴 레이어로 **옮기는** 것(레이어 변경의 대상 레이어)은 허용한다 `[가정]`. 잠긴 레이어에 선 그리기는 `LayerLocked`.
@@ -400,6 +431,51 @@ EditSession  { DrawingModel Model; CommandStack Stack; SelectionSet Selection; b
   - Core 표시: 이동·복사한 `DimensionEntity`가 그려질 도형이 Core 안에서도 따라가야 한다. 후보 (a) `DimensionEntity`에 블록 도형용 오프셋 필드, (b) 이동·복사 때 Core가 새 익명 블록 정의 사본을 만듦(어댑터 결과와 같은 구조). SP-6에서 정한다 `[스파이크 확인]`.
   - 해치: `ApplyTransform`으로 경계 좌표 이동은 확인됨. 연관 해치의 경계↔해치 따라옴은 불명(5.3 경고 대상 정보)이고 SP-6·사람 확인 몫이다.
 - 이동·복사 대상 종류: AC-8의 12종 전부. 단 DIMENSION·HATCH·속성 블록은 SP-6 결과에 따라 제외될 수 있다. SP-6이 실패하면 DIMENSION·HATCH를 이동·복사 대상에서 빼는 것을 승인 ①(2026-12-12)에서 허용했다(속성 블록은 SP-6 결과를 보고 다시 판단).
+
+#### 5.4.1 확장 편집 명령: 회전·원·호·색선종류 (2026-12-13 추가, auto dev, 재승인 대상)
+기존 패턴을 그대로 쓴다: Core 명령 + `CommandStack` 한 단계 + 불변 레코드 교체(Undo는 원본 레코드 복원) + 임시 핸들(새 객체)·`ApplyHandleRemap`. 새 구조는 없다. 새 명령은 모두 `IsReadOnly`면 `CommandStack`이 `DocumentReadOnly`로 거절한다(3.4). 네트워크 통신이 없고 로그에 도면 내용(좌표·문자)을 남기지 않는다(AC-174, 8절 원칙 그대로).
+
+**공통 검증 순서**(모든 새 명령): ① 인자가 유한한지(`InvalidArgument`) → ② 대상 필터(모형 공간 + 잠기지 않은 레이어, `CommandHelpers.EditableTargets`; 비면 `EmptyTarget`) → ③ 종류 필터(회전만, 아래 표; 지원 종류가 하나도 없으면 `InvalidTarget`) → ④ 변경 없음(`NoChange`) → ⑤ 적용. 필터로 빠진 객체 수는 UI 안내용으로 `EditResult` 형식을 바꾸지 않고 **명령의 읽기 속성**(`SkippedLocked`, `SkippedUnsupported`(종류별 개수))으로 돌려준다 `[가정]`(근거: AC-127·128의 "제외 개수·종류 안내"를 충족하면서 `EditResult`·`CommandStack` 계약을 건드리지 않는다. `Execute` 성공 직후 UI가 읽는다).
+
+**명령별 시그니처·검증**
+| 명령 | 입력 | 거절 코드 | 동작 |
+|---|---|---|---|
+| `RotateCommand(handles, pivot, angleRad)` | 각도는 **라디안**(UI가 도→라디안 변환, 반시계 +, 음수는 시계). 450°는 90°와 같은 삼각함수 결과 | 비유한 → `InvalidArgument`. 잠긴 레이어만 → `EmptyTarget`. 지원 종류가 없음 → `InvalidTarget`. 각도가 2π의 정수배(`abs(IEEERemainder(angle, 2π)) ≤ 1e-9` `[가정]`) → `NoChange`(Undo 단계·`*` 없음, AC-126) | 대상마다 `Entity.Rotate(pivot, cos, sin)`로 새 레코드를 만들어 교체하고 원본 레코드를 보관해 Undo는 그대로 복원(누적 오차 없음). **핸들은 바뀌지 않으므로** `RemapHandles`는 `MoveCommand`와 같다. `TouchedHandles`는 INSERT 속성 핸들 포함(`AllHandles`). 각도가 90°의 배수면 cos·sin을 정확한 0·±1로 둔다(예: (10,0)→(0,10) 정확히, AC-122) |
+| `AddCircleCommand(session, center, radius)` | 중심, 반지름(도면 단위) | 비유한·`radius ≤ 0`·`radius > 1e9`(`[가정]`, AC-136) → `InvalidArgument`. 현재 레이어 없음 `LayerNotFound`, 잠김 `LayerLocked`(AC-137) | `session.CurrentLayer`, 색·선종류 `ByLayer`, 임시 ID(`session.NewTempId`)로 `CircleEntity` 추가. Undo는 제거, Redo는 같은 ID·좌표로 복원(`AddLineCommand`와 같은 구현). 현재 레이어가 꺼짐·동결이어도 만든다(AC-137, 안내는 UI가 `Layers`를 보고 냄) |
+| `AddArcCommand(session, start, mid, end)` | 3점 | 비유한 → `InvalidArgument`. **한 직선·점 겹침·반지름 초과 → 새 코드 `DegenerateGeometry`**(문구 "호를 만들 수 없습니다", AC-143). 레이어 규칙은 원과 같음 | `ArcGeometry.FromThreePoints`(아래)로 중심·반지름·시작각·끝각을 구해 `ArcEntity` 추가. 입력이 시계 방향이면 시작·끝을 바꿔 항상 반시계로 저장(AC-141) |
+| `ChangeColorLinetypeCommand(handles, colorIndex?, linetype?)` | `colorIndex`는 ACI 0..256(0=BYBLOCK, 256=BYLAYER, 1..255=ACI), `linetype`은 이름. null인 쪽은 그대로 | 색 범위 밖(-1, 257)·둘 다 null → `InvalidArgument`. **선종류가 `AvailableLinetypes`에 없음 → 새 코드 `LinetypeNotFound`**(`LayerNotFound`와 같은 성격). 대상 없음 `EmptyTarget`. 모든 대상 값이 이미 같음 → `NoChange`(AC-156) | **값이 다른 객체만** 새 레코드로 교체(같은 객체는 `TouchedHandles`·Undo 보관에서 제외, 일부만 같으면 AC-156). `Entity.WithStyle(color, linetype)`가 `Color`·`Linetype`만 바꾼다. 트루컬러 객체에 ACI를 적용하면 ACI로 바뀐다(AC-157). INSERT는 **참조 자신의 속성만** 바뀌고 블록 정의·ATTRIB 형상은 그대로. 핸들 불변 → `RemapHandles`는 `MoveCommand`와 같다 |
+- **새 `ErrorCode` 2개**: `DegenerateGeometry`(기하가 성립하지 않음: 호 3점), `LinetypeNotFound`. 나머지는 기존 `EmptyTarget`·`LayerLocked`·`LayerNotFound`·`InvalidTarget`·`InvalidArgument`·`NoChange`·`DocumentReadOnly`를 재사용한다. 근거: 사용자 문구가 달라 UI가 코드로 문구를 고르는데(5.2 표) 호 불가·선종류 없음을 기존 코드에 넣으면 문구를 가를 수 없다. 회전의 "방향을 정할 수 없습니다"(AC-124)는 명령 이전의 UI 입력 단계(방향 점이 기준점과 거리 ≤ 0.001)에서 걸러 명령을 만들지 않으므로 코드가 필요 없다. 원의 "반지름이 올바르지 않습니다"는 `InvalidArgument`로 충분하다(UI가 어느 단계인지 안다).
+- **색 표현**: `CadColor`는 기존 `ByLayer|ByBlock|Aci(1..255)|TrueColor` 그대로다. 새 정적 도우미 `CadColor.FromIndex(int 0..256)`가 0→`ByBlock`, 256→`ByLayer`, 1..255→`Aci`로 바꾸고, 역변환 `ToIndex`는 트루컬러면 null을 돌려준다(색창이 "트루컬러"로 표시). 트루컬러 편집은 이번 범위 밖(16절).
+- **선종류 표현**: 엔티티의 `Linetype`은 기존대로 문자열(`"ByLayer"`, `"ByBlock"`, 도면 정의 이름)이다. 도면에 정의된 이름 목록이 모델에 없으므로 **`DrawingModel.Linetypes : IReadOnlyList<string>`을 추가**한다(어댑터가 열 때 `CadDocument.LineTypes`의 이름을 채움, 기본 두 가지는 제외). `DrawingModel.AvailableLinetypes()`는 `ByLayer`, `ByBlock`, `Continuous`와 `Linetypes`를 대소문자 무시로 중복 없이 합친 목록이며, 색·선종류 창의 선택지이자 명령 검증 기준이다(AC-151: 정의가 Continuous뿐이어도 세 가지가 항상 있음). 저장되는 이름은 목록의 표기. 새 선종류는 만들지 않는다(AC-153).
+- **저장 반영기의 선종류 검증(AC-153)**: 현재 `EntityWriter`는 **새 엔티티**(`entity.Document is null`)에만 색·선종류를 쓴다. 기존(Update) 객체에도 쓰도록 **`ApplyStyle(doc, entity, core)`를 `Update`에도 호출**한다 `[구현 변경]`. 선종류는 `CadDocument.LineTypes`에서 이름으로 찾아 참조를 연결한다(`ByLayer`·`ByBlock`은 ACadSharp 기본 객체, SP-9). 이름이 도면에 없으면 도면에 정의를 만들지 않고 실패한다. **검증 위치는 5.3 저장 순서 (2)의 "문서를 건드리지 않는 준비" 단계**(`Update`·`Add` 이전)다: 보류 핸들의 Core 엔티티 선종류 이름을 한 번 훑어 `CadDocument.LineTypes`·`ByLayer`·`ByBlock`에 없는 것이 있으면 `ApplyException` → `Failure(SaveFailed)`, 문서와 원본은 그대로(AC-79와 같은 보장). 비용은 보류 핸들 수에 비례하는 사전 조회라 무시할 수준이다. 정상 흐름에서는 명령이 같은 목록으로 이미 검증하므로 이 검증은 방어용이다.
+- **비교 엔진과 일관(AC-160)**: 비교는 기존 규칙(5.5 속성 비교, `GeometryOnly`면 색·선종류를 비교하지 않음)대로 `PropertyKey.Color`·`Linetype`을 판정하므로, 이 앱이 색·선종류만 바꿔 저장한 도면은 "변경", 기하만 비교에서는 "동일"이 된다. 비교 엔진 변경은 없다.
+
+**종류별 처리 표 (이동·복사·회전·색선종류)**: 이동·복사 열은 구현된 동작(`Translate`·`Copy`, SP-6 입력 규칙 포함)이고, 회전·색선종류 열이 새 설계다. Core는 `Entity.Rotate(Point2 pivot, double cos, double sin)`(`Translate`와 짝인 새 추상 메서드)와 `Entity.WithStyle(CadColor, string)`을 종류마다 구현한다. 모델이 표현하지 못하는 정보는 "어댑터 처리"로 표시하고 SP-7이 가능 여부를 정한다.
+| 종류 | 이동·복사 | 회전 (Core 모델) | 회전 저장 반영 (어댑터 `EntityWriter.Update`) | 색·선종류 |
+|---|---|---|---|---|
+| LINE | 두 끝점 | 두 끝점 회전 | 끝점을 모델 값으로 씀(현재 방식) | 가능 |
+| CIRCLE | 중심 | 중심만 회전, 반지름 불변(AC-125) | 중심(현재 방식) | 가능 |
+| ARC | 중심 | 중심 회전 + 시작각·끝각에 회전각을 더해 [0,2π) 정규화, 호 길이 불변 | **시작·끝각을 쓰도록 `Update` 확장 필요**(현재 중심만 씀) | 가능 |
+| LWPOLYLINE·POLYLINE(2D) | 정점 | 정점 회전, 벌지·닫힘·고도 불변 | 정점 재작성(현재 방식) | 가능 |
+| ELLIPSE | 중심 | 중심 회전, `MajorAxis` 벡터 회전, 비율·`StartParam`·`EndParam` 불변(파라미터는 장축 기준이라 같이 돈다) | 중심 외에 장축 끝점을 쓰도록 확장 필요(현재 중심만). **SP-7이 확인** | 가능 |
+| SPLINE | 제어점·맞춤점 | 제어점·맞춤점 회전, 매듭·가중치·차수 불변 | `UpdateSpline`(현재 방식). **SP-7이 확인** | 가능 |
+| TEXT | 삽입점·정렬점 | 삽입점·`AlignPoint` 회전, `Rotation += angle`(높이·내용·기울기 불변) | `Rotation` 쓰기 추가 필요 | 가능 |
+| MTEXT | 삽입점 | 삽입점 회전, `Rotation += angle` | `Rotation`(또는 방향 벡터) 쓰기 추가 필요. SP-7 | 가능 |
+| INSERT | 삽입점 + 속성 형상 | 삽입점 회전, `Rotation += angle`, 속성 형상(TEXT)도 회전, 축척·블록 이름 불변 | 삽입점·`Rotation`·속성 위치·회전 쓰기(`UpdateInsert` 확장). SP-7 | 참조 자신만(블록 정의·속성 형상 불변) |
+| HATCH | 경계 루프 | 경계 루프 회전. 무늬 각도는 Core가 표시하지 않으므로 모델에 필드를 두지 않는다 | **어댑터 처리**: 현재·모델 경계의 대응점에서 강체 변환(회전+이동)을 구해 `ApplyTransform`으로 경계와 무늬 각도를 함께 회전(현재 `TranslateToMatch`는 이동만). 불가하면 SP-7 결과로 회전 대상에서 제외(AC-128) | 가능(표시는 SOLID만) |
+| DIMENSION | 정의점 + `BlockOffset` | 정의점 회전. 도형(*D 블록)은 **모델에 `BlockRotation`(누적 회전, 기본 0)을 추가**하고 `BlockOffset`의 의미를 "블록 점 p → R(BlockRotation)·p + BlockOffset"으로 확장한다. `Rotate`는 `BlockRotation += angle`, `BlockOffset = R(angle)·(BlockOffset − pivot) + pivot`(이동만 하면 기존과 같음) | **어댑터 처리**: 정의점 대응으로 구한 회전을 `ApplyTransform`한 뒤 `UpdateBlock()`(이동과 같은 순서). 치수 문자 위치(`TextMiddlePoint`)도 같이 도는지 SP-7 | 치수 엔티티 자체. *D 블록 내부는 BYBLOCK이면 따라감(SP-9) |
+| UNSUPPORTED(3D·프록시 등) | 대상 아님 | 대상 아님(종류 필터가 걸러 종류·개수 안내, AC-128) | - | 대상 아님 |
+- SP-7 결과로 일부 종류가 회전 대상에서 빠지면 `RotateCommand.IsRotatable(Entity)`가 그 종류를 거른다. 선택에 섞인 것은 제외하고 나머지는 회전, 전부 지원하지 않으면 `InvalidTarget`(AC-128). 이동·복사에서 SP-6 실패 시 DIMENSION·HATCH 제외를 허용한 것(15절 5번)과 같은 방식이다 `[가정]`.
+- **`ApplyHandleRemap`·Undo 영향**: 회전·색선종류는 핸들을 만들지 않으므로 대응표에 영향이 없다. 저장 전 새 객체(임시 핸들)를 회전·색 변경해도 같은 임시 핸들의 레코드만 바뀐다(`PendingSaveHandles`에 이미 있음). 원·호는 `AddLineCommand`와 같아 `RemapHandles`가 자기 핸들만 바꾼다. 이미 저장한 객체를 회전한 뒤 Undo하면 원래 레코드로 돌아가고 `PendingSaveHandles`에 남아 다음 저장 때 원래 값으로 다시 맞춘다(기존 이동과 같음). 실행 취소 한 단계 = 명령 하나(AC-131, AC-139, AC-147, AC-159).
+- **대화형 입력(TOOLS, Desktop)**: 회전은 `대상 선택(선택이 있으면 건너뜀) → 기준점 → (숫자 입력으로 즉시 확정 | 시작 방향 점 → 끝 방향 점)`이고 각도 = 끝 방향각 − 시작 방향각(atan2, 라디안)이다. 방향 점이 기준점과 거리 ≤ 0.001이면 그 단계를 다시 요청한다(AC-124). 미리보기는 선택 객체에 `Entity.Rotate`를 임시 적용해 그린다(모델은 바꾸지 않음). 원은 `중심 → 반지름 점(또는 숫자)`, 호는 `시작 → 경유 → 끝`이며 경유점 뒤에는 임시 직선, 끝점 후보마다 `ArcGeometry`를 미리 호출해 불가하면 미리보기를 숨기고 "호를 만들 수 없습니다"를 표시한다(AC-144). 색·선종류는 대화형 도구가 아니라 창이고, 확정하면 `ChangeColorLinetypeCommand` 하나를 실행한다. 한 번 그린 뒤 선택 모드로 복귀한다(AC-139).
+
+**3점 → 중심·반지름·시작각·끝각 (`Core/Geometry/ArcGeometry.FromThreePoints(a, b, c, collinearTol = 0.001, maxRadius = 1e9)`, 순수 함수, 실패하면 null)**
+1. 수치 안정성: **A를 원점으로 옮겨** 계산한다(`b = B−A`, `c = C−A`). 좌표가 1e6~1e9여도 가까운 큰 수끼리 빼서 작은 수를 얻으므로 정밀도가 유지된다.
+2. 퇴화 판정(하나라도 참이면 null → `DegenerateGeometry`): 어느 두 점의 거리 ≤ 0.001, `abs(cross(b, c)) / |b|`(C와 직선 AB의 거리) ≤ 0.001, 외접 반지름 > 1e9 (AC-143).
+3. 외심(A 기준): `d = 2·(b.x·c.y − b.y·c.x)`, `ux = (c.y·|b|² − b.y·|c|²)/d`, `uy = (b.x·|c|² − c.x·|b|²)/d`, `r = hypot(ux, uy)`, 중심 = `A + (ux, uy)`. 2의 직선 거리 조건이 `d≈0` 나눗셈을 막는다.
+4. 각도: 중심 기준 `aA = atan2(−uy, −ux)`, `aC = atan2(c.y−uy, c.x−ux)`를 [0, 2π)로 정규화. A→B→C 방향은 `cross(b, c)` 부호(양수=반시계)로 판정하고 **반시계면 (시작, 끝) = (aA, aC), 시계면 (aC, aA)**(AC-141). 호는 시작에서 반시계로 끝까지이고 경유점 B는 항상 그 안에 있다.
+5. **큰 호**(AC-142): 각도를 `atan2`로 직접 구하므로 중심각 크기에 의존하지 않아 270°·350°도 안정적이다(내각·`acos` 미사용). 예: (10,0),(0,−10),(0,10)은 `cross<0`(시계)이라 (시작, 끝) = (aC=90°, aA=0°), 호 길이 = r·3π/2. 끝각 < 시작각이면 2π를 더해 반시계로 해석하는 기존 `ArcEntity` 규칙을 그대로 쓴다(어댑터는 `StartAngle`·`EndAngle` 라디안을 전달, SP-8이 왕복 확인).
+6. 시험 기준(qa-tester): 세 점이 중심에서 거리 r(±1e-9·r), B가 호 안, 시계·반시계 입력이 같은 호, 좌표를 1e6·1e9 평행 이동해도 같은 결과(상대 오차 ≤ 1e-6).
 
 ### 5.5 비교 엔진 (CMP)
 ```
@@ -467,15 +543,44 @@ DisplayListBuilder.Build(DrawingModel m, space, FontResolver fonts, ITextMetrics
 ColorResolver.Resolve(CadColor c, Layer layer, CadColor? blockColor, Background bg) → Rgb     // AC-10, AC-47
 FontResolver.Resolve(TextStyle s) → ResolvedFont { Family; Source (Mapped | Default | TrueType) }   // AC-44
 FontResolver.Report(DrawingModel m) → [(styleFont, ResolvedFont)]                                    // AC-45
-Viewport { Point2 Center (double); double PixelsPerUnit; Size ViewSize; ToScreen/ToWorld; ZoomAt(screenPt, factor); Pan(dx,dy); ZoomExtents(extents) }
+Viewport { Point2 Center (double); double PixelsPerUnit; Size ViewSize; ToScreen/ToWorld; ZoomAt(screenPt, factor); Pan(dx,dy); ZoomExtents(extents);
+           ZoomToWindow(corner1, corner2, minPixels=4) → ZoomWindowResult }   // [2026-12-13] 5.7.1. MaxScale=1e6은 휠·구역 줌 공통
 SyncedViewport  — 비교 화면 두 캔버스가 같은 Center·PixelsPerUnit을 공유 (AC-67), 커서 도면 좌표 공유 (AC-106)
 DiffStyleMap    — CompareResult.StatusA/B → 차이 종류별 색(ui-guide 토큰), 동일=흐리게, 종류별 숨김 (AC-63, AC-65).  [구현 반영] 별도 형식 없이 CanvasPalette(색)와 ViewVisibility.HiddenDiffKinds(숨김)가 맡는다
 ```
-- 선종류: 1차는 모두 실선으로 그린다(AC-14, Q-12). 도움말 문구는 ui-guide.
+- 선종류: 1차는 모두 실선으로 그린다(AC-14, Q-12). 도움말 문구는 ui-guide. `[2026-12-13]` 선종류 변경(F-33)도 화면 모양을 바꾸지 않는다(AC-152). 색은 `ColorResolver`를 거쳐 즉시 바뀐다(ACI 0=BYBLOCK·256=BYLAYER 해석은 기존 규칙, AC-10·AC-47).
 - 선 굵기: 1차는 화면 1픽셀(헤어라인)로 그린다 `[가정]`. 요구에 굵기 표시가 없다.
 - 해치: 경계선 + SOLID 패턴만 채움. 무늬 패턴은 경계선만(AC-8 최소 기준).
 - 치수: DIMENSION이 참조하는 익명 블록을 그린다(AC-8). 블록이 없으면 정의점 사이 선만 그리고 경고 집계.
 - 스플라인: Core GEOM이 화면 허용 오차 기준으로 근사한 폴리선.
+
+#### 5.7.1 구역 줌 (F-39, AC-161~AC-172, 2026-12-13 추가, auto dev)
+**위치 결정**: 편집 명령이 아니라 **보기 기능**이므로 Core 명령·`EditSession`·`CommandStack`을 쓰지 않는다. `Viewport`가 Desktop에 있으므로(3.1) 계산과 상태 기계도 Desktop에 둔다: 계산은 `Viewport.ZoomToWindow(...)`(순수 계산, UI 의존 없음 → 헤드리스 단위 시험), 상태 기계는 `Desktop/Tools/ZoomWindowTool`(다른 대화형 도구와 같은 형식). Core에는 아무것도 추가하지 않는다. 근거: 줌은 도면 모델·저장과 무관하고 `Viewport`의 `MaxScale`·`SetView`가 이미 Desktop에 있다.
+```
+Viewport.ZoomToWindow(Point2 corner1World, Point2 corner2World, double minPixels = 4) → ZoomWindowResult { Applied | AppliedAtLimit | TooSmall }
+ZoomWindowTool { State: Idle | WaitFirstCorner | WaitSecondCorner;  bool CanStart(DrawingViewState s);  Start(); Cancel();
+                 void PointerDown(screenPt); void PointerMove(screenPt); void PointerUp(screenPt); void Escape();
+                 Rect? Preview  // 지정 중인 화면 좌표 사각형(지정하는 캔버스에만 그림) ;  event Finished(ZoomWindowResult?) }
+```
+**상태 기계**: `Idle` →(시작: 단추·메뉴·Z, `CanStart`) `WaitFirstCorner`(커서 모양 변경, 상태 표시줄 "확대할 구역의 첫 모서리를 지정하세요") →(PointerDown) 첫 모서리를 **도면 좌표로 보관**하고 `WaitSecondCorner`. 끌기와 두 번 클릭 둘 다 지원한다: PointerUp 때 첫 모서리와 화면 거리가 4픽셀 이상이면 끌기로 보고 그 점을 둘째 모서리로 확정하고, 4픽셀 미만(클릭)이면 `WaitSecondCorner`를 유지해 다음 클릭을 둘째 모서리로 쓴다. 확정 시 `ZoomToWindow` 결과가 `Applied`/`AppliedAtLimit`이면 `Idle`로 돌아가고(AC-164, 선택 모드 복귀, 연속 줌 없음), `TooSmall`이면 안내("구역이 너무 작습니다. 다시 지정하세요")를 내고 **`WaitFirstCorner`로 되돌려 상태를 유지**한다(AC-166). `Esc`는 어느 상태에서든 `Idle`로 돌리고 뷰를 바꾸지 않는다(미리보기 중에는 뷰를 실제로 움직이지 않으므로 복원할 것이 없음, AC-165). 구역 줌 도구는 포인터 이벤트를 선택 도구보다 먼저 받아 소비하므로 클릭·끌기가 객체를 선택하지 않고 `SelectionSet`은 그대로다(AC-164). 사각형 미리보기는 선택 창(실선·점선)과 다른 모양·색(ui-designer가 정함, AC-163). 커서 좌표 표시(AC-18)는 도구와 무관하게 계속 갱신된다.
+
+**계산식**(`Viewport`의 `Width`·`Height`는 DIP, 현재 `PixelsPerUnit = p`):
+1. 두 모서리의 화면 거리 `dx = |w2.x−w1.x|·p`, `dy = |w2.y−w1.y|·p`. `dx < 4` 또는 `dy < 4`(두 점이 같은 경우 포함)이면 `TooSmall`, 뷰 불변(AC-166). 임계값 4픽셀은 `[가정]`(Q-30).
+2. 중심 `c = ((w1.x+w2.x)/2, (w1.y+w2.y)/2)`(모서리 순서와 무관, AC-162).
+3. **종횡비 맞춤**: `pNew = p · min(Width/dx, Height/dy)`. 구역 전체가 캔버스 안에 들어가고 가로·세로 중 더 빡빡한 쪽이 캔버스에 맞닿는다(여백 없음, 오차 1픽셀 이내 AC-162). 극단 종횡비(1000:1)도 `min`이 긴 변 기준이라 오류 없이 구역 전체가 보인다(AC-166, SP-10). `pNew`는 모서리 좌표의 크기가 아니라 **화면 거리의 비**로 정해져 큰 좌표에서도 정밀도를 잃지 않는다.
+4. **확대 한계**: `pClamped = Clamp(pNew, MinScale, MaxScale)`. 한계는 **휠 확대와 같은 상수 `Viewport.MaxScale = 1e6` 픽셀/도면 단위**(5.9, AC-13)이고 같은 `Clamp`를 거친다(AC-167). `pNew > MaxScale`이면 **구역 중심을 유지한 채 `MaxScale`까지만** 확대하고 결과는 `AppliedAtLimit`(UI가 "더 이상 확대할 수 없습니다"를 표시, 오류 아님). 이미 한계 배율이라 `SetView`가 변화 없음으로 무시해도 `AppliedAtLimit`을 돌려준다.
+5. `SetView(c, pClamped)` **한 번만** 호출(`Changed` 이벤트 1회 → 다시 그리기 1회, 100ms 목표 AC-172는 휠 확대와 같은 경로·O(1) 계산).
+- 구역에 객체가 없거나 도면 범위 밖이어도 지정한 구역으로 이동한다(범위 검사 없음, AC-166). 전체 보기(`ZoomExtents`, AC-171)는 그대로 원래 보기로 돌아오는 수단이고, 직전 보기 복귀는 범위 밖(16절).
+- 배치 탭(종이 공간)에서도 현재 공간의 `Viewport`에 같은 방식으로 적용한다(AC-168). 공간별 뷰를 따로 두는지는 기존 구현을 따르며 이 기능은 추가 상태를 만들지 않는다.
+
+**`SyncedViewport`(비교 화면, AC-170)**: 구역 줌은 **지정을 시작한 쪽 `Viewport`(A 또는 B)** 에서 위 계산을 하고 `SetView`로 그 쪽을 바꾸면, 기존 `Follow`가 다른 쪽에 같은 `Center`·`PixelsPerUnit`을 복사한다(AC-67과 같은 경로, 변경 1회씩, 재귀는 `_syncing`이 막음). 사각형 미리보기는 지정하는 캔버스에만 그린다. **두 캔버스 크기가 다를 때 기준은 지정한 화면의 `Width`·`Height`**이다. 동기 규칙이 중심·배율 공유이므로 더 작은 반대편 화면에서는 구역 일부가 잘릴 수 있으나(두 화면은 보통 같은 크기), 표시 범위 차이 1픽셀 이하는 배율·중심이 같으므로 성립한다. 커서 동기(AC-106)와 차이 선택·강조(AC-66)는 줌과 무관하게 유지된다(`SyncedViewport.SetCursor`·`MatchMap`을 건드리지 않음). `SyncedViewport`에 새 메서드는 필요 없다(`A.ZoomToWindow`·`B.ZoomToWindow` 호출).
+
+**편집과의 관계(AC-168, AC-169, AC-176)**
+- **`IsEditAllowed`를 적용하지 않는다**: 시작 조건은 `HasDocument && !ActiveEditTool`뿐이다. 읽기 전용·저장 불가·저장 중·배치 탭에서도 활성이다(구역 줌은 `Viewport` 상태만 바꾸고 `DrawingModel`·`EditSession`·`IsDirty`·저장 파일을 건드리지 않으므로 3.5 불변식(저장 중 Core 상태 변경 금지)을 위반하지 않는다. 저장 중에도 표시 목록은 읽기만 한다).
+- 편집 도구(이동·복사·회전·선·원·호·문자·레이어·색선종류 창 진행 중)가 활성이면 구역 줌 시작은 비활성(툴팁에 이유). 휠 확대·이동은 편집 중에도 그대로 쓴다(AC-169).
+- 구역 줌 진행 중 편집 도구 단추·단축키가 눌리면 `ZoomWindowTool.Cancel()` 후 그 도구를 시작한다(도구 호스트가 새 도구 시작 전에 활성 보기 도구를 취소). 막대의 눌림 표시는 도구 상태(`WaitFirstCorner`·`WaitSecondCorner`)에 묶는다(AC-175). 실행 취소·다시 실행 단추와 키는 구역 줌과 무관하게 `IsEditAllowed` 규칙대로 동작하며 줌은 실행 취소 단계를 만들지 않는다.
+- **큰 좌표 정밀도(AC-13)**: 구역 줌은 `Viewport.Center`(double)와 배율만 바꾸고 표시 목록의 `LocalOrigin`·로컬 float 좌표를 바꾸지 않는다. 확대 한계 `1e6`에서 `Center`가 1e9이면 double 간격(약 1.2e-7)이 1픽셀(1e-6)의 약 12%라 흔들림 가능성이 있다. 1e9 이하에서 허용 가능한지는 SP-10이 측정하고, 허용 불가면 한계를 `Center` 크기에 따라 `min(1e6, 1/(4·ulp(max(|Cx|,|Cy|))))`로 줄이는 **동적 한계를 휠·구역 줌 양쪽 같은 함수**로 적용한다 `[스파이크 확인]`.
+- 표시·설정에는 영향이 없다(`AppSettings`에 저장하지 않음, 세션 간 유지 안 함).
 
 ### 5.8 설정·최근 파일 (SETM / SVC)
 ```
@@ -564,6 +669,7 @@ IRecentFilesStore { IReadOnlyList<string> Items; Add(path); Remove(path); Clear(
 | 비교 | 5만+5만 ≤ 30초 | AC-54. 핸들 사전·버킷으로 평균 선형 |
 | 메모리 | ≤ 1.5GB (보기: 모델 + 보관 문서 + 표시 목록, 비교: 모델 2개, 문서 보관 안 함) | 요구 9.2, 3.3의 `retainForSave=false` |
 | 상한 | 파일 200MB 경고, 열기 120초 중단 | AC-34, AC-35 |
+| 확장 명령 `[2026-12-13]` | 회전·색선종류는 대상 수에 선형(선택 1,000개 이하 ≤ 100ms, AC-174). 원·호 추가는 O(1). 구역 줌은 계산 O(1)+다시 그리기 1회(AC-172, 휠 확대와 같은 경로). 편집 뒤 `SceneIndex` 전체 재생성(O(n))이 100ms를 넘는지는 M-5 측정(16절) | AC-172, AC-174 |
 | Undo | 100단계 보관(요구 최소 50). 불변 레코드라 단계당 메모리는 바뀐 객체 수에 비례 | AC-86 |
 
 ### 9.1 보기 + 비교 동시 메모리 정책 (승인 후 보완, ui-guide Q-4·R-3)
@@ -655,6 +761,10 @@ scripts/                         # devops: .sh/.ps1 쌍
 | 한글 코드 페이지·글꼴 배치 차이 | AC-12 | 어댑터 직접 디코딩, 정렬 차이 도움말 고지 | SP-4 |
 | 손상 파일로 프로세스 종료·중단 불가 | AC-32, AC-35 | 작업자 프로세스 분리 | SP-5 |
 | 치수·해치 이동·복사 저장 불량 | AC-90, AC-91 일부 | 해당 종류 이동·복사 제외. 선행 사실: 치수는 `UpdateBlock()` 필수, 복사는 `Block=null` 후 `Add`(5.4) | SP-6 |
+| 치수·해치·속성 블록 회전, 회전한 ELLIPSE·SPLINE 저장 불량 | AC-129, AC-125 일부 | 해당 종류를 회전 대상에서 제외(5.4.1, 이동·복사와 같은 방식) | SP-7 |
+| ARC 3점 변환·시계 방향·큰 호 왕복 불일치 | AC-141, AC-142, AC-145 | `ArcGeometry` 단위 시험 + 왕복 확인, 어댑터 각도 규칙 조정 | SP-8 |
+| 색·선종류 쓰기(선종류 참조·BYBLOCK·치수 *D·해치·트루컬러 덮어쓰기) 불량 | AC-153, AC-157 | 종류별 제외 또는 안내(AC-157 `[가정]`) | SP-9 |
+| 확대 한계·큰 좌표 정밀도 | AC-167, AC-13 | 동적 한계(5.7.1) | SP-10 |
 | ACadSharp 판 올림 때 동작 변화 | 회귀 | 버전 고정, 올릴 때 호환성 세트·왕복 테스트 재실행(스킬 규칙) | CI |
 | Avalonia 11.x 지원 종료 시점 | 장기 유지보수 | Core가 UI 독립이라 12.x 이전 비용은 화면층에 한정 | 15절 판단 |
 | 비교 정답 쌍이 ACadSharp 생성 파일뿐이면 실제 ZWCAD 개정과 차이 | 지표 3 과대평가 | FX-REV(사람이 ZWCAD로 만든 가상 개정본) 추가 | test-plan |
@@ -686,6 +796,13 @@ scripts/                         # devops: .sh/.ps1 쌍
 | 대량 복사 뒤 저장의 UI 멈춤 | 5.3 (2)(8) | 측정 안 함 | 기준 PC 성능 측정 M-5(리뷰 N8) |
 | 재읽기 객체 수 비교의 오탐 가능성 | 5.3 (4) | ACadSharp가 읽되 쓰지 못하는 객체가 든 도면에서 저장이 `SaveFailed`가 될 수 있음 | 실제 도면 표본 확인(리뷰 Q4) |
 | 비교 시 두 도면 VM 해제·구독 누수 | 3.5 | 확인 못 함 | 열기·닫기 반복 시 메모리 수동 확인(리뷰 Q2) |
+| 트루컬러(RGB) 지정 | 5.4.1 | 설계 범위 밖. 읽은 트루컬러는 유지·표시하고 ACI 적용 시 ACI로 바뀜 | Q-30. 다음 단계 후보 |
+| 직전 보기 복귀(줌 이전 보기) | 5.7.1 | 설계 범위 밖. 전체 보기로 복귀 | AC-171, 다음 단계 후보 |
+| 호 입력 방식 추가(중심·시작·끝, 시작·끝·반지름 등) | 5.4.1 | 3점만 | F-28, 다음 단계 후보 |
+| 선종류 화면 표시(점선 등), 새 선종류 정의 만들기 | 5.7, 5.4.1 | 실선 표시, 도면에 있는 이름만 선택 | AC-14·AC-151, 다음 단계 후보 |
+| 구역 줌 연속 사용(한 번 쓰면 선택 복귀)·단축키 유지 모드 | 5.7.1 | 한 번만 | AC-164 |
+| 큰 좌표(1e9 이상) 동적 확대 한계 | 5.7.1 | SP-10 결과 후 결정, 기본은 상수 1e6 | SP-10 |
+| 확장 명령 후 `SceneIndex` 전체 재생성 지연 | 5.6 | 선택 1,000개·10만 객체에서 미측정 | M-5, AC-174 |
 
 ## 17. 변경 이력
 | 날짜 | 변경 내용 | 사유 | 영향받는 문서 |
@@ -695,3 +812,4 @@ scripts/                         # devops: .sh/.ps1 쌍
 | 2026-12-12 | **스파이크 SP-1·SP-2 결과와 요구 변경 2건(AC-78 수정, AC-107~AC-114) 반영 (재승인 대상).** 바뀐 것: (1) 2.1 호환성 표를 확인된 사실로 갱신: 읽기 AC1015~AC1032 확인, 저장 가능은 AC1021 이상(`WritableVersions`), AC1015·AC1018은 열기 전용(한글 `?` 치환, SP-1 2b), 기본 저장 AC1032 `[가정, ZWCAD 2024 확인 대기]`, 실패 시 AC1027 → AC1024. (2) **핸들 정책 변경(3.3, 5.3, 5.4)**: `EditSession.AllocateHandle()`(HANDSEED 발급)과 `SaveResult.HandleRemap`(저장 후) 삭제. 대신 `Handle.IsTemporary`·`EditSession.NewTempId()`·`EditSession.ApplyHandleRemap()`·`IEditCommand.RemapHandles()` 추가(어댑터가 `Add` 직후 실제 핸들 대응표 갱신, Undo 스택 ID 포함). `RestoreHandles()`·리플렉션 핸들 지정 금지 명시. `SaveResult.Success`는 `SavedVersion`·`RemappedHandleCount` 추가, `HandleRemap` 제거. (3) **읽기 전용 상태 추가(3.4, 5.2, 5.4)**: `EditSession.IsReadOnly`·`ReadOnlyReason`, `LoadReport.ReadOnlyReason`, `ErrorCode.DocumentReadOnly`, 열 때 HANDSEED 점검, 차단 지점 `CommandStack`·`SaveAsync`·어댑터. (4) 저장 버전 정책(2.1, 5.3): `SaveVersionPolicy` 추가, `UnsupportedSaveVersion` 사용처를 방어용 하나로 정리, 저장 후 현재 버전 갱신. (5) 5.4 치수 반영 규칙(이동 후 `UpdateBlock()`, 복사 순서 `Block=null` → 이동 → `Add` → `UpdateBlock()`)을 SP-6 입력으로 기록. (6) 5.2 어댑터 읽기 주의(`Arc`→`Circle` 순서, `*D`·VIEWPORT 분리, `KeepUnknownEntities`). (7) 5.3 경고 대상 정보 정의(SP-1 3단계). (8) 4절 추적표(AC-78 수정, AC-107~AC-114), 7·13·14·15절, 11절 어댑터 폴더 설명. **바꾸지 않은 것**: 계층·스택·`IDrawingFileService`·편집 명령 6종·비교 엔진·표시 설계의 골격. | SP-1(AC1015·AC1018 한글 보존 불가, 치수 이동·복사 동작)·SP-2(핸들 setter internal, `Add` 때 부여, 비정상 HANDSEED에서 `Add` 예외·문서 오염) 결과와 사람의 요구 변경 결정(requirements 변경 이력 2026-12-12) | spike-plan(SP-1 4단계·SP-2 3·4단계 `[사람 확인 대기]` 유지, SP-5에 `KeepUnknownEntities` 확인, SP-6에 치수 규칙·Core 표시 후보, SP-3에 HANDSEED 점검 시간), ui-guide(저장 버전 선택 창 AC1021 이상·AC1015/1018 안내, 읽기 전용 표시·사유 안내·편집·저장 비활성, 임시 핸들 표시, 오염 세션 안내), test-plan(AC-78 수정, AC-107~AC-114, 비정상 HANDSEED·한글 AC1015/1018 픽스처, 대응표·Undo 테스트) |
 | 2026-12-12 | (후속, 재승인 대상에 포함) 3.3·5.2에 `ErrorCode.SessionCorrupted` 추가(저장 중 `Add` 예외 후 세션 오염을 일반 `SaveFailed`와 구별), 5.3 `SaveVersionPolicy.Resolve` 주석 정리(원본 AC1021 이상은 다른 이름으로 저장도 창 없이 원본 형식 제안, 선택 창은 원본 AC1015·AC1018일 때만), 13절 시험 행 보강 | ui-guide R-7·R-8 | ui-guide(`error.SessionCorrupted`, Q-19 이미 반영), test-plan(SessionCorrupted·다른 이름 저장 시험) |
 | 2026-12-13 | **구현 결과 동기화(설계 변경 아님, 상태는 `자동 진행(auto dev)` 유지).** 코드를 읽어 문서를 실제와 맞춤. (1) 5.2: 편집 거절용 `ErrorCode` 6개(`EmptyTarget`·`LayerLocked`·`LayerNotFound`·`InvalidTarget`·`InvalidArgument`·`NoChange`)의 의미·발생 조건 표, `SaveAsync`의 스레드 계약(호출한 동기화 문맥에서 이어짐, 문맥 없는 호출자는 단일 스레드 사용 전제). (2) 5.3: 저장 순서에 스레드 구분 추가(문서 반영 (2)·기준점/`Source` 갱신 (8)은 UI 스레드, 쓰기·재읽기·`.bak`·교체만 백그라운드), 재읽기 "객체 수 확인" 정의(모델 공간 엔티티 수, `UnknownEntity` 양쪽 제외), `.bak` 이름·세션 정책 정정. (3) 3.5: 새 불변식 "Core 상태는 UI 스레드에서만 바꾼다"와 저장 중 입력 차단. (4) 5.4: `EditSession`·`CommandStack`·명령 시그니처를 코드에 맞춤(`CopyCommand`·`AddLineCommand`는 `EditSession` 수신, `Undo`/`Redo`가 `EditResult` 반환, `SetCurrentLayer`는 `EditSession` 메서드), `ApplyHandleRemap`은 선택이 실제로 바뀔 때만 `Selection.Changed`. (5) 5.5·5.6·5.7: `CompareEngine` 클래스·`DiffCsvWriter.Write`·`PropertyChange.Delta`·`SceneIndex`·`SelectionSet`·`Measure` 시그니처 정정. (6) 3.1·11: 컴포넌트 위치 정정(DISP·TOOLS는 Desktop, `SafeFileSaver`는 Dwg, `ErrorCode`는 Core/Files, Core에 Tools·Display·Diagnostics 폴더 없음). (7) 7·8: 3GB 감시 미구현 표시, 예외 메시지 미기록 원칙과 `OperationId` 미구현. (8) 9.1: `MemoryBudget` 구현값(`k=25`, 1.5GB, 캐시 해제 전 작업 집합) 반영. (9) 16절 신설: 보류·미구현 목록. | 구현 1~5와 코드 리뷰 r1(B1·R1~R4·N1~N3)·r2(N5~N9, Q1~Q4) 결과 | ui-guide(S-4·S-7 저장 중 입력 차단, 12절 `S4.*` 이름), test-plan(`Shell.*` AutomationId 제안은 구현이 `S4.*`를 써서 정정 필요: qa-tester), src(`DrawingOpener.LogException` 메시지 제거: frontend-dev) |
+| 2026-12-13 | **확장 기능 설계 추가(auto dev, 재승인 대상, 상태는 `자동 진행(auto dev)` 유지).** (1) 5.4.1 신설: `RotateCommand`·`AddCircleCommand`·`AddArcCommand`·`ChangeColorLinetypeCommand`의 시그니처·검증·거절 코드, 종류별 처리 표(이동·복사·회전·색선종류), 3점→호 변환 알고리즘, 색(ACI 0~256)·선종류 표현, 저장 반영기의 선종류 검증(준비 단계), 비교 엔진 일관성. (2) 5.7.1 신설: 구역 줌 상태 기계·계산식·확대 한계(=휠 `MaxScale`)·`SyncedViewport` 연결·편집과의 관계(Desktop에 둠, Core 변경 없음). (3) 새 `ErrorCode` 2개(`DegenerateGeometry`, `LinetypeNotFound`)와 5.2 표 갱신. (4) 5.1: `DrawingModel.Linetypes`, `DimensionEntity.BlockRotation`, `Entity.Rotate`·`WithStyle`, `CadColor.FromIndex`. (5) 4절 추적표에 F-25·27·28·33·38(AC-115~120 누락 보충)·39 추가, 9절 성능 행, 14절 위험 4행, 16절 보류 7행. (6) `EntityWriter.Update`가 색·선종류·호 각도·문자 회전 등을 쓰도록 확장 필요(어댑터 구현 변경). 스파이크 SP-7~SP-10 추가(`docs/spikes/spike-plan.md`). **바꾸지 않은 것**: `IEditCommand`·`CommandStack`·`EditSession` 계약, 비교 엔진, 저장 순서 골격, 핸들 정책. | requirements 2026-12-13 변경(F-25·27·28·33·39, AC-121~AC-176) | ui-guide(막대 단추 위치·순서·아이콘·단축키 R·Z, 색·선종류 창, 구역 줌 커서·사각형, 문구), test-plan(AC-121~AC-176), spike-plan(SP-7~SP-10), src(Core 명령 4개, Dwg 반영기, Viewport, TOOLS, 막대·창) |
