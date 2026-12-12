@@ -1,8 +1,174 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
+using IdpDrawingTool.Core.Settings;
+using IdpDrawingTool.Desktop.ViewModels;
 
 namespace IdpDrawingTool.Desktop.Views;
 
 public partial class MainWindow : Window
 {
-    public MainWindow() => InitializeComponent();
+    private readonly MainWindowViewModel _vm;
+    private WindowBounds? _normalBounds;
+
+    public MainWindow()
+        : this(null!)
+    {
+    }
+
+    public MainWindow(MainWindowViewModel vm)
+    {
+        _vm = vm;
+        InitializeComponent();
+        if (vm is null)
+        {
+            return;
+        }
+
+        DataContext = vm;
+        RestorePlacement();
+        ApplyPanelWidths();
+        vm.ExitRequested += (_, _) => Close();
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(MainWindowViewModel.IsLayerPanelVisible) or nameof(MainWindowViewModel.IsPropertyPanelVisible))
+            {
+                ApplyPanelWidths();
+            }
+        };
+        vm.MeasureCopyRequested += async (_, text) =>
+        {
+            if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+            {
+                await clipboard.SetTextAsync(text);
+            }
+        };
+        RecentMenu.SubmenuOpened += (_, _) => RebuildRecentMenu();
+        DragDrop.SetAllowDrop(this, true);
+        AddHandler(DragDrop.DragOverEvent, OnDragOver);
+        AddHandler(DragDrop.DropEvent, OnDrop);
+        SizeChanged += (_, e) =>
+        {
+            vm.SetWindowWidth(e.NewSize.Width);
+            TrackBounds();
+        };
+        PositionChanged += (_, _) => TrackBounds();
+        Closing += (_, _) => SaveLayout();
+    }
+
+    /// <summary>시험용: 속성·레이어 패널이 차지하는 열 너비.</summary>
+    internal double LayerColumnWidth => Body.ColumnDefinitions[0].ActualWidth > 0 ? Body.ColumnDefinitions[0].ActualWidth : Body.ColumnDefinitions[0].Width.Value;
+
+    internal double PropertyColumnWidth => Body.ColumnDefinitions[4].Width.Value;
+
+    private void RestorePlacement()
+    {
+        var screens = Screens.All
+            .Select(s => new WorkArea(s.WorkingArea.X / s.Scaling, s.WorkingArea.Y / s.Scaling, s.WorkingArea.Width / s.Scaling, s.WorkingArea.Height / s.Scaling))
+            .ToList();
+        var settings = _vm.SanitizeForScreens(screens);
+        var b = WindowPlacement.Resolve(settings.Window, screens);
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        Width = b.Width;
+        Height = b.Height;
+        var scale = Screens.Primary?.Scaling ?? 1.0;
+        Position = new PixelPoint((int)Math.Round(b.X * scale), (int)Math.Round(b.Y * scale));
+        _normalBounds = b;
+        if (settings.Window.IsMaximized)
+        {
+            WindowState = WindowState.Maximized;
+        }
+    }
+
+    private void ApplyPanelWidths()
+    {
+        var w = _vm.Settings.Window;
+        Body.ColumnDefinitions[0].Width = new GridLength(_vm.IsLayerPanelVisible ? w.LayerPanel.Width : 0);
+        Body.ColumnDefinitions[1].Width = new GridLength(_vm.IsLayerPanelVisible ? 4 : 0);
+        Body.ColumnDefinitions[3].Width = new GridLength(_vm.IsPropertyPanelVisible ? 4 : 0);
+        Body.ColumnDefinitions[4].Width = new GridLength(_vm.IsPropertyPanelVisible ? w.PropertyPanel.Width : 0);
+    }
+
+    private void TrackBounds()
+    {
+        if (WindowState == WindowState.Normal && IsVisible)
+        {
+            var scale = RenderScaling;
+            _normalBounds = new WindowBounds(Position.X / scale, Position.Y / scale, Bounds.Width, Bounds.Height);
+        }
+    }
+
+    private void SaveLayout()
+    {
+        var layerWidth = _vm.IsLayerPanelVisible ? Body.ColumnDefinitions[0].ActualWidth : 0;
+        var propWidth = _vm.IsPropertyPanelVisible ? Body.ColumnDefinitions[4].ActualWidth : 0;
+        _vm.SaveWindowLayout(_normalBounds, WindowState == WindowState.Maximized, layerWidth, propWidth);
+    }
+
+    private void RebuildRecentMenu()
+    {
+        RecentMenu.Items.Clear();
+        foreach (var item in _vm.RecentFiles)
+        {
+            RecentMenu.Items.Add(new MenuItem { Header = item.FileName, Command = _vm.OpenRecentCommand, CommandParameter = item });
+        }
+
+        if (_vm.RecentFiles.Count > 0)
+        {
+            RecentMenu.Items.Add(new Separator());
+            RecentMenu.Items.Add(new MenuItem
+            {
+                Header = Services.Strings.Get("btn.clearRecent"),
+                Command = _vm.ClearRecentCommand,
+            });
+        }
+    }
+
+    private void OnDragOver(object? sender, DragEventArgs e)
+    {
+        e.DragEffects = e.DataTransfer.Contains(DataFormat.File) ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private async void OnDrop(object? sender, DragEventArgs e)
+    {
+        var files = e.DataTransfer.TryGetFiles()?.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
+        if (files is { Count: > 0 })
+        {
+            e.Handled = true;
+            await _vm.HandleDropAsync(files);
+        }
+    }
+
+    private void OnNoticeAction(object? sender, RoutedEventArgs e) => (sender as Control)?.DataContext.As<NoticeViewModel>()?.Invoke();
+
+    private void OnNoticeClose(object? sender, RoutedEventArgs e) => (sender as Control)?.DataContext.As<NoticeViewModel>()?.Close();
+
+    private void OnCopyMeasure(object? sender, RoutedEventArgs e) => _vm.CopyMeasureCommand.Execute(null);
+
+    private async void OnRecentDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (RecentList.SelectedItem is RecentItemViewModel item)
+        {
+            await _vm.OpenRecentCommand.ExecuteAsync(item);
+        }
+    }
+
+    private async void OnRecentKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && RecentList.SelectedItem is RecentItemViewModel item)
+        {
+            e.Handled = true;
+            await _vm.OpenRecentCommand.ExecuteAsync(item);
+        }
+    }
+}
+
+internal static class ObjectExtensions
+{
+    public static T? As<T>(this object? o)
+        where T : class => o as T;
 }

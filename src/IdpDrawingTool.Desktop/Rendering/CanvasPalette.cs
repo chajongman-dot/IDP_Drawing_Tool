@@ -1,0 +1,121 @@
+using Avalonia;
+using IdpDrawingTool.Core.Settings;
+using SkiaSharp;
+
+namespace IdpDrawingTool.Desktop.Rendering;
+
+/// <summary>
+/// 캔버스 색·굵기 토큰(<c>Themes/CanvasTokens.axaml</c>, ui-guide 10.2). 배경 전환 때 한 번 읽어 캐시하고 프레임마다 조회하지 않는다.
+/// 키 규칙 <c>Cad&lt;이름&gt;On&lt;Black|White&gt;</c>.
+/// </summary>
+public sealed class CanvasPalette
+{
+    private static readonly Dictionary<Background, CanvasPalette> Cache = [];
+
+    private CanvasPalette(Background bg)
+    {
+        Background = bg;
+        var suffix = bg == Background.Black ? "OnBlack" : "OnWhite";
+        CanvasBg = C("CadCanvasBg" + suffix);
+        Cursor = C("CadCursor" + suffix);
+        Selection = C("CadSelection" + suffix);
+        Snap = C("CadSnap" + suffix);
+        Preview = C("CadPreview" + suffix);
+        WindowStroke = C("CadWindowStroke" + suffix);
+        WindowFill = C("CadWindowFill" + suffix);
+        CrossingStroke = C("CadCrossingStroke" + suffix);
+        CrossingFill = C("CadCrossingFill" + suffix);
+        LabelBg = C("CadLabelBg" + suffix);
+        LabelText = C("CadLabelText" + suffix);
+        SelectionDash = D("CadSelectionDash");
+        SelectionGap = D("CadSelectionGap");
+        PreviewDash = D("CadPreviewDash");
+        HighlightWidth = (float)D("CadHighlightWidth");
+        SnapMarkerSize = (float)D("CadSnapMarkerSize");
+        SnapStroke = (float)D("CadSnapStroke");
+        CursorRadius = (float)D("CadCursorRadius");
+        CursorBox = (float)D("CadCursorBox");
+        PickTolerance = D("CadPickTolerance");
+        SnapTolerance = D("CadSnapTolerance");
+        ZoomStep = D("CadZoomStep");
+    }
+
+    public Background Background { get; }
+
+    public SKColor CanvasBg { get; }
+
+    public SKColor Cursor { get; }
+
+    public SKColor Selection { get; }
+
+    public SKColor Snap { get; }
+
+    public SKColor Preview { get; }
+
+    public SKColor WindowStroke { get; }
+
+    public SKColor WindowFill { get; }
+
+    public SKColor CrossingStroke { get; }
+
+    public SKColor CrossingFill { get; }
+
+    public SKColor LabelBg { get; }
+
+    public SKColor LabelText { get; }
+
+    public float SelectionDash { get; }
+
+    public float SelectionGap { get; }
+
+    public float PreviewDash { get; }
+
+    public float HighlightWidth { get; }
+
+    public float SnapMarkerSize { get; }
+
+    public float SnapStroke { get; }
+
+    public float CursorRadius { get; }
+
+    public float CursorBox { get; }
+
+    public double PickTolerance { get; }
+
+    public double SnapTolerance { get; }
+
+    public double ZoomStep { get; }
+
+    public static CanvasPalette For(Background bg)
+    {
+        lock (Cache)
+        {
+            if (!Cache.TryGetValue(bg, out var p))
+            {
+                Cache[bg] = p = new CanvasPalette(bg);
+            }
+
+            return p;
+        }
+    }
+
+    private static SKColor C(string key)
+    {
+        if (Application.Current is { } app && app.TryGetResource(key, null, out var v) && v is Avalonia.Media.Color c)
+        {
+            return new SKColor(c.R, c.G, c.B, c.A);
+        }
+
+        throw new InvalidOperationException("missing canvas token " + key);
+    }
+
+    private static float D(string key)
+    {
+        if (Application.Current is { } app && app.TryGetResource(key, null, out var v) && v is double d)
+        {
+            return (float)d;
+        }
+
+        throw new InvalidOperationException("missing canvas token " + key);
+    }
+}

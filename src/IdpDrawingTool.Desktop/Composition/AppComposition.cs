@@ -1,0 +1,49 @@
+using IdpDrawingTool.Core.Files;
+using IdpDrawingTool.Core.Settings;
+using IdpDrawingTool.Desktop.Services;
+using IdpDrawingTool.Desktop.ViewModels;
+using IdpDrawingTool.Dwg;
+using Microsoft.Extensions.DependencyInjection;
+using Serilog;
+using Serilog.Core;
+
+namespace IdpDrawingTool.Desktop.Composition;
+
+/// <summary>주 창이 들어갈 자리. 대화상자·파일 선택기가 소유 창을 찾는 데 쓴다.</summary>
+public sealed class MainWindowAccessor
+{
+    public Avalonia.Controls.Window? Window { get; set; }
+}
+
+/// <summary>
+/// DI 구성(architecture 3.1). 이 곳에서만 Dwg 어댑터를 참조한다. 시험은 <paramref name="overrides"/>로 가짜를 끼운다
+/// (파일 서비스 지연·실패, 파일 대화상자, 시계, 임시 설정 폴더).
+/// </summary>
+public static class AppComposition
+{
+    public static ServiceProvider Build(AppPaths paths, Action<IServiceCollection>? overrides = null)
+    {
+        var levelSwitch = new LoggingLevelSwitch();
+        var log = LogSetup.Create(paths, levelSwitch);
+        var store = new JsonSettingsStore(paths.SettingsFile, log);
+        var settings = store.Load();
+        levelSwitch.MinimumLevel = LogLevels.From(settings.LogLevel);
+
+        var services = new ServiceCollection();
+        services.AddSingleton(paths);
+        services.AddSingleton<ILogger>(log);
+        services.AddSingleton<ISettingsStore>(store);
+        services.AddSingleton(new StartupInfo(settings, store.ResetOccurred));
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IRecentFilesStore>(sp => new RecentFilesStore(paths.RecentFile, sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<IDrawingFileService, AcadDrawingFileService>();
+        services.AddSingleton<IFolderOpener, ShellFolderOpener>();
+        services.AddSingleton<MainWindowAccessor>();
+        services.AddSingleton<IFileDialogService>(sp => new AvaloniaFileDialogService(() => sp.GetRequiredService<MainWindowAccessor>().Window));
+        services.AddSingleton<IDialogService>(sp => new Views.DialogService(
+            () => sp.GetRequiredService<MainWindowAccessor>().Window, sp.GetRequiredService<IFolderOpener>(), paths));
+        services.AddSingleton<MainWindowViewModel>();
+        overrides?.Invoke(services);
+        return services.BuildServiceProvider();
+    }
+}

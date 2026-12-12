@@ -1,0 +1,266 @@
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Media;
+using IdpDrawingTool.Core.Geometry;
+using IdpDrawingTool.Desktop.Rendering;
+using IdpDrawingTool.Desktop.Services;
+using IdpDrawingTool.Desktop.ViewModels;
+
+namespace IdpDrawingTool.Desktop.Controls;
+
+/// <summary>
+/// 도면 캔버스(ui-guide 8절 <c>DrawingCanvas</c>). 정적 층과 오버레이 층을 겹쳐 두고 입력을 <see cref="DrawingViewModel"/>로 넘긴다.
+/// 마우스: 휠 = 커서 기준 확대·축소(1.2배), 휠 버튼 끌기·Space+왼쪽 끌기 = 이동, 휠 버튼 두 번 클릭 = 전체 보기.
+/// </summary>
+public sealed class DrawingCanvas : Panel
+{
+    public static readonly StyledProperty<DrawingViewModel?> DrawingProperty =
+        AvaloniaProperty.Register<DrawingCanvas, DrawingViewModel?>(nameof(Drawing));
+
+    private const double DragThreshold = 4;
+
+    private readonly StaticLayer _static = new() { IsHitTestVisible = false };
+    private readonly OverlayLayer _overlay = new() { IsHitTestVisible = false };
+    private Point? _panLast;
+    private Point? _pressAt;
+    private bool _pressShift;
+    private bool _space;
+
+    public DrawingCanvas()
+    {
+        Focusable = true;
+        ClipToBounds = true;
+        Cursor = new Cursor(StandardCursorType.Cross);
+        Children.Add(_static);
+        Children.Add(_overlay);
+        AutomationProperties.SetAutomationId(this, "Canvas.Main");
+        IsHitTestVisible = true;
+        Background = Brushes.Transparent;
+    }
+
+    public DrawingViewModel? Drawing
+    {
+        get => GetValue(DrawingProperty);
+        set => SetValue(DrawingProperty, value);
+    }
+
+    /// <summary>시험용 진단(마지막 프레임).</summary>
+    public int DrawnItems => _static.DrawnItems;
+
+    public int DrawnOps => _static.DrawnOps;
+
+    public int StaticFrames => _static.Frames;
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property != DrawingProperty)
+        {
+            return;
+        }
+
+        if (change.OldValue is DrawingViewModel old)
+        {
+            old.StaticInvalidated -= OnStaticInvalidated;
+            old.OverlayInvalidated -= OnOverlayInvalidated;
+        }
+
+        if (change.NewValue is DrawingViewModel vm)
+        {
+            vm.StaticInvalidated += OnStaticInvalidated;
+            vm.OverlayInvalidated += OnOverlayInvalidated;
+            vm.Viewport.SetSize(Bounds.Width, Bounds.Height);
+            FitIfNeeded(vm);
+        }
+
+        _static.Drawing = _overlay.Drawing = change.NewValue as DrawingViewModel;
+        _overlay.CursorScreen = null;
+        _overlay.Rubber = null;
+        _static.InvalidateVisual();
+        _overlay.InvalidateVisual();
+    }
+
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        var size = base.ArrangeOverride(finalSize);
+        if (Drawing is { } vm)
+        {
+            vm.Viewport.SetSize(size.Width, size.Height);
+            FitIfNeeded(vm);
+        }
+
+        return size;
+    }
+
+    private static void FitIfNeeded(DrawingViewModel vm)
+    {
+        if (vm.NeedsInitialFit && vm.Viewport.Width > 0 && vm.Viewport.Height > 0)
+        {
+            vm.NeedsInitialFit = false;
+            vm.ZoomExtents();
+        }
+    }
+
+    private void OnStaticInvalidated(object? sender, EventArgs e) => _static.InvalidateVisual();
+
+    private void OnOverlayInvalidated(object? sender, EventArgs e) => _overlay.InvalidateVisual();
+
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        if (Drawing is not { } vm)
+        {
+            return;
+        }
+
+        Focus();
+        var p = e.GetPosition(this);
+        var props = e.GetCurrentPoint(this).Properties;
+        if (props.IsMiddleButtonPressed)
+        {
+            if (e.ClickCount >= 2)
+            {
+                vm.ZoomExtents();
+            }
+            else
+            {
+                _panLast = p;
+                e.Pointer.Capture(this);
+            }
+
+            e.Handled = true;
+        }
+        else if (props.IsLeftButtonPressed)
+        {
+            if (_space)
+            {
+                _panLast = p;
+            }
+            else
+            {
+                _pressAt = p;
+                _pressShift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
+            }
+
+            e.Pointer.Capture(this);
+            e.Handled = true;
+        }
+    }
+
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        if (Drawing is not { } vm)
+        {
+            return;
+        }
+
+        var p = e.GetPosition(this);
+        _overlay.CursorScreen = p;
+        if (_panLast is { } last)
+        {
+            vm.Viewport.Pan(p.X - last.X, p.Y - last.Y);
+            _panLast = p;
+        }
+        else if (_pressAt is { } start && (Math.Abs(p.X - start.X) > DragThreshold || Math.Abs(p.Y - start.Y) > DragThreshold || _overlay.Rubber is not null) && !vm.Measure.IsActive)
+        {
+            _overlay.Rubber = (start, p);
+        }
+
+        vm.UpdateCursor(vm.Viewport.ToWorld(p.X, p.Y));
+        _overlay.InvalidateVisual();
+    }
+
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);
+        if (Drawing is not { } vm)
+        {
+            return;
+        }
+
+        e.Pointer.Capture(null);
+        var p = e.GetPosition(this);
+        if (_panLast is not null)
+        {
+            _panLast = null;
+        }
+        else if (_pressAt is { } start)
+        {
+            var from = vm.Viewport.ToWorld(start.X, start.Y);
+            var to = vm.Viewport.ToWorld(p.X, p.Y);
+            if (_overlay.Rubber is not null)
+            {
+                vm.SelectRectangle(from, to, _pressShift);
+            }
+            else
+            {
+                vm.Click(to, _pressShift);
+            }
+        }
+
+        _pressAt = null;
+        _overlay.Rubber = null;
+        _overlay.InvalidateVisual();
+    }
+
+    protected override void OnPointerExited(PointerEventArgs e)
+    {
+        base.OnPointerExited(e);
+        _overlay.CursorScreen = null;
+        Drawing?.UpdateCursor(null);
+        _overlay.InvalidateVisual();
+    }
+
+    protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
+    {
+        base.OnPointerWheelChanged(e);
+        if (Drawing is not { } vm || e.Delta.Y == 0)
+        {
+            return;
+        }
+
+        var step = CanvasPalette.For(vm.Background).ZoomStep;
+        var p = e.GetPosition(this);
+        var outcome = vm.Viewport.ZoomAt(p.X, p.Y, e.Delta.Y > 0 ? step : 1 / step);
+        if (outcome == ZoomOutcome.LimitIn)
+        {
+            vm.RequestStatus(Strings.Get("status.zoomLimitIn"));
+        }
+        else if (outcome == ZoomOutcome.LimitOut)
+        {
+            vm.RequestStatus(Strings.Get("status.zoomLimitOut"));
+        }
+
+        vm.UpdateCursor(vm.Viewport.ToWorld(p.X, p.Y));
+        e.Handled = true;
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Key == Key.Space)
+        {
+            _space = true;
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && Drawing is { } vm)
+        {
+            vm.Escape();
+            _pressAt = null;
+            _overlay.Rubber = null;
+            e.Handled = true;
+        }
+    }
+
+    protected override void OnKeyUp(KeyEventArgs e)
+    {
+        base.OnKeyUp(e);
+        if (e.Key == Key.Space)
+        {
+            _space = false;
+        }
+    }
+}

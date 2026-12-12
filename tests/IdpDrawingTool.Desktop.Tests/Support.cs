@@ -1,0 +1,391 @@
+using System.Collections.ObjectModel;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.LogicalTree;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using IdpDrawingTool.Core.Editing;
+using IdpDrawingTool.Core.Files;
+using IdpDrawingTool.Core.Geometry;
+using IdpDrawingTool.Core.Model;
+using IdpDrawingTool.Desktop.Composition;
+using IdpDrawingTool.Desktop.Services;
+using IdpDrawingTool.Desktop.ViewModels;
+using IdpDrawingTool.Desktop.Views;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace IdpDrawingTool.Desktop.Tests;
+
+/// <summary>시험용 시계: 시험이 직접 시간을 흘려 보낸다(진행 대화상자 300ms·최소 500ms, 상태 메시지 5초).</summary>
+internal sealed class ManualTimeProvider : TimeProvider
+{
+    private readonly List<ManualTimer> _timers = [];
+    private long _ticks;
+
+    public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+    public override long GetTimestamp() => _ticks;
+
+    public override DateTimeOffset GetUtcNow() => new DateTimeOffset(2026, 12, 12, 9, 0, 0, TimeSpan.Zero).AddTicks(_ticks);
+
+    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+    {
+        var t = new ManualTimer(this, callback, state);
+        t.Change(dueTime, period);
+        lock (_timers)
+        {
+            _timers.Add(t);
+        }
+
+        return t;
+    }
+
+    public void Advance(TimeSpan by)
+    {
+        var target = _ticks + by.Ticks;
+        while (true)
+        {
+            ManualTimer? next;
+            lock (_timers)
+            {
+                next = _timers.Where(t => t.Due is not null && t.Due <= target).OrderBy(t => t.Due).FirstOrDefault();
+            }
+
+            if (next is null)
+            {
+                break;
+            }
+
+            _ticks = Math.Max(_ticks, next.Due!.Value);
+            next.Fire();
+        }
+
+        _ticks = target;
+    }
+
+    private sealed class ManualTimer(ManualTimeProvider owner, TimerCallback callback, object? state) : ITimer
+    {
+        private long _period;
+
+        public long? Due { get; private set; }
+
+        public bool Change(TimeSpan dueTime, TimeSpan period)
+        {
+            Due = dueTime == Timeout.InfiniteTimeSpan ? null : owner._ticks + dueTime.Ticks;
+            _period = period == Timeout.InfiniteTimeSpan ? 0 : period.Ticks;
+            return true;
+        }
+
+        public void Fire()
+        {
+            Due = _period > 0 ? Due + _period : null;
+            callback(state);
+        }
+
+        public void Dispose()
+        {
+            Due = null;
+            lock (owner._timers)
+            {
+                owner._timers.Remove(this);
+            }
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            Dispose();
+            return ValueTask.CompletedTask;
+        }
+    }
+}
+
+internal sealed class FakeFileService : IDrawingFileService
+{
+    public Func<string, ProbeResult> OnProbe { get; set; } =
+        _ => new ProbeResult(DwgVersion.AC1032, 1024 * 1024, true, null);
+
+    public Func<string, OpenOptions, IProgress<ProgressInfo>, CancellationToken, Task<OpenResult>>? OnOpen { get; set; }
+
+    public Dictionary<string, DrawingDocument> Documents { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public List<string> Opened { get; } = [];
+
+    public OpenOptions? LastOptions { get; private set; }
+
+    public IReadOnlyList<DwgVersion> WritableVersions => [DwgVersion.AC1032];
+
+    public DwgVersion DefaultSaveVersion => DwgVersion.AC1032;
+
+    public Task<ProbeResult> ProbeAsync(string path, CancellationToken ct) => Task.FromResult(OnProbe(path));
+
+    public async Task<OpenResult> OpenAsync(string path, OpenOptions options, IProgress<ProgressInfo> progress, CancellationToken ct)
+    {
+        Opened.Add(path);
+        LastOptions = options;
+        if (OnOpen is { } handler)
+        {
+            return await handler(path, options, progress, ct);
+        }
+
+        progress.Report(new ProgressInfo(ProgressStage.Read, null));
+        return Documents.TryGetValue(path, out var doc)
+            ? new OpenResult.Success(doc, new LoadReport(doc.Source.Version, new Dictionary<string, int>(), [], 0, [], doc.Edit.ReadOnlyReason))
+            : new OpenResult.Failure(ErrorCode.FileNotFound, Path.GetFileName(path));
+    }
+
+    public Task<SaveResult> SaveAsync(DrawingDocument doc, SaveRequest request, CancellationToken ct) =>
+        Task.FromResult<SaveResult>(new SaveResult.Failure(ErrorCode.SaveFailed));
+}
+
+internal sealed class FakeDialogs : IDialogService
+{
+    public List<MessageDialogModel> Messages { get; } = [];
+
+    public List<ProgressDialogModel> ProgressShown { get; } = [];
+
+    public int ProgressClosed { get; private set; }
+
+    public List<FontReportDialogModel> FontReports { get; } = [];
+
+    /// <summary>답을 정하지 않으면 기본 버튼(Enter)을 누른 것으로 본다.</summary>
+    public Func<MessageDialogModel, string>? Answer { get; set; }
+
+    public Task<string> ShowMessageAsync(MessageDialogModel model)
+    {
+        Messages.Add(model);
+        var id = Answer?.Invoke(model) ?? model.Buttons.First(b => b.IsDefault).Id;
+        return Task.FromResult(id);
+    }
+
+    public IDisposable ShowProgress(ProgressDialogModel model)
+    {
+        ProgressShown.Add(model);
+        return new Closer(this);
+    }
+
+    public Task ShowFontReportAsync(FontReportDialogModel model)
+    {
+        FontReports.Add(model);
+        return Task.CompletedTask;
+    }
+
+    private sealed class Closer(FakeDialogs owner) : IDisposable
+    {
+        public void Dispose() => owner.ProgressClosed++;
+    }
+}
+
+internal sealed class FakeFileDialog : IFileDialogService
+{
+    public string? Next { get; set; }
+
+    public Task<string?> PickDrawingAsync() => Task.FromResult(Next);
+}
+
+internal sealed class FakeFolderOpener : IFolderOpener
+{
+    public List<string> Opened { get; } = [];
+
+    public void Open(string folder) => Opened.Add(folder);
+}
+
+/// <summary>주 창과 가짜 서비스를 묶은 시험 도구. 설정·로그는 임시 폴더에 둔다.</summary>
+internal sealed class Harness : IDisposable
+{
+    private Harness(string root)
+    {
+        Root = root;
+        Paths = AppPaths.Under(root);
+    }
+
+    public string Root { get; }
+
+    public AppPaths Paths { get; }
+
+    public FakeFileService Files { get; } = new();
+
+    public FakeDialogs Dialogs { get; } = new();
+
+    public FakeFileDialog FileDialog { get; } = new();
+
+    public FakeFolderOpener Folders { get; } = new();
+
+    public ManualTimeProvider Time { get; } = new();
+
+    public ServiceProvider Services { get; private set; } = null!;
+
+    public MainWindowViewModel Vm { get; private set; } = null!;
+
+    public MainWindow Window { get; private set; } = null!;
+
+    /// <summary>창을 만들기 전에 설정 폴더에 파일을 미리 둘 수 있다.</summary>
+    public static Harness Create(Action<AppPaths>? beforeStart = null, Action<Harness>? configure = null, bool show = true)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "idp-desktop-tests-" + Guid.NewGuid().ToString("N"));
+        var h = new Harness(root);
+        Directory.CreateDirectory(h.Paths.SettingsDirectory);
+        beforeStart?.Invoke(h.Paths);
+        configure?.Invoke(h);
+        h.Start(show);
+        return h;
+    }
+
+    public void Start(bool show = true)
+    {
+        Services = AppComposition.Build(Paths, s =>
+        {
+            s.AddSingleton<IDrawingFileService>(Files);
+            s.AddSingleton<IDialogService>(Dialogs);
+            s.AddSingleton<IFileDialogService>(FileDialog);
+            s.AddSingleton<IFolderOpener>(Folders);
+            s.AddSingleton<TimeProvider>(Time);
+        });
+        Vm = Services.GetRequiredService<MainWindowViewModel>();
+        Window = new MainWindow(Vm);
+        Services.GetRequiredService<MainWindowAccessor>().Window = Window;
+        if (show)
+        {
+            Window.Show();
+            Pump();
+        }
+    }
+
+    public static void Pump(int rounds = 3)
+    {
+        for (var i = 0; i < rounds; i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+        }
+    }
+
+    /// <summary>다른 작업(스레드 풀)이 끝나길 기다리며 UI 작업을 처리한다.</summary>
+    public static async Task PumpUntil(Func<bool> condition, int timeoutMs = 5000)
+    {
+        var until = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+        while (!condition())
+        {
+            if (DateTime.UtcNow > until)
+            {
+                throw new TimeoutException("condition not met");
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(10);
+        }
+    }
+
+    public T Find<T>(string automationId)
+        where T : Control
+    {
+        var found = FindOrNull<T>(automationId);
+        return found ?? throw new InvalidOperationException("no control " + automationId);
+    }
+
+    public T? FindOrNull<T>(string automationId, Visual? root = null)
+        where T : Control =>
+        (root ?? Window).GetVisualDescendants().OfType<T>().FirstOrDefault(c => AutomationProperties.GetAutomationId(c) == automationId)
+        ?? (root as ILogical ?? Window).GetLogicalDescendants().OfType<T>().FirstOrDefault(c => AutomationProperties.GetAutomationId(c) == automationId);
+
+    public bool IsEffectivelyVisible(string automationId) => FindOrNull<Control>(automationId) is { IsEffectivelyVisible: true };
+
+    public string OpenFake(string name, DrawingDocument doc)
+    {
+        var path = Path.Combine(Root, "도면", name);
+        doc = new DrawingDocument(doc.Model, new SourceInfo(path, doc.Source.Version, DateTime.UtcNow), doc.Edit);
+        Files.Documents[path] = doc;
+        return path;
+    }
+
+    public void Dispose()
+    {
+        Window.Close();
+        Services.Dispose();
+        try
+        {
+            Directory.Delete(Root, recursive: true);
+        }
+        catch (IOException)
+        {
+            // 로그 파일이 아직 열려 있으면 임시 폴더는 OS가 정리한다.
+        }
+    }
+}
+
+/// <summary>가상 도면(코드로 구성). 회사 도면·실제 이름은 쓰지 않는다.</summary>
+internal static class Sample
+{
+    public const string Outline = "LY_OUTLINE";
+    public const string Locked = "LY_LOCKED";
+    public const string Off = "LY_OFF";
+    public const string Frozen = "LY_FROZEN";
+
+    public static Handle H(ulong v) => new(v);
+
+    private static Layer L(string name, int aci = 7, bool on = true, bool frozen = false, bool locked = false) =>
+        new(name, CadColor.FromAci(aci), "Continuous", on, frozen, locked, H(0x10));
+
+    public static DrawingModel Model(IEnumerable<Entity> entities, int decimals = 3, IEnumerable<BlockDefinition>? blocks = null, IEnumerable<TextStyle>? styles = null) =>
+        new(
+            new DrawingHeader(DwgVersion.AC1032, new DrawingUnits("Decimal", decimals, "Degrees"), "0", new Handle(0x10000), "ANSI_949"),
+            [L("0"), L(Outline, 1), L("레이어 10", 3), L("레이어 2", 5), L(Locked, 6, locked: true), L(Off, 3, on: false), L(Frozen, 4, frozen: true)],
+            entities, blocks, null, styles);
+
+    public static Entity Line(ulong h, double x1, double y1, double x2, double y2, string layer = Outline) =>
+        new LineEntity(H(h), layer, CadColor.ByLayer, "ByLayer", new Point2(x1, y1), new Point2(x2, y2));
+
+    /// <summary>AC-8의 12종(12번째는 블록 안 내용) 각 1개.</summary>
+    public static DrawingModel TwelveKinds()
+    {
+        var blk = new BlockDefinition("BLK", new Point2(0, 0), false, false, null, new EntityCollection(
+            [
+                new LineEntity(H(0x901), "0", CadColor.ByBlock, "ByLayer", new Point2(0, 0), new Point2(10, 0)),
+                new CircleEntity(H(0x902), "0", CadColor.ByLayer, "ByLayer", new Point2(5, 5), 3),
+            ]), H(0x900));
+        var dimBlk = new BlockDefinition("*D1", new Point2(0, 0), true, false, null, new EntityCollection(
+            [new LineEntity(H(0x911), "0", CadColor.ByLayer, "ByLayer", new Point2(60, 0), new Point2(80, 0))]), H(0x910));
+        var entities = new Entity[]
+        {
+            Line(1, 0, 0, 30, 0),
+            new CircleEntity(H(2), Outline, CadColor.FromAci(2), "ByLayer", new Point2(40, 10), 8),
+            new ArcEntity(H(3), Outline, CadColor.FromAci(3), "ByLayer", new Point2(60, 10), 8, 0, Math.PI),
+            new PolylineEntity(H(4), Outline, CadColor.FromAci(5), "ByLayer", [new PolylineVertex(new Point2(0, 20), 0.5), new PolylineVertex(new Point2(20, 20), 0), new PolylineVertex(new Point2(20, 30), 0)], true, PolylineSource.LightWeight, 0),
+            new EllipseEntity(H(5), Outline, CadColor.FromAci(6), "ByLayer", new Point2(50, 30), new Vector2(10, 0), 0.5, 0, 2 * Math.PI),
+            new SplineEntity(H(6), Outline, CadColor.FromAci(4), "ByLayer", 3, [new Point2(0, 40), new Point2(10, 50), new Point2(20, 30), new Point2(30, 45)], [0, 0, 0, 0, 1, 1, 1, 1], null, null, false),
+            new TextEntity(H(7), Outline, CadColor.ByLayer, "ByLayer", "고정 구멍 4-%%c10", new Point2(0, 60), 4, 0, 1, 0, "Standard", 0, 0, null),
+            new MTextEntity(H(8), Outline, CadColor.ByLayer, "ByLayer", "{\\fArial|b1;주의}\\P표면 처리", new Point2(40, 60), 3, 20, 0, 1, "Standard"),
+            new InsertEntity(H(9), Outline, CadColor.FromAci(1), "ByLayer", "BLK", new Point2(70, 40), new Vector2(1, 1), 0.3, []),
+            new HatchEntity(H(10), Outline, CadColor.FromAci(5), "ByLayer", "SOLID", true, [[new Point2(0, 70), new Point2(10, 70), new Point2(10, 80), new Point2(0, 80)]]),
+            new DimensionEntity(H(11), Outline, CadColor.ByLayer, "ByLayer", "Linear", [new Point2(60, 0), new Point2(80, 0)], 20, null, "*D1", new Vector2(0, 0)),
+        };
+        return Model(entities, blocks: [blk, dimBlk], styles: [new TextStyle("Standard", "txt.shx", null, null, 1, 0)]);
+    }
+
+    public static DrawingDocument Doc(DrawingModel model, ReadOnlyReason? reason = null, DwgVersion version = DwgVersion.AC1032, string path = "sample.dwg") =>
+        new(model, new SourceInfo(path, version, DateTime.UtcNow), new EditSession(model, reason));
+}
+
+internal static class Pixels
+{
+    /// <summary>캡처한 프레임에서 배경색이 아닌 픽셀 수.</summary>
+    public static int CountNot(Avalonia.Media.Imaging.WriteableBitmap bmp, Avalonia.Media.Color bg)
+    {
+        using var fb = bmp.Lock();
+        var count = 0;
+        var bytes = new byte[fb.RowBytes * fb.Size.Height];
+        System.Runtime.InteropServices.Marshal.Copy(fb.Address, bytes, 0, bytes.Length);
+        for (var y = 0; y < fb.Size.Height; y++)
+        {
+            for (var x = 0; x < fb.Size.Width; x++)
+            {
+                var i = (y * fb.RowBytes) + (x * 4);
+                if (Math.Abs(bytes[i] - bg.B) + Math.Abs(bytes[i + 1] - bg.G) + Math.Abs(bytes[i + 2] - bg.R) > 24)
+                {
+                    count++;
+                }
+            }
+        }
+
+        return count;
+    }
+}
