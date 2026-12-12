@@ -1,6 +1,7 @@
 # 아키텍처
 
 상태: 승인됨 (승인 ①, 2026-12-12)
+승인 후 보완: 변경 이력 참고
 
 > 기본 모드로 작성했다. 입력: `docs/requirements.md`(검토 대기, 차단 질문 해결됨), 스킬 `cad-acadsharp`, `stack-avalonia`, `stack-wpf`(비교용).
 > `[스파이크 확인]` 표시는 `docs/spikes/spike-plan.md`의 기술 검증 결과로 확정할 값이다. `[가정]`은 사람이 확인할 제안값이다(15절).
@@ -96,7 +97,7 @@ flowchart LR
 - **MEAS** `Core/Geometry/Measure`: 거리·각도·면적·둘레.
 - **CMP** `Core/Compare`: `CompareEngine`, 레이어·블록 정의 비교, `DiffCsvWriter`.
 - **DISP** `Core/Display`: `DisplayListBuilder`(엔티티 → 그리기 원시 도형, 블록 인스턴싱), `ColorResolver`(ACI 표, BYLAYER/BYBLOCK, 7번 반전), `FontResolver`(스타일 글꼴 → 대체 글꼴, 대체 현황), `ITextMetrics`(문자 크기 계산 계약, Desktop이 구현).
-- **SETM** `Core/Settings`: 설정 모델(글꼴 매핑, 배경, 비교 기본값, 스냅, 최근 파일) + `schemaVersion`.
+- **SETM** `Core/Settings`: 설정 모델(글꼴 매핑, 배경, 비교 기본값, 스냅 종류별 기본값, 창·패널 배치, 로그 수준) + `schemaVersion`. 최근 파일은 별도 저장소(5.8).
 - **DIAG** `Core/Diagnostics`: `ErrorCode`, `OperationId`(작업 상관 ID), 로그에 넣을 수 있는 값만 만드는 `SafeLogValue`(파일 이름만).
 
 ### 3.2 ACadSharp 경계 규칙
@@ -151,7 +152,7 @@ flowchart LR
 | F-10 | AC-42, AC-43 | SVC(최근 파일), SETM | 5.8 `IRecentFilesStore` |
 | F-11 | AC-44~AC-46 | DISP `FontResolver`, SETM, SVC(설정 저장), SHELL(설정·대체 현황) | 5.7 `FontResolver`, 5.8 |
 | F-12 | AC-47 | DISP(7번 반전), SETM, CANVAS | 5.7 `ColorResolver`, 5.8 |
-| F-13 | AC-48, AC-49, AC-52 | SHELL(비교 설정·진행), DWG, CMP | 5.2, 5.5 `CompareAsync` |
+| F-13 | AC-48, AC-49, AC-52 | SHELL(비교 설정·진행, 파일 선택 즉시 사전 확인), DWG, CMP, SVC(메모리 예산 확인) | 5.2 `ProbeAsync`(S-5 흐름), 5.5 `CompareAsync`, 9.1 |
 | F-13 | AC-50 | SHELL(경로 정규화 비교) | 5.5 사전 검사 `SameFile` |
 | F-13 | AC-51 | SHELL, DWG | 5.2 실패 결과에 대상(A/B) 표시 |
 | F-13 | AC-53 | DWG(읽기 전용) | 5.2 열기 규칙 |
@@ -173,7 +174,7 @@ flowchart LR
 | F-19 | AC-83 | DWG(변경 반영 쓰기), 왕복 테스트 | 5.3, SP-1 |
 | F-19 | AC-84 | DWG, 사람 수동 확인(회사 PC) | SP-1, SP-2, SP-6 |
 | F-20 | AC-85, AC-86 | EDIT `CommandStack` | 5.4 |
-| F-21 | AC-87, AC-88 | SNAP, TOOLS, CANVAS(스냅 표시) | 5.6 `SnapService` |
+| F-21 | AC-87, AC-88 | SNAP, TOOLS, CANVAS(스냅 표시), SETM(스냅 종류별 기본값) | 5.6 `SnapService`, 5.8 `SnapDefaults` |
 | F-22 | AC-89 | EDIT `DeleteCommand`, DWG | 5.4 |
 | F-23 | AC-90 | EDIT `MoveCommand`, TOOLS | 5.4, SP-6 |
 | F-24 | AC-91 | EDIT `CopyCommand`(새 핸들), DWG | 5.4, SP-2, SP-6 |
@@ -258,6 +259,12 @@ LoadReport { DwgVersion Version;
   - 시간 제한 120초 초과 → `OpenTimeout`(AC-35). 취소 → `Cancelled`(AC-4). 둘 다 이전 문서 상태를 건드리지 않는다(새 문서는 성공 후에만 교체).
   - ACadSharp가 읽기 중 취소를 지원하지 않으면 백그라운드 작업 결과를 버리는 방식으로 처리한다. 버려진 작업이 남기는 부하가 크면 작업자 프로세스로 분리(SP-5).
   - 진행 표시: 읽기 단계의 비율을 라이브러리가 주지 않으면 그 단계는 "읽는 중"(비율 없음), 변환·표시 준비 단계는 비율로 보인다 [스파이크 확인].
+- **비교 설정(S-5)의 선택 즉시 사전 확인** (승인 후 보완, ui-guide R-2). 새 계약은 없고 기존 `ProbeAsync`를 쓰는 흐름 합의다.
+  1. A 또는 B 경로가 정해지면(찾아보기·끌어다 놓기·A·B 바꾸기·초기값 채우기) 그 쪽만 백그라운드로 `ProbeAsync`를 부른다. 경로가 다시 바뀌면 이전 호출을 취소하고 결과를 버린다(마지막 경로의 결과만 표시). 앞 6바이트·크기·공유 열기만 보므로 수십 ms 수준이며 진행 대화상자를 띄우지 않는다.
+  2. 결과별 S-5 표시: `UnsupportedVersion`·`CorruptFile`(형식 판별 실패)·`FileNotFound`·`FileLocked` → 해당 입력란 아래 인라인 오류, `[비교]` 비활성. 200MB 초과 → 인라인 경고(`warn.FileTooLarge` 문구)만 띄우고 `[비교]`는 활성이며, 경고가 보이는 상태에서 `[비교]`를 누르면 계속을 고른 것으로 보고 `SizeWarningAccepted=true`로 연다 `[가정]`(AC-34의 "계속/취소" 선택을 인라인 경고 + 비교/취소 버튼으로 충족. ui-designer가 확인 대화상자를 원하면 그 방식으로 바꾼다).
+  3. `[비교]` 활성 조건은 ui-guide S-5 조건 + 두 파일 모두 Probe 성공(또는 크기 경고만). Probe가 아직 끝나지 않았으면 `[비교]`는 비활성으로 두고 입력란에 "확인 중…"을 표시한다.
+  4. Probe는 선택 시점의 사전 확인일 뿐이다. 비교를 시작할 때 `OpenAsync`가 같은 검사를 다시 하므로(파일이 그 사이 바뀌거나 잠길 수 있음), 그때 실패하면 기존 AC-51 흐름(A/B 표시 오류 → S-5)으로 처리한다.
+  5. S-1·S-4의 일반 열기는 지금처럼 열기 직전에 `ProbeAsync` → 필요 시 `confirm.FileTooLarge` → `OpenAsync` 순서다.
 - 오류 코드(`ErrorCode`): `UnsupportedVersion`, `CorruptFile`, `FileLocked`, `FileNotFound`, `FileTooLarge`(경고), `OpenTimeout`, `Cancelled`, `OutOfMemoryGuard`, `SaveFailed`, `SaveTargetReadOnly`, `UnsupportedSaveVersion`, `SameFile`(비교), `Unexpected`. 사용자 문구는 ui-guide 문구 사전이 코드별로 정한다.
 
 ### 5.3 저장 (FILES `SafeFileSaver` + DWG 반영기)
@@ -293,7 +300,7 @@ EditSession  { CommandStack Stack; bool IsDirty; string CurrentLayer; HashSet<Ha
 - 공통 규칙: 잠긴 레이어의 객체는 명령 대상에서 뺀다(AC-27, 요구 6.4 공통). 빈 대상이면 명령을 만들지 않는다. 모든 명령은 `TouchedHandles`를 `PendingSaveHandles`에 더한다(Undo·Redo 때도).
 - 대화형 입력(TOOLS): 각 도구는 `PointRequested(prompt) → Point 입력(클릭/스냅/좌표 입력 상자) → … → Completed(cmd) | Cancelled`의 상태 기계다. Esc는 어느 단계에서든 취소. UI는 포인터 좌표를 도면 좌표로 바꿔 넘기기만 한다.
 - MTEXT 내용 수정: 서식 코드가 없는 MTEXT는 일반 문자로 편집, 서식 코드가 있으면 서식 코드를 그대로 보여 주는 원문 편집으로 연다 `[가정]`(15절 6번).
-- 이동·복사 대상 종류: AC-8의 12종 전부. 단 DIMENSION·HATCH·속성 블록은 SP-6 결과에 따라 제외될 수 있다.
+- 이동·복사 대상 종류: AC-8의 12종 전부. 단 DIMENSION·HATCH·속성 블록은 SP-6 결과에 따라 제외될 수 있다. SP-6이 실패하면 DIMENSION·HATCH를 이동·복사 대상에서 빼는 것을 승인 ①(2026-12-12)에서 허용했다(속성 블록은 SP-6 결과를 보고 다시 판단).
 
 ### 5.5 비교 엔진 (CMP)
 ```
@@ -367,11 +374,35 @@ DiffStyleMap    — CompareResult.StatusA/B → 차이 종류별 색(ui-guide �
 
 ### 5.8 설정·최근 파일 (SETM / SVC)
 ```
-AppSettings { int SchemaVersion = 1; FontMapping[] FontMappings (원래 글꼴 이름 → 대체 글꼴 패밀리); string DefaultFont;
-              Background Background (Black|White); CompareDefaults; bool SnapOn; }
+AppSettings {
+  int SchemaVersion = 1;                         // 아직 배포 전이라 1 유지. 배포 후 필드 의미가 바뀔 때만 올린다
+  FontMapping[] FontMappings;                    // 원래 글꼴 이름 → 대체 글꼴 패밀리 (AC-46)
+  string DefaultFont = "<번들 한글 글꼴>";         // 기본 대체 글꼴 (AC-44)
+  Background Background = Black;                 // Black | White (AC-47, ui-guide Q-2 기본 검정)
+  CompareDefaults Compare { double Tolerance = 0.001; bool GeometryOnly = false }   // F-17. 제외 레이어 기본값은 두지 않음(ui-guide S-8)
+  SnapDefaults Snap { bool Enabled = true; bool Endpoint = true; bool Midpoint = true }  // F-21, AC-87. 끝점·중점 따로
+  WindowLayout Window {                          // ui-guide 9절 창·패널 복원 (Q-16)
+    WindowBounds? Bounds { double X, Y, Width, Height }   // 일반(복원) 상태의 위치·크기, DIP. null이면 처음 실행 규칙
+    bool IsMaximized = false;
+    PanelState LayerPanel    { double Width = 240; bool IsCollapsed = false }   // 200~400
+    PanelState PropertyPanel { double Width = 280; bool IsCollapsed = false }   // 240~420
+    PanelState DiffListPanel { double Width = 380; bool IsCollapsed = false }   // 320~560 (S-6)
+    bool DiffDetailCollapsed = false }           // S-6 "선택한 차이" 상세 접힘
+  string LogLevel = "Information";               // 8절. Information | Debug. 화면 없음(파일 직접 수정) [가정]
+}
 ISettingsStore { AppSettings Load(); void Save(AppSettings s) }   // %APPDATA%\IdpDrawingTool\settings.json
 IRecentFilesStore { IReadOnlyList<string> Items; Add(path); Remove(path); Clear() }   // 최대 10, recent.json
 ```
+- 기존 `bool SnapOn`은 `Snap.Enabled`로 옮겼고 `CompareDefaults`의 내용을 적었다. 나머지 필드는 추가다. `ISettingsStore`·`IRecentFilesStore` 계약은 그대로다.
+- **각 값의 바뀌는 시점** `[가정]`
+  - 글꼴 매핑·기본 글꼴·비교 기본값·스냅 기본값: S-8 `[확인]` 때 저장. 글꼴 매핑은 다음에 도면을 열 때 적용(ui-guide S-8 문구).
+  - 배경: S-8과 도구 모음 `배경` 전환 모두 같은 값을 바꾸고 즉시 저장(다음 실행에도 유지).
+  - 스냅: 설정 값은 **시작 시 기본값**이다. 도구 모음 스냅 토글·끝점/중점 드롭다운은 그 세션에만 적용하고 설정 파일을 바꾸지 않는다(S-8 "스냅 기본 켜짐" 표현과 일치).
+  - 창·패널 배치: 앱 종료 시 한 번 저장. 최대화 상태에서 끝나면 `IsMaximized=true`, `Bounds`는 마지막 일반 상태 값을 유지한다. 창 폭 1280 미만에서 속성 패널이 **자동으로** 접힌 것은 저장하지 않고, 사용자가 직접 접거나 편 것만 저장한다.
+  - 같은 세션 안에서 S-5에 남는 직전 비교 값(ui-guide S-5)은 설정이 아니라 메모리 상태다.
+- **복원 시 검증**(설정 파일은 사용자가 고칠 수 있는 입력으로 본다, 7절): `Bounds`가 현재 연결된 어느 화면의 작업 영역과도 겹치지 않으면(모니터 분리·해상도 변경) 버리고 처음 실행 규칙(작업 영역 90%, 가운데)을 쓴다. 크기는 최소 1024×680으로, 패널 너비는 각 범위로 자른다. JSON으로 읽히지만 값이 음수·NaN·범위 밖이면 해당 필드만 기본값(파일 전체를 버리는 것은 아래 읽기 실패 규칙일 때만). 허용 오차는 S-5와 같은 범위(0 초과 1000 이하)를 벗어나면 기본값.
+- 앱 종료 시 배치 저장이 실패하면 사용자에게 알리지 않고 `Warning` 로그만 남긴다(종료를 막지 않음). S-8 `[확인]` 저장 실패는 ui-guide `error.settingsSaveFailed`.
+- 설정 파일에는 경로·도면 내용이 없다(최근 파일은 `recent.json`). 로그에 설정 값 전체를 남기지 않는다.
 - 읽기 실패·형식 오류·미래 `SchemaVersion`이면 기본값으로 시작하고 원래 파일을 `settings.json.invalid`로 남긴 뒤 경고 로그(설정 손상으로 앱이 못 뜨는 일 방지).
 - 글꼴 매핑의 대체 글꼴은 **설치된 글꼴 패밀리 이름 또는 번들 글꼴만** 고를 수 있다. 임의 글꼴 파일 경로는 받지 않는다(7절).
 - 저장소에는 가상 매핑 예시만 둔다(`samples/settings.example.json`, 예: `sample_kr.shx → 번들 한글 글꼴`). 회사 글꼴 이름은 넣지 않는다(Q-21).
@@ -428,6 +459,18 @@ IRecentFilesStore { IReadOnlyList<string> Items; Add(path); Remove(path); Clear(
 | 메모리 | ≤ 1.5GB (보기: 모델 + 보관 문서 + 표시 목록, 비교: 모델 2개, 문서 보관 안 함) | 요구 9.2, 3.3의 `retainForSave=false` |
 | 상한 | 파일 200MB 경고, 열기 120초 중단 | AC-34, AC-35 |
 | Undo | 100단계 보관(요구 최소 50). 불변 레코드라 단계당 메모리는 바뀐 객체 수에 비례 | AC-86 |
+
+### 9.1 보기 + 비교 동시 메모리 정책 (승인 후 보완, ui-guide Q-4·R-3)
+- **문제**: ui-guide는 비교하는 동안 보기 중 도면(S-4)을 메모리에 유지한다(Q-4). 이때 메모리 = 보기(모델 + 보관 문서 `CadDocument` + Undo + 표시 목록·공간 인덱스·Skia 캐시) + 비교(모델 2개 + 표시 목록 2벌, 문서 보관 안 함). 요구 9.2의 1.5GB는 "성능 기준 도면을 열었을 때"(보기 하나)의 기준이고, 9절 표는 비교 단독도 1.5GB 안을 목표로 한다. 둘을 동시에 두는 경우는 요구에 수치가 없지만, 성능 기준 도면(10만) 보기 + 5만+5만 비교를 합치면 1.5GB를 넘을 수 있다. 비율(파일 크기당 메모리)은 아직 측정값이 없다.
+- **결정: 조건부 유지** `[가정]`. 근거: 대부분의 비교 대상은 기준 도면보다 작아 유지해도 상한 안에 들어갈 가능성이 높고, 유지하면 비교를 닫을 때 바로 돌아오는 편의(Q-4)를 얻는다. 넘을 때만 사용자에게 알리고 보기 도면을 닫아 상한을 지킨다. "항상 허용"은 8GB 기준 PC에서 메모리 부족·스왑으로 반응 목표(AC-19, AC-54)를 깰 수 있고, "항상 닫기"는 작은 도면에서도 매번 다시 열게 해 편의를 잃는다.
+  1. **항상**: 비교 작업 공간이 열려 있는 동안 보기 도면의 **다시 만들 수 있는 캐시**(표시 목록, 공간 인덱스, `SKPicture`·비트맵)는 해제한다. 모델·보관 문서·Undo·선택·뷰포트·`ViewVisibility`는 유지한다(저장하지 않은 편집과 실행 취소를 잃지 않게). 비교를 닫으면 백그라운드로 표시 목록·인덱스를 다시 만들고 그동안 캔버스에 "표시 준비 중…"(ui-guide S-4 상태 그대로).
+  2. **비교 시작 전 예산 확인**(SVC `MemoryBudget`, Desktop 서비스. Core 계약 변경 없음): `예상 = (캐시 해제 후 현재 프로세스 작업 집합) + k × (A 크기 + B 크기)`. `k`는 비교 모드에서 파일 1바이트당 메모리 배수로 **SP-3에서 측정해 상수로 정한다**(측정 전 임시값 25 `[가정]`, 20MB 파일 1개가 약 500MB). 파일 크기는 S-5 `ProbeAsync`의 `SizeBytes`를 쓴다.
+     - `예상 ≤ 1.5GB` → 유지하고 비교.
+     - `예상 > 1.5GB` → 확인 대화상자 "비교를 시작하면 보기 중 도면을 닫습니다."(문구는 ui-guide가 정함, Q-4에 이미 예고). 보기 도면에 `*`가 있으면 먼저 저장 확인(AC-77, S-7 (a)) 흐름을 거친다. 취소하면 S-5로 돌아간다. 확인하면 보기 도면을 닫은 뒤 비교하고, 비교를 닫으면 S-1로 간다.
+  3. **보조 안전장치**: 실제 작업 중 상한은 기존 메모리 감시(7절, 작업 집합 3GB `[가정]` → `OutOfMemoryGuard`)가 맡는다. 비교가 이 감시로 중단되면 비교만 실패하고 보기 도면은 그대로 남는다(비교 결과는 성공 후에만 만들기 때문).
+- 보기 도면이 없으면(S-1에서 비교 시작) 1·2는 해당 없고 3만 적용된다.
+- **SP-3 측정 항목 추가 필요**(spike-plan.md는 이 문서에서 고치지 않음, 팀장 경유 반영): (a) 비교 모드에서 파일 크기당 메모리 배수 `k`(FX-PERF에서 잘라 만든 5만 객체 쌍 + 더 작은 쌍 1개 이상으로 선형성 확인), (b) 보기(FX-PERF, 원본 문서 보관) 상태에서 캐시(표시 목록·인덱스·Skia) 해제 전후 작업 집합, (c) 보기 유지 + 5만+5만 비교의 최대 작업 집합(1.5GB와 비교, 결과는 정보로 기록하고 성공 기준으로 삼지 않음), (d) 비교를 닫은 뒤 표시 목록·인덱스 재생성 시간.
+- `k`와 1.5GB 비교 기준이 SP-3 측정 뒤 맞지 않으면(예: 유지해도 거의 항상 넘음) "항상 닫기"로 단순화하는 것을 사람에게 올린다.
 
 ## 10. 사내 연동 지점
 - 없음. 서버·DB·사내 시스템 연동, 환경변수 접속 정보 없음. 패키지 미러 주소는 devops가 환경변수로만 다룬다(AGENTS.md).
@@ -493,6 +536,7 @@ scripts/                         # devops: .sh/.ps1 쌍
 | ACadSharp DWG 쓰기 결과가 ZWCAD 2024에서 안 열리거나 손상 경고 | F-19 핵심 실패 | 형식 바꾸기 → 새 문서 쓰기 방식 비교 → ODA SDK(유료) 검토 → 범위 축소(pm 재호출) | SP-1 |
 | ZWCAD가 저장할 때 핸들을 다시 매김 | AC-56 전제 붕괴 | 기하 대응 중심 비교로 재설계(요구 변경) | SP-2 |
 | 10만 객체 반응 100ms 미달(내장 그래픽) | AC-19 | 비트맵 미리보기·LOD·인스턴싱, 그래도 미달이면 기준 조정 협의 | SP-3 |
+| 보기 유지 + 비교 동시 메모리가 1.5GB 초과 | 기준 PC에서 스왑·반응 저하 | 9.1 조건부 유지(캐시 해제 + 예산 확인 후 필요 시 보기 도면 닫기), 측정 후 "항상 닫기"로 단순화 검토 | SP-3 추가 측정(9.1) |
 | 한글 코드 페이지·글꼴 배치 차이 | AC-12 | 어댑터 직접 디코딩, 정렬 차이 도움말 고지 | SP-4 |
 | 손상 파일로 프로세스 종료·중단 불가 | AC-32, AC-35 | 작업자 프로세스 분리 | SP-5 |
 | 치수·해치 이동·복사 저장 불량 | AC-90, AC-91 일부 | 해당 종류 이동·복사 제외 | SP-6 |
@@ -501,14 +545,16 @@ scripts/                         # devops: .sh/.ps1 쌍
 | 비교 정답 쌍이 ACadSharp 생성 파일뿐이면 실제 ZWCAD 개정과 차이 | 지표 3 과대평가 | FX-REV(사람이 ZWCAD로 만든 가상 개정본) 추가 | test-plan |
 
 ## 15. 사람이 판단할 사항
-1. **Avalonia 11.3(스킬 기준) vs 12.2(최신 안정판)**: 추천 11.3.23. 근거: 팀 스킬 규칙이 11.x이고 Headless 테스트·주변 패키지가 검증됐다. 12.x를 원하면 스킬 갱신이 먼저다.
-2. **번들 한글 글꼴(OFL) 포함**: 추천 포함. 근거: Mac·Windows 화면 일치, 설치 글꼴과 무관한 한글 표시. 배포 크기 수 MB 증가. 후보(Noto Sans KR / 나눔고딕) 선택.
-3. **기본 저장 형식 AC1032(DWG 2018)**: SP-1로 확정하되 ZWCAD 2024 확인은 사람(회사 PC)이 해야 한다.
+> 승인 ①(2026-12-12)에서 1·2·3·5번은 추천안대로 채택됐다. 아래에 결과를 함께 적는다.
+1. **Avalonia 11.3(스킬 기준) vs 12.2(최신 안정판)**: 추천 11.3.23. 근거: 팀 스킬 규칙이 11.x이고 Headless 테스트·주변 패키지가 검증됐다. 12.x를 원하면 스킬 갱신이 먼저다. → **채택: Avalonia 11.3(11.3.23).**
+2. **번들 한글 글꼴(OFL) 포함**: 추천 포함. 근거: Mac·Windows 화면 일치, 설치 글꼴과 무관한 한글 표시. 배포 크기 수 MB 증가. 후보(Noto Sans KR / 나눔고딕) 선택. → **채택: 포함.** 후보 중 어느 글꼴인지는 미정(SP-4 비교 후 결정).
+3. **기본 저장 형식 AC1032(DWG 2018)**: SP-1로 확정하되 ZWCAD 2024 확인은 사람(회사 PC)이 해야 한다. → **채택: AC1032 `[가정]`, 회사 PC에서 ZWCAD 2024로 확인 필요.**
 4. **코드 서명**: 서명하지 않은 exe는 SmartScreen·백신 경고가 날 수 있다. 사내 인증서로 서명할지, 사내 배포 경로(허용 목록 등)로 해결할지.
-5. **SP-6 실패 시 DIMENSION·HATCH 이동·복사 제외 허용 여부**.
-6. `[가정]` 세부값 확인: 기존 `.bak` 덮어쓰기, 현재 레이어(CLAYER) 저장, 각도 비교 방식, `GeometryOnly`에서도 레이어 비교, 제외 레이어 판정(A·B 어느 쪽이든), 차이 목록 정렬, 선 굵기 무시, 확대 범위, 메모리 감시 3GB, 로그 보관 14일·10MB, MTEXT 서식 코드 편집 방식.
+5. **SP-6 실패 시 DIMENSION·HATCH 이동·복사 제외 허용 여부**. → **채택: 허용**(SP-6 실패 시 두 종류를 이동·복사 대상에서 뺀다, 5.4).
+6. `[가정]` 세부값 확인: 기존 `.bak` 덮어쓰기, 현재 레이어(CLAYER) 저장, 각도 비교 방식, `GeometryOnly`에서도 레이어 비교, 제외 레이어 판정(A·B 어느 쪽이든), 차이 목록 정렬, 선 굵기 무시, 확대 범위, 메모리 감시 3GB, 로그 보관 14일·10MB, MTEXT 서식 코드 편집 방식. (승인 후 보완에서 추가) 보기+비교 조건부 유지와 메모리 배수 임시값 `k=25`(9.1), S-5 크기 경고에서 `[비교]`=계속(5.2), 스냅 도구 모음 변경은 세션 한정·배경 전환은 저장(5.8), 로그 수준 설정은 파일 직접 수정(5.8).
 
 ## 16. 변경 이력
 | 날짜 | 변경 내용 | 사유 | 영향받는 문서 |
 |---|---|---|---|
 | 2026-12-12 | 최초 작성(검토 대기). 스택(Avalonia 11.3.23, .NET 10, ACadSharp 3.8.67), Core 계약, 스파이크 SP-1~SP-6 | 요구사항 검토 대기본 기반 설계 | docs/spikes/spike-plan.md(신규), ui-guide(작성 예정), test-plan(작성 예정) |
+| 2026-12-12 | 승인 ① 시 합의한 후속 보완: 5.8 `AppSettings` 필드 추가(창·패널 배치, 스냅 끝점·중점, 배경 기본 검정, 로그 수준)와 저장·복원 규칙, 5.2 S-5 선택 즉시 `ProbeAsync` 흐름, 9.1 보기+비교 동시 메모리 정책(조건부 유지), 15절 채택 결과 표시(Avalonia 11.3, 번들 OFL 글꼴, AC1032 `[가정]`, SP-6 실패 시 DIMENSION·HATCH 제외), 4절 추적표 F-13·F-21 연결 보강, 14절 위험 1행 | ui-designer 지적(ui-guide 13.2 Q-2·Q-4·Q-16, 13.3 R-1~R-3)을 승인 때 합의 | spike-plan(SP-3 측정 항목 추가 필요), ui-guide(9.1 비교 시작 확인 문구, S-5 크기 경고 방식 확인), test-plan(설정 복원·S-5 Probe·메모리 정책 시험) |
