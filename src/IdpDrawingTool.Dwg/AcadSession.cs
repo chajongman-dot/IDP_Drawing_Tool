@@ -1,0 +1,40 @@
+using ACadSharp;
+using IdpDrawingTool.Core.Files;
+using IdpDrawingTool.Core.Model;
+
+namespace IdpDrawingTool.Dwg;
+
+/// <summary>
+/// 어댑터가 소유하는 열린 도면 세션. 읽은 <see cref="CadDocument"/>를 그대로 보관한다(architecture 3.3).
+/// Core·Desktop은 이 형식을 모른다.
+/// </summary>
+internal sealed class AcadSession : IFormatSession
+{
+    public AcadSession(CadDocument document, int unreadInfoCount, bool isReadOnly)
+    {
+        Document = document;
+        UnreadInfoCount = unreadInfoCount;
+        IsReadOnly = isReadOnly;
+    }
+
+    public CadDocument Document { get; }
+
+    /// <summary>저장하면 사라질 수 있는 정보 수(열 때 정해짐, AC-81).</summary>
+    public int UnreadInfoCount { get; }
+
+    public bool IsReadOnly { get; }
+
+    /// <summary><c>Add</c> 예외로 문서가 오염됨. 이후 저장은 모두 거부한다(3.3).</summary>
+    public bool IsCorrupted { get; private set; }
+
+    /// <summary>이번 세션에서 .bak 을 이미 만든 경로(AC-80, 처음 한 번만).</summary>
+    public HashSet<string> BackedUpPaths { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// <c>Add</c>는 끝났지만 <c>EditSession.ApplyHandleRemap</c>이 아직 안 된 임시 ID → 실제 핸들.
+    /// 반영이 중간에 실패해도 다시 <c>Add</c>하지 않기 위한 표(3.3).
+    /// </summary>
+    public Dictionary<Handle, Handle> StashedRemap { get; } = [];
+
+    public void MarkCorrupted() => IsCorrupted = true;
+}

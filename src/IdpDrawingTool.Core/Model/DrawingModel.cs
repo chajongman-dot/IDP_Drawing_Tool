@@ -64,5 +64,10 @@ public sealed class DrawingModel
     /// <summary>모형 공간에서 핸들로 찾는다(편집 1차 범위). 없으면 null.</summary>
     public Entity? Find(Handle handle) => ModelSpace.TryGet(handle, out var e) ? e : null;
 
+    /// <summary>
+    /// 저장 성공 뒤 어댑터가 도면의 현재 DWG 버전을 갱신한다(AC-108). 헤더의 다른 값은 그대로.
+    /// </summary>
+    public void SetSourceVersion(DwgVersion version) => Header = Header with { SourceVersion = version };
+
     public bool IsLayerLocked(string layerName) => _layers.TryGetValue(layerName, out var l) && l.IsLocked;
 }
