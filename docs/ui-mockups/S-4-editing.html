@@ -94,11 +94,26 @@ body{font-family:"Malgun Gothic","맑은 고딕",system-ui,sans-serif;font-size:
 .prompt .warn{color:var(--color-warning);font-size:var(--font-xs);margin-left:auto}
 .prompt .inp.active{background:var(--color-surface);border-color:var(--color-primary);color:var(--color-text)}
 .status .link{color:var(--color-primary);margin-left:auto;border-left:1px solid var(--color-border)}
+
+.editbar{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+.zoomprev,.prompt.pz,.status>span.zs{display:none}
+.eb .tt.t2{display:none !important}
+#zoomw:checked ~ .app .zoomprev{display:inline}
+#zoomw:checked ~ .app .mvprev{display:none}
+#zoomw:checked ~ .app .prompt.pm{display:none}
+#zoomw:checked ~ .app .prompt.pz{display:flex}
+#zoomw:checked ~ .app .status>span.zs{display:flex;font-weight:600}
+#zoomw:checked ~ .app .eb.mv{background:none;color:var(--color-text);box-shadow:none}
+#zoomw:checked ~ .app .eb.zw{opacity:1;background:rgba(37,99,235,.12);color:var(--color-primary);box-shadow:inset 0 -2px 0 var(--color-primary)}
+#zoomw:checked ~ .app .eb.zw .t1{display:none !important}
+#zoomw:checked ~ .app .eb.zw:hover .t2,#zoomw:checked ~ .app .eb.zw:focus-visible .t2{display:block !important}
+.note label{color:#1D4ED8;text-decoration:underline;cursor:pointer}
 </style>
 </head>
 <body>
-<p class="note">정적 시안(편집 중) — 상황: 원 2개와 치수 1개를 선택하고 이동(M)을 실행 → 치수는 이동할 수 없는 종류로 제외(SP-6 결과 예시) → 기준점으로 왼쪽 아래 끝점을 지정 → 목표점 단계에서 커서가 아래 변의 중점에 스냅된 순간. 제품 코드가 아님. 도면·파일 이름·경로는 모두 가상 값. 도구 모음의 ◐(배경) 버튼을 누르면 캔버스 배경이 검정↔흰색으로 바뀐다(CSS만 사용). 캔버스 오른쪽 세로 막대가 새 "편집 도구 막대"(F-38): 이동 명령 진행 중이라 이동 단추가 눌림, 문자 내용 수정은 선택 조건 때문에 비활성(마우스를 올리면 이유 툴팁). 아이콘은 ui-guide의 path 데이터와 같다. 상단 도구 모음의 편집 단추는 막대로 옮겼다.</p>
+<p class="note">정적 시안(편집 중) — 상황: 원 2개와 치수 1개를 선택하고 이동(M)을 실행 → 치수는 이동할 수 없는 종류로 제외(SP-6 결과 예시) → 기준점으로 왼쪽 아래 끝점을 지정 → 목표점 단계에서 커서가 아래 변의 중점에 스냅된 순간. 제품 코드가 아님. 도면·파일 이름·경로는 모두 가상 값. 도구 모음의 ◐(배경) 버튼을 누르면 캔버스 배경이 검정↔흰색으로 바뀐다(CSS만 사용). 캔버스 오른쪽 세로 막대가 새 "편집 도구 막대"(F-38): 이동 명령 진행 중이라 이동 단추가 눌림, 문자 내용 수정은 선택 조건 때문에 비활성(마우스를 올리면 이유 툴팁). 아이콘은 ui-guide의 path 데이터와 같다. 상단 도구 모음의 편집 단추는 막대로 옮겼다. <b>2026-12-13: 새 기능 5종 단추(원·호·회전·색·선종류·구역 확대)를 더해 막대는 15단추</b>(그룹: 선택 / 그리기 / 수정 / 문자·레이어·스타일 / 실행 취소 / 보기·스냅, 구분선 5개, 필요 높이 571, 알림 띠가 있어 모자라면 스크롤). 이동 중에는 구역 확대 단추가 비활성(마우스를 올리면 이유). <label for="zoomw">구역 확대 지정 중 보기로 전환(체크 상자, 다시 누르면 이동 보기)</label>: 구역 확대 단추가 눌림, 캔버스에 굵은 점선 파랑 사각형 + 모서리 표식 + 돋보기 커서, 안내줄·상태 표시줄 문구가 바뀐다.</p>
 <input type="checkbox" id="bgw" class="bgtoggle" aria-label="배경 흰색">
+<input type="checkbox" id="zoomw" class="bgtoggle" aria-label="구역 확대 지정 중 보기">
 <div class="app" role="application" aria-label="도면 도구">
   <div class="titlebar">샘플-브래킷.dwg* — 도면 도구<span class="win">–□✕</span></div>
   <div class="menubar"><span>파일</span><span>편집</span><span>보기</span><span>비교</span><span>도구</span><span>도움말</span></div>
@@ -168,7 +183,7 @@ body{font-family:"Malgun Gothic","맑은 고딕",system-ui,sans-serif;font-size:
             <text x="790" y="527">도면번호</text><text x="880" y="527">SMP-0001</text>
             <text x="790" y="563">축척</text><text x="880" y="563">1:1</text>
           </g>
-          <!-- 미리보기: 기준점(150,440) → 커서 고무줄 선, 유령 객체 (cad-preview 점선 4/4) -->
+          <g class="mvprev"><!-- 미리보기: 기준점(150,440) → 커서 고무줄 선, 유령 객체 (cad-preview 점선 4/4) -->
           <g fill="none" stroke="var(--cad-preview)" stroke-width="1" stroke-dasharray="4 4">
             <path d="M150 440 L305 440"/>
             <circle cx="375" cy="380" r="18"/><circle cx="845" cy="380" r="18"/>
@@ -183,12 +198,20 @@ body{font-family:"Malgun Gothic","맑은 고딕",system-ui,sans-serif;font-size:
           <g stroke="var(--cad-cursor)" stroke-width="1" fill="none">
             <path d="M283 440H303M307 440H327M305 418V438M305 442V462"/>
           </g>
-        </svg>
+        </g>
+          <!-- 구역 확대 지정 중(체크 상자로 전환): 첫 모서리 (300,150) → 커서 (640,340). 굵은 점선 2px(8/4) cad-window-stroke, 채우기 없음, 모서리 6x6 채운 표식, 커서는 선택 상자 대신 돋보기 기호 -->
+          <g class="zoomprev">
+            <rect x="300" y="150" width="340" height="190" fill="none" stroke="var(--cad-selection)" stroke-width="2" stroke-dasharray="8 4"/>
+            <g fill="var(--cad-selection)"><rect x="297" y="147" width="6" height="6"/><rect x="637" y="147" width="6" height="6"/><rect x="297" y="337" width="6" height="6"/><rect x="637" y="337" width="6" height="6"/></g>
+            <g stroke="var(--cad-cursor)" stroke-width="1" fill="none"><path d="M620 340H660M640 320V360"/><circle cx="652" cy="352" r="4" stroke-width="1.5"/><path d="M655 355 L660 360" stroke-width="1.5"/></g>
+          </g>
+          </svg>
       </div>
       <div class="tabs"><span class="tab on">모형</span><span class="tab">배치1</span><span class="tab">배치2</span></div>
-      <div class="prompt"><span><b>이동</b> · 목표점을 지정하세요 <span class="msg">(기준점 0.000, 0.000)</span></span><span class="inp active" role="textbox" aria-label="좌표 입력">x,y 또는 @dx,dy</span><span class="msg" style="font-size:var(--font-xs)">Enter 확인 · Esc 취소</span><span class="warn">⚠ 선택한 객체 중 이동할 수 없는 종류 1개(치수 1)는 제외했습니다.</span></div>
+      <div class="prompt pm"><span><b>이동</b> · 목표점을 지정하세요 <span class="msg">(기준점 0.000, 0.000)</span></span><span class="inp active" role="textbox" aria-label="좌표 입력">x,y 또는 @dx,dy</span><span class="msg" style="font-size:var(--font-xs)">Enter 확인 · Esc 취소</span><span class="warn">⚠ 선택한 객체 중 이동할 수 없는 종류 1개(치수 1)는 제외했습니다.</span></div>
+      <div class="prompt pz"><span>확대할 구역의 첫 모서리를 지정하세요 <span class="msg">→ 첫 클릭 뒤에는 "반대쪽 모서리를 지정하세요 (끌었다 놓거나 클릭 · Esc 취소)"</span></span><span class="msg" style="font-size:var(--font-xs);margin-left:auto">Esc 취소 · 선택 모드로 돌아갑니다</span></div>
     </section>
-    <nav class="editbar" role="toolbar" aria-label="편집 도구 막대" data-id="S4.EditBar" aria-orientation="vertical"><span class="eb " role="button" tabindex="0" aria-label="선택" data-id="S4.EditBar.Select"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3 L5 19 L9.5 14.8 L12.5 21 L15 19.8 L12 13.7 L18 13.2 Z"/></svg><span class="tt">선택 (Esc)</span></span><span class="ebsep"></span><span class="eb " role="button" tabindex="0" aria-label="선" data-id="S4.EditBar.Line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 L19 5 M3.5 17.5 H6.5 V20.5 H3.5 Z M17.5 3.5 H20.5 V6.5 H17.5 Z"/></svg><span class="tt">선 (L)</span></span><span class="ebsep"></span><span class="eb on" role="button" tabindex="0" aria-label="이동" data-id="S4.EditBar.Move" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 V21 M3 12 H21 M9 6 L12 3 L15 6 M9 18 L12 21 L15 18 M6 9 L3 12 L6 15 M18 9 L21 12 L18 15"/></svg><span class="tt">이동 (M)</span></span><span class="eb " role="button" tabindex="0" aria-label="복사" data-id="S4.EditBar.Copy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8 H20 V20 H8 Z M16 8 V4 H4 V16 H8"/></svg><span class="tt">복사 (C)</span></span><span class="eb " role="button" tabindex="0" aria-label="삭제" data-id="S4.EditBar.Delete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7 H20 M9 7 V4 H15 V7 M6 7 L7 20 H17 L18 7 M10 11 V16 M14 11 V16"/></svg><span class="tt">삭제 (Delete)</span></span><span class="ebsep"></span><span class="eb dis" role="button" tabindex="0" aria-label="문자 내용 수정" data-id="S4.EditBar.EditText" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 H19 M12 5 V19 M9 19 H15"/></svg><span class="tt">문자 1개를 선택하면 사용할 수 있습니다.<br>문자 내용 수정 (F2)</span></span><span class="eb " role="button" tabindex="0" aria-label="레이어 변경" data-id="S4.EditBar.ChangeLayer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 L21 8 L12 13 L3 8 Z M3 12 L12 17 L21 12 M3 16 L12 21 L21 16"/></svg><span class="tt">레이어 변경 (Ctrl+L)</span></span><span class="ebsep"></span><span class="eb " role="button" tabindex="0" aria-label="실행 취소" data-id="S4.EditBar.Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 L4 11 L9 16 M4 11 H15 A5 5 0 0 1 15 21 H10"/></svg><span class="tt">실행 취소 (Ctrl+Z)</span></span><span class="eb dis" role="button" tabindex="0" aria-label="다시 실행" data-id="S4.EditBar.Redo" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6 L20 11 L15 16 M20 11 H9 A5 5 0 0 0 9 21 H14"/></svg><span class="tt">다시 실행 (Ctrl+Y)</span></span><span class="ebsep"></span><span class="eb on" role="button" tabindex="0" aria-label="스냅 켜기/끄기" data-id="S4.EditBar.Snap" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 V8 M12 16 V21 M3 12 H8 M16 12 H21 M9 9 H15 V15 H9 Z"/></svg><span class="tt">스냅 켜기/끄기 (F3)</span></span></nav>
+    <nav class="editbar" role="toolbar" aria-label="편집 도구 막대" data-id="S4.EditBar" aria-orientation="vertical"><span class="eb " role="button" tabindex="0" aria-label="선택" data-id="S4.EditBar.Select"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3 L5 19 L9.5 14.8 L12.5 21 L15 19.8 L12 13.7 L18 13.2 Z"/></svg><span class="tt">선택 (Esc)</span></span><span class="ebsep"></span><span class="eb " role="button" tabindex="0" aria-label="선" data-id="S4.EditBar.Line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 L19 5 M3.5 17.5 H6.5 V20.5 H3.5 Z M17.5 3.5 H20.5 V6.5 H17.5 Z"/></svg><span class="tt">선 (L)</span></span><span class="eb " role="button" tabindex="0" aria-label="원" data-id="S4.EditBar.Circle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12 A8.5 8.5 0 0 1 20.5 12 A8.5 8.5 0 0 1 3.5 12 M12 10.5 V13.5 M10.5 12 H13.5"/></svg><span class="tt">원 (O)</span></span><span class="eb " role="button" tabindex="0" aria-label="호" data-id="S4.EditBar.Arc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 A8 8 0 0 1 20 19 M2.5 17.5 H5.5 V20.5 H2.5 Z M18.5 17.5 H21.5 V20.5 H18.5 Z M10.5 9.5 H13.5 V12.5 H10.5 Z"/></svg><span class="tt">호 (A)</span></span><span class="ebsep"></span><span class="eb on mv" role="button" tabindex="0" aria-label="이동" data-id="S4.EditBar.Move" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 V21 M3 12 H21 M9 6 L12 3 L15 6 M9 18 L12 21 L15 18 M6 9 L3 12 L6 15 M18 9 L21 12 L18 15"/></svg><span class="tt">이동 (M)</span></span><span class="eb " role="button" tabindex="0" aria-label="복사" data-id="S4.EditBar.Copy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8 H20 V20 H8 Z M16 8 V4 H4 V16 H8"/></svg><span class="tt">복사 (C)</span></span><span class="eb " role="button" tabindex="0" aria-label="회전" data-id="S4.EditBar.Rotate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 A8 8 0 1 0 12 4 M14 1.5 L10.5 4 L14 6.5 M10.5 12 H13.5 M12 10.5 V13.5"/></svg><span class="tt">회전 (R)</span></span><span class="eb " role="button" tabindex="0" aria-label="삭제" data-id="S4.EditBar.Delete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7 H20 M9 7 V4 H15 V7 M6 7 L7 20 H17 L18 7 M10 11 V16 M14 11 V16"/></svg><span class="tt">삭제 (Delete)</span></span><span class="ebsep"></span><span class="eb dis" role="button" tabindex="0" aria-label="문자 내용 수정" data-id="S4.EditBar.EditText" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 H19 M12 5 V19 M9 19 H15"/></svg><span class="tt">문자 1개를 선택하면 사용할 수 있습니다.<br>문자 내용 수정 (F2)</span></span><span class="eb " role="button" tabindex="0" aria-label="레이어 변경" data-id="S4.EditBar.ChangeLayer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 L21 8 L12 13 L3 8 Z M3 12 L12 17 L21 12 M3 16 L12 21 L21 16"/></svg><span class="tt">레이어 변경 (Ctrl+L)</span></span><span class="eb " role="button" tabindex="0" aria-label="색·선종류" data-id="S4.EditBar.Style"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 C12 2.5 6.5 8 6.5 11.5 A5.5 5.5 0 0 0 17.5 11.5 C17.5 8 12 2.5 12 2.5 Z M3 20.5 H7 M10 20.5 H14 M17 20.5 H21"/></svg><span class="tt">색·선종류 (Ctrl+Shift+L)</span></span><span class="ebsep"></span><span class="eb " role="button" tabindex="0" aria-label="실행 취소" data-id="S4.EditBar.Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 L4 11 L9 16 M4 11 H15 A5 5 0 0 1 15 21 H10"/></svg><span class="tt">실행 취소 (Ctrl+Z)</span></span><span class="eb dis" role="button" tabindex="0" aria-label="다시 실행" data-id="S4.EditBar.Redo" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6 L20 11 L15 16 M20 11 H9 A5 5 0 0 0 9 21 H14"/></svg><span class="tt">다시 실행 (Ctrl+Y)</span></span><span class="ebsep"></span><span class="eb dis zw" role="button" tabindex="0" aria-label="구역 확대" data-id="S4.EditBar.ZoomWindow" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10 A6 6 0 0 1 16 10 A6 6 0 0 1 4 10 M14.3 14.3 L20 20 M8 8 H12 V12 H8 Z"/></svg><span class="tt t1">편집 명령을 끝내거나 Esc로 취소하면 사용할 수 있습니다.<br>구역 확대 (Z)</span><span class="tt t2">구역 확대 (Z)</span></span><span class="eb on" role="button" tabindex="0" aria-label="스냅 켜기/끄기" data-id="S4.EditBar.Snap" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 V8 M12 16 V21 M3 12 H8 M16 12 H21 M9 9 H15 V15 H9 Z"/></svg><span class="tt">스냅 켜기/끄기 (F3)</span></span></nav>
     <div class="split" aria-hidden="true"></div>
     <aside class="panel props" aria-label="속성">
       <div class="ph">속성<span class="fold">▸</span></div>
@@ -201,6 +224,7 @@ body{font-family:"Malgun Gothic","맑은 고딕",system-ui,sans-serif;font-size:
   <div class="status">
     <span class="mono">X 155.000&nbsp;&nbsp;Y 0.000</span>
     <span>스냅 켜짐(끝점·중점)</span><span>선택 2개</span><span>소수 3자리</span><span>DWG 2013 형식</span><span>배경 검정</span>
+    <span class="zs">반대쪽 모서리를 지정하세요 (끌었다 놓거나 클릭 · Esc 취소)</span>
     <span class="link">ⓘ 표시 제한</span>
   </div>
 </div>
