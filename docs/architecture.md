@@ -2,8 +2,10 @@
 
 상태: 승인됨 (승인 ①, 2026-12-12)
 승인 후 보완: 변경 이력 참고
+승인 후 변경: 변경 이력 참고(재승인 대상)
 
 > 기본 모드로 작성했다. 입력: `docs/requirements.md`(검토 대기, 차단 질문 해결됨), 스킬 `cad-acadsharp`, `stack-avalonia`, `stack-wpf`(비교용).
+> 2026-12-12 변경: 스파이크 SP-1·SP-2 결과(`docs/spikes/SP-1-result.md`, `SP-2-result.md`)와 요구 변경 2건(AC-78 수정, AC-107~AC-114)을 반영했다(변경 이력). `[사람 확인 대기]`는 ZWCAD 2024가 있어야 확인되는 항목으로 확정이라 쓰지 않는다.
 > `[스파이크 확인]` 표시는 `docs/spikes/spike-plan.md`의 기술 검증 결과로 확정할 값이다. `[가정]`은 사람이 확인할 제안값이다(15절).
 > 팀 공통 문서 `docs/05-tech-stack-guide.md`가 저장소에 없어 선정 기준은 스킬 파일과 요구사항 9절을 따랐다.
 
@@ -58,23 +60,26 @@ flowchart LR
 
 ### 2.1 ACadSharp 호환성 표 (README에서 옮김)
 - 확인 출처: GitHub `DomCR/ACadSharp` README, NuGet `ACadSharp` 페이지, **확인일 2026-12-12**. NuGet 최신 안정판 3.8.67(2026-12-03 게시), 대상 프레임워크 net8.0·net9.0·net10.0·netstandard2.0/2.1·net48, net8 이상에서 추가 의존성 없음.
-- README에는 판별(3.8.67) 호환성 표가 따로 표기되어 있지 않아, 아래 표가 3.8.67에도 맞는지는 **SP-1에서 확인**한다.
+- **SP-1 확인 결과(2026-12-12, ACadSharp 3.8.67, macOS)**: 아래 표의 AC1015~AC1032 6개 판 쓰기·읽기가 모두 예외 0·알림 0으로 성공해 README와 일치한다(`SP-1-result.md` 1·2단계). 단 입력은 ACadSharp가 직접 쓴 가상 도면이라 "자기 참조" 시험이다. **ZWCAD·AutoCAD가 만든 실제 DWG 읽기와 ZWCAD 2024에서 열림은 아직 확인하지 못했다 `[사람 확인 대기]`.**
 
 | 형식 코드 | 대응 판 | DxfReader | DxfWriter | DwgReader | DwgWriter | 이 앱 열기 | 이 앱 저장 |
 |---|---|---|---|---|---|---|---|
 | AC1009 | R11/R12 | O | X | X | X | 미지원 | - |
 | AC1012 | R13 | O | O | X | X | 미지원 | - |
 | AC1014 | R14 | O | O | O | O | **미지원(요구 AC-31)** | - |
-| AC1015 | 2000 | O | O | O | O | 지원 | 지원 [스파이크 확인] |
-| AC1018 | 2004 | O | O | O | O | 지원 | 지원 [스파이크 확인] |
-| AC1021 | 2007 | O | O | O | O | 지원 | 지원 [스파이크 확인] |
-| AC1024 | 2010 | O | O | O | O | 지원 | 지원 [스파이크 확인] |
-| AC1027 | 2013 | O | O | O | O | 지원 | 지원 [스파이크 확인] |
-| AC1032 | 2018 | O | O | O | O | 지원 | **기본 저장 형식 후보** [스파이크 확인] |
+| AC1015 | 2000 | O | O | O | O | 지원 (읽기 확인) | **저장 대상 아님 — 열기 전용.** 한글 등 비ANSI 문자를 보존하지 못함(SP-1 2b단계, AC-78) |
+| AC1018 | 2004 | O | O | O | O | 지원 (읽기 확인) | **저장 대상 아님 — 열기 전용.** 위와 같음 |
+| AC1021 | 2007 | O | O | O | O | 지원 (읽기 확인) | 저장 가능 (재읽기 확인, 스플라인 매듭 파라미터화만 변함) |
+| AC1024 | 2010 | O | O | O | O | 지원 (읽기 확인) | 저장 가능 (재읽기 확인, 위와 같은 스플라인 차이) |
+| AC1027 | 2013 | O | O | O | O | 지원 (읽기 확인) | 저장 가능 (재읽기 확인, 차이 0). 기본 형식 대안 1순위 |
+| AC1032 | 2018 | O | O | O | O | 지원 (읽기 확인) | **기본 저장 형식 `[가정]`** (재읽기 확인 차이 0, **ZWCAD 2024 열림 `[사람 확인 대기]`**) |
 
+- 읽기 확인·재읽기 확인 = ACadSharp로 쓰고 ACadSharp로 다시 읽어 객체 수·종류·좌표·레이어·블록·문자·핸들을 비교한 결과(허용 오차 1e-9, 좌표 차 0).
+- **AC1015·AC1018 한글 저장 불가 근거**(SP-1 step2b): AC1021 이전 형식은 문자열을 헤더 코드 페이지(기본 `ANSI_1252`)로 인코딩해 한글이 `?`로 바뀐다. `Header.CodePage`를 `ANSI_949`·`UTF8`로 바꿔도 바이트는 UTF-8로 쓰이고 파일 헤더 코드 페이지는 `ansi_1252`로 남아 다시 읽으면 깨진다. AC1021 이상(UTF-16)은 코드 페이지와 무관하게 일치. 그래서 **문자 검사 규칙 없이 AC1015·AC1018은 항상 저장 목록에서 뺀다**(요구 Q-29).
 - 열기 범위는 요구사항(9.1, Q-5)대로 **AC1015~AC1032**. AC1014(R14)는 라이브러리가 읽을 수 있지만 요구 AC-31이 "R14 이하 미지원"으로 정했으므로 열지 않는다(넓히려면 요구 변경).
 - 열기 전에 파일 앞 6바이트(`AC10xx`)로 형식을 먼저 판별해 범위 밖이면 전체 읽기 없이 알린다(AC-31).
-- **저장 형식(AC-78)**: 원본 형식이 저장 지원 목록에 있으면 원본 형식으로 저장한다. 없거나 사용자가 고르면 저장 버전 선택 창을 띄우고, 기본값은 **AC1032(DWG 2018 형식)** `[가정]`이다. 근거: ZWCAD 2024는 DWG 2018 형식까지 읽는 것으로 알려져 있으나 이 문서 작성 중 공식 자료로 확인하지 못했다. SP-1에서 회사 PC 확인으로 확정한다.
+- **저장 형식(AC-78, AC-107~AC-109)**: 저장 가능 목록 `WritableVersions = [AC1021, AC1024, AC1027, AC1032]`. 원본 형식이 이 목록에 있으면 원본 형식으로 저장한다(AC-78). 원본이 AC1015·AC1018이면 같은 형식으로 쓰지 않고 안내와 함께 저장 버전 선택 창을 띄운다(AC-107, 5.3 `SaveVersionPolicy`). 다른 이름으로 저장도 같은 목록만 보여 준다. 기본값은 **AC1032(DWG 2018 형식)** `[가정]`. 근거: ACadSharp 재읽기 시험은 전부 통과했고, ZWCAD 2024가 DWG 2018 형식을 읽는 것으로 알려져 있으나 공식 자료·실물로 확인하지 못했다 `[사람 확인 대기]`(SP-1 4단계, 사람 확인 절차서 `docs/spikes/human-check-sp1-sp2.md`).
+  - **ZWCAD가 기본 형식을 열지 못하면** `DefaultSaveVersion`을 **AC1027 → AC1024** 순으로 낮춘다(ACadSharp 쓰기 결과가 AC1032와 같고 AC1024는 스플라인 매듭 파라미터화만 다름). 값은 `DefaultSaveVersion` 한 곳이라 코드 변경은 상수 하나다.
 - DXF는 제품 범위 밖(Q-6). 스파이크에서 입력 변환에만 쓴다.
 
 ## 3. 컴포넌트와 책임
@@ -89,8 +94,8 @@ flowchart LR
 컴포넌트 약어:
 - **MODEL** `Core/Model`: `DrawingModel`, 엔티티 레코드, 레이어, 블록 정의, 배치(Layout), 핸들, 색, 도면 단위.
 - **GEOM** `Core/Geometry`: 점·벡터·2D 변환 행렬·경계 상자, 곡선 근사(호·타원·스플라인·벌지), 교차·거리 계산.
-- **FILES** `Core/Files`: `IDrawingFileService`, `OpenResult`·`LoadReport`·`SaveResult`, `DwgVersion`, `SafeFileSaver`(임시 파일→교체, `.bak`), 파일 잠금 판별.
-- **EDIT** `Core/Editing`: `IEditCommand`, `CommandStack`, `EditSession`(현재 레이어, 변경 표시).
+- **FILES** `Core/Files`: `IDrawingFileService`, `OpenResult`·`LoadReport`·`SaveResult`, `DwgVersion`, `SafeFileSaver`(임시 파일→교체, `.bak`), 파일 잠금 판별, `SaveVersionPolicy`(저장 가능 버전·원본 버전별 저장 흐름 판정).
+- **EDIT** `Core/Editing`: `IEditCommand`, `CommandStack`, `EditSession`(현재 레이어, 변경 표시, 임시 ID 발급, 핸들 대응표 적용, 읽기 전용 상태).
 - **TOOLS** `Core/Tools`: 이동·복사·선·거리·각도 등 점 입력 상태 기계(대기→점 입력→완료/취소).
 - **SEL** `Core/Selection`: `SpatialIndex`, `HitTester`, `SelectionSet`, `VisibilityFilter`.
 - **SNAP** `Core/Snapping`: 끝점·중점 후보 계산.
@@ -110,9 +115,31 @@ flowchart LR
 - 저장할 때 Core는 `EditSession`이 기록한 **마지막 저장 이후 손댄 핸들 집합**(실행 취소한 것 포함)을 넘긴다. 어댑터는 그 핸들마다 Core 모델의 현재 상태를 `CadDocument`에 맞춘다(모델에 있고 문서에 없으면 추가, 둘 다 있으면 속성 갱신, 문서에만 있으면 삭제). 같은 상태로 맞추는 동작이라 여러 번 해도 결과가 같다.
 - 근거: Core 모델로 새 문서를 처음부터 만들면 Core가 모르는 정보(사전 객체, XDATA, 스타일, 프록시 등)가 모두 사라진다. 보존 방식은 ACadSharp가 읽은 정보를 최대한 남겨 왕복 손실(AC-81, AC-83)을 줄인다.
 - 손대지 않은 객체는 문서 쪽 원본을 그대로 쓰므로 좌표가 바뀌지 않는다(요구 9.1).
+- **핸들 부여 방식(SP-2로 변경)**: `CadObject.Handle`의 setter가 `internal`이라 Core·어댑터가 핸들을 지정할 수 없고, 라이브러리가 문서에 `Add`하는 순간 `HandleSeed`로 부여한다(`new`·`Clone()` 직후는 `Handle=0`). 그래서 **새로 만든 객체(복사·선 그리기, Undo로 되살린 삭제 객체)는 Core 안에서 임시 ID를 쓰고, 어댑터가 `Add` 직후 읽은 실제 핸들로 바꾼다.**
+  - 임시 ID: `Handle`의 최상위 비트가 1인 값(`Handle.IsTemporary`), `EditSession.NewTempId()`가 세션 안에서 증가 발급. 실제 DWG 핸들은 이 비트가 0이다 `[구현에서 테스트로 확인]`.
+  - 대응표 갱신 시점: 어댑터 반영기가 객체를 `Add`한 **즉시** `entity.Handle`을 읽어 임시 ID → 실제 핸들 표를 만들고, 반영 단계(5.3 순서 2) 끝에 `EditSession.ApplyHandleRemap(map)`을 부른다. Core는 이 표로 모델의 엔티티, `CommandStack`의 명령들(`IEditCommand.RemapHandles`), `PendingSaveHandles`, `SelectionSet`의 ID를 모두 바꾼다. 쓰기는 핸들을 바꾸지 않으므로(SP-2 1단계 (a')) 이 값이 파일에 쓰이는 핸들이다.
+  - 복합 객체(INSERT + 속성)는 하위 객체 핸들이 건너뛰므로(SP-2: INSERT 68, 속성 6A·6B, 6C부터 다음) Core가 예측하지 않는다. INSERT와 각 속성 모두 대응표에 넣는다.
+  - 반영이 `Add` 이후 파일 쓰기 전에 실패해도 문서에는 이미 객체가 들어가 있다. 어댑터는 세션에 임시 ID → 실제 핸들 표를 보관해 **재시도 때 다시 `Add`하지 않는다**(같은 상태로 맞추는 동작 유지).
+  - 알려진 한계: 이미 저장한 뒤 삭제한 **원본 객체를 Undo로 되살리면** 문서에서는 새 객체로 `Add`되어 **원래 핸들을 되찾지 못하고 새 핸들**이 된다(핸들 재사용 없음, SP-2). 비교(AC-56)는 이 도면을 수정본으로 보므로 영향이 없지만 ZWCAD 개정본 쪽 핸들 대응은 달라질 수 있다. 저장 전(아직 문서에서 지우지 않은) Undo는 해당 없음.
+  - **금지**: `CadDocument.RestoreHandles()` 호출(문서 안 모든 핸들이 바뀜, SP-2), 리플렉션으로 핸들·`HandleSeed` setter 사용, `Header.HandleSeed` 직접 수정.
+- **저장 중 `Add` 예외 안전장치**: `HandleSeed`가 정상이면 발생하지 않지만(열 때 점검, 3.4), 발생하면 문서가 오염된다(실패 객체가 컬렉션에 남음, SP-2). 어댑터는 그 세션을 "오염됨"으로 표시해 이후 저장을 `SaveFailed`로 거부하고, 원본 파일은 그대로 둔다. 화면 문구는 ui-guide가 정한다(사용자는 닫고 다시 열어야 함).
+
+### 3.4 읽기 전용 상태 (HANDSEED 점검, AC-110~AC-114)
+- **점검(열 때)**: `OpenAsync`가 `RetainForSave=true`로 읽고 매핑한 뒤, 어댑터가 문서 안 **최대 핸들**(블록 레코드와 그 안 엔티티, 테이블 항목, 사전·비그래픽 객체 포함 전체 `CadObject`)을 구해 `Header.HandleSeed`와 비교한다. `HandleSeed ≤ 최대 핸들`이면 비정상이다. 비교용 열기(`RetainForSave=false`)는 문서를 편집·저장하지 않으므로 점검하지 않는다. 비용은 객체 수에 선형으로 한 번이며 `[성능은 SP-3에서 함께 측정]`.
+- **결과**: 비정상이면 열기는 실패하지 않고 성공하되 `DrawingDocument.Edit.IsReadOnly = true`, `ReadOnlyReason = HandleSeedInvalid`로 연다. 점검 자체가 예외로 끝나면 `ReadOnlyReason = HandleCheckFailed` `[가정]`(점검 못 한 파일을 편집하다 문서를 오염시키는 것보다 읽기 전용이 안전). 사유 코드는 `LoadReport.ReadOnlyReason`에도 담아 UI가 열린 직후 한 번 안내하고(AC-111) 상태 표시에서 다시 볼 수 있게 한다. 로그에는 사유 코드와 파일 이름만 남긴다.
+- **허용·차단 범위**
+  | 동작 | 읽기 전용 도면 | 차단 지점 |
+  |---|---|---|
+  | 열기·표시·확대·이동·레이어 보기·선택·속성 보기·측정 | 허용(AC-110) | 해당 없음 (모델을 바꾸지 않는 보기 상태) |
+  | 비교 기준 A·대상 B | 허용(AC-114) | 해당 없음. `CompareAsync`는 모델만 읽음 |
+  | 편집 명령 6종, `SetCurrentLayer` | 차단(AC-112) | ① UI 비활성(ui-guide) ② **`CommandStack.Execute`가 `EditSession.IsReadOnly`를 먼저 보고 `EditResult.Rejected(ErrorCode.DocumentReadOnly)`로 거절**(명령 실행·`PendingSaveHandles` 변경 없음). `Undo`/`Redo`는 스택이 비어 `CanUndo=false`지만 같은 검사를 한다 |
+  | 저장·다른 이름으로 저장 | 차단(AC-113) | ① UI 비활성 ② **`IDrawingFileService.SaveAsync`가 맨 앞에서 `doc.Edit.IsReadOnly`면 `SaveResult.Failure(DocumentReadOnly)`** (임시 파일도 만들지 않음) ③ 어댑터 `FormatSession.ApplyChanges`가 읽기 전용 세션이면 예외로 거부 |
+  | `IsDirty` | 항상 false | 편집이 막혀 변경이 생기지 않으므로 닫을 때 저장 확인이 나오지 않음(AC-113) |
+- **`Add`가 이 문서에 호출되지 않는 보장**: 문서에 `Add`/`Remove`를 부르는 코드는 어댑터 반영기(`Writing/`) 한 곳뿐이고, 반영기는 `SaveAsync`에서만 호출되며, `SaveAsync`·`ApplyChanges` 모두 읽기 전용이면 앞에서 막힌다(위 표 ②③). 어댑터 테스트가 "읽기 전용 세션에 편집·저장을 시도해도 `CadDocument` 객체 수·핸들·`HandleSeed`가 열기 직후와 같고 원본 파일 해시·수정 일시가 같다"를 검증한다(AC-113).
+- 원본 파일은 열기 때부터 쓰지 않으므로(AC-5) 해시·수정 일시 불변은 읽기 전용 여부와 무관하게 성립한다.
 - 비교 모드에서 연 A·B는 저장하지 않으므로 `retainForSave=false`로 열어 문서를 보관하지 않는다(메모리 절약).
 
-### 3.4 동시성
+### 3.5 동시성
 - 도면 모델 변경은 UI 스레드에서만(편집 명령). 열기·비교·표시 목록 생성은 백그라운드 `Task`에서 하고, 결과는 새 객체로 넘긴다(공유 가변 상태 없음).
 - 비교 엔진은 입력 모델을 읽기만 한다.
 
@@ -142,11 +169,12 @@ flowchart LR
 | F-6 | AC-28~AC-30 | SHELL(속성 패널), MODEL, GEOM | 5.1 엔티티 속성, 5.6 |
 | F-7 | AC-31 | FILES/DWG `ProbeAsync` | 5.2 `UnsupportedVersion` |
 | F-7 | AC-32 | DWG(모든 읽기 예외 포착), DIAG | 5.2 `CorruptFile`, SP-5 |
-| F-7 | AC-33 | DWG(미지원 객체 집계), SHELL(알림) | 5.2 `LoadReport.SkippedEntities` |
+| F-7 | AC-33 | DWG(미지원 객체 집계: 5.2 "어댑터 읽기 주의"), SHELL(알림) | 5.2 `LoadReport.SkippedEntities`, SP-5 |
 | F-7 | AC-34 | FILES `ProbeAsync`, SHELL(계속/취소) | 5.2 `FileTooLarge` 경고 |
 | F-7 | AC-35 | DWG(시간 제한), SHELL | 5.2 `OpenTimeout`, SP-5 |
 | F-7 | AC-36 | DIAG, SVC(로그), SHELL(일반 문구) | 8절 |
 | F-7 | AC-37 | DWG(XREF 집계) | 5.2 `LoadReport.ExternalReferences` |
+| F-7 | AC-110, AC-111 | DWG(HANDSEED 점검), EDIT `EditSession.IsReadOnly`, SHELL(읽기 전용 표시·사유 안내) | 3.4, 5.2 `LoadReport.ReadOnlyReason`, `ErrorCode.DocumentReadOnly` |
 | F-8 | AC-38 | DWG(배치 매핑), MODEL `Layout`, SHELL(탭) | 5.1 `Layouts` |
 | F-9 | AC-39~AC-41 | MEAS, TOOLS(점 입력), SHELL | 5.6 `Measure` |
 | F-10 | AC-42, AC-43 | SVC(최근 파일), SETM | 5.8 `IRecentFilesStore` |
@@ -156,6 +184,7 @@ flowchart LR
 | F-13 | AC-50 | SHELL(경로 정규화 비교) | 5.5 사전 검사 `SameFile` |
 | F-13 | AC-51 | SHELL, DWG | 5.2 실패 결과에 대상(A/B) 표시 |
 | F-13 | AC-53 | DWG(읽기 전용) | 5.2 열기 규칙 |
+| F-13 | AC-114 | CMP, SHELL(비교 설정에서 읽기 전용 도면 선택 허용) | 3.4(비교는 허용), 5.5 |
 | F-13 | AC-54 | CMP(핸들 사전, 기하 버킷), DWG | 5.5, 9절 |
 | F-14 | AC-55~AC-60, AC-62 | CMP | 5.5 판정 규칙 |
 | F-14 | AC-61 | CMP(블록 정의 비교) | 5.5 블록 정의 규칙 |
@@ -167,13 +196,17 @@ flowchart LR
 | F-17 | AC-73~AC-75 | CMP `CompareOptions`, SETM(기본값) | 5.5 |
 | F-18 | AC-76 | CMP `DiffCsvWriter`, SVC(저장 대화상자) | 5.5 `WriteCsv` |
 | F-19 | AC-77 | EDIT `EditSession`, SHELL(제목 *, 확인 창) | 5.4 |
-| F-19 | AC-78 | DWG(쓰기 형식), SHELL(저장 버전 선택) | 5.2 `SaveAsync`, `WritableVersions` |
+| F-19 | AC-78 (수정) | FILES `SaveVersionPolicy`, DWG(쓰기 형식), SHELL(저장 버전 선택: AC1021 이상만) | 2.1, 5.2 `WritableVersions`, 5.3 `UnsupportedSaveVersion` |
+| F-19 | AC-107, AC-108 | FILES `SaveVersionPolicy`, SHELL(안내·버전 선택 창), DWG(`.bak` 후 상위 버전 저장, 현재 버전 갱신) | 5.3 저장 흐름 |
+| F-19 | AC-109 | DWG(코드 페이지 디코딩 + AC1021 이상 쓰기), 왕복 테스트 | 2.1(SP-1 2b), 5.3, SP-4 |
+| F-19 | AC-113 | FILES/DWG(`SaveAsync` 읽기 전용 차단), EDIT(`IsDirty=false`), SHELL(저장 비활성) | 3.4, 5.3 |
 | F-19 | AC-79, AC-80 | FILES `SafeFileSaver` | 5.3 |
-| F-19 | AC-81 | DWG(`LoadReport.UnreadInfoCount`), SHELL(경고) | 5.2, 5.3 |
+| F-19 | AC-81 | DWG(`LoadReport.UnreadInfoCount`), SHELL(경고) | 5.2, 5.3 "경고 대상 정보" |
 | F-19 | AC-82 | SHELL, FILES | 5.3 다른 이름으로 저장 |
 | F-19 | AC-83 | DWG(변경 반영 쓰기), 왕복 테스트 | 5.3, SP-1 |
 | F-19 | AC-84 | DWG, 사람 수동 확인(회사 PC) | SP-1, SP-2, SP-6 |
 | F-20 | AC-85, AC-86 | EDIT `CommandStack` | 5.4 |
+| F-20 | AC-112 | EDIT `CommandStack`(읽기 전용 거절), SHELL(편집 명령 비활성) | 3.4, 5.4 |
 | F-21 | AC-87, AC-88 | SNAP, TOOLS, CANVAS(스냅 표시), SETM(스냅 종류별 기본값) | 5.6 `SnapService`, 5.8 `SnapDefaults` |
 | F-22 | AC-89 | EDIT `DeleteCommand`, DWG | 5.4 |
 | F-23 | AC-90 | EDIT `MoveCommand`, TOOLS | 5.4, SP-6 |
@@ -182,8 +215,8 @@ flowchart LR
 | F-30 | AC-97 | EDIT `EditTextCommand`, SHELL(문자 편집 창) | 5.4 |
 | F-32 | AC-99 | EDIT `ChangeLayerCommand`, `EditSession.CurrentLayer` | 5.4 |
 
-- 빠진 요구: **없음**. 모든 유효 기능(F-1~F-24 중 유효, F-26, F-30, F-32)과 유효 인수 조건(AC-1~AC-91, AC-93, AC-97, AC-99, AC-105, AC-106)이 연결됐다.
-- 조건부 연결(스파이크 결과에 따라 범위가 줄 수 있음): AC-78·AC-83·AC-84(SP-1), AC-56·AC-91(SP-2), AC-19(SP-3), AC-12·AC-44(SP-4), AC-32·AC-35(SP-5), AC-90·AC-91의 DIMENSION·HATCH·속성 블록(SP-6).
+- 빠진 요구: **없음**. 모든 유효 기능(F-1~F-24 중 유효, F-26, F-30, F-32)과 유효 인수 조건(AC-1~AC-91, AC-93, AC-97, AC-99, AC-105~AC-114)이 연결됐다. (2026-12-12 변경: AC-78 수정, AC-107~AC-114 추가 연결)
+- 조건부 연결(스파이크 결과에 따라 범위가 줄 수 있음): AC-78·AC-83·AC-84·AC-109(SP-1, ZWCAD 열림 `[사람 확인 대기]`), AC-56·AC-91(SP-2, ZWCAD 개정본 핸들 `[사람 확인 대기]`), AC-19(SP-3), AC-12·AC-44(SP-4), AC-32·AC-35(SP-5), AC-90·AC-91의 DIMENSION·HATCH·속성 블록(SP-6).
 - 요구사항에 없는 기능은 설계하지 않았다. 9.3의 복구 파일(Q-25, 다음 단계)은 설계에서 자리만 두지 않는다.
 
 ## 5. Core 계약 (API 목록 대신)
@@ -198,7 +231,7 @@ flowchart LR
 ```
 DrawingModel
   Header          : DrawingHeader { DwgVersion SourceVersion; DrawingUnits Units (선형 단위, 소수 자릿수, 각도 단위);
-                                    string CurrentLayer; Handle HandleSeed; string CodePage }
+                                    string CurrentLayer; Handle HandleSeed(점검용 읽기 값, 새 핸들 발급에 쓰지 않음, 3.4); string CodePage }
   Layers          : IReadOnlyDictionary<string, Layer>   // 이름 대소문자 무시
   Blocks          : IReadOnlyDictionary<string, BlockDefinition>
   ModelSpace      : EntityCollection                      // 그리기 순서 유지
@@ -209,7 +242,7 @@ DrawingModel
 
 Layer        { Name, Color, Linetype, IsOn, IsFrozen, IsLocked, Handle }
 BlockDefinition { Name, BasePoint, IsAnonymous, IsXref, XrefPath?, EntityCollection Entities, Handle }
-Handle       : 64비트 값 형식, 16진 문자열 표시 (DWG 핸들 그대로)
+Handle       : 64비트 값 형식, 16진 문자열 표시 (DWG 핸들 그대로). IsTemporary = 최상위 비트 1인 임시 ID(저장 전 새 객체, 3.3). 임시 ID는 파일에 쓰이지 않음
 CadColor     : ByLayer | ByBlock | Aci(1..255) | TrueColor(r,g,b)
 
 Entity (불변 레코드, 공통): Handle, Layer, Color, Linetype, EntityKind Kind
@@ -240,17 +273,19 @@ interface IDrawingFileService
       OpenOptions { bool RetainForSave = true; TimeSpan Timeout = 120s; bool SizeWarningAccepted }
       → OpenResult.Success { DrawingDocument Document; LoadReport Report }
       | OpenResult.Failure { ErrorCode Code; string? FileName }
-  IReadOnlyList<DwgVersion> WritableVersions { get; }       // 2.1 표의 "이 앱 저장" (스파이크 확정)
-  DwgVersion DefaultSaveVersion { get; }                    // 기본 AC1032 [가정]
+  IReadOnlyList<DwgVersion> WritableVersions { get; }       // [AC1021, AC1024, AC1027, AC1032] (SP-1 확정, AC1015·AC1018은 열기 전용)
+  DwgVersion DefaultSaveVersion { get; }                    // 기본 AC1032 [가정, ZWCAD 2024 열림 사람 확인 대기]. 실패 시 AC1027 → AC1024
   Task<SaveResult> SaveAsync(DrawingDocument doc, SaveRequest request, CancellationToken ct)
 
 DrawingDocument { DrawingModel Model; SourceInfo Source { FullPath, Version, LastWriteUtc };
                   IFormatSession? FormatSession (어댑터 소유, 불투명); EditSession Edit }
+                  // Edit.IsReadOnly / Edit.ReadOnlyReason: 열 때 HANDSEED 점검 결과 (3.4). Source.Version은 저장 성공 시 저장한 버전으로 갱신(AC-108)
 LoadReport { DwgVersion Version;
              IReadOnlyDictionary<string,int> SkippedEntities;   // 종류 → 개수 (AC-33)
              IReadOnlyList<string> ExternalReferences;           // 파일 이름만 (AC-37)
              int UnreadInfoCount;                                // 저장 시 사라질 수 있는 정보 수 (AC-81)
-             IReadOnlyList<string> FontsUsed;                    // 스타일 글꼴 이름 (AC-45) }
+             IReadOnlyList<string> FontsUsed;                    // 스타일 글꼴 이름 (AC-45)
+             ReadOnlyReason? ReadOnlyReason;                     // null=편집 가능. HandleSeedInvalid | HandleCheckFailed (AC-110, 3.4) }
 ```
 - 열기 규칙
   - 파일은 `FileShare.ReadWrite`(다른 프로그램이 쓰는 중이어도 읽기 허용)·읽기 전용으로 연다. 원본에 쓰지 않는다(AC-5, AC-53). 수정 일시도 바꾸지 않는다.
@@ -265,18 +300,39 @@ LoadReport { DwgVersion Version;
   3. `[비교]` 활성 조건은 ui-guide S-5 조건 + 두 파일 모두 Probe 성공(또는 크기 경고만). Probe가 아직 끝나지 않았으면 `[비교]`는 비활성으로 두고 입력란에 "확인 중…"을 표시한다.
   4. Probe는 선택 시점의 사전 확인일 뿐이다. 비교를 시작할 때 `OpenAsync`가 같은 검사를 다시 하므로(파일이 그 사이 바뀌거나 잠길 수 있음), 그때 실패하면 기존 AC-51 흐름(A/B 표시 오류 → S-5)으로 처리한다.
   5. S-1·S-4의 일반 열기는 지금처럼 열기 직전에 `ProbeAsync` → 필요 시 `confirm.FileTooLarge` → `OpenAsync` 순서다.
-- 오류 코드(`ErrorCode`): `UnsupportedVersion`, `CorruptFile`, `FileLocked`, `FileNotFound`, `FileTooLarge`(경고), `OpenTimeout`, `Cancelled`, `OutOfMemoryGuard`, `SaveFailed`, `SaveTargetReadOnly`, `UnsupportedSaveVersion`, `SameFile`(비교), `Unexpected`. 사용자 문구는 ui-guide 문구 사전이 코드별로 정한다.
+- 오류 코드(`ErrorCode`): `UnsupportedVersion`, `CorruptFile`, `FileLocked`, `FileNotFound`, `FileTooLarge`(경고), `OpenTimeout`, `Cancelled`, `OutOfMemoryGuard`, `SaveFailed`, `SaveTargetReadOnly`, `UnsupportedSaveVersion`, `DocumentReadOnly`(신규: 읽기 전용 도면에 편집·저장 시도, 3.4), `SameFile`(비교), `Unexpected`. 사용자 문구는 ui-guide 문구 사전이 코드별로 정한다.
+  - `UnsupportedSaveVersion`(변경): 사용처는 **`SaveAsync`가 `request.Version ∉ WritableVersions`일 때 돌려주는 방어용 실패 하나뿐**이다(예: 원본 AC1015로 `Ctrl+S`를 UI가 선택 창 없이 그대로 호출한 경우, 다른 이름으로 저장에 AC1018을 넘긴 경우). 정상 흐름에서는 UI가 `SaveVersionPolicy`로 먼저 걸러 이 오류가 사용자에게 보이지 않는다. 열기 쪽 `UnsupportedVersion`(AC1014 이하·AC1032 초과, AC-31)과 이름·용도가 다르므로 섞지 않는다.
+  - `DocumentReadOnly`는 사용자 오류가 아니라 UI 비활성이 새어 나갔을 때의 최종 방어 코드다(문구 사전에는 일반 안내로 둠).
+- **어댑터 읽기 주의 (SP-1 반영, 구현·SP-5 확인)**
+  1. **`Arc`는 `Circle`의 하위 클래스**다. 매퍼는 `Arc`를 `Circle`보다 먼저 검사한다(순서를 바꾸면 호가 원으로 들어옴). 같은 이유로 상속 관계가 있는 형식은 구체 형식부터 매핑하고, 매핑 순서를 테스트로 고정한다.
+  2. **블록 안 `*D…`(치수 익명 블록) 내부 객체**(LINE·POINT·SOLID·MTEXT)와 **종이 공간 `VIEWPORT`**, 블록 안 `ATTDEF`가 모형 공간 객체와 섞여 보인다. 매퍼는 모형 공간 직접 소유 객체만 최상위 엔티티로 만들고, `*D…`는 `BlockDefinition(IsAnonymous)`으로, 종이 공간은 `Layout`으로 분리한다. VIEWPORT는 그리지 않는다(경고 집계 대상 아님 `[가정]`, 화면 객체가 아니라 배치 도구).
+  3. **미지원 객체 집계(AC-33, AC-81)**: `DwgReaderConfiguration`은 `KeepUnknownEntities=False`, `KeepUnknownNonGraphicalObjects=False`가 기본이라 **미지원 객체가 알림 없이 조용히 버려질 수 있다**(SP-1 1단계, 이번 시험 파일에는 그런 객체가 없어 미확인). 설계: 읽기 설정을 `KeepUnknownEntities=true`로 두고 `OnNotification`도 수집해, 들어온 `UnknownEntity`를 `UnsupportedEntity`(종류 이름)로 집계한다. 아래는 구현·SP-5에서 **실제 프록시·3D 솔리드·MLEADER가 든 파일로 확인** `[스파이크 확인]`: (a) `true`일 때 종류 이름을 얻을 수 있는가 (b) `false`일 때 알림으로 개수라도 얻을 수 있는가 (c) `true`로 읽은 객체를 쓸 때 DwgWriter가 안전하게 보존하는가(보존하면 AC-81의 `UnreadInfoCount`에서 뺄 수 있음, 못하면 손실로 셈). 어느 방법으로도 종류·개수를 얻지 못하면 요구 AC-33을 "미지원 객체가 있을 수 있음" 일반 경고로 조정하도록 팀장에게 올린다.
 
 ### 5.3 저장 (FILES `SafeFileSaver` + DWG 반영기)
 ```
 SaveRequest { string TargetPath; DwgVersion Version; bool IsSaveAs; bool LossWarningAccepted }
-SaveResult.Success { string SavedPath; bool BackupCreated; IReadOnlyDictionary<Handle,Handle>? HandleRemap }
+SaveResult.Success { string SavedPath; DwgVersion SavedVersion; bool BackupCreated; int RemappedHandleCount }   // HandleRemap 맵은 반영 시점에 EditSession에 이미 적용됨(3.3). 개수는 로그·테스트용
+SaveVersionPolicy.Resolve(DwgVersion sourceVersion, bool isSaveAs) → { DwgVersion InitialVersion; bool NeedsVersionChoice; bool ShowDowngradeNotice }
+         // 원본 ∈ WritableVersions && !isSaveAs → (원본, 선택 없음)
+         // 원본 ∈ {AC1015, AC1018} → (DefaultSaveVersion, 선택 필요, 안내 "한글 등 문자를 보존하지 못해 더 높은 형식으로 저장" AC-107)
+         // isSaveAs → (원본이 목록에 있으면 원본, 아니면 기본, 선택 필요)
          | SaveResult.Failure { ErrorCode Code }      // 원본은 저장 전과 같음 보장
          | SaveResult.NeedsConfirmation { int UnreadInfoCount }   // AC-81: UI가 3지선다 후 다시 호출
 ```
-- 순서: (1) 덮어쓰기이고 `UnreadInfoCount > 0`이며 `LossWarningAccepted=false`면 `NeedsConfirmation`. (2) 어댑터가 손댄 핸들을 문서에 반영(3.3). (3) 같은 폴더에 숨김 임시 파일(`~<이름>.<무작위>.tmp`)로 쓰고 디스크에 flush. (4) 임시 파일을 다시 열어 형식 판별·객체 수 확인(빠른 검증). (5) 이번 세션에서 이 파일의 `.bak`을 아직 만들지 않았고 원본이 있으면 `<파일명>.bak`으로 복사(AC-80, 기존 `.bak`은 덮어씀 `[가정]`). (6) `File.Replace`(Windows)/원자적 이동으로 원본과 교체. (7) 실패하면 임시 파일을 지우고 원본은 그대로(AC-79).
+- 순서: (0) `doc.Edit.IsReadOnly`면 `Failure(DocumentReadOnly)`, `request.Version ∉ WritableVersions`면 `Failure(UnsupportedSaveVersion)`(3.4, 5.2). (1) 덮어쓰기이고 `UnreadInfoCount > 0`이며 `LossWarningAccepted=false`면 `NeedsConfirmation`. (2) 어댑터가 손댄 핸들을 문서에 반영(3.3). 새 객체는 `Add` 직후 실제 핸들을 읽어 `EditSession.ApplyHandleRemap`으로 Core 모델·Undo 스택 ID를 바꾼다. 저장 버전이 원본과 다르면 `Header.Version`을 대상 버전으로 바꾼다(SP-1 2단계 방식). (3) 같은 폴더에 숨김 임시 파일(`~<이름>.<무작위>.tmp`)로 쓰고 디스크에 flush. (4) 임시 파일을 다시 열어 형식 판별·객체 수 확인(빠른 검증). (5) 이번 세션에서 이 파일의 `.bak`을 아직 만들지 않았고 원본이 있으면 `<파일명>.bak`으로 복사(AC-80, 기존 `.bak`은 덮어씀 `[가정]`). (6) `File.Replace`(Windows)/원자적 이동으로 원본과 교체. (7) 실패하면 임시 파일을 지우고 원본은 그대로(AC-79).
 - 다른 이름으로 저장(AC-82): 대상이 새 경로, 원본은 건드리지 않고 이후 `Source.FullPath`가 새 경로로 바뀐다.
 - 저장 성공 후 `EditSession`의 저장 기준점이 현재 Undo 위치로 바뀐다. Undo 스택은 지우지 않는다(AC-86).
+- **원본 AC1015·AC1018 저장(AC-107~AC-109)**: `Ctrl+S`는 `SaveVersionPolicy`가 `NeedsVersionChoice`를 돌려주므로 UI가 안내와 함께 저장 버전 선택 창(AC1021 이상, 기본 `DefaultSaveVersion`)을 연다. 덮어쓰기를 고르면 위 (5)에서 원본이 `.bak`으로 먼저 보관되고 같은 파일명으로 선택한 버전으로 저장된다(AC-108). 다른 이름으로 저장이면 원본은 바뀌지 않는다(AC-82). **저장 성공 후 `DrawingDocument.Source.Version`과 `Header.SourceVersion`을 저장한 버전으로 갱신**해 이후 `Ctrl+S`는 같은 버전으로 곧바로 저장되고 제목·상태 표시도 새 버전을 보인다(AC-108). 저장 중 `?` 치환이 없도록 AC1021 이상(UTF-16)으로만 쓰며, 열 때 한글이 정상 디코딩되는지는 SP-4가 확인한다(AC-109).
+- **경고 대상 정보 정의(AC-81, SP-1 3단계 근거)**: `UnreadInfoCount`는 "저장하면 사라지거나 바뀔 수 있고 사용자가 알아야 하는 정보"의 개수이며, SP-1 왕복 시험으로 아래처럼 나눈다. (저장 대상이 AC1021 이상으로 제한되어 AC1015 저장 때만 생기던 손실은 대상에서 빠졌다.)
+  | 구분 | 항목 | 근거 |
+  |---|---|---|
+  | **경고 대상 (개수에 셈)** | 읽을 때 건너뛴 미지원 객체(프록시·알 수 없는 객체·응용 프로그램 객체: 3D 솔리드, MLEADER 등) 중 쓰기에서 보존되지 않는 것 | SP-1 3단계: 실제 파일로 **검증하지 못함** `[스파이크 확인]`(5.2 어댑터 주의 3). 보존 여부가 확인되면 보존되는 것은 뺀다 |
+  | **경고 대상 (목록 안내)** | 해치↔경계 연관 반응자: `IsAssociative`·경계 객체는 유지되나 경계 `Reactors`가 0이라 ACadSharp가 역참조를 관리하는지 불명. ZWCAD에서 경계 이동 시 해치가 따라오는지 `[사람 확인 대기]` | SP-1 3단계 |
+  | 경고 제외 (모양·값 불변, 정보성) | 스플라인 `KnotParametrization` Chord→Custom (AC1021·AC1024 저장 때만, 제어점·매듭 좌표 그대로) | SP-1 2단계 |
+  | 경고 제외 | 코드 페이지 문자열 소문자 표기, 선종류 목록 순서, 읽은 뷰포트 `ScaleFactor` 표기 | SP-1 2단계 |
+  | 보존 확인됨 (경고 안 함) | 사용자 사전·XRECORD·XDATA·그룹·레이아웃·종이 공간 뷰포트·치수 스타일·치수 객체와 `*D` 블록·문자 스타일·레이어 상태·BYBLOCK/BYLAYER 색·블록 정의·엔티티 투명도(AC1018 이상) | SP-1 3단계(ACadSharp가 쓴 가상 도면 기준) |
+  | 판단 불가 | 요약 정보(SummaryInfo): 시험 값이 비어 있었음 | SP-1 3단계 |
+  - 위 정의는 **ACadSharp가 만든 가상 도면**으로 얻은 것이다. 실제 ZWCAD 도면에서의 손실은 FX 판(c)(사람이 ZWCAD에서 같은 내용으로 그린 도면)으로 다시 확인해야 확정된다 `[사람 확인 대기]`.
 - 레이어의 화면 표시 상태(AC-22)는 모델이 아니라 `ViewVisibility`에 있으므로 저장되지 않는다.
 
 ### 5.4 편집 명령과 Undo (EDIT / TOOLS)
@@ -286,20 +342,30 @@ interface IEditCommand { string Name; EditResult Execute(DrawingModel m); void U
 CommandStack { Execute(cmd); Undo(); Redo(); bool CanUndo/CanRedo; int Capacity = 100 (요구 최소 50);
                event Changed }
 EditSession  { CommandStack Stack; bool IsDirty; string CurrentLayer; HashSet<Handle> PendingSaveHandles;
-               void MarkSaved(); Handle AllocateHandle() }   // HANDSEED에서 새 핸들 발급
+               bool IsReadOnly; ReadOnlyReason? ReadOnlyReason;          // 3.4. 읽기 전용이면 Stack.Execute가 DocumentReadOnly로 거절
+               void MarkSaved();
+               Handle NewTempId();                                       // (변경) 임시 ID 발급. 파일 핸들은 어댑터가 Add 때 정함(3.3)
+               void ApplyHandleRemap(IReadOnlyDictionary<Handle,Handle> map) }   // (변경) 어댑터가 Add 직후 호출. 모델·Undo 스택·PendingSaveHandles·선택의 ID 교체
+// IEditCommand에 void RemapHandles(IReadOnlyDictionary<Handle,Handle> map) 추가 (명령이 쥔 핸들 교체)
 
 명령 (1차 범위만)
   DeleteCommand(handles)                       F-22 / AC-89
   MoveCommand(handles, Vector2 delta)          F-23 / AC-90   — 다른 속성 그대로
-  CopyCommand(handles, Vector2 delta)          F-24 / AC-91   — 새 핸들, 속성 같음, 블록 속성(ATTRIB)도 새 핸들
+  CopyCommand(handles, Vector2 delta)          F-24 / AC-91   — 새 객체는 임시 ID(저장 때 실제 핸들로 교체), 속성 같음, 블록 속성(ATTRIB)도 임시 ID
   AddLineCommand(Point2 a, Point2 b)           F-26 / AC-93   — 현재 레이어
   EditTextCommand(handle, string newText)      F-30 / AC-97   — 내용만 바뀜
   ChangeLayerCommand(handles, string layer)    F-32 / AC-99
   SetCurrentLayer(layer)                       AC-99           — Undo 대상 아님, 헤더 CLAYER로 저장 [가정]
 ```
+- 읽기 전용(3.4): `CommandStack.Execute`·`Undo`·`Redo`와 `SetCurrentLayer`는 `EditSession.IsReadOnly`면 아무것도 바꾸지 않고 `EditResult.Rejected(DocumentReadOnly)`를 돌려준다.
 - 공통 규칙: 잠긴 레이어의 객체는 명령 대상에서 뺀다(AC-27, 요구 6.4 공통). 빈 대상이면 명령을 만들지 않는다. 모든 명령은 `TouchedHandles`를 `PendingSaveHandles`에 더한다(Undo·Redo 때도).
 - 대화형 입력(TOOLS): 각 도구는 `PointRequested(prompt) → Point 입력(클릭/스냅/좌표 입력 상자) → … → Completed(cmd) | Cancelled`의 상태 기계다. Esc는 어느 단계에서든 취소. UI는 포인터 좌표를 도면 좌표로 바꿔 넘기기만 한다.
 - MTEXT 내용 수정: 서식 코드가 없는 MTEXT는 일반 문자로 편집, 서식 코드가 있으면 서식 코드를 그대로 보여 주는 원문 편집으로 연다 `[가정]`(15절 6번).
+- **치수·해치 반영 규칙 (SP-1 5단계 선행 사실, SP-6 입력)**: 어댑터 반영기에서 지킬 규칙이며 SP-6이 ZWCAD 표시까지 확인한다 `[스파이크 확인]`.
+  - 치수 **이동**: `ApplyTransform`만으로는 정의점만 움직이고 `*D` 블록 도형은 제자리에 남는다. 이동 뒤 **`UpdateBlock()`을 호출해야** 블록 도형이 따라 움직인다(쓰고 읽어도 유지).
+  - 치수 **복사**: `Clone()`한 치수는 원본과 **같은 `*D` 블록 객체를 공유**한다. 그대로 `UpdateBlock()`하면 원본 치수도 같이 움직인다. 순서는 **`Clone()` → `Block = null` → 이동 → `Add` → `UpdateBlock()`**이다(원본 `*D141` 유지, 새 `*D169` 생성 확인). 복사본의 익명 블록 이름은 `Add` 때 정해지므로 대응표에 블록 이름도 포함한다.
+  - Core 표시: 이동·복사한 `DimensionEntity`가 그려질 도형이 Core 안에서도 따라가야 한다. 후보 (a) `DimensionEntity`에 블록 도형용 오프셋 필드, (b) 이동·복사 때 Core가 새 익명 블록 정의 사본을 만듦(어댑터 결과와 같은 구조). SP-6에서 정한다 `[스파이크 확인]`.
+  - 해치: `ApplyTransform`으로 경계 좌표 이동은 확인됨. 연관 해치의 경계↔해치 따라옴은 불명(5.3 경고 대상 정보)이고 SP-6·사람 확인 몫이다.
 - 이동·복사 대상 종류: AC-8의 12종 전부. 단 DIMENSION·HATCH·속성 블록은 SP-6 결과에 따라 제외될 수 있다. SP-6이 실패하면 DIMENSION·HATCH를 이동·복사 대상에서 빼는 것을 승인 ①(2026-12-12)에서 허용했다(속성 블록은 SP-6 결과를 보고 다시 판단).
 
 ### 5.5 비교 엔진 (CMP)
@@ -425,6 +491,7 @@ IRecentFilesStore { IReadOnlyList<string> Items; Add(path); Remove(path); Clear(
 | 자산·위협 | 대응 | 점검 대상 |
 |---|---|---|
 | 손상·조작 DWG로 앱 종료·멈춤(파서 예외, 무한 반복, 스택 넘침) | 읽기 예외 전부 포착 → `CorruptFile`. 시간 제한 120초, 메모리 감시(작업 집합 3GB `[가정]` 초과 시 `OutOfMemoryGuard`로 중단). 잡을 수 없는 종료 사례가 SP-5에서 나오면 작업자 프로세스 분리 | DWG 어댑터, SP-5 결과, FX-BAD 테스트 |
+| 핸들 관리값(HANDSEED) 비정상 파일을 편집·저장하다 문서 오염(`Add` 예외, 중복·충돌 핸들) | 열 때 점검 → 읽기 전용(3.4), `CommandStack`·`SaveAsync`·어댑터 3중 차단, 저장 중 예외 시 세션 오염 표시 후 저장 거부, `RestoreHandles()`·리플렉션 핸들 지정 금지 | 3.4 차단 지점 테스트, code-reviewer(금지 API grep) |
 | 과도한 크기·개수(메모리 고갈) | 200MB 초과 경고(AC-34), 블록 중첩 깊이 32 제한·순환 참조 차단, 근사 분할 수 상한(곡선 하나당 최대 점 수) | Core GEOM·DISP, 어댑터 매퍼 |
 | 원본 도면 손상(저장 실패, 중간 종료) | 임시 파일 → 검증 → 교체, `.bak`, 실패 시 임시 파일 삭제(AC-79, AC-80). 열기·비교는 읽기 전용(AC-5, AC-53) | `SafeFileSaver` 단위 테스트(쓰기 실패 흉내) |
 | 기밀 도면 내용 유출(로그, 임시 파일, 캐시) | 로그에 문자 내용·좌표 목록·전체 경로 금지, 파일 이름만(`SafeLogValue`). 디스크 캐시 없음. 임시 파일은 원본과 같은 폴더(같은 권한)이고 성공·실패 모두 정리. 네트워크 통신 코드 없음(`HttpClient` 등 사용 0건) | 로그 호출부 리뷰, 의존성 목록 |
@@ -486,7 +553,7 @@ src/
     Model/  Geometry/  Geometry/Measure/  Files/  Editing/  Tools/
     Selection/  Snapping/  Compare/  Display/  Settings/  Diagnostics/
   IdpDrawingTool.Dwg/            # ACadSharp는 여기서만 참조
-    AcadDrawingFileService.cs  VersionProbe.cs  Reading/(엔티티별 매퍼)  Writing/(변경 반영기)  AcadFormatSession.cs
+    AcadDrawingFileService.cs  VersionProbe.cs  Reading/(엔티티별 매퍼, HandleSeedCheck)  Writing/(변경 반영기, 핸들 대응표)  AcadFormatSession.cs
   IdpDrawingTool.Desktop/
     App.axaml  Program.cs  Composition/(DI 구성)
     Views/  ViewModels/
@@ -523,6 +590,7 @@ scripts/                         # devops: .sh/.ps1 쌍
 |---|---|---|---|
 | Core 단위 | 기하(변환, 근사, 거리·각도·면적 경계값), 색 해석, 글꼴 해석, 선택(클릭·창·교차·잠금), 스냅(끝점·중점), 편집 명령 실행·Undo·Redo(100단계, 저장 후 Undo), 비교 판정(AC-55~AC-62, AC-73~AC-75, AC-105, 블록 정의), CSV(BOM, 수식 주입). 모델을 코드로 만들어 파일 없이 테스트 | xUnit (Mac·Windows) | 없음 |
 | 어댑터 통합 | 형식 판별(AC-31), 손상 파일(AC-32), 미지원 객체·XREF 집계(AC-33, AC-37), 읽기 매핑(AC-8~AC-12), **왕복**(읽기→저장→읽기: 객체 수·종류·좌표·레이어·핸들, AC-83), 편집 후 저장 결과, 저장 원자성(쓰기 실패 주입, AC-79), `.bak`(AC-80), 원본 해시·수정 일시 불변(AC-5, AC-53) | xUnit + `tests/fixtures/` | 없음 |
+| 읽기 전용·저장 버전 | 비정상 HANDSEED 픽스처(FixtureGen이 HANDSEED를 낮춰 만듦)로 열기 성공·`IsReadOnly`·사유 코드(AC-110, 111), 편집 6종·저장·다른 이름으로 저장 거절과 문서·원본 파일 불변(AC-112, 113), 비교 가능(AC-114). `SaveVersionPolicy`(AC1015·AC1018 원본 → 선택 필요, 목록에 AC1015·AC1018 없음, 저장 후 현재 버전 갱신, AC-78, AC-107, AC-108). 한글 AC1015·AC1018 → AC1021 이상 저장 → 재읽기 문자열 일치(AC-109). 임시 ID → `Add` 직후 대응표가 Undo 스택·선택·`PendingSaveHandles`에 반영(AC-91, AC-86) | xUnit (Core: 정책·스택 거절, Dwg: 열기·저장 통합) | 읽기 전용 표시·사유 안내·선택 창 문구는 ui-guide 기준 눈 확인 |
 | 호환성 세트 | `tests/fixtures/`의 판별(AC1015~AC1032) 가상·공개 샘플 전체 열기 성공률(지표 1) | xUnit (데이터 기반) | 회사 PC에서 실제 도면 열기 성공률 (사람) |
 | UI (Headless) | 열기·취소 흐름, 레이어 패널, 속성 패널, 저장 확인(AC-77), 비교 화면 건수·필터·동기화(AC-64, AC-65, AC-67 1px), 단축키. 주요 화면 스크린샷을 Mac에서 생성 | Avalonia.Headless.XUnit | 그리기 결과 눈 확인(기준 이미지 갱신은 사람) |
 | 성능 | 열기 10초, 반응 100ms, 비교 30초, 메모리 1.5GB | PerfTests 콘솔 + FixtureGen | Windows 기준 PC 측정(사람 또는 CI Windows 러너, 수치는 기준 PC 기준) |
@@ -534,12 +602,17 @@ scripts/                         # devops: .sh/.ps1 쌍
 | 위험 | 영향 | 대응·대안 | 확인 |
 |---|---|---|---|
 | ACadSharp DWG 쓰기 결과가 ZWCAD 2024에서 안 열리거나 손상 경고 | F-19 핵심 실패 | 형식 바꾸기 → 새 문서 쓰기 방식 비교 → ODA SDK(유료) 검토 → 범위 축소(pm 재호출) | SP-1 |
-| ZWCAD가 저장할 때 핸들을 다시 매김 | AC-56 전제 붕괴 | 기하 대응 중심 비교로 재설계(요구 변경) | SP-2 |
+| ZWCAD가 저장할 때 핸들을 다시 매김 | AC-56 전제 붕괴 | 기하 대응 중심 비교로 재설계(요구 변경). SP-2 1·2단계(ACadSharp 기준)는 통과했으나 ZWCAD 개정본(3·4단계)은 `[사람 확인 대기]`이므로 해소로 보지 않는다 | SP-2 3·4단계 |
+| ACadSharp가 `Add` 때만 핸들을 부여(setter internal) → Core가 핸들을 정할 수 없음, 복합 객체 핸들 예측 불가, 저장 후 삭제 객체 Undo 시 핸들 변경 | 새 객체 ID가 저장 전·후 달라져 Undo·선택·Pending 목록이 어긋날 수 있음 | 임시 ID + `Add` 직후 대응표(3.3), `RemapHandles` 일괄 적용, 재시도 때 재`Add` 금지, 대응표 테스트 | SP-2 2단계 결과 + 구현 테스트 |
+| 비정상 HANDSEED 파일에서 `Add`가 예외를 내고 문서가 오염 | 편집·저장 데이터 오염 | 열 때 점검 → 읽기 전용(3.4). 실제 파일에서 얼마나 흔한지 모름(SP-2는 인위 상태만 시험). 점검 누락에 대비해 저장 중 예외 시 세션 오염 처리 | SP-2 2단계, AC-110~114 |
+| AC1015·AC1018 저장 시 한글 `?` 치환 | 문자 손상 | 저장 대상에서 제외(2.1, AC-78). 열기 때 한글 디코딩은 SP-4 | SP-1 2b단계 |
+| 미지원 객체가 알림 없이 버려져 AC-33·AC-81 집계 불가(`KeepUnknownEntities` 기본 False) | 경고 누락 | `true` + 알림 수집(5.2). 실제 파일로 동작 확인, 불가하면 요구 조정 | SP-5·구현 |
+| ZWCAD가 만든 실제 DWG 읽기 미확인(SP-1 입력은 ACadSharp 생성 파일) | 호환성 과대평가(지표 1) | FX 판(c) 도면을 같은 도구로 재시험 `[사람 확인 대기]` | SP-1 보완 |
 | 10만 객체 반응 100ms 미달(내장 그래픽) | AC-19 | 비트맵 미리보기·LOD·인스턴싱, 그래도 미달이면 기준 조정 협의 | SP-3 |
 | 보기 유지 + 비교 동시 메모리가 1.5GB 초과 | 기준 PC에서 스왑·반응 저하 | 9.1 조건부 유지(캐시 해제 + 예산 확인 후 필요 시 보기 도면 닫기), 측정 후 "항상 닫기"로 단순화 검토 | SP-3 추가 측정(9.1) |
 | 한글 코드 페이지·글꼴 배치 차이 | AC-12 | 어댑터 직접 디코딩, 정렬 차이 도움말 고지 | SP-4 |
 | 손상 파일로 프로세스 종료·중단 불가 | AC-32, AC-35 | 작업자 프로세스 분리 | SP-5 |
-| 치수·해치 이동·복사 저장 불량 | AC-90, AC-91 일부 | 해당 종류 이동·복사 제외 | SP-6 |
+| 치수·해치 이동·복사 저장 불량 | AC-90, AC-91 일부 | 해당 종류 이동·복사 제외. 선행 사실: 치수는 `UpdateBlock()` 필수, 복사는 `Block=null` 후 `Add`(5.4) | SP-6 |
 | ACadSharp 판 올림 때 동작 변화 | 회귀 | 버전 고정, 올릴 때 호환성 세트·왕복 테스트 재실행(스킬 규칙) | CI |
 | Avalonia 11.x 지원 종료 시점 | 장기 유지보수 | Core가 UI 독립이라 12.x 이전 비용은 화면층에 한정 | 15절 판단 |
 | 비교 정답 쌍이 ACadSharp 생성 파일뿐이면 실제 ZWCAD 개정과 차이 | 지표 3 과대평가 | FX-REV(사람이 ZWCAD로 만든 가상 개정본) 추가 | test-plan |
@@ -548,13 +621,14 @@ scripts/                         # devops: .sh/.ps1 쌍
 > 승인 ①(2026-12-12)에서 1·2·3·5번은 추천안대로 채택됐다. 아래에 결과를 함께 적는다.
 1. **Avalonia 11.3(스킬 기준) vs 12.2(최신 안정판)**: 추천 11.3.23. 근거: 팀 스킬 규칙이 11.x이고 Headless 테스트·주변 패키지가 검증됐다. 12.x를 원하면 스킬 갱신이 먼저다. → **채택: Avalonia 11.3(11.3.23).**
 2. **번들 한글 글꼴(OFL) 포함**: 추천 포함. 근거: Mac·Windows 화면 일치, 설치 글꼴과 무관한 한글 표시. 배포 크기 수 MB 증가. 후보(Noto Sans KR / 나눔고딕) 선택. → **채택: 포함.** 후보 중 어느 글꼴인지는 미정(SP-4 비교 후 결정).
-3. **기본 저장 형식 AC1032(DWG 2018)**: SP-1로 확정하되 ZWCAD 2024 확인은 사람(회사 PC)이 해야 한다. → **채택: AC1032 `[가정]`, 회사 PC에서 ZWCAD 2024로 확인 필요.**
+3. **기본 저장 형식 AC1032(DWG 2018)**: SP-1로 확정하되 ZWCAD 2024 확인은 사람(회사 PC)이 해야 한다. → **채택: AC1032 `[가정]`, 회사 PC에서 ZWCAD 2024로 확인 필요.** SP-1(2026-12-12): ACadSharp 재읽기는 통과, ZWCAD 열림 `[사람 확인 대기]`. 열지 못하면 AC1027 → AC1024 순으로 낮춘다(2.1). 저장 목록은 AC1021 이상으로 제한(요구 AC-78).
 4. **코드 서명**: 서명하지 않은 exe는 SmartScreen·백신 경고가 날 수 있다. 사내 인증서로 서명할지, 사내 배포 경로(허용 목록 등)로 해결할지.
 5. **SP-6 실패 시 DIMENSION·HATCH 이동·복사 제외 허용 여부**. → **채택: 허용**(SP-6 실패 시 두 종류를 이동·복사 대상에서 뺀다, 5.4).
-6. `[가정]` 세부값 확인: 기존 `.bak` 덮어쓰기, 현재 레이어(CLAYER) 저장, 각도 비교 방식, `GeometryOnly`에서도 레이어 비교, 제외 레이어 판정(A·B 어느 쪽이든), 차이 목록 정렬, 선 굵기 무시, 확대 범위, 메모리 감시 3GB, 로그 보관 14일·10MB, MTEXT 서식 코드 편집 방식. (승인 후 보완에서 추가) 보기+비교 조건부 유지와 메모리 배수 임시값 `k=25`(9.1), S-5 크기 경고에서 `[비교]`=계속(5.2), 스냅 도구 모음 변경은 세션 한정·배경 전환은 저장(5.8), 로그 수준 설정은 파일 직접 수정(5.8).
+6. `[가정]` 세부값 확인: 기존 `.bak` 덮어쓰기, 현재 레이어(CLAYER) 저장, 각도 비교 방식, `GeometryOnly`에서도 레이어 비교, 제외 레이어 판정(A·B 어느 쪽이든), 차이 목록 정렬, 선 굵기 무시, 확대 범위, 메모리 감시 3GB, 로그 보관 14일·10MB, MTEXT 서식 코드 편집 방식. (2026-12-12 변경에서 추가) 점검 자체가 실패할 때 읽기 전용(`HandleCheckFailed`)으로 여는 것 `[가정]`(3.4), VIEWPORT를 경고 집계 대상에서 뺀 것 `[가정]`(5.2), 경고 제외로 둔 스플라인 매듭 파라미터화 등(5.3 표), 경고 제외 항목을 `UnreadInfoCount`에 셀지, 저장 후 삭제 객체 Undo 때 핸들이 바뀌는 한계 수용(3.3). (승인 후 보완에서 추가) 보기+비교 조건부 유지와 메모리 배수 임시값 `k=25`(9.1), S-5 크기 경고에서 `[비교]`=계속(5.2), 스냅 도구 모음 변경은 세션 한정·배경 전환은 저장(5.8), 로그 수준 설정은 파일 직접 수정(5.8).
 
 ## 16. 변경 이력
 | 날짜 | 변경 내용 | 사유 | 영향받는 문서 |
 |---|---|---|---|
 | 2026-12-12 | 최초 작성(검토 대기). 스택(Avalonia 11.3.23, .NET 10, ACadSharp 3.8.67), Core 계약, 스파이크 SP-1~SP-6 | 요구사항 검토 대기본 기반 설계 | docs/spikes/spike-plan.md(신규), ui-guide(작성 예정), test-plan(작성 예정) |
 | 2026-12-12 | 승인 ① 시 합의한 후속 보완: 5.8 `AppSettings` 필드 추가(창·패널 배치, 스냅 끝점·중점, 배경 기본 검정, 로그 수준)와 저장·복원 규칙, 5.2 S-5 선택 즉시 `ProbeAsync` 흐름, 9.1 보기+비교 동시 메모리 정책(조건부 유지), 15절 채택 결과 표시(Avalonia 11.3, 번들 OFL 글꼴, AC1032 `[가정]`, SP-6 실패 시 DIMENSION·HATCH 제외), 4절 추적표 F-13·F-21 연결 보강, 14절 위험 1행 | ui-designer 지적(ui-guide 13.2 Q-2·Q-4·Q-16, 13.3 R-1~R-3)을 승인 때 합의 | spike-plan(SP-3 측정 항목 추가 필요), ui-guide(9.1 비교 시작 확인 문구, S-5 크기 경고 방식 확인), test-plan(설정 복원·S-5 Probe·메모리 정책 시험) |
+| 2026-12-12 | **스파이크 SP-1·SP-2 결과와 요구 변경 2건(AC-78 수정, AC-107~AC-114) 반영 (재승인 대상).** 바뀐 것: (1) 2.1 호환성 표를 확인된 사실로 갱신: 읽기 AC1015~AC1032 확인, 저장 가능은 AC1021 이상(`WritableVersions`), AC1015·AC1018은 열기 전용(한글 `?` 치환, SP-1 2b), 기본 저장 AC1032 `[가정, ZWCAD 2024 확인 대기]`, 실패 시 AC1027 → AC1024. (2) **핸들 정책 변경(3.3, 5.3, 5.4)**: `EditSession.AllocateHandle()`(HANDSEED 발급)과 `SaveResult.HandleRemap`(저장 후) 삭제. 대신 `Handle.IsTemporary`·`EditSession.NewTempId()`·`EditSession.ApplyHandleRemap()`·`IEditCommand.RemapHandles()` 추가(어댑터가 `Add` 직후 실제 핸들 대응표 갱신, Undo 스택 ID 포함). `RestoreHandles()`·리플렉션 핸들 지정 금지 명시. `SaveResult.Success`는 `SavedVersion`·`RemappedHandleCount` 추가, `HandleRemap` 제거. (3) **읽기 전용 상태 추가(3.4, 5.2, 5.4)**: `EditSession.IsReadOnly`·`ReadOnlyReason`, `LoadReport.ReadOnlyReason`, `ErrorCode.DocumentReadOnly`, 열 때 HANDSEED 점검, 차단 지점 `CommandStack`·`SaveAsync`·어댑터. (4) 저장 버전 정책(2.1, 5.3): `SaveVersionPolicy` 추가, `UnsupportedSaveVersion` 사용처를 방어용 하나로 정리, 저장 후 현재 버전 갱신. (5) 5.4 치수 반영 규칙(이동 후 `UpdateBlock()`, 복사 순서 `Block=null` → 이동 → `Add` → `UpdateBlock()`)을 SP-6 입력으로 기록. (6) 5.2 어댑터 읽기 주의(`Arc`→`Circle` 순서, `*D`·VIEWPORT 분리, `KeepUnknownEntities`). (7) 5.3 경고 대상 정보 정의(SP-1 3단계). (8) 4절 추적표(AC-78 수정, AC-107~AC-114), 7·13·14·15절, 11절 어댑터 폴더 설명. **바꾸지 않은 것**: 계층·스택·`IDrawingFileService`·편집 명령 6종·비교 엔진·표시 설계의 골격. | SP-1(AC1015·AC1018 한글 보존 불가, 치수 이동·복사 동작)·SP-2(핸들 setter internal, `Add` 때 부여, 비정상 HANDSEED에서 `Add` 예외·문서 오염) 결과와 사람의 요구 변경 결정(requirements 변경 이력 2026-12-12) | spike-plan(SP-1 4단계·SP-2 3·4단계 `[사람 확인 대기]` 유지, SP-5에 `KeepUnknownEntities` 확인, SP-6에 치수 규칙·Core 표시 후보, SP-3에 HANDSEED 점검 시간), ui-guide(저장 버전 선택 창 AC1021 이상·AC1015/1018 안내, 읽기 전용 표시·사유 안내·편집·저장 비활성, 임시 핸들 표시, 오염 세션 안내), test-plan(AC-78 수정, AC-107~AC-114, 비정상 HANDSEED·한글 AC1015/1018 픽스처, 대응표·Undo 테스트) |

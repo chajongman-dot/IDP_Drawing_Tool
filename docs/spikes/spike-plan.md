@@ -114,3 +114,11 @@
 | 날짜 | 변경 내용 | 사유 |
 |---|---|---|
 | 2026-12-12 | SP-3에 보기+비교 동시 메모리 추가 측정 (a)~(d)와 결과에 따른 정책 단순화 판단 기준 추가 | architecture 9.1(승인 ① 시 합의한 후속 보완, 메모리 상한 검토) |
+
+## 후속 항목 (SP-1·SP-2 결과 후 추가, 2026-12-12)
+- SP-1 4단계(ZWCAD 2024 열림)와 SP-2 3·4단계(ZWCAD 개정본 핸들 유지)는 **[사람 확인 대기]**. 절차는 `docs/spikes/human-check-sp1-sp2.md`.
+- SP-1 보완: ZWCAD가 만든 실제 DWG(`tests/fixtures/zwcad/`, FX 판 c)를 같은 도구로 다시 읽어 시험한다(지금 결과는 ACadSharp 자기 참조).
+- SP-3 추가: 열 때 HANDSEED 점검 시간(10만 객체).
+- SP-5 추가: `KeepUnknownEntities=true`와 알림 수집으로 건너뛴 객체 종류·개수 집계가 되는지를 실제 프록시·3D 솔리드·MLEADER 파일로 확인(AC-33, AC-81). 안 되면 pm 재호출.
+- SP-6 추가: 치수 규칙 검증(이동 후 `UpdateBlock()`, 복사는 `Clone` → `Block=null` → 이동 → `Add` → `UpdateBlock()`)과 Core 표시 방식(오프셋 필드 또는 익명 블록 사본) 결정.
+- 변경 이력: 2026-12-12 위 항목 추가(팀장, architect 메모 반영).
