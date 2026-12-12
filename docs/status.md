@@ -5,7 +5,7 @@
 | 항목 | 상태 |
 |---|---|
 | 요구사항 | 검토 대기 (차단 질문 해결, 승인 ①에서 함께 승인) |
-| 설계 (architecture, ui-guide. 데스크톱 독립 앱이라 openapi·db-design 없음) | 진행 중 (architect) |
+| 설계 (architecture, ui-guide. 데스크톱 독립 앱이라 openapi·db-design 없음) | architecture·spike-plan 검토 대기, ui-guide 진행 중 (ui-designer) |
 | 승인 ① | 대기 / 승인됨 / 자동 진행(auto dev) |
 | 준비 (devops 1차, 테스트 계획) | 미착수 |
 | 구현 | 미착수 |
@@ -20,6 +20,7 @@
 - DWG·DXF 처리 라이브러리 후보: ACadSharp (MIT) / 대안: ODA(유료) / 사람이 추천받아 제안, 최종 확정은 architect / 2026-12-12
 - 차단 질문 답변: 편집 1차=삭제·이동·복사·선·문자 수정·레이어 변경·실행 취소·저장 / 비교=같은 파일의 개정본, 핸들 기반 / 표시=나란히 보기만 / ZWCAD 2024 / 2026-12-12
 - dwg/ 샘플: sample.dxf는 사람이 ezdxf로 직접 만든 가상 도면(R2018 DXF), make-sample/Program.cs는 ACadSharp DWG 생성기 초안(미실행). 테스트 사용 가능, 테스트 준비 단계에서 qa-tester가 tests/fixtures/로 이동 / 2026-12-12
+- 스택(제안, 승인 ① 대상): .NET 10 LTS, Avalonia 11.3.23, ACadSharp 3.8.67 고정, Serilog, xUnit + Avalonia.Headless / 대안: WPF(Mac 불가), ODA(SP-1 실패 시) / 2026-12-12
 - 핵심 기능 범위: 도면 보기, 두 도면 비교, 간단한 2D 편집 (편집 상세는 사람이 나중에 정의) / 2026-12-12
 
 ## 열린 질문
