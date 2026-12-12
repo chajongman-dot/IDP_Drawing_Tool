@@ -1,0 +1,23 @@
+# 비밀값·개인 설정
+.env
+.env.*
+!.env.example
+
+# 에이전트 팀 정의 (팀 저장소 sw_agent_team 에서 install-team.sh 로 설치)
+.claude/
+
+# .NET 빌드 산출물
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+# OS·편집기
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# 실제 도면은 저장소에 넣지 않는다 (공개 샘플은 tests/fixtures/ 에만)
+*.bak
