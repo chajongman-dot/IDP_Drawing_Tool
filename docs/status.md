@@ -26,6 +26,7 @@
   - 승인 시 합의한 후속: ui-designer 지적 3건(AppSettings 필드, 비교 설정 즉시 Probe, 비교 중 메모리 상한)을 architect가 architecture에 반영 (변경 이력 기록)
 - 개발 환경: Homebrew dotnet@10 (SDK 10.0.405)을 Mac에 설치, NuGet 미러는 nuget.config 대신 스크립트의 NUGET_SOURCE_URL 환경변수로 처리 / 2026-12-12
 - 스파이크 SP-1·SP-2 (Mac, ACadSharp가 만든 가상 도면, 자기 참조 시험): AC1015~AC1032 읽기·쓰기 예외 0, AC1021 이상 왕복 불일치 0, AC1015·AC1018은 한글 저장 불가(9건 불일치), 핸들 왕복 불일치 0이나 라이브러리가 Add 시 핸들을 부여(Core 지정 불가) → 임시 ID + 대응표 방식으로 설계 변경 필요, CadDocument.RestoreHandles() 호출 금지. ZWCAD 2024 열림·핸들 유지는 사람 확인 대기 / 2026-12-12
+- 요구 변경(스파이크 결과 후 사람 결정): ① AC1015·AC1018(DWG 2000·2004)은 열기만, 저장 버전 목록은 AC1021 이상만(비ANSI 유무와 무관, Q-29 [가정]) ② HANDSEED 비정상 파일은 읽기 전용으로 열기·보기·비교만 허용, 편집·저장 차단. 신규 AC-107~AC-114, AC-78 수정. requirements·architecture·ui-guide·test-plan 재승인 대상 / 2026-12-12
 - 핵심 기능 범위: 도면 보기, 두 도면 비교, 간단한 2D 편집 (편집 상세는 사람이 나중에 정의) / 2026-12-12
 
 ## 열린 질문
