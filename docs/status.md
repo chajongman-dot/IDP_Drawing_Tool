@@ -6,7 +6,7 @@
 |---|---|
 | 요구사항 | 검토 대기 (차단 질문 해결, 승인 ①에서 함께 승인) |
 | 설계 (architecture, ui-guide. 데스크톱 독립 앱이라 openapi·db-design 없음) | requirements·architecture·spike-plan·ui-guide 승인됨 (architecture 후속 보완 진행) |
-| 승인 ① | 승인됨 (2026-12-12) |
+| 승인 ① | 승인됨 (2026-12-12). 요구 변경 후 requirements·architecture·ui-guide·test-plan 재승인 요청 중 |
 | 준비 (devops 1차, 테스트 계획) | 완료 (Mac 빌드·린트·테스트 직접 재실행 통과. .ps1·GitHub Actions는 미실행) |
 | 구현 | 미착수 |
 | 검증 (테스트, 쿼리 성능 검토) | 미착수 |
