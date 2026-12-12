@@ -75,6 +75,7 @@ spikes/                      기술 검증 실험 코드·결과
 | 구조·결정·보류 항목 | `docs/architecture.md` |
 | 화면 규칙·문구 | `docs/ui-guide.md`, `docs/ui-mockups/` |
 | 스크린샷 | `docs/screenshots/` |
+| 사용자 매뉴얼(한 장) | `docs/user-guide.md` |
 | 시험 계획·결과·수동 확인 목록 | `docs/test-plan.md` |
 | 기술 검증과 사람 확인 절차서 | `docs/spikes/` |
 | 코드 리뷰 기록, PR 본문 초안 | `docs/reviews/` |

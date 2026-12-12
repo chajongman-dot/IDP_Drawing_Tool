@@ -37,6 +37,7 @@ ZWCAD 없이 Windows PC에서 DWG 도면을 열어 보고, 두 도면의 차이�
 | 화면, UI 규칙 | docs/ui-guide.md, docs/ui-mockups/ |
 | 사람이 준 화면 시안 (PPT·이미지) | docs/ui-input/ |
 | 구현 화면 스크린샷 | docs/screenshots/ |
+| 사용자 매뉴얼(한 장) | docs/user-guide.md |
 | 코드 리뷰 기록 | docs/reviews/ |
 | auto dev 진행 근거 | docs/auto-dev-log.md |
 | 테스트 계획과 결과 | docs/test-plan.md |
