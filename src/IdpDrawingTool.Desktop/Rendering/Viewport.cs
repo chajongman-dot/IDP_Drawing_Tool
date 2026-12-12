@@ -41,6 +41,20 @@ public sealed class Viewport
     public Point2 ToWorld(double sx, double sy) =>
         new(Center.X + ((sx - (Width / 2)) / PixelsPerUnit), Center.Y - ((sy - (Height / 2)) / PixelsPerUnit));
 
+    /// <summary>중심·배율을 직접 정한다(두 화면 동기화, <see cref="SyncedViewport"/>).</summary>
+    public void SetView(Point2 center, double pixelsPerUnit)
+    {
+        var ppu = Math.Clamp(pixelsPerUnit, MinScale, MaxScale);
+        if (center == Center && ppu == PixelsPerUnit)
+        {
+            return;
+        }
+
+        Center = center;
+        PixelsPerUnit = ppu;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>화면 점 아래의 도면 좌표를 고정한 채 확대·축소한다(AC-15).</summary>
     public ZoomOutcome ZoomAt(double sx, double sy, double factor)
     {

@@ -27,6 +27,12 @@ public sealed class CanvasPalette
         CrossingFill = C("CadCrossingFill" + suffix);
         LabelBg = C("CadLabelBg" + suffix);
         LabelText = C("CadLabelText" + suffix);
+        DiffDeleted = C("CadDiffDeleted" + suffix);
+        DiffAdded = C("CadDiffAdded" + suffix);
+        DiffChanged = C("CadDiffChanged" + suffix);
+        DiffUnchanged = C("CadDiffUnchanged" + suffix);
+        Focus = C("CadFocus" + suffix);
+        SyncCursor = C("CadSyncCursor" + suffix);
         SelectionDash = D("CadSelectionDash");
         SelectionGap = D("CadSelectionGap");
         PreviewDash = D("CadPreviewDash");
@@ -63,6 +69,27 @@ public sealed class CanvasPalette
     public SKColor LabelBg { get; }
 
     public SKColor LabelText { get; }
+
+    public SKColor DiffDeleted { get; }
+
+    public SKColor DiffAdded { get; }
+
+    public SKColor DiffChanged { get; }
+
+    public SKColor DiffUnchanged { get; }
+
+    public SKColor Focus { get; }
+
+    public SKColor SyncCursor { get; }
+
+    /// <summary>차이 종류별 캔버스 색(ui-guide 10.2).</summary>
+    public SKColor DiffColor(Core.Compare.DiffKind kind) => kind switch
+    {
+        Core.Compare.DiffKind.Deleted => DiffDeleted,
+        Core.Compare.DiffKind.Added => DiffAdded,
+        Core.Compare.DiffKind.Changed => DiffChanged,
+        _ => DiffUnchanged,
+    };
 
     public float SelectionDash { get; }
 

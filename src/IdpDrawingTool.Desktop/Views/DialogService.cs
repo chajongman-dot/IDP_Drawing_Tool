@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using IdpDrawingTool.Desktop.Services;
+using IdpDrawingTool.Desktop.ViewModels;
 
 namespace IdpDrawingTool.Desktop.Views;
 
@@ -24,6 +25,55 @@ public sealed class DialogService(Func<Window?> owner, IFolderOpener folders, Ap
     }
 
     public async Task ShowFontReportAsync(FontReportDialogModel model) => await Show(new FontReportDialog(model));
+
+    public async Task<bool> ShowCompareSetupAsync(CompareSetupViewModel model)
+    {
+        var dialog = new CompareSetupDialog(model);
+        await ShowModal(dialog);
+        return model.Accepted;
+    }
+
+    public async Task<SaveVersionAction> ShowSaveVersionAsync(SaveVersionViewModel model)
+    {
+        var dialog = new SaveVersionDialog(model);
+        await ShowModal(dialog);
+        return model.Action;
+    }
+
+    public async Task<bool> ShowTextEditAsync(TextEditViewModel model)
+    {
+        await ShowModal(new TextEditDialog(model));
+        return model.Accepted;
+    }
+
+    public async Task<bool> ShowSettingsAsync(SettingsViewModel model)
+    {
+        await ShowModal(new SettingsDialog(model, ShowMessageAsync));
+        return model.Accepted;
+    }
+
+    public async Task<string?> PickLayerAsync(LayerPickerViewModel model)
+    {
+        await ShowModal(new LayerPickerDialog(model));
+        return model.Result;
+    }
+
+    public Task ShowHelpAsync(HelpViewModel model) => ShowModal(new HelpDialog(model, () => folders.Open(paths.LogDirectory)));
+
+    private async Task ShowModal(Window dialog)
+    {
+        if (owner() is { } w)
+        {
+            await dialog.ShowDialog(w);
+        }
+        else
+        {
+            var tcs = new TaskCompletionSource();
+            dialog.Closed += (_, _) => tcs.TrySetResult();
+            dialog.Show();
+            await tcs.Task;
+        }
+    }
 
     private async Task<string?> Show(MessageDialog dialog) =>
         owner() is { } w ? await dialog.ShowDialog<string?>(w) : await ShowWithoutOwner(dialog);

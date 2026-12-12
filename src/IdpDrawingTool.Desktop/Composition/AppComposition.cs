@@ -42,6 +42,7 @@ public static class AppComposition
         services.AddSingleton<IFileDialogService>(sp => new AvaloniaFileDialogService(() => sp.GetRequiredService<MainWindowAccessor>().Window));
         services.AddSingleton<IDialogService>(sp => new Views.DialogService(
             () => sp.GetRequiredService<MainWindowAccessor>().Window, sp.GetRequiredService<IFolderOpener>(), paths));
+        services.AddSingleton<IMemoryBudget>(new MemoryBudget());
         services.AddSingleton<MainWindowViewModel>();
         overrides?.Invoke(services);
         return services.BuildServiceProvider();

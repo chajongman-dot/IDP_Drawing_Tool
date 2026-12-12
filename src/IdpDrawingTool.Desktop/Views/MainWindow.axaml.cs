@@ -56,7 +56,38 @@ public partial class MainWindow : Window
             TrackBounds();
         };
         PositionChanged += (_, _) => TrackBounds();
-        Closing += (_, _) => SaveLayout();
+        Closing += OnClosing;
+    }
+
+    private bool _closeApproved;
+
+    /// <summary>창 닫기(✕·Alt+F4·끝내기): 미저장 변경이 있으면 저장 확인을 먼저 한다(AC-77). 확인이 끝날 때까지 닫기를 미룬다.</summary>
+    private void OnClosing(object? sender, WindowClosingEventArgs e)
+    {
+        if (_closeApproved || !_vm.NeedsExitConfirm)
+        {
+            SaveLayout();
+            return;
+        }
+
+        e.Cancel = true;
+        _ = ConfirmThenCloseAsync();
+    }
+
+    private async Task ConfirmThenCloseAsync()
+    {
+        if (await _vm.ConfirmExitAsync())
+        {
+            _closeApproved = true;
+            Close();
+        }
+    }
+
+    /// <summary>시험용: 확인 없이 창을 닫는다.</summary>
+    internal void ForceClose()
+    {
+        _closeApproved = true;
+        Close();
     }
 
     /// <summary>시험용: 속성·레이어 패널이 차지하는 열 너비.</summary>
@@ -146,6 +177,26 @@ public partial class MainWindow : Window
     private void OnNoticeAction(object? sender, RoutedEventArgs e) => (sender as Control)?.DataContext.As<NoticeViewModel>()?.Invoke();
 
     private void OnNoticeClose(object? sender, RoutedEventArgs e) => (sender as Control)?.DataContext.As<NoticeViewModel>()?.Close();
+
+    private void OnPointInputKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (sender is not TextBox box)
+        {
+            return;
+        }
+
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            _ = _vm.SubmitInput(box.Text);
+        }
+        else if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            _vm.Drawing?.Escape();
+            MainCanvas.Focus();
+        }
+    }
 
     private void OnCopyMeasure(object? sender, RoutedEventArgs e) => _vm.CopyMeasureCommand.Execute(null);
 

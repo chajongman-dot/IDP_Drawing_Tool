@@ -19,7 +19,7 @@ public partial class ProgressDialog : Window
     {
         _model = model;
         DataContext = model;
-        Title = Strings.Get("dialog.progress.title");
+        Title = model.Title;
     }
 
     public bool ClosedByHost { get; set; }

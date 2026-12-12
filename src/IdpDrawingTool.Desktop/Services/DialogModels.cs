@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using IdpDrawingTool.Core.Files;
 using IdpDrawingTool.Desktop.Rendering;
+using IdpDrawingTool.Desktop.ViewModels;
 
 namespace IdpDrawingTool.Desktop.Services;
 
@@ -38,17 +39,43 @@ public sealed record FontReportDialogModel(string FileName, IReadOnlyList<FontRe
 
 public sealed record StageRow(string Mark, string Name, bool IsCurrent);
 
-/// <summary>열기 진행 대화상자(S-2) 상태: 단계 ✓●○, 막대(결정/비결정), 경과 시간, 취소 중.</summary>
+public enum ProgressMode { Open, Compare }
+
+/// <summary>열기·비교 진행 대화상자(S-2) 상태: 단계 ✓●○, 막대(결정/비결정), 경과 시간, 취소 중.</summary>
 public sealed partial class ProgressDialogModel : ObservableObject
 {
     private static readonly ProgressStage[] Order = [ProgressStage.Probe, ProgressStage.Read, ProgressStage.Convert, ProgressStage.PrepareDisplay];
 
-    public ProgressDialogModel(string fileName, Action cancel)
+    private static readonly (string Side, ProgressStage Stage)[] CompareOrder =
+    [
+        ("A", ProgressStage.Probe), ("A", ProgressStage.Read), ("A", ProgressStage.Convert),
+        ("B", ProgressStage.Probe), ("B", ProgressStage.Read), ("B", ProgressStage.Convert),
+        ("", ProgressStage.Compare),
+    ];
+
+    private int _compareStep;
+
+    public ProgressDialogModel(string fileName, Action cancel, ProgressMode mode = ProgressMode.Open)
     {
         FileName = fileName;
         CancelAction = cancel;
+        Mode = mode;
         Rebuild();
     }
+
+    public ProgressMode Mode { get; }
+
+    public string Title => Strings.Get(Mode == ProgressMode.Compare ? "dialog.compareProgress.title" : "dialog.progress.title");
+
+    /// <summary>비교 진행: 7단계(A 판별·읽기·변환, B 판별·읽기·변환, 차이 판정) 중 현재 단계와 그 비율.</summary>
+    public void SetCompareStep(int step, double? fraction)
+    {
+        _compareStep = Math.Clamp(step, 0, CompareOrder.Length - 1);
+        Fraction = fraction;
+        Rebuild();
+    }
+
+    public string OverallText => Mode == ProgressMode.Compare ? (_compareStep + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" + CompareOrder.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
 
     public string FileName { get; }
 
@@ -72,7 +99,7 @@ public sealed partial class ProgressDialogModel : ObservableObject
 
     public string StageText => Fraction is { } f
         ? (f * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%"
-        : Stage == ProgressStage.Read ? Strings.Get("label.progress.reading") : string.Empty;
+        : (Mode == ProgressMode.Compare ? CompareOrder[_compareStep].Stage : Stage) == ProgressStage.Read ? Strings.Get("label.progress.reading") : string.Empty;
 
     public double BarValue => (Fraction ?? 0) * 100;
 
@@ -108,6 +135,28 @@ public sealed partial class ProgressDialogModel : ObservableObject
     private void Rebuild()
     {
         Stages.Clear();
+        if (Mode == ProgressMode.Compare)
+        {
+            for (var i = 0; i < CompareOrder.Length; i++)
+            {
+                var (side, stage) = CompareOrder[i];
+                var mark = i < _compareStep ? "✓" : i == _compareStep ? "●" : "○";
+                var key = stage switch
+                {
+                    ProgressStage.Probe => "label.progress.probe",
+                    ProgressStage.Read => "label.progress.read",
+                    ProgressStage.Convert => "label.progress.convert",
+                    _ => "label.progress.diff",
+                };
+                var name = side.Length == 0 ? Strings.Get(key) : Strings.Get(side == "A" ? "label.progress.sideA" : "label.progress.sideB") + " " + Strings.Get(key);
+                Stages.Add(new StageRow(mark, name, i == _compareStep));
+            }
+
+            OnPropertyChanged(nameof(StageText));
+            OnPropertyChanged(nameof(OverallText));
+            return;
+        }
+
         var current = Array.IndexOf(Order, Stage);
         for (var i = 0; i < Order.Length; i++)
         {
@@ -135,4 +184,22 @@ public interface IDialogService
     IDisposable ShowProgress(ProgressDialogModel model);
 
     Task ShowFontReportAsync(FontReportDialogModel model);
+
+    /// <summary>비교 설정(S-5). <c>[비교]</c>를 눌렀으면 true.</summary>
+    Task<bool> ShowCompareSetupAsync(CompareSetupViewModel model);
+
+    /// <summary>저장 형식 선택(S-7 b). 취소면 <see cref="SaveVersionViewModel.Action"/>이 Cancel이다.</summary>
+    Task<SaveVersionAction> ShowSaveVersionAsync(SaveVersionViewModel model);
+
+    /// <summary>문자 내용 수정(S-10). 확인이면 true.</summary>
+    Task<bool> ShowTextEditAsync(TextEditViewModel model);
+
+    /// <summary>설정(S-8). <c>[확인]</c>이면 true(검증 통과 상태).</summary>
+    Task<bool> ShowSettingsAsync(SettingsViewModel model);
+
+    /// <summary>레이어 고르기. 취소면 null.</summary>
+    Task<string?> PickLayerAsync(LayerPickerViewModel model);
+
+    /// <summary>도움말·단축키·정보(S-11).</summary>
+    Task ShowHelpAsync(HelpViewModel model);
 }

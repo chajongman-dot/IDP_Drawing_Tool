@@ -134,6 +134,13 @@ public sealed class DrawingCanvas : Panel
         }
         else if (props.IsLeftButtonPressed)
         {
+            if (e.ClickCount >= 2 && !_space && !vm.Edit.NeedsPoint && !vm.Measure.IsActive)
+            {
+                vm.DoubleClick(vm.Viewport.ToWorld(p.X, p.Y)); // 문자 두 번 클릭 = 내용 수정(AC-97)
+                e.Handled = true;
+                return;
+            }
+
             if (_space)
             {
                 _panLast = p;
@@ -244,6 +251,22 @@ public sealed class DrawingCanvas : Panel
         if (e.Key == Key.Space)
         {
             _space = true;
+            e.Handled = true;
+        }
+        else if (e.KeyModifiers == KeyModifiers.None && Drawing is { } hot && e.Key is Key.M or Key.C or Key.L && !hot.Edit.NeedsPoint)
+        {
+            // 한 글자 단축키(M·C·L)는 캔버스에 포커스가 있을 때만(텍스트 상자 입력과 겹치지 않게). 읽기 전용이면 상태 표시줄 메시지만.
+            _ = hot.Edit.Start(e.Key == Key.M ? EditTool.Move : e.Key == Key.C ? EditTool.Copy : EditTool.Line);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Delete && Drawing is { } del)
+        {
+            del.DeleteSelection();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter && Drawing is { } ent)
+        {
+            ent.Edit.Enter();
             e.Handled = true;
         }
         else if (e.Key == Key.Escape && Drawing is { } vm)

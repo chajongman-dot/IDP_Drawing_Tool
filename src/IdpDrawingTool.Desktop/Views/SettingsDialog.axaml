@@ -1,0 +1,84 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:IdpDrawingTool.Desktop.ViewModels"
+        x:Class="IdpDrawingTool.Desktop.Views.SettingsDialog"
+        x:DataType="vm:SettingsViewModel"
+        Width="640" Height="460" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BrushSurface}"
+        AutomationProperties.AutomationId="S8.Settings">
+  <DockPanel Margin="{DynamicResource Pad4}">
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Space2}" Margin="0,12,0,0">
+      <Button Content="{DynamicResource btn.ok}" IsDefault="True" Click="OnOk" AutomationProperties.AutomationId="S8.Ok" />
+      <Button Content="{DynamicResource btn.cancel}" IsCancel="True" Click="OnCancel" AutomationProperties.AutomationId="S8.Cancel" />
+    </StackPanel>
+    <ListBox DockPanel.Dock="Left" Width="140" SelectedIndex="{Binding SelectedCategory, Mode=TwoWay}" Margin="0,0,12,0">
+      <ListBoxItem Content="{DynamicResource s8.cat.fonts}" AutomationProperties.AutomationId="S8.Category.Fonts" />
+      <ListBoxItem Content="{DynamicResource s8.cat.display}" AutomationProperties.AutomationId="S8.Category.Display" />
+      <ListBoxItem Content="{DynamicResource s8.cat.compare}" AutomationProperties.AutomationId="S8.Category.Compare" />
+      <ListBoxItem Content="{DynamicResource s8.cat.edit}" AutomationProperties.AutomationId="S8.Category.Edit" />
+      <ListBoxItem Content="{DynamicResource s8.cat.recent}" AutomationProperties.AutomationId="S8.Category.Recent" />
+    </ListBox>
+    <Grid>
+      <!-- 글꼴 매핑 -->
+      <DockPanel Name="PanelFonts">
+        <Button DockPanel.Dock="Top" HorizontalAlignment="Right" Content="{DynamicResource btn.addMapping}" Command="{Binding AddMappingCommand}" AutomationProperties.AutomationId="S8.FontMap.Add" />
+        <StackPanel DockPanel.Dock="Bottom" Spacing="{DynamicResource Space1}" Margin="0,8,0,0">
+          <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space2}">
+            <TextBlock VerticalAlignment="Center" Text="{DynamicResource s8.defaultFont}" />
+            <ComboBox ItemsSource="{Binding FontChoices}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding DefaultFont, Mode=TwoWay}" Width="200" AutomationProperties.AutomationId="S8.DefaultFont">
+              <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:FontChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+          <TextBlock Classes="muted" Text="{DynamicResource s8.fontNote}" TextWrapping="Wrap" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Top" Classes="muted" Margin="0,16,0,0" Text="{DynamicResource empty.fontMappings}" IsVisible="{Binding HasNoMappings}" AutomationProperties.AutomationId="S8.FontMap.Empty" />
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding Mappings}" AutomationProperties.AutomationId="S8.FontMap.List">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:FontMappingRow">
+                <StackPanel Margin="0,4">
+                  <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="8">
+                    <TextBox Text="{Binding Source, Mode=TwoWay}" Watermark="{DynamicResource s8.fontSource}" AutomationProperties.AutomationId="S8.FontMap.Source" />
+                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).FontChoices}"
+                              SelectedValueBinding="{Binding Value}" SelectedValue="{Binding Target, Mode=TwoWay}" AutomationProperties.AutomationId="S8.FontMap.Target">
+                      <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:FontChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Grid.Column="2" Content="✕" Click="OnRemoveMapping" ToolTip.Tip="{DynamicResource btn.removeMapping}" AutomationProperties.AutomationId="S8.FontMap.Remove" />
+                  </Grid>
+                  <TextBlock Text="{Binding Error}" Foreground="{DynamicResource BrushDanger}" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" AutomationProperties.AutomationId="S8.FontMap.Error" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+      <!-- 화면 -->
+      <StackPanel Name="PanelDisplay" IsVisible="False" Spacing="{DynamicResource Space2}">
+        <TextBlock Classes="section" Text="{DynamicResource s8.background}" FontWeight="SemiBold" />
+        <RadioButton GroupName="bg" Content="{DynamicResource s8.background.black}" IsChecked="{Binding IsBlack, Mode=TwoWay}" AutomationProperties.AutomationId="S8.Background.Black" />
+        <RadioButton GroupName="bg" Content="{DynamicResource s8.background.white}" IsChecked="{Binding IsWhite, Mode=TwoWay}" AutomationProperties.AutomationId="S8.Background.White" />
+      </StackPanel>
+      <!-- 비교 -->
+      <StackPanel Name="PanelCompare" IsVisible="False" Spacing="{DynamicResource Space2}">
+        <TextBlock Text="{DynamicResource s8.compareDefaults}" FontWeight="SemiBold" />
+        <TextBlock Text="{DynamicResource label.tolerance}" />
+        <TextBox Text="{Binding Tolerance, Mode=TwoWay}" Width="160" HorizontalAlignment="Left" AutomationProperties.AutomationId="S8.Compare.Tolerance" />
+        <TextBlock Text="{Binding ToleranceError}" Foreground="{DynamicResource BrushDanger}" IsVisible="{Binding ToleranceError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" AutomationProperties.AutomationId="S8.Compare.Tolerance.Error" />
+        <CheckBox Content="{DynamicResource label.geometryOnly}" IsChecked="{Binding GeometryOnly, Mode=TwoWay}" AutomationProperties.AutomationId="S8.Compare.GeometryOnly" />
+      </StackPanel>
+      <!-- 편집 -->
+      <StackPanel Name="PanelEdit" IsVisible="False" Spacing="{DynamicResource Space2}">
+        <TextBlock Text="{DynamicResource s8.snapStart}" FontWeight="SemiBold" />
+        <CheckBox Content="{DynamicResource s8.snapEnabled}" IsChecked="{Binding SnapEnabled, Mode=TwoWay}" AutomationProperties.AutomationId="S8.Snap.Enabled" />
+        <CheckBox Content="{DynamicResource s8.snapEndpoint}" IsChecked="{Binding SnapEndpoint, Mode=TwoWay}" AutomationProperties.AutomationId="S8.Snap.Endpoint" />
+        <CheckBox Content="{DynamicResource s8.snapMidpoint}" IsChecked="{Binding SnapMidpoint, Mode=TwoWay}" AutomationProperties.AutomationId="S8.Snap.Midpoint" />
+      </StackPanel>
+      <!-- 최근 파일 -->
+      <StackPanel Name="PanelRecent" IsVisible="False" Spacing="{DynamicResource Space2}">
+        <Button Content="{DynamicResource btn.clearRecentList}" HorizontalAlignment="Left" Click="OnClearRecent" AutomationProperties.AutomationId="S8.Recent.Clear" />
+        <TextBlock Name="RecentCleared" Classes="muted" IsVisible="False" Text="{DynamicResource s8.recentCleared}" />
+      </StackPanel>
+    </Grid>
+  </DockPanel>
+</Window>

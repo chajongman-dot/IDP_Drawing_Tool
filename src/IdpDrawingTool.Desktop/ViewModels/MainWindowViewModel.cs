@@ -21,6 +21,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly AppPaths _paths;
     private readonly ILogger _log;
     private readonly DrawingOpener _opener;
+    private readonly IMemoryBudget _budget;
     private CancellationTokenSource? _statusCts;
     private bool _propertyPanelUserCollapsed;
     private bool _layerPanelUserCollapsed;
@@ -35,8 +36,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         TimeProvider time,
         AppPaths paths,
         ILogger log,
-        StartupInfo startup)
+        StartupInfo startup,
+        IMemoryBudget budget)
     {
+        _budget = budget;
         _files = files;
         _settingsStore = settingsStore;
         _recent = recent;
@@ -73,7 +76,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public event EventHandler? ExitRequested;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasDrawing), nameof(IsStartScreen), nameof(IsReadOnly), nameof(EditToolTip), nameof(IsEditEnabled))]
+    [NotifyPropertyChangedFor(nameof(HasDrawing), nameof(IsStartScreen), nameof(IsReadOnly), nameof(EditToolTip), nameof(IsEditEnabled), nameof(CanUndo), nameof(CanRedo), nameof(IsSaveBlocked), nameof(IsDrawingDirty), nameof(IsViewVisible))]
     private DrawingViewModel? _drawing;
 
     [ObservableProperty]
@@ -87,20 +90,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public bool HasDrawing => Drawing is not null;
 
-    public bool IsStartScreen => Drawing is null;
+    /// <summary>S-4 캔버스를 보이는가(비교 작업 공간이 열려 있으면 아니다).</summary>
+    public bool IsViewVisible => Drawing is not null && Compare is null;
+
+    public bool IsStartScreen => Drawing is null && Compare is null;
 
     public bool HasRecent => RecentFiles.Count > 0;
 
     public bool IsReadOnly => Drawing?.IsReadOnly ?? false;
 
-    /// <summary>편집 도구 활성 조건. 편집 화면은 다음 단위라 지금은 항상 false이고, 읽기 전용 비활성은 <c>EditSession.IsReadOnly</c> 한 곳에서 온다.</summary>
-    public bool IsEditEnabled => false;
+    public bool IsPropertyPanelVisible => IsViewVisible && !_propertyPanelUserCollapsed && !PropertyPanelAutoCollapsed;
 
-    public string? EditToolTip => IsReadOnly ? Strings.Get("tip.readOnly") : null;
-
-    public bool IsPropertyPanelVisible => HasDrawing && !_propertyPanelUserCollapsed && !PropertyPanelAutoCollapsed;
-
-    public bool IsLayerPanelVisible => HasDrawing && !_layerPanelUserCollapsed;
+    public bool IsLayerPanelVisible => IsViewVisible && !_layerPanelUserCollapsed;
 
     /// <summary>창 폭 1280 미만이면 속성 패널을 자동으로 접는다(저장하지 않음, ui-guide 9절).</summary>
     public bool PropertyPanelAutoCollapsed { get; private set; }
@@ -188,6 +189,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
+        if (!await ConfirmDiscardAsync(Drawing))
+        {
+            return;
+        }
+
         IsOpening = true;
         try
         {
@@ -213,10 +219,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Notices.Clear();
         if (Drawing is { } old)
         {
-            old.StatusRequested -= OnDrawingStatus;
+            DetachDrawing(old);
         }
 
-        drawing.StatusRequested += OnDrawingStatus;
+        AttachDrawing(drawing);
         Drawing = drawing;
         UpdateTitle();
         OnPropertyChanged(nameof(IsPropertyPanelVisible));
@@ -329,15 +335,36 @@ public sealed partial class MainWindowViewModel : ObservableObject
     // ---- 도면 닫기·보기 명령 ---------------------------------------------------------
 
     [RelayCommand]
-    private void CloseDrawing()
+    private async Task CloseDrawingAsync()
     {
+        if (Compare is not null)
+        {
+            await CloseCompareAsync();
+            return;
+        }
+
         if (Drawing is null)
         {
             return;
         }
 
-        // 읽기 전용 도면은 IsDirty=false라 저장 확인이 없다(AC-113). 편집 도면의 저장 확인(S-7 a)은 다음 단위.
-        Drawing.StatusRequested -= OnDrawingStatus;
+        // 읽기 전용 도면은 IsDirty=false라 저장 확인이 없다(AC-113). 저장 불가 도면은 (f).
+        if (!await ConfirmDiscardAsync(Drawing))
+        {
+            return;
+        }
+
+        DiscardDrawing();
+    }
+
+    /// <summary>확인 없이 도면을 닫고 시작 화면으로(확인은 호출자 몫).</summary>
+    private void DiscardDrawing()
+    {
+        if (Drawing is { } d)
+        {
+            DetachDrawing(d);
+        }
+
         Drawing = null;
         Notices.Clear();
         UpdateTitle();
@@ -349,7 +376,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private void Exit() => ExitRequested?.Invoke(this, EventArgs.Empty);
 
     [RelayCommand]
-    private void ZoomExtents() => Drawing?.ZoomExtents();
+    private void ZoomExtents()
+    {
+        if (Compare is { } c)
+        {
+            c.ZoomExtents();
+        }
+        else
+        {
+            Drawing?.ZoomExtents();
+        }
+    }
 
     [RelayCommand]
     private void ZoomIn() => Zoom(1.2);
@@ -359,6 +396,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private void Zoom(double factor)
     {
+        if (Compare is { } c)
+        {
+            _ = c.Synced.A.ZoomCenter(factor);
+            return;
+        }
+
         if (Drawing is { } d)
         {
             var o = d.Viewport.ZoomCenter(factor);
@@ -384,6 +427,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             d.Background = next;
         }
 
+        Compare?.SetBackground(next);
         OnPropertyChanged(nameof(Background));
         TrySaveSettings(silent: false);
     }
@@ -459,16 +503,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
-    private async Task ShowHelpAsync()
-    {
-        var version = typeof(MainWindowViewModel).Assembly.GetName().Version?.ToString(3) ?? string.Empty;
-        await _dialogs.ShowMessageAsync(new MessageDialogModel(
-            Strings.Get("help.title"), MessageIcon.Info,
-            [Strings.Get("help.displayLimits"), Strings.Get("help.supportedVersions"), Strings.Format("help.version", ("version", version))],
-            [new DialogButton("ok", Strings.Get("btn.close"), true, true, "S11.Close")], "S11.Help", ShowLogFolderButton: true));
-    }
-
     private async Task ShowSkippedDetailsAsync(IReadOnlyList<KeyValuePair<string, int>> skipped) =>
         await _dialogs.ShowMessageAsync(new MessageDialogModel(
             Strings.Get("dialog.notice.details.title"), MessageIcon.Info,
@@ -506,7 +540,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var app = Strings.Get("app.name");
         WindowTitle = Drawing is null
             ? app
-            : Drawing.FileName + (Drawing.IsReadOnly ? " " + Strings.Get("title.readOnlySuffix") : string.Empty) + " — " + app;
+            : (Drawing.IsDirty ? "*" : string.Empty) + Drawing.FileName
+              + (Drawing.IsReadOnly ? " " + Strings.Get("title.readOnlySuffix") : string.Empty)
+              + (Drawing.IsSaveBlocked ? " " + Strings.Get("title.saveBlockedSuffix") : string.Empty) + " — " + app;
     }
 
     partial void OnDrawingChanged(DrawingViewModel? value) => UpdateTitle();

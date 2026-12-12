@@ -113,11 +113,27 @@ internal sealed class FakeFileService : IDrawingFileService
 
     public OpenOptions? LastOptions { get; private set; }
 
-    public IReadOnlyList<DwgVersion> WritableVersions => [DwgVersion.AC1032];
+    public IReadOnlyList<DwgVersion> WritableVersions => SaveVersionPolicy.WritableVersions.OrderByDescending(v => (int)v).ToList();
+
+    public List<(string Path, SaveRequest Request)> SaveCalls { get; } = [];
+
+    /// <summary>저장 결과를 정한다. 기본은 성공(원본 경로 덮어쓰기, .bak 없음)이고 문서 원본 정보를 갱신한다.</summary>
+    public Func<DrawingDocument, SaveRequest, SaveResult>? OnSave { get; set; }
 
     public DwgVersion DefaultSaveVersion => DwgVersion.AC1032;
 
-    public Task<ProbeResult> ProbeAsync(string path, CancellationToken ct) => Task.FromResult(OnProbe(path));
+    /// <summary>확인을 지연시키는 시험 훅(S-5 "확인 중…").</summary>
+    public Func<string, Task>? ProbeGate { get; set; }
+
+    public async Task<ProbeResult> ProbeAsync(string path, CancellationToken ct)
+    {
+        if (ProbeGate is { } gate)
+        {
+            await gate(path);
+        }
+
+        return OnProbe(path);
+    }
 
     public async Task<OpenResult> OpenAsync(string path, OpenOptions options, IProgress<ProgressInfo> progress, CancellationToken ct)
     {
@@ -134,8 +150,18 @@ internal sealed class FakeFileService : IDrawingFileService
             : new OpenResult.Failure(ErrorCode.FileNotFound, Path.GetFileName(path));
     }
 
-    public Task<SaveResult> SaveAsync(DrawingDocument doc, SaveRequest request, CancellationToken ct) =>
-        Task.FromResult<SaveResult>(new SaveResult.Failure(ErrorCode.SaveFailed));
+    public Task<SaveResult> SaveAsync(DrawingDocument doc, SaveRequest request, CancellationToken ct)
+    {
+        SaveCalls.Add((request.TargetPath, request));
+        var result = OnSave?.Invoke(doc, request) ?? new SaveResult.Success(request.TargetPath, request.Version, false, 0);
+        if (result is SaveResult.Success s)
+        {
+            doc.Edit.MarkSaved();
+            doc.Source = new SourceInfo(s.SavedPath, s.SavedVersion, DateTime.UtcNow);
+        }
+
+        return Task.FromResult(result);
+    }
 }
 
 internal sealed class FakeDialogs : IDialogService
@@ -170,6 +196,83 @@ internal sealed class FakeDialogs : IDialogService
         return Task.CompletedTask;
     }
 
+    public List<CompareSetupViewModel> Setups { get; } = [];
+
+    /// <summary>비교 설정 창 시험 동작: 모델을 채우고 true(= [비교])를 돌려준다. 기본은 취소.</summary>
+    public Func<CompareSetupViewModel, Task<bool>>? OnCompareSetup { get; set; }
+
+    public List<SaveVersionViewModel> SaveVersions { get; } = [];
+
+    public Func<SaveVersionViewModel, SaveVersionAction> OnSaveVersion { get; set; } = m => m.IsOverwriteVariant ? SaveVersionAction.Overwrite : SaveVersionAction.Overwrite;
+
+    public List<TextEditViewModel> TextEdits { get; } = [];
+
+    public Func<TextEditViewModel, bool> OnTextEdit { get; set; } = _ => false;
+
+    public List<LayerPickerViewModel> LayerPickers { get; } = [];
+
+    public Func<LayerPickerViewModel, string?> OnPickLayer { get; set; } = _ => null;
+
+    public List<SettingsViewModel> SettingsShown { get; } = [];
+
+    public Func<SettingsViewModel, bool> OnSettings { get; set; } = _ => false;
+
+    public List<HelpViewModel> HelpShown { get; } = [];
+
+    public async Task<bool> ShowCompareSetupAsync(CompareSetupViewModel model)
+    {
+        Setups.Add(model);
+        if (OnCompareSetup is not { } handler)
+        {
+            return false;
+        }
+
+        var ok = await handler(model);
+        model.Accepted = ok;
+        return ok;
+    }
+
+    public Task<SaveVersionAction> ShowSaveVersionAsync(SaveVersionViewModel model)
+    {
+        SaveVersions.Add(model);
+        var a = OnSaveVersion(model);
+        model.Action = a;
+        return Task.FromResult(a);
+    }
+
+    public Task<bool> ShowTextEditAsync(TextEditViewModel model)
+    {
+        TextEdits.Add(model);
+        var ok = OnTextEdit(model);
+        model.Accepted = ok;
+        return Task.FromResult(ok);
+    }
+
+    public Task<string?> PickLayerAsync(LayerPickerViewModel model)
+    {
+        LayerPickers.Add(model);
+        return Task.FromResult(OnPickLayer(model));
+    }
+
+    public Task<bool> ShowSettingsAsync(SettingsViewModel model)
+    {
+        SettingsShown.Add(model);
+        var ok = OnSettings(model);
+        if (ok)
+        {
+            ok = model.Validate();
+        }
+
+        model.Accepted = ok;
+        return Task.FromResult(ok);
+    }
+
+    public Task ShowHelpAsync(HelpViewModel model)
+    {
+        HelpShown.Add(model);
+        return Task.CompletedTask;
+    }
+
     private sealed class Closer(FakeDialogs owner) : IDisposable
     {
         public void Dispose() => owner.ProgressClosed++;
@@ -180,7 +283,21 @@ internal sealed class FakeFileDialog : IFileDialogService
 {
     public string? Next { get; set; }
 
+    public string? NextSave { get; set; }
+
+    public string? NextCsv { get; set; }
+
+    public int SavePicks { get; private set; }
+
     public Task<string?> PickDrawingAsync() => Task.FromResult(Next);
+
+    public Task<string?> PickSaveDrawingAsync(string suggestedFileName, string? initialFolder)
+    {
+        SavePicks++;
+        return Task.FromResult(NextSave);
+    }
+
+    public Task<string?> PickSaveCsvAsync(string suggestedFileName) => Task.FromResult(NextCsv);
 }
 
 internal sealed class FakeFolderOpener : IFolderOpener
@@ -188,6 +305,21 @@ internal sealed class FakeFolderOpener : IFolderOpener
     public List<string> Opened { get; } = [];
 
     public void Open(string folder) => Opened.Add(folder);
+}
+
+internal sealed class FakeBudget : IMemoryBudget
+{
+    public bool Within { get; set; } = true;
+
+    public List<(long A, long B)> Asked { get; } = [];
+
+    public long EstimateBytes(long sizeA, long sizeB) => 0;
+
+    public bool IsWithinBudget(long sizeA, long sizeB)
+    {
+        Asked.Add((sizeA, sizeB));
+        return Within;
+    }
 }
 
 /// <summary>주 창과 가짜 서비스를 묶은 시험 도구. 설정·로그는 임시 폴더에 둔다.</summary>
@@ -212,6 +344,9 @@ internal sealed class Harness : IDisposable
     public FakeFolderOpener Folders { get; } = new();
 
     public ManualTimeProvider Time { get; } = new();
+
+    /// <summary>메모리 예산 시험 값: 기본은 예산 이내(보기 도면 유지).</summary>
+    public FakeBudget Budget { get; } = new();
 
     public ServiceProvider Services { get; private set; } = null!;
 
@@ -240,6 +375,7 @@ internal sealed class Harness : IDisposable
             s.AddSingleton<IFileDialogService>(FileDialog);
             s.AddSingleton<IFolderOpener>(Folders);
             s.AddSingleton<TimeProvider>(Time);
+            s.AddSingleton<IMemoryBudget>(Budget);
         });
         Vm = Services.GetRequiredService<MainWindowViewModel>();
         Window = new MainWindow(Vm);
@@ -299,7 +435,7 @@ internal sealed class Harness : IDisposable
 
     public void Dispose()
     {
-        Window.Close();
+        Window.ForceClose();
         Services.Dispose();
         try
         {

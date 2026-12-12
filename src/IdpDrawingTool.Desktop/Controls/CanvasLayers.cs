@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using IdpDrawingTool.Core.Geometry;
+using IdpDrawingTool.Core.Model;
 using IdpDrawingTool.Core.Selection;
 using IdpDrawingTool.Desktop.Rendering;
 using IdpDrawingTool.Desktop.Services;
@@ -34,21 +35,6 @@ public sealed class StaticLayer : Control
 
     private void Draw(SKCanvas canvas, DrawingViewModel vm)
     {
-        var pal = CanvasPalette.For(vm.Background);
-        canvas.Clear(pal.CanvasBg);
-        var display = vm.Display;
-        var vp = vm.Viewport;
-        var ppu = vp.PixelsPerUnit;
-        var tx = ((display.LocalOrigin.X - vp.Center.X) * ppu) + (vp.Width / 2);
-        var ty = (vp.Height / 2) - ((display.LocalOrigin.Y - vp.Center.Y) * ppu);
-
-        // 화면에 보이는 영역(로컬 좌표). 도면 밖 항목은 그리지 않는다(컬링).
-        var left = (float)((0 - tx) / ppu);
-        var right = (float)((vp.Width - tx) / ppu);
-        var top = (float)((ty - vp.Height) / ppu);
-        var bottom = (float)(ty / ppu);
-        var visible = new SKRect(left, top, right, bottom);
-
         var filter = vm.DisplayFilter();
         var layerVisible = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         bool IsVisible(string layer)
@@ -61,87 +47,7 @@ public sealed class StaticLayer : Control
             return v;
         }
 
-        using var paint = new SKPaint { IsAntialias = true, StrokeWidth = 0, Style = SKPaintStyle.Stroke };
-        using var fill = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill };
-        using var textPaint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill };
-        var items = 0;
-        var ops = 0;
-        var pxMin = (float)(0.5 / ppu);
-        canvas.Save();
-        var m = SKMatrix.Identity;
-        m.ScaleX = (float)ppu;
-        m.ScaleY = (float)-ppu;
-        m.TransX = (float)tx;
-        m.TransY = (float)ty;
-        canvas.Concat(ref m);
-        foreach (var item in display.Items)
-        {
-            if (!IsVisible(item.Layer) || !item.Bounds.IntersectsWith(visible))
-            {
-                continue;
-            }
-
-            // LOD: 0.5픽셀보다 작은 객체는 그리지 않는다.
-            if (item.Bounds.Width < pxMin && item.Bounds.Height < pxMin)
-            {
-                continue;
-            }
-
-            items++;
-            for (var i = item.First; i < item.First + item.Count; i++)
-            {
-                var op = display.Ops[i];
-                if (!IsVisible(op.Layer) || !op.Bounds.IntersectsWith(visible))
-                {
-                    continue;
-                }
-
-                var color = op.Color.ToSkia(vm.Background);
-                switch (op.Kind)
-                {
-                    case OpKind.Poly:
-                        paint.Color = color;
-                        canvas.DrawPoints(SKPointMode.Polygon, op.Points, paint);
-                        break;
-                    case OpKind.Fill:
-                        fill.Color = color;
-                        using (var path = new SKPath { FillType = SKPathFillType.EvenOdd })
-                        {
-                            var at = 0;
-                            foreach (var len in op.LoopLengths)
-                            {
-                                path.AddPoly(op.Points[at..(at + len)], true);
-                                at += len;
-                            }
-
-                            canvas.DrawPath(path, fill);
-                        }
-
-                        break;
-                    case OpKind.Text:
-                        var scale = op.Height * ppu * Math.Sqrt((op.TextMatrix.ScaleX * op.TextMatrix.ScaleX) + (op.TextMatrix.SkewY * op.TextMatrix.SkewY));
-                        if (scale < 2)
-                        {
-                            break; // 2픽셀 미만 문자는 생략(LOD)
-                        }
-
-                        textPaint.Color = color;
-                        textPaint.Typeface = TypefaceCache.Get(op.Family!);
-                        textPaint.TextSize = op.Height;
-                        canvas.Save();
-                        var tm = op.TextMatrix;
-                        canvas.Concat(ref tm);
-                        canvas.Scale(1, -1);
-                        canvas.DrawText(op.Text!, 0, 0, textPaint);
-                        canvas.Restore();
-                        break;
-                }
-
-                ops++;
-            }
-        }
-
-        canvas.Restore();
+        var (items, ops) = DisplayPainter.Paint(canvas, vm.Display, vm.Viewport, vm.Background, IsVisible, item => IsVisible(item.Layer) ? 0 : -1, 1, null);
         DrawnItems = items;
         DrawnOps = ops;
         Frames++;
@@ -172,6 +78,7 @@ public sealed class OverlayLayer : Control
         var pal = CanvasPalette.For(vm.Background);
         DrawSelection(canvas, vm, pal);
         DrawMeasure(canvas, vm, pal);
+        DrawEdit(canvas, vm, pal);
         DrawSnap(canvas, vm, pal);
         DrawRubber(canvas, pal);
         DrawCursor(canvas, pal);
@@ -193,17 +100,44 @@ public sealed class OverlayLayer : Control
             return;
         }
 
+        using var paint = Dashed(pal.Selection, pal.HighlightWidth, pal.SelectionDash, pal.SelectionGap);
+        DrawOutlines(canvas, vm, vm.Session.Selection.Handles, paint, new Vector2(0, 0));
+    }
+
+    /// <summary>편집 미리보기: 이동·복사 유령(점선), 고무줄 선, 스냅 글자.</summary>
+    private void DrawEdit(SKCanvas canvas, DrawingViewModel vm, CanvasPalette pal)
+    {
+        var edit = vm.Edit;
+        if (!edit.IsActive || edit.Cursor is not { } cursor)
+        {
+            return;
+        }
+
+        if (edit.PreviewFrom is { } from)
+        {
+            var (fx, fy) = vm.Viewport.ToScreen(from);
+            var (cx, cy) = vm.Viewport.ToScreen(cursor);
+            using var rubber = Dashed(pal.Preview, 1, pal.PreviewDash, pal.PreviewDash);
+            canvas.DrawLine((float)fx, (float)fy, (float)cx, (float)cy, rubber);
+            if (edit.GhostHandles.Count > 0)
+            {
+                DrawOutlines(canvas, vm, edit.GhostHandles, rubber, cursor - from);
+            }
+        }
+    }
+
+    private static void DrawOutlines(SKCanvas canvas, DrawingViewModel vm, IEnumerable<Handle> handles, SKPaint paint, Vector2 offset)
+    {
         var display = vm.Display;
         var vp = vm.Viewport;
         SKPoint S(SKPoint p)
         {
-            var (x, y) = vp.ToScreen(new Point2(p.X + display.LocalOrigin.X, p.Y + display.LocalOrigin.Y));
+            var (x, y) = vp.ToScreen(new Point2(p.X + display.LocalOrigin.X + offset.X, p.Y + display.LocalOrigin.Y + offset.Y));
             return new SKPoint((float)x, (float)y);
         }
 
-        using var paint = Dashed(pal.Selection, pal.HighlightWidth, pal.SelectionDash, pal.SelectionGap);
         var filter = vm.DisplayFilter();
-        foreach (var h in vm.Session.Selection.Handles)
+        foreach (var h in handles)
         {
             if (!display.Index.TryGetValue(h, out var idx) || !filter.IsLayerVisible(display.Items[idx].Layer))
             {
@@ -279,6 +213,11 @@ public sealed class OverlayLayer : Control
             tri.Close();
             canvas.DrawPath(tri, paint); // △ 중점
         }
+
+        // 색만으로 구분하지 않는다: 기호 옆에 글자(끝점·중점).
+        using var font = new SKFont(SKTypeface.Default, 12);
+        using var text = new SKPaint { Color = pal.Snap, IsAntialias = true };
+        canvas.DrawText(Strings.Get("status.snapKind." + snap.Kind), (float)x + half + 4, (float)y - half, font, text);
     }
 
     private void DrawRubber(SKCanvas canvas, CanvasPalette pal)

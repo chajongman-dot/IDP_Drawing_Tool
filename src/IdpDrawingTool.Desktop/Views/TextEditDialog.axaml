@@ -1,0 +1,24 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:IdpDrawingTool.Desktop.ViewModels"
+        x:Class="IdpDrawingTool.Desktop.Views.TextEditDialog"
+        x:DataType="vm:TextEditViewModel"
+        Width="480" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BrushSurface}"
+        AutomationProperties.AutomationId="S10.TextEdit">
+  <StackPanel Margin="{DynamicResource Pad4}" Spacing="{DynamicResource Space2}">
+    <TextBlock Text="{Binding FormattedWarning}" TextWrapping="Wrap" IsVisible="{Binding IsRawMode}" Foreground="{DynamicResource BrushWarning}"
+               AutomationProperties.AutomationId="S10.FormattedWarning" />
+    <TextBlock Classes="muted" Text="{Binding KindLine}" />
+    <TextBox Name="Input" Text="{Binding Text, Mode=TwoWay}" AcceptsReturn="{Binding IsMultiline}" TextWrapping="{Binding IsMultiline, Converter={x:Static BoolConverters.Not}}"
+             MinHeight="32" KeyDown="OnInputKeyDown" AutomationProperties.AutomationId="S10.Text" />
+    <TextBlock Text="{Binding Error}" Foreground="{DynamicResource BrushDanger}" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+               AutomationProperties.AutomationId="S10.Error" />
+    <TextBlock Classes="muted" Text="{Binding Note}" TextWrapping="Wrap" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Space2}">
+      <Button Content="{DynamicResource btn.ok}" IsEnabled="{Binding CanOk}" Click="OnOk" AutomationProperties.AutomationId="S10.Ok" />
+      <Button Content="{DynamicResource btn.cancel}" IsCancel="True" Click="OnCancel" AutomationProperties.AutomationId="S10.Cancel" />
+    </StackPanel>
+  </StackPanel>
+</Window>

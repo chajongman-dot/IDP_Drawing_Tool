@@ -17,6 +17,8 @@ public class RenderingTests
     private static async Task<int> DrawnPixels(Harness h, Background bg)
     {
         Harness.Pump();
+        h.Window.CaptureRenderedFrame()?.Dispose(); // 첫 프레임은 레이아웃·렌더 순서 경쟁이 있어 한 번 버린다(시험 안정화).
+        Harness.Pump();
         using var frame = h.Window.CaptureRenderedFrame()!;
         var color = bg == Background.Black ? Avalonia.Media.Colors.Black : Avalonia.Media.Colors.White;
         await Task.Yield();

@@ -111,6 +111,9 @@ public static class SystemFonts
         new(() => new HashSet<string>(SKFontManager.Default.FontFamilies, StringComparer.OrdinalIgnoreCase));
 
     public static bool IsInstalled(string family) => Families.Value.Contains(family);
+
+    /// <summary>이 PC에 설치된 글꼴 패밀리 이름(설정 S-8의 대체 글꼴 후보).</summary>
+    public static IReadOnlyList<string> InstalledFamilies() => [.. Families.Value.OrderBy(f => f, StringComparer.CurrentCultureIgnoreCase)];
 }
 
 /// <summary>글꼴 패밀리 → SKTypeface 캐시.</summary>
