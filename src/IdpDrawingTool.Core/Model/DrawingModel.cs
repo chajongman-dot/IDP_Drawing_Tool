@@ -59,6 +59,28 @@ public sealed class DrawingModel
 
     public IReadOnlyList<Layout> Layouts => _layouts;
 
+    /// <summary>
+    /// 도면에 정의된 선종류 이름. 기본 세 가지(ByLayer·ByBlock·Continuous)는 넣지 않는다(architecture 5.4.1).
+    /// 어댑터가 열 때 채운다. 기본은 빈 목록.
+    /// </summary>
+    public IReadOnlyList<string> Linetypes { get; set; } = [];
+
+    /// <summary>색·선종류 창의 선택지이자 명령 검증 기준: ByLayer·ByBlock·Continuous + <see cref="Linetypes"/>(대소문자 무시, 중복 없음).</summary>
+    public IReadOnlyList<string> AvailableLinetypes()
+    {
+        var list = new List<string> { "ByLayer", "ByBlock", "Continuous" };
+        var seen = new HashSet<string>(list, StringComparer.OrdinalIgnoreCase);
+        foreach (var name in Linetypes)
+        {
+            if (seen.Add(name))
+            {
+                list.Add(name);
+            }
+        }
+
+        return list;
+    }
+
     public EntityCollection ModelSpace { get; }
 
     /// <summary>모형 공간에서 핸들로 찾는다(편집 1차 범위). 없으면 null.</summary>

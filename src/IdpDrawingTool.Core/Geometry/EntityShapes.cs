@@ -366,7 +366,7 @@ internal sealed class EntityShapes(DrawingModel model, ITextMetrics metrics)
     {
         if (d.BlockName.Length > 0 && model.Blocks.TryGetValue(d.BlockName, out var block) && blockStack.Count < MaxBlockDepth)
         {
-            var local = t.Compose(Transform2.Translation(d.BlockOffset.X, d.BlockOffset.Y));
+            var local = t.Compose(d.BlockTransform());
             EmitChildren(block.Entities, local, EffectiveLayer(d.Layer, inheritedLayer), layerVisible, blockStack, sink);
             return;
         }

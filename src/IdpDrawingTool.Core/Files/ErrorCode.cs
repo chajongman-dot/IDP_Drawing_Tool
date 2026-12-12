@@ -44,4 +44,10 @@ public enum ErrorCode
 
     /// <summary>바뀌는 것이 없음(예: 같은 문자 내용).</summary>
     NoChange,
+
+    /// <summary>기하가 성립하지 않음(호 3점이 한 직선·겹침·반지름 초과, architecture 5.4.1).</summary>
+    DegenerateGeometry,
+
+    /// <summary>도면에 없는 선종류 이름(<c>DrawingModel.AvailableLinetypes</c>에 없음, architecture 5.4.1).</summary>
+    LinetypeNotFound,
 }
