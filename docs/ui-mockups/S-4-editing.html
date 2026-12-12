@@ -43,8 +43,19 @@ body{font-family:"Malgun Gothic","맑은 고딕",system-ui,sans-serif;font-size:
 .notice.warn .ic{color:var(--color-warning)}
 .notice .act{margin-left:auto;color:var(--color-primary)}
 .notice .x{color:var(--color-text-muted);margin-left:var(--space-3)}
-.work{display:grid;grid-template-columns:240px 4px 1fr 4px 280px;min-height:0}
+.work{display:grid;grid-template-columns:240px 4px 1fr 40px 4px 280px;min-height:0}
 .split{background:var(--color-border);cursor:col-resize}
+.editbar{background:var(--color-background);border-left:1px solid var(--color-border);display:flex;flex-direction:column;align-items:center;padding:var(--space-1) 0;gap:2px;min-height:0}
+.eb{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius-sm);border:1px solid transparent;color:var(--color-text);position:relative;cursor:default}
+.eb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.eb:hover{background:var(--color-surface);border-color:var(--color-border)}
+.eb.on{background:rgba(37,99,235,.12);color:var(--color-primary);box-shadow:inset 0 -2px 0 var(--color-primary)}
+.eb.dis{opacity:.4}
+.eb:focus-visible{outline:2px solid var(--color-primary);outline-offset:-2px}
+.eb .tt{display:none;position:absolute;right:38px;top:2px;white-space:nowrap;background:var(--color-text);color:var(--color-surface);font-size:var(--font-xs);padding:var(--space-1) var(--space-2);border-radius:var(--radius-sm);z-index:5}
+.eb:hover .tt,.eb:focus-visible .tt{display:block}
+.eb.show .tt{display:block}
+.ebsep{width:24px;height:1px;background:var(--color-border);margin:var(--space-1) 0}
 .panel{background:var(--color-surface);display:flex;flex-direction:column;min-height:0}
 .ph{height:28px;display:flex;align-items:center;padding:0 var(--space-2);font-weight:600;border-bottom:1px solid var(--color-border)}
 .ph .fold{margin-left:auto;color:var(--color-text-muted);font-weight:400}
@@ -86,15 +97,13 @@ body{font-family:"Malgun Gothic","맑은 고딕",system-ui,sans-serif;font-size:
 </style>
 </head>
 <body>
-<p class="note">정적 시안(편집 중) — 상황: 원 2개와 치수 1개를 선택하고 이동(M)을 실행 → 치수는 이동할 수 없는 종류로 제외(SP-6 결과 예시) → 기준점으로 왼쪽 아래 끝점을 지정 → 목표점 단계에서 커서가 아래 변의 중점에 스냅된 순간. 제품 코드가 아님. 도면·파일 이름·경로는 모두 가상 값. 도구 모음의 ◐(배경) 버튼을 누르면 캔버스 배경이 검정↔흰색으로 바뀐다(CSS만 사용). 아이콘은 자리표시 기호.</p>
+<p class="note">정적 시안(편집 중) — 상황: 원 2개와 치수 1개를 선택하고 이동(M)을 실행 → 치수는 이동할 수 없는 종류로 제외(SP-6 결과 예시) → 기준점으로 왼쪽 아래 끝점을 지정 → 목표점 단계에서 커서가 아래 변의 중점에 스냅된 순간. 제품 코드가 아님. 도면·파일 이름·경로는 모두 가상 값. 도구 모음의 ◐(배경) 버튼을 누르면 캔버스 배경이 검정↔흰색으로 바뀐다(CSS만 사용). 캔버스 오른쪽 세로 막대가 새 "편집 도구 막대"(F-38): 이동 명령 진행 중이라 이동 단추가 눌림, 문자 내용 수정은 선택 조건 때문에 비활성(마우스를 올리면 이유 툴팁). 아이콘은 ui-guide의 path 데이터와 같다. 상단 도구 모음의 편집 단추는 막대로 옮겼다.</p>
 <input type="checkbox" id="bgw" class="bgtoggle" aria-label="배경 흰색">
 <div class="app" role="application" aria-label="도면 도구">
   <div class="titlebar">샘플-브래킷.dwg* — 도면 도구<span class="win">–□✕</span></div>
   <div class="menubar"><span>파일</span><span>편집</span><span>보기</span><span>비교</span><span>도구</span><span>도움말</span></div>
   <div class="toolbar" role="toolbar">
     <span class="tb" title="열기 (Ctrl+O)">📂</span><span class="tb" title="저장 (Ctrl+S)">💾</span><span class="sep"></span>
-    <span class="tb" title="실행 취소: 선 (Ctrl+Z)">↶</span><span class="tb dis" title="다시 실행 (Ctrl+Y)">↷</span><span class="sep"></span>
-    <span class="tb" title="삭제 (Delete)">⌫</span><span class="tb on" title="이동 (M)" aria-pressed="true">✥</span><span class="tb" title="복사 (C)">⧉</span><span class="tb" title="선 (L)">╱</span><span class="tb dis" title="문자 내용 수정 (F2)">T</span><span class="tb" title="레이어 변경 (Ctrl+L)">≡</span><span class="sep"></span>
     <span class="lbl">현재 레이어</span><span class="combo"><span class="sw aci7"></span>외형선<span class="caret">▼</span></span><span class="sep"></span>
     <span class="tb wide on" title="스냅 켜기/끄기 (F3)">⌖ 스냅 <small>끝점·중점</small> ▾</span><span class="sep"></span>
     <span class="tb wide" title="측정">📏 측정 ▾</span><span class="sep"></span>
@@ -179,6 +188,7 @@ body{font-family:"Malgun Gothic","맑은 고딕",system-ui,sans-serif;font-size:
       <div class="tabs"><span class="tab on">모형</span><span class="tab">배치1</span><span class="tab">배치2</span></div>
       <div class="prompt"><span><b>이동</b> · 목표점을 지정하세요 <span class="msg">(기준점 0.000, 0.000)</span></span><span class="inp active" role="textbox" aria-label="좌표 입력">x,y 또는 @dx,dy</span><span class="msg" style="font-size:var(--font-xs)">Enter 확인 · Esc 취소</span><span class="warn">⚠ 선택한 객체 중 이동할 수 없는 종류 1개(치수 1)는 제외했습니다.</span></div>
     </section>
+    <nav class="editbar" role="toolbar" aria-label="편집 도구 막대" data-id="S4.EditBar" aria-orientation="vertical"><span class="eb " role="button" tabindex="0" aria-label="선택" data-id="S4.EditBar.Select"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3 L5 19 L9.5 14.8 L12.5 21 L15 19.8 L12 13.7 L18 13.2 Z"/></svg><span class="tt">선택 (Esc)</span></span><span class="ebsep"></span><span class="eb " role="button" tabindex="0" aria-label="선" data-id="S4.EditBar.Line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 L19 5 M3.5 17.5 H6.5 V20.5 H3.5 Z M17.5 3.5 H20.5 V6.5 H17.5 Z"/></svg><span class="tt">선 (L)</span></span><span class="ebsep"></span><span class="eb on" role="button" tabindex="0" aria-label="이동" data-id="S4.EditBar.Move" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 V21 M3 12 H21 M9 6 L12 3 L15 6 M9 18 L12 21 L15 18 M6 9 L3 12 L6 15 M18 9 L21 12 L18 15"/></svg><span class="tt">이동 (M)</span></span><span class="eb " role="button" tabindex="0" aria-label="복사" data-id="S4.EditBar.Copy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8 H20 V20 H8 Z M16 8 V4 H4 V16 H8"/></svg><span class="tt">복사 (C)</span></span><span class="eb " role="button" tabindex="0" aria-label="삭제" data-id="S4.EditBar.Delete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7 H20 M9 7 V4 H15 V7 M6 7 L7 20 H17 L18 7 M10 11 V16 M14 11 V16"/></svg><span class="tt">삭제 (Delete)</span></span><span class="ebsep"></span><span class="eb dis" role="button" tabindex="0" aria-label="문자 내용 수정" data-id="S4.EditBar.EditText" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 H19 M12 5 V19 M9 19 H15"/></svg><span class="tt">문자 1개를 선택하면 사용할 수 있습니다.<br>문자 내용 수정 (F2)</span></span><span class="eb " role="button" tabindex="0" aria-label="레이어 변경" data-id="S4.EditBar.ChangeLayer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 L21 8 L12 13 L3 8 Z M3 12 L12 17 L21 12 M3 16 L12 21 L21 16"/></svg><span class="tt">레이어 변경 (Ctrl+L)</span></span><span class="ebsep"></span><span class="eb " role="button" tabindex="0" aria-label="실행 취소" data-id="S4.EditBar.Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 L4 11 L9 16 M4 11 H15 A5 5 0 0 1 15 21 H10"/></svg><span class="tt">실행 취소 (Ctrl+Z)</span></span><span class="eb dis" role="button" tabindex="0" aria-label="다시 실행" data-id="S4.EditBar.Redo" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6 L20 11 L15 16 M20 11 H9 A5 5 0 0 0 9 21 H14"/></svg><span class="tt">다시 실행 (Ctrl+Y)</span></span><span class="ebsep"></span><span class="eb on" role="button" tabindex="0" aria-label="스냅 켜기/끄기" data-id="S4.EditBar.Snap" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 V8 M12 16 V21 M3 12 H8 M16 12 H21 M9 9 H15 V15 H9 Z"/></svg><span class="tt">스냅 켜기/끄기 (F3)</span></span></nav>
     <div class="split" aria-hidden="true"></div>
     <aside class="panel props" aria-label="속성">
       <div class="ph">속성<span class="fold">▸</span></div>
