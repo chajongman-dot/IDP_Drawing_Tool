@@ -347,7 +347,7 @@ Avalonia 예(frontend-dev가 그대로 복사):
 
 **툴팁** (모든 단추, 활성·비활성 모두 `ToolTip.ShowOnDisabled="True"`)
 - 활성: **"이름 (단축키)"** 형식(`tip.editbar.format`), 예 "이동 (M)", "삭제 (Delete)", "실행 취소 (Ctrl+Z)", "스냅 켜기/끄기 (F3)". 이름은 기존 `tool.*`·`menu.edit.*` 문구를 그대로 쓴다. 표시 지연은 Avalonia 기본.
-- 비활성: **이유 한 줄**을 먼저, 그 아래에 "이름 (단축키)". 이유 우선순위: ① 읽기 전용 → `tip.readOnly`(기존) ② 저장 불가 → `tip.saveBlocked`(기존) ③ 저장 중 → `status.saving`(기존 "저장하는 중…") ④ 배치 탭 → `tip.editbar.layoutBlocked` ⑤ 삭제·문자 내용 수정의 선택 조건 → `tip.editbar.needSelection` / `tip.editbar.needTextSelection` ⑥ 실행 취소·다시 실행이 비어 있음 → 이유 줄 없이 이름만(스택이 비면 당연함).
+- 비활성: **이유 한 줄**을 먼저, 그 아래에 "이름 (단축키)". 이유 우선순위: ① 읽기 전용 → `tip.readOnly`(기존) ② 저장 불가 → `tip.saveBlocked`(기존) ③ 저장 중 → `status.saving`(기존 "저장하는 중…") ④ 배치 탭 → `tip.editbar.layoutBlocked`(`[구현 반영]` 배치 탭이 없어 미연결, 보류) ⑤ 삭제·문자 내용 수정의 선택 조건 → `tip.editbar.needSelection` / `tip.editbar.needTextSelection` ⑥ 실행 취소·다시 실행이 비어 있음 → 이유 줄 없이 이름만(스택이 비면 당연함).
 - 현재 구현의 `EditToolTip`(읽기 전용·저장 불가 사유)을 재사용하고, 위 ③~⑤를 추가한다.
 
 **접근성·키보드**
@@ -953,7 +953,7 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 | 툴팁(편집 도구 막대) | tip.editbar.format | {name} ({key}) — 예: 이동 (M) |
 | 툴팁(편집 도구 막대) | tip.editbar.needSelection | 먼저 객체를 선택하세요. |
 | 툴팁(편집 도구 막대) | tip.editbar.needTextSelection | 문자 1개를 선택하면 사용할 수 있습니다. |
-| 툴팁(편집 도구 막대) | tip.editbar.layoutBlocked | 배치 보기에서는 편집할 수 없습니다. 모형 탭으로 이동하세요. |
+| 툴팁(편집 도구 막대) | tip.editbar.layoutBlocked | 배치 보기에서는 편집할 수 없습니다. 모형 탭으로 이동하세요. `[구현 반영]` 현재 앱에는 배치 탭이 없어 연결되지 않았다. 배치 탭 도입 시 연결(보류) |
 | 접근성 이름 | editbar.title | 편집 도구 막대 |
 | 속성 패널 | label.handle.pending | (저장 전) |
 | 속성 패널 툴팁 | tip.handle.pending | 이 객체는 아직 저장되지 않아 핸들이 없습니다. 저장하면 핸들이 부여됩니다. |
@@ -1060,9 +1060,9 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 - 색만으로 구분하지 않는다: 차이 종류 기호(− + ~ =)+문자, 진행 단계 ✓●○, 글꼴 결과 ✓⚠◆, 스냅 □△+글자, 선택 점선, 창/교차 선택 실선/점선.
 - 키보드만으로 열기·보기(Home, Ctrl+=/-)·차이 검토(F8)·저장이 가능하다. 점 입력은 좌표 입력 상자로 마우스 없이 가능하다.
 - 모든 컨트롤에 `AutomationProperties.Name`(문구 사전 문구)과 `AutomationId`(아래 규칙). 일시 메시지·알림 띠는 LiveRegion(polite), 오류 대화상자는 assertive.
-- `[구현 반영]` 주 창 공통 요소(메뉴·도구 모음·상태 표시줄·알림 띠)는 `Shell.*`이 아니라 ui-guide의 `S4.*`·`S1.*`·`S6.*` 이름을 그대로 쓴다(예 `S4.Menu.File.Open`, `S4.Toolbar.Undo`, `S4.Status.Cursor`). `Shell.*`은 구현에 없다. 비교 진행 대화상자는 별도 이름 없이 열기 진행과 같은 `S2.Open.*`(`.FileName`·`.Stages`·`.Bar`·`.StageText`·`.Elapsed`·`.Cancel`)를 재사용한다(S-2).
-- AutomationId 규칙: `<화면>.<영역>.<이름>` 예 `S4.Toolbar.Move`, `S6.DiffList`, `S6.Toggle.Deleted`, `S5.FileA`, `S7.LossWarning.SaveAs`. qa-tester가 test-plan에서 이 이름을 쓴다.
-- 읽기 전용·저장 형식·저장 불가 관련 AutomationId(frontend-dev는 이 이름 그대로 부여): 상태 표시줄 배지 `S4.Status.ReadOnly`(읽기 전용) / `S4.Status.SaveBlocked`(저장 불가), 현재 DWG 형식 표시 `S4.Status.Version`, 알림 띠 `S4.Notice.ReadOnly`(+ `.Details`, `.Close`), 사유 대화상자 `S3.ReadOnlyReason`(+ `.Ok`), 오류 대화상자 `S3.Error.DocumentReadOnly`, 도구 모음 `S4.Toolbar.Save` · `.Delete` · `.Move` · `.Copy` · `.Line` · `.EditText` · `.ChangeLayer` · `.Undo` · `.Redo` · `.CurrentLayer`, 메뉴 `S4.Menu.File.Save` · `S4.Menu.File.SaveAs`, 레이어 우클릭 `S4.Layers.Menu.SetCurrent` · `S4.Layers.Menu.MoveSelection`, 속성 패널 핸들 값 `S4.Props.Handle`(저장 전이면 텍스트 `(저장 전)`), 저장 형식 창 `S7.SaveVersion`(+ `.Notice` 안내, `.OriginalFormat`, `.List`, `.Item.AC1032` / `.AC1027` / `.AC1024` / `.AC1021`, `.LegacyNote`, `.BackupNote`, `.Overwrite`(저장), `.SaveAs`, `.Cancel`), 세션 오염 창 `S7.SessionCorrupted`(+ `.KeepViewing`, `.CloseAndReopen`), 버리기 확인 `S7.DiscardCorrupted`(+ `.Discard`, `.Cancel`). 저장 형식 창에는 `AC1015`·`AC1018` 항목이 없어야 한다(`.Item.AC1015` 없음).
+- `[구현 반영]` 주 창 공통 요소(메뉴·도구 모음·상태 표시줄·알림 띠)는 `Shell.*`이 아니라 ui-guide의 `S4.*`·`S1.*`·`S6.*` 이름을 그대로 쓴다(예 `S4.Menu.File.Open`, `S4.EditBar.Undo`, `S4.Status.Cursor`). `Shell.*`은 구현에 없다. 비교 진행 대화상자는 별도 이름 없이 열기 진행과 같은 `S2.Open.*`(`.FileName`·`.Stages`·`.Bar`·`.StageText`·`.Elapsed`·`.Cancel`)를 재사용한다(S-2).
+- AutomationId 규칙: `<화면>.<영역>.<이름>` 예 `S4.EditBar.Move`, `S6.DiffList`, `S6.Toggle.Deleted`, `S5.FileA`, `S7.LossWarning.SaveAs`. qa-tester가 test-plan에서 이 이름을 쓴다.
+- 읽기 전용·저장 형식·저장 불가 관련 AutomationId(frontend-dev는 이 이름 그대로 부여): 상태 표시줄 배지 `S4.Status.ReadOnly`(읽기 전용) / `S4.Status.SaveBlocked`(저장 불가), 현재 DWG 형식 표시 `S4.Status.Version`, 알림 띠 `S4.Notice.ReadOnly`(+ `.Details`, `.Close`), 사유 대화상자 `S3.ReadOnlyReason`(+ `.Ok`), 오류 대화상자 `S3.Error.DocumentReadOnly`, 도구 모음 `S4.Toolbar.Save` · `.CurrentLayer`, 편집 도구 막대 `S4.EditBar.Delete` · `.Move` · `.Copy` · `.Line` · `.EditText` · `.ChangeLayer` · `.Undo` · `.Redo`, 메뉴 `S4.Menu.File.Save` · `S4.Menu.File.SaveAs`, 레이어 우클릭 `S4.Layers.Menu.SetCurrent` · `S4.Layers.Menu.MoveSelection`, 속성 패널 핸들 값 `S4.Props.Handle`(저장 전이면 텍스트 `(저장 전)`), 저장 형식 창 `S7.SaveVersion`(+ `.Notice` 안내, `.OriginalFormat`, `.List`, `.Item.AC1032` / `.AC1027` / `.AC1024` / `.AC1021`, `.LegacyNote`, `.BackupNote`, `.Overwrite`(저장), `.SaveAs`, `.Cancel`), 세션 오염 창 `S7.SessionCorrupted`(+ `.KeepViewing`, `.CloseAndReopen`), 버리기 확인 `S7.DiscardCorrupted`(+ `.Discard`, `.Cancel`). 저장 형식 창에는 `AC1015`·`AC1018` 항목이 없어야 한다(`.Item.AC1015` 없음).
 - **편집 도구 막대 AutomationId(2026-12-13)**: 막대 `S4.EditBar`, 단추 `S4.EditBar.Select` · `.Line` · `.Move` · `.Copy` · `.Delete` · `.EditText` · `.ChangeLayer` · `.Undo` · `.Redo` · `.Snap`. **기존 `S4.Toolbar.Delete/Move/Copy/Line/EditText/ChangeLayer/Undo/Redo`는 상단에서 제거되어 사라지고 위 이름으로 바뀐다**(같은 단추를 옮긴 것이라 이름만 `Toolbar`→`EditBar`). 상단에 남는 `S4.Toolbar.Open/Save/CurrentLayer/Snap/Measure(.*)/ZoomExtents/Background`는 그대로다. 영향받는 시험: `EditTests`(Move·Undo·Redo 조회), `SaveFlowTests`(Move 조회), docs/test-plan.md의 해당 ID.
 - 포커스 표시를 지우지 않는다(2px color-primary 테두리, 캔버스는 1px 안쪽).
 - 글자 크기: Windows 텍스트 크기 설정·배율을 따른다(DIP). 최소 글자 12(font-xs).
