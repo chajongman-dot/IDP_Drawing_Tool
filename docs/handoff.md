@@ -103,6 +103,8 @@ git push --mirror <Bitbucket 저장소 URL>
 | 9 | ZWCAD와 화면 눈 비교 (M-6) | FX-BASIC-ZW 등을 ZWCAD와 앱에 같은 범위로 띄워 비교(한글 □·? 없음, ACI 색 원표 일치) | |
 | 9a | **새 편집 기능 ZWCAD 확인 (H4-1·2·4·5·6)**: 3점 호·270° 호 모양, 전 종류 회전 모양과 치수 문자 방향, 색·선종류·해치 경계, 연관 해치 회전(연관 끊김), 치수 `*D` 블록 따름 표시 | `docs/spikes/human-check-sp7-sp10.md`, 파일 `spikes/out/human/H4-new-tools/` | 해당 종류를 회전·색선종류 대상에서 제외(치수 제외 문구와 설정 상수 `StyleSupportsDimension` 준비됨) |
 | 9b | 원 그리기 ZWCAD 확인 (N-M06): 별도 H4 파일이 없어 기존 편집 반영본(M-1)에 앱에서 원 1개를 추가해 저장한 파일이 ZWCAD 2024에서 열리고 원 위치·레이어가 맞는지 | `docs/test-results-more-edit-tools.md` | 원 그리기 저장 경로 재검토 |
+| 9c | **S-12 색·선종류 창 실화면 확인**: 시안(`docs/ui-mockups/S-12-style-dialog.html`)과 모양 대조, 트루컬러·치수 안내·선종류 안내·색·선종류 오류가 모두 보이는 최악 조합에서 [적용] 단추가 잘리지 않는지(코드 리뷰 r2 Q1, 창 최대 높이 580·스크롤 없음), 팔레트 팝업 방향키, 키보드 포커스 순서 | `docs/reviews/feature-more-edit-tools-r2.md` Q1 | 창에 스크롤 추가 또는 안내 접기 |
+| 9d | **저장 전 복사본을 다시 복사하는 경우(알려진 한계 P1)**: 해치·스플라인을 복사하고 저장하기 전에 그 복사본을 또 복사하면 두 번째 복사본이 해치 무늬선·시드점, 스플라인 접선을 잃을 수 있다(회전 여부와 무관, 이 브랜치 이전부터 있던 한계). 화면은 정상이고 저장된 DWG만 달라질 수 있어, 해치·스플라인은 복사본을 저장한 뒤에 다시 복사하는 것이 안전하다 | `docs/reviews/feature-more-edit-tools-r2.md` P1 | `ChangeApplier`에서 복사본 생성을 추가·핸들 등록과 교차 실행하도록 수정(후속 작업) |
 
 ### 8.2 다음: Windows 실제 창 (Windows PC, zip을 풀어 실행)
 | # | 항목 | 비고 |
