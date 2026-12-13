@@ -139,6 +139,11 @@ public sealed partial class DrawingViewModel : ViewModelBase
     /// </summary>
     public bool StartZoomWindow()
     {
+        if (IsDragMoving)
+        {
+            return false; // 끌기 중에는 Esc만 받는다.
+        }
+
         if (ZoomTool.CanStart)
         {
             Measure.Cancel();
@@ -505,6 +510,11 @@ public sealed partial class DrawingViewModel : ViewModelBase
     /// <summary>선택 삭제(AC-89). 확인 대화상자 없음(실행 취소 가능).</summary>
     public bool DeleteSelection()
     {
+        if (IsDragMoving)
+        {
+            return false; // 끌기 중에는 Esc만 받는다.
+        }
+
         if (!IsEditAllowed)
         {
             NotifyEditBlocked();
@@ -530,6 +540,11 @@ public sealed partial class DrawingViewModel : ViewModelBase
 
     public bool Undo()
     {
+        if (IsDragMoving)
+        {
+            return false; // 끌기 중에는 Esc만 받는다.
+        }
+
         if (!IsEditAllowed)
         {
             NotifyEditBlocked();
@@ -542,6 +557,11 @@ public sealed partial class DrawingViewModel : ViewModelBase
 
     public bool Redo()
     {
+        if (IsDragMoving)
+        {
+            return false; // 끌기 중에는 Esc만 받는다.
+        }
+
         if (!IsEditAllowed)
         {
             NotifyEditBlocked();
@@ -646,6 +666,11 @@ public sealed partial class DrawingViewModel : ViewModelBase
     /// <summary>선택 한 개가 문자일 때만 수정 요청(F2).</summary>
     public bool RequestTextEdit()
     {
+        if (IsDragMoving)
+        {
+            return false; // 끌기 중에는 Esc만 받는다.
+        }
+
         if (!IsEditAllowed)
         {
             NotifyEditBlocked();

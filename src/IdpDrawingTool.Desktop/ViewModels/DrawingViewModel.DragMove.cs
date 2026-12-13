@@ -35,6 +35,9 @@ public sealed partial class DrawingViewModel
 
     public IReadOnlyList<Handle> DragTargets => _dragTargets;
 
+    /// <summary>끌기 미리보기를 외곽선 상자로 줄이는가(대상이 <see cref="DragPreviewFullLimit"/>개를 넘을 때, AC-255).</summary>
+    public bool DragPreviewIsBox => _dragTargets.Count > DragPreviewFullLimit;
+
     /// <summary>누른 점이 끌기 이동을 시작할 수 있는 곳인가(AC-243): 명령 대기, 선택된 객체 5 DIP 이내.</summary>
     public DragStart CheckDragStart(Point2 world)
     {

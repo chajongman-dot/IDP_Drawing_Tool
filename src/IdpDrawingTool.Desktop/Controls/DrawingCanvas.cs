@@ -71,6 +71,7 @@ public sealed class DrawingCanvas : Panel
 
         if (change.OldValue is DrawingViewModel old)
         {
+            old.CancelDragMove();
             old.ZoomTool.Changed -= OnZoomToolChanged;
             old.StaticInvalidated -= OnStaticInvalidated;
             old.OverlayInvalidated -= OnOverlayInvalidated;
@@ -85,6 +86,8 @@ public sealed class DrawingCanvas : Panel
             FitIfNeeded(vm);
         }
 
+        ResetDrag(); // 도면이 바뀌면 끌기 상태와 커서를 초기화한다.
+        _pressAt = null;
         _static.Drawing = _overlay.Drawing = change.NewValue as DrawingViewModel;
         _overlay.CursorScreen = null;
         _overlay.Rubber = null;
@@ -221,9 +224,9 @@ public sealed class DrawingCanvas : Panel
                 return;
             }
 
-            if (_dragBlocked && (vm.IsReadOnly || vm.IsSaveBlocked))
+            if (_dragBlocked && !vm.IsEditAllowed)
             {
-                vm.NotifyEditBlocked(); // 읽기 전용·저장 불가: 안내만 하고 기존 선택 동작(AC-251)
+                vm.NotifyEditBlocked(); // 읽기 전용·저장 불가·저장 중: 안내만 하고 기존 선택 동작(AC-251)
             }
 
             _dragCandidate = _dragBlocked = false;

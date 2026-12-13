@@ -275,6 +275,11 @@ public sealed partial class EditController : ViewModelBase
     /// <summary>명령을 시작한다. 읽기 전용·저장 불가면 시작하지 않고 상태 표시줄 메시지만 보인다.</summary>
     public bool Start(EditTool tool)
     {
+        if (_d.IsDragMoving)
+        {
+            return false; // 끌기 중에는 Esc만 받는다.
+        }
+
         if (!_d.IsEditAllowed)
         {
             _d.NotifyEditBlocked();

@@ -138,7 +138,7 @@ public sealed class OverlayLayer : Control
 
         var delta = vm.DragDelta;
         using var paint = Dashed(pal.Preview, 1, pal.PreviewDash, pal.PreviewDash);
-        if (vm.DragTargets.Count <= DrawingViewModel.DragPreviewFullLimit)
+        if (!vm.DragPreviewIsBox)
         {
             DrawOutlines(canvas, vm, vm.DragTargets, paint, p => p + delta);
             return;

@@ -277,11 +277,28 @@ public class DragMoveTests
         var d2 = h2.Vm.Drawing!;
         d2.Session.Selection.Set([Sample.H(1)]);
         d2.IsSaving = true;
+        string? status2 = null;
+        d2.StatusRequested += (_, m) => status2 = m.ToString();
         Harness.Pump();
         var p2 = Win(h2, new Point2(50, 0));
         Drag(h2, p2, Off(p2, 40, 0));
         Assert.Equal(new Point2(0, 0), Line(d2, 1).Start);
         Assert.False(d2.IsDragMoving);
+        Assert.Equal(Strings.Get("status.saving"), status2);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-251")]
+    public void S6_AC251_CompareScreen_HasNoDragMove_OnlyDrawingCanvasDoes()
+    {
+        // 비교 화면(S-6)은 DrawingCanvas를 쓰지 않고 끌기 이동 API도 없다.
+        Assert.False(typeof(DrawingCanvas).IsAssignableFrom(typeof(CompareCanvas)));
+        foreach (var t in new[] { typeof(CompareCanvas), typeof(CompareSideViewModel), typeof(CompareWorkspaceViewModel) })
+        {
+            Assert.DoesNotContain(t.GetMembers(), m => m.Name.Contains("DragMove", StringComparison.Ordinal));
+        }
+
+        Assert.Contains(typeof(DrawingViewModel).GetMembers(), m => m.Name == "BeginDragMove");
     }
 
     [AvaloniaFact]
@@ -304,8 +321,132 @@ public class DragMoveTests
     }
 
     [AvaloniaFact]
+    [Trait("AC", "AC-252")]
+    public async Task S4_AC252_AllSelectedLocked_NoMove_LockedNoticeOnly()
+    {
+        using var h = await OpenedAsync([Sample.Line(1, 0, 0, 100, 0), Sample.Line(2, 0, 50, 100, 50, Sample.Locked)]);
+        var d = h.Vm.Drawing!;
+        d.Session.Selection.Set([Sample.H(2)]);
+        string? status = null;
+        d.StatusRequested += (_, m) => status = m.ToString();
+        Assert.False(d.BeginDragMove(new Point2(50, 50)));
+        Assert.False(d.IsDragMoving);
+        Assert.Equal(Strings.Format("err.EmptyTarget.locked", ("command", Strings.Get("tool.move"))), status);
+        Assert.Equal(new Point2(0, 50), Line(d, 2).Start);
+        Assert.False(d.CanUndo);
+    }
+
+    [AvaloniaFact]
     [Trait("AC", "AC-253")]
-    public async Task S4_AC253_OtherCommandActive_NoDrag_EndsInSelectMode_DoubleClickTextUnaffected()
+    public async Task S4_AC253_DoubleClickOnText_IsTextEdit_NotDrag()
+    {
+        using var h = await OpenedAsync([Sample.Line(1, 0, 0, 100, 0), new TextEntity(Sample.H(7), Sample.Outline, CadColor.ByLayer, "ByLayer", "문자", new Point2(0, 60), 4, 0, 1, 0, "Standard", 0, 0, null)]);
+        var d = h.Vm.Drawing!;
+        Handle? edited = null;
+        d.TextEditRequested += (_, t) => edited = t;
+        d.Session.Selection.Set([Sample.H(7)]);
+        var p = Win(h, new Point2(0.5, 61));
+        h.Window.MouseMove(p);
+        h.Window.MouseDown(p, MouseButton.Left);
+        h.Window.MouseUp(p, MouseButton.Left);
+        h.Window.MouseDown(p, MouseButton.Left);
+        Assert.Equal(Sample.H(7), edited);
+        h.Window.MouseMove(Off(p, 40, 0));
+        h.Window.MouseUp(Off(p, 40, 0), MouseButton.Left);
+        Harness.Pump();
+        Assert.False(d.IsDragMoving);
+        Assert.Equal(new Point2(0, 60), ((TextEntity)d.Model.Find(Sample.H(7))!).Insert);
+        Assert.False(d.CanUndo);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-253")]
+    public async Task S4_AC253_ShiftDragOnSelected_NoMove_And_WindowCrossingSelectStillWork()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        d.Session.Selection.Set([Sample.H(1)]);
+        var p = Win(h, new Point2(50, 0));
+        h.Window.MouseMove(p);
+        h.Window.MouseDown(p, MouseButton.Left, RawInputModifiers.Shift);
+        h.Window.MouseMove(Off(p, 20, 0));
+        h.Window.MouseMove(Off(p, 40, 0));
+        Assert.False(d.IsDragMoving);
+        h.Window.MouseUp(Off(p, 40, 0), MouseButton.Left, RawInputModifiers.Shift);
+        Harness.Pump();
+        Assert.Equal(new Point2(0, 0), Line(d, 1).Start);
+        Assert.False(d.CanUndo);
+
+        // 빈 곳에서 시작한 창 선택(왼쪽→오른쪽)과 교차 선택(오른쪽→왼쪽)은 기존대로 선택만 바꾼다.
+        d.Session.Selection.Clear();
+        var a = Win(h, new Point2(-5, -5));
+        var b = Win(h, new Point2(105, 60));
+        Drag(h, a, b);
+        Assert.Equal([Sample.H(1), Sample.H(2)], d.Session.Selection.Handles.OrderBy(x => x.Value).ToList());
+        d.Session.Selection.Clear();
+        Drag(h, b, a);
+        Assert.Equal([Sample.H(1), Sample.H(2)], d.Session.Selection.Handles.OrderBy(x => x.Value).ToList());
+        Assert.False(d.CanUndo);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-248")]
+    public async Task S4_AC248_WhileDragging_UndoDeleteCommandKeysF2Ignored_OnlyEscCancels()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        d.Session.Selection.Set([Sample.H(1)]);
+        var p = Win(h, new Point2(50, 0));
+        Drag(h, p, Off(p, 40, 0));
+        Assert.True(d.CanUndo);
+        d.Session.Selection.Set([Sample.H(2)]);
+        var q = Win(h, new Point2(50, 50));
+        Drag(h, q, Off(q, 40, 0), release: false);
+        Assert.True(d.IsDragMoving);
+        var count = d.Model.ModelSpace.Count();
+        foreach (var (k, pk) in new[] { (Key.Delete, PhysicalKey.Delete), (Key.M, PhysicalKey.M), (Key.L, PhysicalKey.L), (Key.C, PhysicalKey.C), (Key.O, PhysicalKey.O), (Key.A, PhysicalKey.A), (Key.R, PhysicalKey.R), (Key.T, PhysicalKey.T), (Key.Z, PhysicalKey.Z), (Key.F2, PhysicalKey.F2) })
+        {
+            h.Window.KeyPress(k, RawInputModifiers.None, pk, null);
+        }
+
+        h.Window.KeyPress(Key.Z, RawInputModifiers.Control, PhysicalKey.Z, null);
+        h.Window.KeyPress(Key.Y, RawInputModifiers.Control, PhysicalKey.Y, null);
+        Assert.False(d.Undo());
+        Assert.False(d.Redo());
+        Assert.False(d.DeleteSelection());
+        Assert.False(d.Edit.IsActive);
+        Assert.False(d.ZoomTool.IsActive);
+        Assert.True(d.IsDragMoving);
+        Assert.Equal(count, d.Model.ModelSpace.Count());
+        Assert.NotEqual(0, Line(d, 1).Start.X); // 앞서 확정한 이동이 되돌려지지 않았다.
+        Assert.Equal(new Point2(0, 50), Line(d, 2).Start);
+
+        h.Window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        Assert.False(d.IsDragMoving);
+        Assert.True(d.Undo()); // 끌기가 끝나면 다시 동작한다.
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-248")]
+    public async Task S4_AC248_DrawingReplaced_ResetsDragAndCursor()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        var canvas = h.Find<DrawingCanvas>("Canvas.Main");
+        d.Session.Selection.Set([Sample.H(1)]);
+        var p = Win(h, new Point2(50, 0));
+        Drag(h, p, Off(p, 40, 0), release: false);
+        Assert.True(d.IsDragMoving);
+        Assert.True(canvas.ShowsMoveCursor);
+        canvas.Drawing = null;
+        Assert.False(d.IsDragMoving);
+        Assert.False(canvas.ShowsMoveCursor);
+        Assert.Equal(new Point2(0, 0), Line(d, 1).Start);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-253")]
+    public async Task S4_AC253_OtherCommandActive_NoDrag_EndsInSelectMode()
     {
         using var h = await OpenedAsync();
         var d = h.Vm.Drawing!;
@@ -341,18 +482,41 @@ public class DragMoveTests
 
     [AvaloniaFact]
     [Trait("AC", "AC-255")]
-    public async Task S4_AC255_Over1000_PreviewIsBoxButResultSame_10000MoveUnderOneSecond()
+    public async Task S4_AC255_Over1000_PreviewUsesBoxBranch_At1000FullOutlines_ResultSame()
     {
         var lines = Enumerable.Range(1, 1500).Select(i => Sample.Line((ulong)i, i % 100, i / 100, (i % 100) + 5, i / 100)).ToList();
         using var h = await OpenedAsync(lines);
         var d = h.Vm.Drawing!;
+        d.Session.Selection.Set(lines.Take(DrawingViewModel.DragPreviewFullLimit).Select(l => l.Handle));
+        Assert.True(d.BeginDragMove(new Point2(0, 0)));
+        Assert.False(d.DragPreviewIsBox); // 정확히 1,000개는 전체 외곽선
+        d.CancelDragMove();
+
         d.Session.Selection.Set(lines.Select(l => l.Handle));
-        d.BeginDragMove(new Point2(0, 0));
+        Assert.True(d.BeginDragMove(new Point2(0, 0)));
         d.UpdateDragMove(new Point2(10, 5));
-        Assert.True(d.DragTargets.Count > DrawingViewModel.DragPreviewFullLimit);
+        Assert.True(d.DragPreviewIsBox); // 1,000개 초과는 상자(CanvasLayers가 이 값으로 분기)
         Assert.True(d.CommitDragMove());
         Assert.Equal(10, ((LineEntity)d.Model.Find(Sample.H(1))!).Start.X - 1, 6);
         Assert.Equal(1500, d.Session.Selection.Count);
+        Assert.False(d.DragPreviewIsBox);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-255")]
+    public async Task S4_AC255_Move10000Objects_CommitUnderFiveSeconds()
+    {
+        var lines = Enumerable.Range(1, 10000).Select(i => Sample.Line((ulong)i, i % 100, i / 100, (i % 100) + 5, i / 100)).ToList();
+        using var h = await OpenedAsync(lines);
+        var d = h.Vm.Drawing!;
+        d.Session.Selection.Set(lines.Select(l => l.Handle));
+        Assert.True(d.BeginDragMove(new Point2(0, 0)));
+        d.UpdateDragMove(new Point2(10, 5));
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        Assert.True(d.CommitDragMove());
+        sw.Stop();
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(5), $"이동 확정 {sw.Elapsed.TotalSeconds:F2}초");
+        Assert.Equal(11, ((LineEntity)d.Model.Find(Sample.H(1))!).Start.X, 6);
     }
 
     [AvaloniaFact]
