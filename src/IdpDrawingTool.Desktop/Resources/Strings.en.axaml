@@ -20,6 +20,7 @@
   <x:String x:Key="menu.file.exit">Exit</x:String>
   <x:String x:Key="menu.view.zoomExtents">Zoom Extents</x:String>
   <x:String x:Key="menu.view.zoomWindow">Zoom Window</x:String>
+  <x:String x:Key="menu.view.hand">Hand (Pan)</x:String>
   <x:String x:Key="menu.view.zoomIn">Zoom In</x:String>
   <x:String x:Key="menu.view.zoomOut">Zoom Out</x:String>
   <x:String x:Key="menu.view.background">Background Black/White</x:String>
@@ -101,6 +102,7 @@
   <x:String x:Key="prompt.dragMove">Moving: ΔX {dx}, ΔY {dy} (Esc cancels)</x:String>
   <x:String x:Key="status.dragMoveSkipped">Moved {m} objects; {n} skipped (locked layer, etc.).</x:String>
   <x:String x:Key="prompt.idle">Select objects</x:String>
+  <x:String x:Key="prompt.hand">Hand: drag to pan (Esc or H to exit)</x:String>
   <x:String x:Key="prompt.measureDistance1">Distance · Specify the first point</x:String>
   <x:String x:Key="prompt.measureDistance2">Distance · Specify the second point</x:String>
   <x:String x:Key="prompt.measureAngle1">Angle · Specify the vertex</x:String>
@@ -143,6 +145,7 @@
   <x:String x:Key="tool.snap">Snap</x:String>
   <x:String x:Key="tool.zoomExtents">Zoom Extents</x:String>
   <x:String x:Key="tool.zoomWindow">Zoom Window</x:String>
+  <x:String x:Key="tool.hand">Hand</x:String>
   <x:String x:Key="zoom.first">Zoom Window · First corner (Esc to cancel)</x:String>
   <x:String x:Key="zoom.second">Opposite corner (drag or click · Esc)</x:String>
   <x:String x:Key="zoom.tooSmall">The area is too small. Specify it again</x:String>

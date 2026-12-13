@@ -286,6 +286,7 @@ public sealed partial class EditController : ViewModelBase
             return false;
         }
 
+        _d.EndHand(); // 손 도구 중 편집 명령을 시작하면 손 도구를 끈다(AC-263 (d)).
         _d.ZoomTool.Cancel(byCommand: true); // 구역 확대 중 편집 명령을 시작하면 구역 확대를 취소한다(AC-169).
         _d.Measure.Cancel();
         Reset();

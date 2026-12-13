@@ -22,13 +22,16 @@ public sealed class CompareCanvas : Panel
     private readonly CompareStaticLayer _static = new() { IsHitTestVisible = false };
     private readonly CompareOverlayLayer _overlay = new() { IsHitTestVisible = false };
     private Point? _panLast;
+    private static readonly Cursor CrossCursor = new(StandardCursorType.Cross);
+    private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
+    private static readonly Cursor GrabCursor = new(StandardCursorType.SizeAll);
 
     public CompareCanvas()
     {
         Focusable = true;
         ClipToBounds = true;
         Background = Brushes.Transparent;
-        Cursor = new Cursor(StandardCursorType.Cross);
+        Cursor = CrossCursor;
         Children.Add(_static);
         Children.Add(_overlay);
     }
@@ -38,6 +41,8 @@ public sealed class CompareCanvas : Panel
         get => GetValue(SideProperty);
         set => SetValue(SideProperty, value);
     }
+
+    private CompareWorkspaceViewModel? Owner => Side?.Owner;
 
     /// <summary>시험용 진단.</summary>
     public int DrawnItems => _static.DrawnItems;
@@ -56,16 +61,20 @@ public sealed class CompareCanvas : Panel
         {
             old.StaticInvalidated -= OnStatic;
             old.OverlayInvalidated -= OnOverlay;
+            old.HandChanged -= OnHandChanged;
         }
 
         if (change.NewValue is CompareSideViewModel side)
         {
             side.StaticInvalidated += OnStatic;
             side.OverlayInvalidated += OnOverlay;
+            side.HandChanged += OnHandChanged;
             AutomationProperties.SetAutomationId(this, side.IsB ? "Canvas.CompareB" : "Canvas.CompareA");
             side.Viewport.SetSize(Bounds.Width, Bounds.Height);
         }
 
+        _panLast = null;
+        RefreshCursor();
         _static.Side = _overlay.Side = change.NewValue as CompareSideViewModel;
         _static.InvalidateVisual();
         _overlay.InvalidateVisual();
@@ -78,6 +87,16 @@ public sealed class CompareCanvas : Panel
         Side?.RaiseSizeChanged();
         return size;
     }
+
+    private void OnHandChanged(object? sender, EventArgs e)
+    {
+        _panLast = null;
+        RefreshCursor();
+    }
+
+    /// <summary>손 도구가 켜져 있으면 열린 손(끄는 중에는 이동 커서), 아니면 십자.</summary>
+    private void RefreshCursor() =>
+        Cursor = Side is { IsHandMode: true } ? (_panLast is null ? HandCursor : GrabCursor) : CrossCursor;
 
     private void OnStatic(object? sender, EventArgs e) => _static.InvalidateVisual();
 
@@ -103,6 +122,18 @@ public sealed class CompareCanvas : Panel
             else
             {
                 _panLast = p;
+                e.Pointer.Capture(this);
+            }
+
+            e.Handled = true;
+        }
+        else if (props.IsLeftButtonPressed && side.IsHandMode)
+        {
+            // 손 도구: 클릭 선택 없이 화면 이동만(두 화면은 SyncedViewport로 함께 움직인다, AC-271·AC-273).
+            if (e.ClickCount < 2)
+            {
+                _panLast = p;
+                RefreshCursor();
                 e.Pointer.Capture(this);
             }
 
@@ -151,7 +182,18 @@ public sealed class CompareCanvas : Panel
         }
 
         _panLast = null;
+        RefreshCursor();
         e.Pointer.Capture(null);
+    }
+
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        if (_panLast is not null)
+        {
+            _panLast = null; // 캡처 상실: 이동한 채로 끌기만 끝낸다(AC-266).
+            RefreshCursor();
+        }
     }
 
     protected override void OnPointerExited(PointerEventArgs e)
@@ -163,13 +205,20 @@ public sealed class CompareCanvas : Panel
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (Side?.ZoomTool is { } zoom && DrawingCanvas.IsZoomWindowKey(e))
+        if (DrawingCanvas.IsHandKey(e) && Side is not null && Owner is { } hand)
         {
+            hand.ToggleHand();
+            e.Handled = true;
+        }
+        else if (Side?.ZoomTool is { } zoom && DrawingCanvas.IsZoomWindowKey(e))
+        {
+            Owner?.EndHand();
             _ = zoom.Start();
             e.Handled = true;
         }
-        else if (e.Key == Key.Escape && Side?.ZoomTool is { } active && active.Escape())
+        else if (e.Key == Key.Escape && Owner is { } active && active.Escape())
         {
+            _panLast = null;
             e.Handled = true;
         }
     }

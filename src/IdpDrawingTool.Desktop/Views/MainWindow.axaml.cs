@@ -106,6 +106,7 @@ public partial class MainWindow : Window
     {
         if (_vm.Drawing is { } d)
         {
+            d.EndHand(); // 선택 단추: 손 도구를 끄고 선택 모드로(AC-263 (b)).
             if (d.Edit.IsActive)
             {
                 d.Edit.Cancel();

@@ -47,6 +47,7 @@ public sealed partial class MainWindowViewModel
         d.Edit.Changed += OnBarStateChanged;
         d.Measure.Changed += OnBarStateChanged;
         d.Session.Selection.Changed += OnBarStateChanged;
+        d.HandModeChanged += OnBarStateChanged;
     }
 
     private void DetachDrawing(DrawingViewModel d)
@@ -62,6 +63,7 @@ public sealed partial class MainWindowViewModel
         d.Edit.Changed -= OnBarStateChanged;
         d.Measure.Changed -= OnBarStateChanged;
         d.Session.Selection.Changed -= OnBarStateChanged;
+        d.HandModeChanged -= OnBarStateChanged;
     }
 
     private void OnDrawingDirtied(object? sender, EventArgs e)
@@ -118,6 +120,11 @@ public sealed partial class MainWindowViewModel
         {
             _ = d.Edit.Start(EditTool.Text);
             return;
+        }
+
+        if (d.IsEditAllowed && d.Session.Selection.Count == 1)
+        {
+            d.EndHand(); // 문자 수정 창을 여는 시작 동작: 손 도구를 끈다(AC-263 (d)).
         }
 
         if (!d.RequestTextEdit() && d.IsEditAllowed)
@@ -315,6 +322,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
+        d.EndHand();
         d.ZoomTool.Cancel(byCommand: true);
         d.Measure.Cancel();
         d.Edit.Cancel();

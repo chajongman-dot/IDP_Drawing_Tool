@@ -14,7 +14,7 @@ public sealed partial class MainWindowViewModel
 
     // ---- 눌림(선택됨) 표시: 명령 진행 상태를 따라간다. 선택·선·이동·복사·레이어 변경 중 하나만 true. ----
 
-    public bool IsBarSelectActive => Drawing is { } d && !d.Edit.IsActive && !d.Measure.IsActive && !d.ZoomTool.IsActive;
+    public bool IsBarSelectActive => Drawing is { } d && !d.Edit.IsActive && !d.Measure.IsActive && !d.ZoomTool.IsActive && !d.IsHandMode;
 
     public bool IsBarLineActive => Drawing?.Edit.Tool == EditTool.Line;
 
@@ -73,6 +73,8 @@ public sealed partial class MainWindowViewModel
 
     public string BarRedoTip => Tip("tool.redo", "Ctrl+Y", CommonReason());
 
+    public string BarHandTip => Tip("tool.hand", "H");
+
     public string BarSnapTip => Tip("menu.tools.snap", "F3");
 
     /// <summary>비활성 이유 우선순위: 읽기 전용 → 저장 불가 → 저장 중. (배치 탭은 아직 앱에 없어 해당 없음.)</summary>
@@ -119,6 +121,8 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(BarUndoTip));
         OnPropertyChanged(nameof(BarRedoTip));
         OnPropertyChanged(nameof(BarSnapTip));
+        OnPropertyChanged(nameof(BarHandTip));
+        OnPropertyChanged(nameof(IsHandActive));
     }
 
     private void OnBarStateChanged(object? sender, EventArgs e) => NotifyEditBar();

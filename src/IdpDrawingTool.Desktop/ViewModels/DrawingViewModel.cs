@@ -144,6 +144,7 @@ public sealed partial class DrawingViewModel : ViewModelBase
             return false; // 끌기 중에는 Esc만 받는다.
         }
 
+        EndHand();
         if (ZoomTool.CanStart)
         {
             Measure.Cancel();
@@ -259,7 +260,7 @@ public sealed partial class DrawingViewModel : ViewModelBase
         set => _needsInitialFit = value;
     }
 
-    public string Prompt => DragPrompt ?? (Edit.IsActive ? Edit.PromptText : Strings.Get(ZoomTool.PromptKey ?? Measure.PromptKey));
+    public string Prompt => DragPrompt ?? (_isHandMode ? Strings.Get("prompt.hand") : Edit.IsActive ? Edit.PromptText : Strings.Get(ZoomTool.PromptKey ?? Measure.PromptKey));
 
     public string SelectionText => Strings.Format("status.selectionCount", ("n", Session.Selection.Count));
 
@@ -476,6 +477,12 @@ public sealed partial class DrawingViewModel : ViewModelBase
             return;
         }
 
+        if (_isHandMode)
+        {
+            EndHand(); // 손 도구 중 Esc는 손 도구만 끈다(선택 유지, AC-263 (a)).
+            return;
+        }
+
         if (ZoomTool.IsActive)
         {
             ZoomTool.Cancel(); // 구역 확대 중 Esc는 구역 확대만 취소한다(선택 유지, AC-165). 저장 중에도 보기 기능이라 취소된다.
@@ -521,6 +528,7 @@ public sealed partial class DrawingViewModel : ViewModelBase
             return false;
         }
 
+        EndHand(); // 다른 편집 명령 시작: 손 도구를 끄고 평소 규칙대로 진행(AC-265).
         var (targets, _) = EditController.SplitTargets(Model, Session.Selection.Handles);
         if (targets.Count == 0)
         {
@@ -625,6 +633,7 @@ public sealed partial class DrawingViewModel : ViewModelBase
             return false;
         }
 
+        EndHand(); // 다른 편집 명령 시작: 손 도구를 끄고 평소 규칙대로 진행(AC-265).
         var (targets, _) = EditController.SplitTargets(Model, Session.Selection.Handles);
         if (targets.Count == 0)
         {

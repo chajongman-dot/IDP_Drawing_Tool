@@ -18,6 +18,7 @@ S4.EditBar.ChangeLayer
 S4.EditBar.Circle
 S4.EditBar.Copy
 S4.EditBar.Delete
+S4.EditBar.Hand
 S4.EditBar.Line
 S4.EditBar.Move
 S4.EditBar.Redo
@@ -67,6 +68,7 @@ S4.Menu.Tools.Distance
 S4.Menu.View
 S4.Menu.View.Background
 S4.Menu.View.FontReport
+S4.Menu.View.Hand
 S4.Menu.View.ZoomWindow
 S4.Notice.FontFallback
 S4.Notice.FontFallback.Close

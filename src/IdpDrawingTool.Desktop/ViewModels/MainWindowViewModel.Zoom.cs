@@ -42,6 +42,40 @@ public sealed partial class MainWindowViewModel
         }
     }
 
+    // ---- 손 도구(F-42): 막대 단추·보기 메뉴·H 키 공통. 도면(S-4)과 비교 화면(S-6) 어느 쪽이 열려 있든 같은 명령. ----
+
+    /// <summary>손 도구가 켜져 있는가(막대 눌림·메뉴 체크).</summary>
+    public bool IsHandActive => Compare?.IsHandMode ?? Drawing?.IsHandMode ?? false;
+
+    /// <summary>손 도구 단추·메뉴 활성: 도면 또는 비교 화면이 있을 때. 읽기 전용·저장 중과 무관(AC-259).</summary>
+    public bool IsHandEnabled => Compare is not null || Drawing is not null;
+
+    [RelayCommand]
+    private void ToggleHand()
+    {
+        if (Compare is { } c)
+        {
+            c.ToggleHand();
+        }
+        else
+        {
+            Drawing?.ToggleHand();
+        }
+    }
+
+    private void OnCompareHandChanged(object? sender, EventArgs e)
+    {
+        NotifyEditBar();
+        if (Compare?.IsHandMode == true)
+        {
+            ShowPersistentStatus(LocalizedText.Of("prompt.hand"));
+        }
+        else if (StatusMessage == Strings.Get("prompt.hand"))
+        {
+            ShowPersistentStatus(LocalizedText.Of("status.ready"));
+        }
+    }
+
     private void AttachZoom(DrawingViewModel d)
     {
         d.ZoomMessageRequested += OnZoomMessage;
@@ -60,11 +94,14 @@ public sealed partial class MainWindowViewModel
         {
             oldValue.ZoomTool.Changed -= OnZoomToolChanged;
             oldValue.ZoomTool.Cancel();
+            oldValue.HandModeChanged -= OnCompareHandChanged;
         }
 
         if (newValue is not null)
         {
             newValue.ZoomTool.Changed += OnZoomToolChanged;
+            newValue.HandModeChanged += OnCompareHandChanged;
+            Drawing?.EndHand(); // 비교 화면으로 들어가면 도면의 손 도구는 꺼진다(AC-263).
         }
 
         NotifyZoomState();
@@ -97,6 +134,9 @@ public sealed partial class MainWindowViewModel
     private void NotifyZoomState()
     {
         OnPropertyChanged(nameof(IsBarSelectActive));
+        OnPropertyChanged(nameof(IsHandActive));
+        OnPropertyChanged(nameof(IsHandEnabled));
+        OnPropertyChanged(nameof(BarHandTip));
         OnPropertyChanged(nameof(IsZoomWindowActive));
         OnPropertyChanged(nameof(IsZoomWindowEnabled));
         OnPropertyChanged(nameof(ZoomWindowTip));

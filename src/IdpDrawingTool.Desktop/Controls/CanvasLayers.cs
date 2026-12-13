@@ -377,9 +377,9 @@ public sealed class OverlayLayer : Control
 
     private void DrawCursor(SKCanvas canvas, CanvasPalette pal)
     {
-        if (CursorScreen is not { } c)
+        if (CursorScreen is not { } c || Drawing is { IsHandMode: true })
         {
-            return;
+            return; // 손 도구 중에는 십자 커서·스냅 표식을 그리지 않는다(AC-262·AC-269).
         }
 
         using var paint = new SKPaint { Color = pal.Cursor, Style = SKPaintStyle.Stroke, StrokeWidth = 1 };
