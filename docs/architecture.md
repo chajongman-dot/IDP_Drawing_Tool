@@ -9,6 +9,7 @@
 > 2026-12-12 변경: 스파이크 SP-1·SP-2 결과(`docs/spikes/SP-1-result.md`, `SP-2-result.md`)와 요구 변경 2건(AC-78 수정, AC-107~AC-114)을 반영했다(변경 이력). `[사람 확인 대기]`는 ZWCAD 2024가 있어야 확인되는 항목으로 확정이라 쓰지 않는다.
 > 2026-12-13 확장(auto dev): F-25 회전·F-27 원·F-28 호·F-33 색선종류·F-39 구역 줌의 설계를 5.4.1·5.7.1·4절·16절에 추가했다(변경 이력, 재승인 대상, 스파이크 SP-7~SP-10).
 > 2026-12-13 확장 2(auto dev): F-40 화면 언어 선택(한국어/English)의 설계를 5.10·4절·5.8·9절·14절·16절에 추가했다(재승인 대상, 스파이크 SP-11·SP-12 신규, `docs/spikes/spike-plan.md`). 가정은 requirements Q-31.
+> 2026-12-13 확장 3(auto dev): F-31 문자 추가(한 줄 TEXT)의 설계를 5.11·4절·5.4·5.1·13절·14절·16절에 추가했다(재승인 대상, 스파이크 SP-13 신규·통과, `docs/spikes/results-sp13.md`). 가정은 requirements Q-32.
 > `[스파이크 확인]` 표시는 `docs/spikes/spike-plan.md`의 기술 검증 결과로 확정할 값이다. `[가정]`은 사람이 확인할 제안값이다(15절).
 > 팀 공통 문서 `docs/05-tech-stack-guide.md`가 저장소에 없어 선정 기준은 스킬 파일과 요구사항 9절을 따랐다.
 
@@ -251,8 +252,24 @@ flowchart LR
 | F-40 | AC-187, AC-188 | 시험(사전 키·자리표시자·호출 키 검사) | 5.10.8 |
 | F-40 | AC-191, AC-192 | SHELL(`FontUi` 토큰, 고정 폭 제거·말줄임), ui-designer(길이 예산) | 5.10.5, SP-12 |
 | F-40 | AC-195, AC-196 | 로그 정책(언어 코드만), 네트워크·새 파일 없음 | 5.10.7, 8절 |
+| F-31 | AC-199, AC-200, AC-223 | SHELL(메뉴·단축키 T·막대 16번째 단추, 비활성·이유 툴팁), TOOLS `AddTextTool`(시작·사전 검사), ui-designer(위치·아이콘·단축키 확정) | 5.11.5, 5.4 `IsReadOnly` 거절, 3.4 |
+| F-31 | AC-201, AC-202 | TOOLS(위치 클릭·스냅·좌표 입력), SNAP | 5.11.2 `InvalidArgument`, 5.11.5 |
+| F-31 | AC-203~AC-206 | CORE `TextInputRules.SanitizeContent`·`ValidateContent`, EDIT `AddTextCommand`, SHELL(입력 창·안내) | 5.11.2 `TextEmpty`·`TextTooLong`, SP-13 |
+| F-31 | AC-207, AC-208 | `TextInputRules.ValidateHeight`, EDIT, TOOLS(직전 높이 세션 메모리) | 5.11.2 `InvalidHeight`, 5.11.5 |
+| F-31 | AC-209~AC-211 | MODEL `TextStyleChoices`·`CurrentTextStyleName`·`TextStyleDefaults`·`TextStyleFontInfo`·`TextStyleAdvice`, DWG(`ModelMapper` 현재 스타일 읽기), DISP `FontResolver`, SHELL(스타일 목록·안내) | 5.11.3, 5.7 `FontResolver`, SP-13 |
+| F-31 | AC-212, AC-213 | `CadColor.FromIndex`, EDIT `AddTextCommand`(색 0..256), SHELL(S-12 색 선택 방식 재사용) | 5.4.1 색 표현, 5.11.2 |
+| F-31 | AC-214~AC-216 | `ParseAngleDegrees`·`NormalizeAngleRad`(회전 파서 재사용), SHELL(수평·수직·숫자) | 5.11.2, 5.11.5, SP-13 |
+| F-31 | AC-217 | TOOLS(미리보기 오버레이), `TextEntityFactory.Build`, DISP | 5.11.5 |
+| F-31 | AC-218~AC-220 | EDIT `AddTextCommand`(임시 핸들·Undo 한 단계·새 객체 선택·연속 배치 없음), 현재 레이어 | 5.11.2, 5.4 |
+| F-31 | AC-221, AC-222 | DWG `EntityWriter.CreateText`·`ApplyStyle`(새 객체 경로), 왕복 시험, 사람 수동 확인(ZWCAD) | 5.11.4, SP-13, H5-1~H5-3 |
+| F-31 | AC-224, AC-225 | TOOLS(Esc 취소, 도구 상호 배제, 모달 중 시작 불가) | 5.11.5 |
+| F-31 | AC-226 | CMP(변경 없음, "추가" 판정) | 5.5, 5.11.2 |
+| F-31 | AC-227 | EDIT(O(1) 추가), TOOLS(미리보기 한 객체) | 5.11.6, 9절 |
+| F-31 | AC-228, AC-229 | LOC(문구 키 ko·en, `LocalizedText`), SHELL(언어 전환 중 상태 유지) | 5.11.5, 5.10.8 |
+| F-31 | AC-230 | SHELL(`AutomationId`·키보드), ui-designer | 5.11.5 |
+| F-31 | AC-231, AC-232 | EDIT(기존 명령 대상, F-30 불변), 범위 한정(TEXT 한 종류) | 5.11.1, 5.11.2 |
 
-- 빠진 요구: **없음**. 모든 유효 기능(F-1~F-24 중 유효, F-25~F-28, F-30, F-32, F-33, F-38, F-39, F-40)과 유효 인수 조건(AC-1~AC-91, AC-93, AC-97, AC-99, AC-105~AC-198)이 연결됐다. `[2026-12-13]` AC-115~AC-120은 이전 구현에서 연결됐으나 표에 빠져 있어 이번에 채웠다. (2026-12-12 변경: AC-78 수정, AC-107~AC-114 추가 연결)
+- 빠진 요구: **없음**. 모든 유효 기능(F-1~F-24 중 유효, F-25~F-28, F-30, F-31, F-32, F-33, F-38, F-39, F-40)과 유효 인수 조건(AC-1~AC-91, AC-93, AC-97, AC-99, AC-105~AC-232)이 연결됐다. `[2026-12-13]` AC-115~AC-120은 이전 구현에서 연결됐으나 표에 빠져 있어 이번에 채웠다. (2026-12-12 변경: AC-78 수정, AC-107~AC-114 추가 연결)
 - 조건부 연결(스파이크 결과에 따라 범위가 줄 수 있음): AC-78·AC-83·AC-84·AC-109(SP-1, ZWCAD 열림 `[사람 확인 대기]`), AC-56·AC-91(SP-2, ZWCAD 개정본 핸들 `[사람 확인 대기]`), AC-19(SP-3), AC-12·AC-44(SP-4), AC-32·AC-35(SP-5), AC-90·AC-91의 DIMENSION·HATCH·속성 블록(SP-6), AC-129의 치수·해치·속성 블록 회전과 회전한 ELLIPSE·SPLINE(SP-7), AC-140~AC-145의 ARC 표현(SP-8), AC-149~AC-157의 색·선종류 쓰기(SP-9), AC-167·AC-172의 확대 한계·정밀도(SP-10), AC-178·AC-180·AC-190의 즉시 갱신 범위(SP-11), AC-192의 영어 레이아웃(SP-12).
 - 요구사항에 없는 기능은 설계하지 않았다. 9.3의 복구 파일(Q-25, 다음 단계)은 설계에서 자리만 두지 않는다.
 
@@ -274,6 +291,7 @@ DrawingModel
   ModelSpace      : EntityCollection                      // 그리기 순서 유지
   Layouts         : IReadOnlyList<Layout> { Name, TabOrder, EntityCollection PaperSpace }
   TextStyles      : IReadOnlyDictionary<string, TextStyle { Name, FontFile, BigFontFile, TrueTypeFamily?, WidthFactor, Oblique }>
+  CurrentTextStyleName : string?                          // [2026-12-13 추가, 5.11.3] 도면의 현재 문자 스타일 이름, 읽기 실패·없는 이름이면 null. TextStyleChoices()는 5.11.3
   Linetypes       : IReadOnlyList<string>                  // [2026-12-13 추가, 5.4.1] 도면에 정의된 선종류 이름(ByLayer·ByBlock 제외). AvailableLinetypes() = ByLayer·ByBlock·Continuous + Linetypes
   Extents(space)  : Extents2                               // 표시 대상만
   Find(Handle)    : Entity?
@@ -340,7 +358,7 @@ LoadReport { DwgVersion Version;
   3. `[비교]` 활성 조건은 ui-guide S-5 조건 + 두 파일 모두 Probe 성공(또는 크기 경고만). Probe가 아직 끝나지 않았으면 `[비교]`는 비활성으로 두고 입력란에 "확인 중…"을 표시한다.
   4. Probe는 선택 시점의 사전 확인일 뿐이다. 비교를 시작할 때 `OpenAsync`가 같은 검사를 다시 하므로(파일이 그 사이 바뀌거나 잠길 수 있음), 그때 실패하면 기존 AC-51 흐름(A/B 표시 오류 → S-5)으로 처리한다.
   5. S-1·S-4의 일반 열기는 지금처럼 열기 직전에 `ProbeAsync` → 필요 시 `confirm.FileTooLarge` → `OpenAsync` 순서다.
-- 오류 코드(`ErrorCode`): `UnsupportedVersion`, `CorruptFile`, `FileLocked`, `FileNotFound`, `FileTooLarge`(경고), `OpenTimeout`, `Cancelled`, `OutOfMemoryGuard`, `SaveFailed`, `SaveTargetReadOnly`, `UnsupportedSaveVersion`, `DocumentReadOnly`(신규: 읽기 전용 도면에 편집·저장 시도, 3.4), `DegenerateGeometry`·`LinetypeNotFound`(2026-12-13 신규, 5.4.1), `SessionCorrupted`(신규: 저장 중 `Add` 예외로 문서가 오염되어 이 세션의 저장을 모두 거부, 3.3. 닫고 다시 열어야 함), `SameFile`(비교), `Unexpected`. 사용자 문구는 ui-guide 문구 사전이 코드별로 정한다.
+- 오류 코드(`ErrorCode`): `UnsupportedVersion`, `CorruptFile`, `FileLocked`, `FileNotFound`, `FileTooLarge`(경고), `OpenTimeout`, `Cancelled`, `OutOfMemoryGuard`, `SaveFailed`, `SaveTargetReadOnly`, `UnsupportedSaveVersion`, `DocumentReadOnly`(신규: 읽기 전용 도면에 편집·저장 시도, 3.4), `DegenerateGeometry`·`LinetypeNotFound`(2026-12-13 신규, 5.4.1), `TextEmpty`·`TextTooLong`·`InvalidHeight`·`TextStyleNotFound`(2026-12-13 신규, 5.11.2), `SessionCorrupted`(신규: 저장 중 `Add` 예외로 문서가 오염되어 이 세션의 저장을 모두 거부, 3.3. 닫고 다시 열어야 함), `SameFile`(비교), `Unexpected`. 사용자 문구는 ui-guide 문구 사전이 코드별로 정한다.
   - **`[구현 반영]` 편집 명령 거절용 코드 6개**(`ErrorCode`에 추가, 5.4 공통 규칙을 코드로 표현. 모두 `EditResult.Rejected(code)`로만 돌아가며 모델·`PendingSaveHandles`·Undo 스택은 바뀌지 않는다):
     | 코드 | 의미 | 발생 조건 |
     |---|---|---|
@@ -415,7 +433,7 @@ EditSession  { DrawingModel Model; CommandStack Stack; SelectionSet Selection; b
                void ApplyHandleRemap(IReadOnlyDictionary<Handle,Handle> map);   // 어댑터가 Add 직후 호출. 모델·Undo 스택·PendingSaveHandles·선택의 ID 교체
                void ApplyDimensionBlocks(IReadOnlyDictionary<Handle,DimensionBlockInfo> blocks) }  // [구현 반영] 저장 뒤 복사한 치수의 새 *D 블록 반영(변경 표시·Undo 단계 영향 없음)
 
-명령 (1차 범위 + 2026-12-13 확장 4종)
+명령 (1차 범위 + 2026-12-13 확장 4종 + 문자 추가 1종)
   DeleteCommand(handles)                       F-22 / AC-89
   MoveCommand(handles, Vector2 delta)                      F-23 / AC-90   — 다른 속성 그대로
   CopyCommand(EditSession session, handles, Vector2 delta) F-24 / AC-91   — 새 객체는 임시 ID(session.NewTempId, 저장 때 실제 핸들로 교체), 속성 같음, 블록 속성(ATTRIB)도 임시 ID. 복사본→원본 핸들을 session에 기록(CopySources)
@@ -426,6 +444,7 @@ EditSession  { DrawingModel Model; CommandStack Stack; SelectionSet Selection; b
   AddCircleCommand(EditSession session, Point2 center, double radius)                F-27 / AC-133~AC-139 — 5.4.1
   AddArcCommand(EditSession session, Point2 start, Point2 mid, Point2 end)           F-28 / AC-140~AC-147 — 5.4.1
   ChangeColorLinetypeCommand(handles, int? colorIndex, string? linetype)             F-33 / AC-148~AC-160 — 5.4.1
+  AddTextCommand(EditSession session, Point2 insert, string text, double height, double rotationRad, string styleName, int colorIndex)   F-31 / AC-199~AC-232 — 5.11
   EditSession.SetCurrentLayer(layer)                       AC-99           — 명령이 아님: Undo 대상 아님, 헤더 CLAYER로 저장 [가정]
   // 6종 명령의 Name: Delete, Move, Copy, AddLine, EditText, ChangeLayer. 확장 4종: Rotate, AddCircle, AddArc, ChangeColorLinetype(5.4.1).   [구현 반영] CopyCommand·AddLineCommand는 임시 ID 발급 때문에 생성자가 EditSession을 받는다.
 ```
@@ -718,6 +737,117 @@ IRecentFilesStore { IReadOnlyList<string> Items; Add(path); Remove(path); Clear(
 - 영향: ui-guide(언어 컨트롤 위치·형태·식별자, 11절 영어 문구 전체, `FontUi` 토큰, 길이 예산), test-plan(AC-177~AC-198, 5.10.8), devops(README·매뉴얼 언어 안내는 한국어만 — 제외 범위), requirements Q-31 확인.
 
 
+### 5.11 문자 추가 (F-31, AC-199~AC-232, 2026-12-13 추가, auto dev, 재승인 대상)
+기존 패턴 그대로다: Core 명령 + `CommandStack` 한 단계 + 임시 핸들 + `ApplyHandleRemap`(5.4, 5.4.1 `AddCircleCommand`와 같은 구조), 도구 상태 기계는 Desktop(5.4 대화형 입력). 새 아키텍처 요소는 없다. 기술 근거는 SP-13(`docs/spikes/results-sp13.md`, 통과, ZWCAD 표시만 사람 확인 대기). 네트워크·새 파일 없음, 로그에 문자 내용·좌표를 남기지 않는다(8절, AC-227·AC-195 원칙).
+
+#### 5.11.1 범위와 결정
+| 결정 | 근거 |
+|---|---|
+| 새 객체는 **TEXT 한 종류**, 정렬 왼쪽·기준선(`HAlign=0`, `VAlign=0`, `AlignPoint=null`), 폭 비율·기울기는 선택한 스타일 값 복사 | AC-201·AC-218·AC-232. 정렬은 제외 범위 |
+| 새 **문자 스타일은 만들지 않는다**. 도면의 기존 `TextStyle` 이름만 참조 | AC-209. SP-13: 스타일 개수 불변 확인 |
+| 입력 정제·검증 규칙은 Core의 순수 함수 `TextInputRules`에 한 벌만 둔다. UI(실시간 안내)와 명령(권위 있는 검증)이 같은 함수를 호출 | 두 곳이 어긋나지 않게 하기 위해(AC-203~AC-208) |
+| **미리보기용 객체와 확정 객체를 같은 `TextEntityFactory.Build`로 만든다** | 미리보기와 결과가 같아야 한다(AC-217) |
+| 각도는 UI가 **도(°)로 입력받아 파싱·정규화**하고 명령에는 **라디안 [0, 2π)** 으로 넘긴다. 수직은 90°(`π/2`), 세로쓰기 플래그는 건드리지 않는다 | AC-214·AC-215·AC-232. 회전 기능(5.4.1)은 각도를 라디안으로 받는 것과 같은 단위. SP-13: TEXT `Rotation`은 라디안 |
+| 연속 배치 없음. 한 번 만들면 선택 모드로 돌아가고 새 객체가 선택된다 `[가정]` | AC-220, AC-139와 같음 |
+
+#### 5.11.2 Core 계약
+```
+// Core/Editing
+AddTextCommand(EditSession session, Point2 insert, string text, double height,
+               double rotationRad, string styleName, int colorIndex)                     F-31 / AC-199~AC-232
+   Name = "AddText". 현재 레이어는 생성자에서 session.CurrentLayer로 고정(AddCircleCommand와 같음).
+   읽기 속성(실행 뒤): bool CurrentLayerHidden (레이어가 꺼짐·동결 → UI가 "보이지 않음" 안내, AC-219), string SanitizedText.
+// Core/Editing/TextInputRules (순수 정적 함수, 단위 시험 대상)
+   SanitizeContent(string raw) → (string Text, bool LineBreaksReplaced)
+        1. CR LF·CR·LF 한 묶음마다 공백 1개로 바꾼다(LineBreaksReplaced=true, AC-206).
+        2. 탭·그 밖의 제어 문자(U+0000~001F, U+007F~009F)는 제거한다. 짝이 없는 서로게이트도 제거 `[가정]`.
+        3. 앞뒤 공백은 **유지**(AC-203). `%%d`·`\` 서식 표기는 건드리지 않는다.
+   ValidateContent(string sanitized) → ErrorCode?       // 공백(U+0020)·탭만이거나 비었으면 TextEmpty, UTF-16 길이 > 256이면 TextTooLong(자르지 않음)
+   ValidateHeight(double h) → bool                      // 유한 && 0 < h ≤ 1,000,000 (AC-208). 0.0001은 허용
+   ParseAngleDegrees(string s) → AngleParse{ double? Degrees; AngleError? }   // 회전(F-25, AC-122)과 같은 파서·문구 규칙 재사용: 십진수, 끝 ° 허용, 지수·쉼표·@ 불가, 절댓값 ≤ 1e12, 빈 칸은 오류(AC-216)
+   NormalizeAngleRad(double deg) → double               // 0 ≤ r < 2π (450→90°, -90→270°, 360→0). 0도도 정상값, NoChange 없음(AC-215)
+   const MaxLength=256, MaxHeight=1e6, DefaultHeight=2.5, MaxCoordinate=1e12
+// Core/Editing/TextEntityFactory
+   Build(Handle h, string layer, Point2 insert, string text, double height, double rotationRad, TextStyle style, CadColor color) → TextEntity
+        선종류 "ByLayer", HAlign=0, VAlign=0, AlignPoint=null,
+        WidthFactor = style.WidthFactor(유한하고 > 0이 아니면 1), Oblique = style.Oblique(유한하지 않으면 0)
+```
+- **검증 순서**(5.4.1 공통 순서와 같은 정신, 한 번에 하나만 보고): ① 읽기 전용은 `CommandStack`이 `DocumentReadOnly`로 거절(3.4) → ② 위치가 유한하고 `|x|,|y| ≤ 1e12`, 각도가 유한, `colorIndex`가 0..256이 아니면 **`InvalidArgument`**(AC-202, AC-212) → ③ 내용 정제 → `TextEmpty`/`TextTooLong` → ④ 높이 `InvalidHeight` → ⑤ 현재 레이어: 없음 `LayerNotFound`, 잠김 `LayerLocked`(`CheckCurrentLayer`, AC-219, AC-137) → ⑥ 스타일 이름이 `model.TextStyles`에 없음 `TextStyleNotFound` → ⑦ 적용. 거절이면 모델·`PendingSaveHandles`·Undo 스택 불변.
+- **새 `ErrorCode` 4개**: `TextEmpty`, `TextTooLong`, `InvalidHeight`, `TextStyleNotFound`. 근거: 5.4.1과 같다. 사용자 문구가 코드마다 달라 UI가 코드로 문구를 고른다(AC-204 "문자 내용을 입력하세요", AC-205 "256자까지", AC-208 "문자 크기가 올바르지 않습니다", AC-211 스타일 없음). 위치·색은 기존 `InvalidArgument`, 레이어는 기존 `LayerLocked`·`LayerNotFound`를 재사용한다. 스타일이 도면에 **하나도 없는** 경우(AC-211)는 명령 이전에 도구가 시작 단계에서 안내하고 시작하지 않는다(`TextStyleNotFound`와 같은 문구 사전 키 `err.NoTextStyle`를 따로 둔다). 각도 입력 오류는 명령 이전 UI 단계에서 `AngleParse`로 보인다(회전의 AC-124와 같은 위치).
+- **실행·취소**: `Execute`는 `_text ??= TextEntityFactory.Build(session.NewTempId(), …)` 후 `ModelSpace.Add`. `Undo`는 `RemoveHandles`, `Redo`는 같은 객체(같은 임시 ID)를 다시 `Add`(AC-220). `RemapHandles`는 자기 핸들만 교체. 명령이 끝나면 새 핸들을 `EditSession.Selection`에 선택(기존 새 객체 선택 규칙과 같음, AC-218). `TouchedHandles`는 새 핸들 하나.
+- 이 앱이 만든 TEXT는 일반 TEXT와 같다: `MoveCommand`·`CopyCommand`·`RotateCommand`·`ChangeLayerCommand`·`ChangeColorLinetypeCommand`·`EditTextCommand`·`DeleteCommand` 대상이다(AC-231). `EditTextCommand`는 `%%`·정제 규칙을 적용하지 않는 기존 동작을 유지한다(F-30은 변경 없음, AC-231).
+- 비교(AC-226): 변경 없음. 새 TEXT는 핸들이 없던 객체라 "추가"로 판정되고, 비교 속성(내용·높이·색·스타일·각도·위치)은 저장된 값 그대로다. 왕복 값 일치는 SP-13으로 확인했다.
+
+#### 5.11.3 문자 스타일 조회와 기본 선택
+```
+// Core/Model (추가)
+DrawingModel.CurrentTextStyleName : string?      // 어댑터가 열 때 채움. 읽기 실패·존재하지 않는 이름이면 null
+DrawingModel.TextStyleChoices() → IReadOnlyList<TextStyleChoice { TextStyle Style; TextStyleFontInfo Font }>
+        // TextStyles 중 이름이 비지 않고 '|'(외부 참조 스타일)가 없는 것, 이름 순서(ordinal-ignore-case)
+TextStyleDefaults.Pick(DrawingModel m) → string?
+        // ① CurrentTextStyleName이 목록에 있으면 그것 ② "Standard"(대소문자 무시)가 있으면 ③ 목록 첫 스타일 ④ 목록이 비면 null (AC-210, AC-211)
+TextStyleFontInfo { StyleFontKind Kind (TrueType|Shx|Unknown); string FontName; string? BigFontName }
+        // TrueTypeFamily가 있으면 TrueType(FontName=패밀리). 없고 FontFile이 .shx이면 Shx. FontFile이 .ttf/.ttc/.otf이면 TrueType(파일 이름).
+        // FontFile이 비어 있으면 Unknown(새 도면의 Standard). 화면에는 파일 이름을 도면 그대로 보인다(번역 안 함, AC-209, AC-229)
+TextStyleAdvice.MayLackHangul(TextStyle s, string content) → bool
+        // 내용에 한글(U+AC00–D7A3, U+1100–11FF, U+3130–318F)이 있고 Shx 스타일이며 BigFont가 없을 때 true `[가정]` (AC-210의 "한 번 안내" 근거, 스타일 이름별로 한 세션에 한 번은 Desktop이 기억)
+```
+- `Dwg/Reading/ModelMapper`: `document.Header.CurrentTextStyleName`을 `try/catch`로 읽는다. **SP-13**: 읽기는 왕복 후 조회되고(ST_KR 유지), setter만 없는 이름에 `KeyNotFoundException`이므로 **어댑터는 헤더에 쓰지 않는다**(앱은 현재 스타일을 바꾸지 않음, 저장 때 원본 값 유지, 3.3). `TextStyles` 매핑(`MapStyle`)은 기존 그대로다.
+- 화면 표시 글꼴: 새 문자의 그리기는 기존 `FontResolver.Resolve(TextStyle)`(5.7). `Source != TrueType`이면(대체 글꼴을 쓰면) 선택 근처 안내를 보이고(AC-210), 한글은 번들·대체 한글 글꼴로 그려 □·?가 없다(AC-12).
+
+#### 5.11.4 Dwg 쓰기와 저장
+- **쓰기 코드 변경은 거의 없다.** `EntityWriter.CreateText`가 이미 `Value·InsertPoint·Height·Rotation(라디안)·WidthFactor·ObliqueAngle·Style·정렬`을 쓰고, 새 엔티티에 `ApplyStyle`(색·선종류)을 쓴다(5.3). 추가·확인할 것: (a) `StyleOrDefault`는 **스타일 이름이 없으면 조용히 `Standard`로 폴백**하는데, 추가 문자에서 이는 의도와 다른 결과이므로 새 TEXT의 스타일 이름이 도면에 없으면 `ApplyException(InvalidTarget)`로 그 저장을 거절한다(명령이 이미 `TextStyleNotFound`로 막으므로 방어선). 복사본·기존 객체의 동작은 바꾸지 않는다. (b) `AddText`로 만든 임시 ID가 `Add` 뒤 실제 핸들로 바뀌고 대응표로 `ApplyHandleRemap`이 호출되는 흐름은 원·호와 같다(3.3). (c) 임시 핸들 대응표에는 새 규칙이 없다.
+- 저장 버전: 한글 안전한 AC1021 이상만 저장한다(5.3 `WritableVersions`). **SP-13: AC1021·AC1024·AC1027·AC1032에서 한글·공백·기호·`%%d`·256자·높이 0.0001·회전 0/90/45.5/270/315°·색 BYLAYER/BYBLOCK/ACI 1·255가 재열기 후 모두 일치(66/66)**. 읽은 도면에 TEXT를 `Add`해도 핸들이 부여되고 객체 수가 +1로 왕복한다.
+- 요구 AC-203(`%%d` 그대로 저장)과 ZWCAD 표시 차이는 5.11.8 위험·15절에 올린다.
+
+#### 5.11.5 Desktop 도구 상태 기계 (`AddTextTool`, TOOLS)
+```
+Idle ──시작(메뉴·단축키 T·막대 단추)──▶ 사전 검사 ──실패──▶ Idle (+안내, 도면 불변)
+        사전 검사: IsEditAllowed(읽기 전용·저장 불가·저장 중·배치 탭 아님, AC-223) / TextStyleChoices 비어 있지 않음(AC-211) /
+                   현재 레이어 존재·잠기지 않음(AC-219: 시작 때 한 번, 확정 때 명령이 다시 검사)
+        통과 ──▶ Collecting { Draft, Position? }
+Collecting:
+  - 입력 패널(또는 창, 형태는 ui-designer)을 연다. Draft = { Content, HeightText, StyleName, ColorText, AngleChoice(수평|수직|숫자), AngleText }
+  - 기본값: Content "", HeightText = 직전 사용값(앱 실행 중) 또는 2.5, StyleName = TextStyleDefaults.Pick, 색 256(매번 BYLAYER), 각도 0 (AC-207, 210, 213, 214)
+  - 위치: 캔버스 클릭(스냅 켜짐이면 끝점·중점 후보 SnapService, AC-201) 또는 좌표 입력 `x,y`·`@dx,dy`(기존 점 입력 형식·오류 안내 AC-202, 단계 유지). 위치가 이미 있어도 다시 클릭하면 위치만 바뀐다 `[가정]`
+  - 순서는 자유(위치 먼저/설정 먼저, ui-designer). 상태 표시줄 안내는 Position이 없으면 "문자를 넣을 위치를 지정하세요", 있으면 확정 안내(문구는 5.10 사전)
+  - Draft가 바뀔 때마다 `TextInputRules`로 필드별 오류(색 외에 글자로, AC-230)를 계산해 보인다. 각도 선택지와 숫자 칸은 같은 값을 보여 준다(수직↔90, AC-214)
+  - 확정 가능 조건: Position 있음 && 모든 필드 오류 없음. 확정 → `AddTextCommand` 생성·`CommandStack.Execute`. 거절(`LayerLocked` 등)이면 입력·위치 유지하고 안내
+  - 확정 성공 ──▶ 새 TEXT 선택, 도구 종료 ──▶ Idle(선택 모드), `LastHeight` 갱신(세션 메모리만, 설정 파일에 쓰지 않음, AC-207)
+  - Esc·취소 단추(어느 단계든, 입력 창에 포커스가 있어도) ──▶ Cancelled ──▶ Idle. 모델·선택·Undo 스택·IsDirty 변화 없음(AC-224)
+  - 캔버스 클릭은 입력 내용을 지우지 않는다(AC-224). 언어 전환 때 Draft·Position·단계는 그대로(문구만 갱신, AC-229, `LocalizedText`)
+  - 다른 편집 도구 단추를 누르면 Cancelled(입력 버림), 반대로 문자 추가 시작은 진행 중 도구를 취소(AC-225, 기존 도구 상호 배제 규칙 `ToolManager`). 구역 줌은 편집 진행 중 시작 불가(5.7.1). 실행 취소·다시 실행·삭제는 도구 활동 중 비활성 `[가정, 기존 도구 규칙 따름]`. 모달 창(S-10·색·선종류)이 열려 있으면 시작 불가
+  - 저장 시작 때 도구가 진행 중이면 저장이 기다리거나 도구를 취소한다(기존 편집 도구와 같은 규칙, AC-223)
+```
+- **미리보기(AC-217)**: `Collecting` 동안 `TextEntityFactory.Build`에 임시 핸들(`Handle.Preview` 같은 모델에 넣지 않는 표지값)로 만든 `TextEntity`를 도구가 **캔버스 오버레이 목록**으로 내보낸다(회전 미리보기와 같은 경로, 모델 불변, 실행 취소 대상 아님). 위치가 없으면 커서(스냅 반영), 있으면 지정 위치. 내용이 비면 위치 표시만. 높이·각도·내용이 유효하지 않으면 마지막 유효 미리보기를 유지하거나 위치 표시만 `[가정]`. 그리기는 기존 `DisplayListBuilder` 문자 경로 + `FontResolver`이므로 새 렌더러가 없다.
+- 입력 컨트롤의 접근성·식별자·단축키·형태·아이콘은 ui-designer. 이 설계는 필드·검증·상태만 정한다(AC-230 요구: 모든 컨트롤에 `AutomationId`).
+- 문구 키(5.10.1 규칙, 한국어 원본+영어): 메뉴·툴팁·접근성 이름(`Main.Menu.AddText`, `S4.EditBar.AddText`), 입력 창 제목·레이블·단추·각도 선택지(수평·수직), 상태 안내, 오류·경고(`err.TextEmpty`·`err.TextTooLong`·`err.InvalidHeight`·`err.TextStyleNotFound`·`err.NoTextStyle`·줄바꿈 공백 변환 안내·SHX 대체 안내·한글 미지원 안내·레이어 숨김 안내). 도면 안 이름(스타일·글꼴·입력 내용)은 번역하지 않는다(AC-229). 이 키들은 5.10.8 시험(누락·자리표시자·호출 키)에 그대로 걸린다(AC-228).
+- `FontUi`·길이 예산(5.10.5): 입력 창 영어 문구가 1024×680에서 막대 16단추·창 레이아웃을 깨지 않는지는 구현 단위 ③에서 같은 스크린샷 시험에 포함(AC-228).
+
+#### 5.11.6 성능·보안
+- 성능(AC-227): 명령은 O(1) 추가 + `SceneIndex` 갱신(5.4.1과 같은 비용). 미리보기는 TEXT 한 개 오버레이라 프레임당 비용이 문자 하나다. 측정은 AC-174와 같은 방법(M-5).
+- 보안·견고함: 내용은 사용자가 입력하는 외부 입력이므로 `SanitizeContent`가 제어 문자·짝 없는 서로게이트를 제거해 DWG 쓰기·로그·CSV로 비정상 문자가 가지 않게 한다. 로그에는 내용·좌표·스타일 이름을 남기지 않고 명령 이름과 `ErrorCode`만 남긴다. CSV 비교 출력의 수식 주입 방어(5.5)는 새 문자에도 그대로 적용된다.
+
+#### 5.11.7 구현 단위 분해 제안 (frontend-dev, 병렬 없음, ①→②→③)
+| 단위 | 범위 | 끝났다고 볼 기준 |
+|---|---|---|
+| ① Core·Dwg | `TextInputRules`·`TextEntityFactory`·`TextStyleDefaults`·`TextStyleFontInfo`·`TextStyleAdvice`, `DrawingModel.CurrentTextStyleName`·`TextStyleChoices()`, `ModelMapper`의 현재 스타일 읽기(try/catch), `ErrorCode` 4개, `AddTextCommand`, `EntityWriter`의 스타일 없음 방어(5.11.4 (a)), `docs/spikes/results-sp13.md` 시나리오를 `Dwg.Tests` 왕복 시험으로 이관 | Core·Dwg 단위·왕복 시험 통과(수평·수직·임의 각도, 한글, 색 BYLAYER·ACI, 256자, 스타일 3종, AC1021·AC1032), 거절 코드별 시험, Undo·Redo 같은 임시 ID, 추가→저장→재열기 핸들 변환, 읽기 전용 거절, 잠긴 레이어 `LayerLocked`, 린트·빌드 경고 0 |
+| ② Desktop | `AddTextTool` 상태 기계, 입력 패널/창·ViewModel, 미리보기 오버레이, 메뉴·단축키 T·막대 16번째 단추, 도구 상호 배제·비활성 규칙, 상태 표시줄 안내·알림, 문구 사전 한국어·영어 키 | Headless 시험: 시작 → 위치·내용 → 확정 → 선택·Undo, Esc 취소(도면 불변), 오류 안내(AC-202·204·205·206·208·211·216·219), 도구 충돌(AC-225), 읽기 전용·배치 탭 비활성, 언어 전환 중 상태 유지(AC-229), 5.10.8 사전 시험 통과 |
+| ③ 시험·마무리 | AC-199~AC-232 시험 이름 연결, 접근성(키보드만, `AutomationId`, AC-230), 영어 스크린샷 1024×680(AC-228), 성능 M-5(AC-227), 사람 확인 절차(H5-1~H5-3, handoff 8절), README·CHANGELOG(devops) | AC 매핑 100%, 사람 확인 목록 등록 |
+- 영향: ui-guide(막대 16번째 단추·AC-115 목록·입력 창·미리보기·문구·단축키 T·AutomationId), test-plan(AC-199~AC-232), requirements(아래 5.11.8 확인 사항), devops(README·user-guide·CHANGELOG·handoff). db-design 해당 없음(DB 없음).
+
+#### 5.11.8 위험·`[가정]`·사람이 판단할 사항
+| 항목 | 내용 |
+|---|---|
+| `%%d`·`%%c`·`%%p` 표시 차이 `[판단 필요]` | 저장은 그대로(SP-13 통과)이나 ZWCAD는 표시할 때 °·Ø·±로 바꿔 그린다. 앱 화면은 그대로 보이므로 같은 도면이 두 프로그램에서 다르게 보일 수 있다. 추천: 설계는 요구대로 그대로 저장, 사람 확인 H5-3 후 필요하면 요구 AC-203을 "ZWCAD에서는 제어 표기가 변환되어 보인다"로 고치고 입력 창에 한 줄 안내를 둔다 |
+| 한글 미지원 판정 휴리스틱 `[가정]` | 파일만으로 SHX가 한글을 그리는지 알 수 없어 "SHX이고 BigFont가 없으면 한글 미지원 가능"으로 안내한다(오탐·미탐 가능, 안내만 하고 막지 않음) |
+| 현재 문자 스타일 불변 | 앱은 `CurrentTextStyle`을 바꾸지 않는다(저장 시 원본 유지). AC-210의 "알 수 없으면" 폴백은 읽기 실패·없는 이름일 때이며 손상 파일로 읽기 실패하는 경우는 구현 때 FX-BAD에 한 건 추가해 확인 |
+| 외부 참조 스타일(`xref|이름`) 제외 `[가정]` | 목록에서 뺀다(참조가 끊길 수 있음). 요구에 없는 세부값 |
+| 높이 상한 1e6·좌표 상한 1e12 | 요구 AC-208·AC-202 값 그대로(ACadSharp 쪽 제한 없음, SP-13은 0.0001과 일반 값까지 확인) |
+| 스타일 고정 높이 | 스타일에 고정 높이가 있어도 입력 높이가 우선(AC-207). 엔티티 `Height`가 곧 그리기 높이이므로 구현은 단순 |
+| 연속 배치 없음 | 한 번 만들면 선택 모드(AC-220) |
+| SP-13 한계 | ZWCAD 표시(수평·수직·임의 각도·한글·SHX) 미확인: H5-1~H5-3 `[사람 확인 대기]`. 실패 시 대안: 해당 스타일 종류 안내 강화 또는 새 TEXT를 TrueType 스타일로 제한 |
+
 ## 6. 인증·권한
 - 앱 자체 로그인·권한 없음(요구 3절). 파일 접근은 Windows 계정의 파일 시스템 권한을 따른다. 쓰기 권한이 없으면 `SaveTargetReadOnly`로 알리고 다른 이름으로 저장을 권한다.
 - 토큰·비밀값 없음. 클라이언트가 하나뿐이고 서버가 없어 API 버전 호환·강제 업데이트 정책은 해당 없음.
@@ -837,6 +967,7 @@ scripts/                         # devops: .sh/.ps1 쌍
 | UI (Headless) | 열기·취소 흐름, 레이어 패널, 속성 패널, 저장 확인(AC-77), 비교 화면 건수·필터·동기화(AC-64, AC-65, AC-67 1px), 단축키. 주요 화면 스크린샷을 Mac에서 생성 | Avalonia.Headless.XUnit | 그리기 결과 눈 확인(기준 이미지 갱신은 사람) |
 | 성능 | 열기 10초, 반응 100ms, 비교 30초, 메모리 1.5GB | PerfTests 콘솔 + FixtureGen | Windows 기준 PC 측정(사람 또는 CI Windows 러너, 수치는 기준 PC 기준) |
 | ZWCAD 호환 | 이 앱이 저장한 세트가 ZWCAD 2024에서 열림(AC-84), ZWCAD 개정본 핸들 유지(SP-2) | - | **회사 PC 수동 확인 목록**(test-plan) |
+- 문자 추가(F-31): Core 단위(`TextInputRules` 경계: 빈·공백·탭·257자·CRLF 변환·제어 문자·높이 0·1e6·NaN, 각도 정규화 450·-90·360, `TextStyleDefaults` 폴백 3단, 거절 코드 순서, Undo·Redo 임시 ID), Dwg 왕복(SP-13 시나리오를 시험으로 이관: AC1021·AC1032 × 수평·수직·임의 각도·한글·색), Headless(상태 기계·Esc·충돌·언어 전환 중 유지). 수동: ZWCAD 표시 H5-1~H5-3(AC-222). 설계는 5.11.
 - 화면 언어(F-40): 사전 키·자리표시자 동일성, 호출 키 존재, 두 언어 Headless 전환·AutomationId 집합, 1024×680 두 언어 스크린샷. 설계는 5.10.8.
 - 테스트 이름에 `AC-n` 포함. 세부 계획은 qa-tester가 `docs/test-plan.md`에 쓴다.
 - 비교 정답 쌍(AC-62)은 FixtureGen이 A를 만들고 정해진 편집을 적용해 B와 정답 JSON을 함께 만든다. 이 방식은 ACadSharp 쓰기로 만든 파일만 검증하므로, ZWCAD로 만든 가상 개정본 쌍(FX-REV)을 별도로 하나 이상 둔다.
@@ -860,6 +991,7 @@ scripts/                         # devops: .sh/.ps1 쌍
 | ARC 3점 변환·시계 방향·큰 호 왕복 불일치 | AC-141, AC-142, AC-145 | **해소(기계 검증)**: 값 왕복 오차 0, 끝각<시작각도 그대로 저장. 남은 확인은 ZWCAD 모양 H4-1 | SP-8(통과) |
 | 색·선종류 쓰기(선종류 참조·BYBLOCK·치수 *D·해치·트루컬러 덮어쓰기) 불량 | AC-153, AC-157 | **부분 해소**: 값·참조 통과. 새 `LineType` 대입은 빈 정의를 등록하므로 문서 소유 객체만 대입 + 준비 단계 검증(5.4.1). 치수는 `*D` 내부를 ByBlock으로 맞춤. 남은 위험: ZWCAD 치수 표시(H4-6)·해치 경계 색(H4-4), 안 맞으면 치수 제외·안내 | SP-9(조건부) |
 | 확대 한계·큰 좌표 정밀도 | AC-167, AC-13 | **해소(조건부)**: 상수 `MaxScale=1e6` 유지(좌표 ≤ 1e9 `[가정]`), 가드 3가지 필수(5.7.1), 동적 한계는 선택. 남은 위험: 그리기 포함 100ms는 미측정(M-5) | SP-10(조건부) |
+| 새 TEXT가 ZWCAD에서 다르게 보임(`%%d` 변환, SHX 한글 미지원, 수직 90도) | AC-203, AC-210, AC-222 | **ACadSharp 기계 검증 통과**(SP-13 66/66). 남은 위험은 ZWCAD 표시 H5-1~H5-3. 대안: 안내 강화 또는 TrueType 스타일로 제한(5.11.8) | SP-13(통과), 사람 확인 |
 | ACadSharp 판 올림 때 동작 변화 | 회귀 | 버전 고정, 올릴 때 호환성 세트·왕복 테스트 재실행(스킬 규칙) | CI |
 | Avalonia 11.x 지원 종료 시점 | 장기 유지보수 | Core가 UI 독립이라 12.x 이전 비용은 화면층에 한정 | 15절 판단 |
 | 비교 정답 쌍이 ACadSharp 생성 파일뿐이면 실제 ZWCAD 개정과 차이 | 지표 3 과대평가 | FX-REV(사람이 ZWCAD로 만든 가상 개정본) 추가 | test-plan |
@@ -916,6 +1048,7 @@ scripts/                         # devops: .sh/.ps1 쌍
 | ZWCAD가 저장한 실제 `*D`(DIMSTYLE 오버라이드 포함)·지름·좌표·지시선 치수의 직접 변환 | 5.4.1 | SP-7은 가상 입력의 선형·정렬·반지름·각도 치수만 검증 | 실제 도면 표본 확인, 지름·좌표·지시선 치수는 편집 대상 종류인지 확인 |
 | 확장 명령 후 `SceneIndex` 전체 재생성 지연 | 5.6 | 선택 1,000개·10만 객체에서 미측정 | M-5, AC-174 |
 | 화면 언어(F-40) 중 즉시 갱신이 어려운 일회성 안내 | 5.10.2 | 설계만(구현 전). 분류에서 (a)로 못 옮긴 항목은 "다음 표시부터 새 언어"(AC-180) | 구현 단위 ①에서 목록 확정 → handoff 8절 |
+| 문자 추가(F-31) 제외 범위 | 5.11.1 | 설계 범위 밖: MTEXT 새로 만들기, 정렬 선택, 폭 비율·기울임·세로쓰기, 새 문자 스타일, 연속 배치, 트루컬러, 선종류 선택, 현재 문자 스타일 변경 | 다음 단계 후보(요구 11절) |
 | 사용 설명서(`docs/user-guide.md`)·README의 영어판 | 5.10.7 | 제외(요구 11절) | 필요 시 사람이 요청 |
 | 번들 글꼴 없이 Windows 기본 글꼴 목록(`FontUi`)에 의존 | 5.10.5 | 설치된 글꼴 대체. 번들 한글 글꼴 보류와 같은 이유(16절) | SP-4 이후 |
 
@@ -933,3 +1066,4 @@ scripts/                         # devops: .sh/.ps1 쌍
 | 2026-12-13 | **스파이크 SP-7~SP-10 결과 반영(auto dev, 설계 확정, 상태 `자동 진행(auto dev)` 유지, 재승인 대상에 포함).** (1) 5.4.1 회전 종류별 표 정정: `ApplyTransform`/`ApplyRotation`/`UpdateBlock()` 폐기, 종류별 직접 쓰기(ARC 각 가산·정규화, ELLIPSE `MajorAxisEndPoint`, SPLINE 맞춤점 접선, TEXT·MTEXT·INSERT+ATTRIB, HATCH 무늬선·`PatternAngle` 세터 뒤 덮어쓰기·연관 끊기 `[가정]`, DIMENSION 정의점·`Rotation`·`*D` 내부 도형 강체 변환). 제외 종류 없음. Core가 어댑터에 점 쌍 대신 회전각·기준점을 직접 전달. `-0.0`→`+0.0`. (2) 기존 `UpdateDimension` 이동 결함을 "구현 단위에서 함께 고칠 기존 결함"으로 명시(치수 이동도 `*D` 직접 변환). (3) 5.4.1 색·선종류: 문서 소유 `LineType`만 대입·`LinetypeNotFound` 준비 단계 거절, 기본 이름 세 가지 제외, 0..256 검사가 유일한 방어, 치수 `*D` ByBlock. (4) 5.7.1 구역 줌 가드 3가지, `MaxScale=1e6` 유지, 100ms 그리기 포함은 M-5. (5) ArcGeometry 시험 기준에 `max(1e-9·r, 4·ulp)`. (6) 14절 위험 4행 갱신, 15.1 결과 요약 신설, 16절 보류 3행 추가·1행 결정. **바꾸지 않은 것**: 명령 계약(`IEditCommand`·`CommandStack`), 핸들 정책, 저장 순서, 비교 엔진. | SP-7~SP-10 결과(`docs/spikes/SP-7-result.md` ~ `SP-10-result.md`) | ui-guide(동기 화면 크기가 다를 때 구역 일부만 보임 안내 문구, 치수 색·선종류 변경 제외 시 안내 문구 대기), test-plan(종류 × 각도 4종 × 연속·이동 조합, 반지름·각도 치수 이동·복사, `LineTypes` 개수 불변, 색 −1·257 거부, 구역 줌 가드 3가지·경계 3.999/4.0, 큰 좌표 허용 오차), src(`EntityWriter.Update`·`UpdateDimension`·`ApplyStyle`, `Entity.Rotate`, `Viewport.ZoomToWindow`, `ArcGeometry`), spike-plan(SP-3 방식 구역 줌 그리기 측정 M-5) |
 | 2026-12-13 | **화면 언어 선택(F-40) 설계 추가(auto dev, 재승인 대상, 상태는 `자동 진행(auto dev)` 유지).** 5.10 신설(문구 사전 구조·누락 대체, 실행 중 전환 순서, `LocalizedText`·`LanguageChanged`, 서식 고정, CSV 문구 공급자 `LocalizedDiffTextFormatter`, 컨트롤 배치 제약·모달 중 동작, 글꼴·레이아웃 규칙, 시험 설계, 구현 단위 ①②③), 5.8 `AppSettings.Language`, 4절 F-40 행·빠진 요구 없음, 8·9·11·13·14·15·16절 보강, 스파이크 SP-11(전환 갱신 범위)·SP-12(영어 레이아웃) 추가. 코드 사실 확인: 문구 키 641, `Strings` 호출 350줄·36파일, `StaticResource` 29(문구 0), `DynamicResource` 356 | requirements 2026-12-13(F-40, AC-177~AC-198, Q-31) 반영 | docs/spikes/spike-plan.md, ui-guide(언어 컨트롤·영어 문구 11절·`FontUi`·길이 예산), test-plan(AC-177~AC-198), docs/doc-map.md, PROJECT.md, src(Strings·App·MainWindow·ViewModel·Settings·DiffCsv 공급자, 구현 단위 ①~③) |
 | 2026-12-13 | **SP-11·SP-12 결과 반영, 구현 단위 ①~③ 범위 확정 (auto dev, 상태 `자동 진행(auto dev)` 유지, 재승인 대상).** (1) 5.10.4 정정: 열린 모달의 `DynamicResource` 문구도 즉시 바뀐다(S-8 실측), 혼재는 값으로 쥔 제목·콤보 라벨만. (2) 5.10.2: `Set` 4동작(사전·캐시 비움·`PropertyChanged("")`·`UpdateTitle()`), 영어 사전은 목록 끝에 추가, 교체는 `md[i]=`, 단일 사전 641키 덮어쓰기 기각(p95 941ms), 갱신 안 되는 지점 8곳 표(구현 지시). (3) 5.10.5 길이 예산을 절대 예산으로 교체(ui-guide 9.2와 동기화), 키 수 정리(한국어 641 + 신규 UI 5 + CSV 포매터 키는 ②에서 확정). (4) 5.10.6 실측 요약, 메모리 1MB는 Mac 판정 불가라 Windows 확인으로 이관. (5) 5.10.9 단위 재분해: ①에 `FontUi`·`UpdateTitle`·`RebuildRecentMenu`·캔버스 무효화·제목 갱신, ②에 영어 별칭 키·`ComboBoxItem`+`DynamicResource` 금지 시험, ③에 고정 폭·상태 줄 `TextTrimming`·글자 수 예산 시험·Windows 사람 확인 절차. | spikes/results-sp11-sp12.md | spike-plan(SP-11·SP-12 상태), ui-guide(11.7 B-2 별칭, 9.2는 이미 동기화), test-plan(5.10.8에 `ComboBoxItem` 시험·예산 시험·모달 신규 문구 시험 추가), frontend-dev(①~③ 범위), devops(handoff 8절 Windows 확인 항목) |
+| 2026-12-13 | **문자 추가(F-31) 설계 추가(auto dev, 재승인 대상, 상태는 `자동 진행(auto dev)` 유지).** (1) 5.11 신설: `AddTextCommand` 시그니처·검증 순서, `TextInputRules`(정제·256자·높이·각도 정규화)·`TextEntityFactory`, `ErrorCode` 4개(`TextEmpty`·`TextTooLong`·`InvalidHeight`·`TextStyleNotFound`), 문자 스타일 조회·현재 스타일·기본 선택·글꼴 종류·한글 미지원 안내, Dwg 쓰기(변경 거의 없음, 스타일 없음 방어), `AddTextTool` 상태 기계와 미리보기, 구현 단위 ①~③, 위험. (2) 5.1 `DrawingModel.CurrentTextStyleName`, 5.4 명령 목록, 5.2 오류 코드, 4절 추적표(F-31 AC-199~AC-232 연결, 빠진 요구 없음), 13절 시험, 14절 위험, 16절 제외 범위. (3) 스파이크 SP-13 직접 실행: 통과(66/66), 결과 `docs/spikes/results-sp13.md` | 사람 요청 F-31 되살림, requirements 2026-12-13 문자 추가 | ui-guide(막대 16번째 단추·입력 창·미리보기·문구·단축키 T·AutomationId), test-plan(AC-199~AC-232), requirements(`%%d` 표시 차이 확인), frontend-dev, devops(README·CHANGELOG·handoff 확인 항목 H5-1~H5-3), spike-plan(SP-13 추가). db-design 해당 없음 |
