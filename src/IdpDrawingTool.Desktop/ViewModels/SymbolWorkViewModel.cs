@@ -169,7 +169,7 @@ public sealed partial class SymbolWorkViewModel : ViewModelBase
                 var built = SymbolFromSelection.Build(Drawing.Model, handles, basePoint, name);
                 if (built.Definition is not { } def)
                 {
-                    return built.Error == ErrorCode.SymbolTooLarge ? "err.SymbolTooLarge" : "err.symbolEmpty";
+                    return built.Error == ErrorCode.SymbolTooLarge ? "err.SymbolTooLarge" : built.Error == ErrorCode.SymbolInvalidShape ? "err.symbolShape" : "err.symbolEmpty";
                 }
 
                 var result = _library.Store.Add(UserSymbolCodec.ToRecord(def, DateTime.UtcNow));

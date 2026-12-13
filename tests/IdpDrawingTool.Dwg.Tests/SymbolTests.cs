@@ -228,4 +228,91 @@ public class SymbolTests
         await Save(open.Document, path, DwgVersion.AC1032);
         Assert.Single(Fixtures.ReadBack(path).BlockRecords, b => b.Name == "IDP_SYM_LEVEL");
     }
+
+    private static SymbolDefinition CustomDef(string baseName, double x2)
+    {
+        var line = new LineEntity(Handle.Temporary((1UL << 40) + 1), "0", CadColor.ByBlock, "ByBlock", new Point2(0, 0), new Point2(x2, 0));
+        return new SymbolDefinition("custom-" + x2, SymbolSource.User, baseName, null, baseName, [line], SymbolBounds.Of([line]));
+    }
+
+    private static AddSymbolCommand AddCustom(EditSession s, SymbolDefinition def, double x, double y) =>
+        new(s, def, new Point2(x, y), 1, 0, "0");
+
+    [Fact]
+    [Trait("AC", "AC-296")]
+    [Trait("S", "S-14")]
+    public async Task AC296_SaveUndoInsertDifferentContentSameName_ReopenShowsNewContent_NoTempHandleLeft()
+    {
+        using var dir = new TempDir();
+        var (open, path) = await OpenFresh(dir);
+        var ed = open.Document.Edit;
+        Assert.True(ed.Stack.Execute(AddCustom(ed, CustomDef("IDP_SYM_X", 5), 1, 1)).IsSuccess);
+        await Save(open.Document, path, DwgVersion.AC1032);
+        Assert.False(open.Document.Model.Blocks["IDP_SYM_X"].Handle.IsTemporary);
+
+        Assert.True(ed.Stack.Undo().IsSuccess);
+        await Save(open.Document, path, DwgVersion.AC1032); // INSERT 삭제, 고아 정의 유지
+        var second = AddCustom(ed, CustomDef("IDP_SYM_X", 9), 2, 2);
+        Assert.True(ed.Stack.Execute(second).IsSuccess);
+        Assert.Equal("IDP_SYM_X", second.BlockName); // 모델에는 없는 이름이라 새 정의
+        await Save(open.Document, path, DwgVersion.AC1032);
+
+        var model = open.Document.Model;
+        Assert.False(model.Blocks["IDP_SYM_X"].Handle.IsTemporary);
+        Assert.All(model.Blocks["IDP_SYM_X"].Entities, e => Assert.False(e.Handle.IsTemporary));
+        var after = Fixtures.ReadBack(path);
+        var block = Assert.Single(after.BlockRecords, b => b.Name == "IDP_SYM_X");
+        var line = Assert.IsType<Cad.Line>(Assert.Single(block.Entities));
+        Assert.Equal(9, line.EndPoint.X, 6);
+        Assert.Equal("IDP_SYM_X", Assert.Single(after.Entities.OfType<Cad.Insert>(), i => i.Block.Name == "IDP_SYM_X").Block.Name);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-296")]
+    [Trait("S", "S-14")]
+    public async Task AC296_SaveUndoInsertSameContent_Reuses_AndMapsRealHandlesToModel()
+    {
+        using var dir = new TempDir();
+        var (open, path) = await OpenFresh(dir);
+        var ed = open.Document.Edit;
+        Assert.True(ed.Stack.Execute(Add(ed, "CROSS", 1, 1)).IsSuccess);
+        await Save(open.Document, path, DwgVersion.AC1032);
+        Assert.True(ed.Stack.Undo().IsSuccess);
+        await Save(open.Document, path, DwgVersion.AC1032);
+        Assert.True(ed.Stack.Execute(Add(ed, "CROSS", 4, 4)).IsSuccess);
+        Assert.Contains("IDP_SYM_CROSS", ed.PendingBlocks);
+        await Save(open.Document, path, DwgVersion.AC1032);
+
+        var block = open.Document.Model.Blocks["IDP_SYM_CROSS"];
+        Assert.False(block.Handle.IsTemporary);
+        Assert.All(block.Entities, e => Assert.False(e.Handle.IsTemporary));
+        Assert.Single(Fixtures.ReadBack(path).BlockRecords, b => b.Name == "IDP_SYM_CROSS");
+    }
+
+    [Fact]
+    [Trait("AC", "AC-296")]
+    [Trait("S", "S-14")]
+    public async Task AC296_FailedSaveThenRetry_NoDuplicateDefinition_NoTempHandle()
+    {
+        var failing = new FailingWriter { FailTimes = 1 };
+        var svc = new AcadDrawingFileService(new AdapterOptions { Writer = failing });
+        using var dir = new TempDir();
+        var path = dir.File("sym.dwg");
+        Fixtures.Write(Fixtures.Basic(ACadVersion.AC1032), path, ACadVersion.AC1032);
+        var open = await TestSupport.OpenOk(svc, path);
+        var ed = open.Document.Edit;
+        Assert.True(ed.Stack.Execute(Add(ed, "ARROW", 1, 1)).IsSuccess);
+
+        var failed = await svc.SaveAsync(open.Document, TestSupport.Overwrite(path, DwgVersion.AC1032), CancellationToken.None);
+        Assert.IsType<SaveResult.Failure>(failed);
+        var retry = await svc.SaveAsync(open.Document, TestSupport.Overwrite(path, DwgVersion.AC1032), CancellationToken.None);
+        Assert.IsType<SaveResult.Success>(retry);
+
+        var block = open.Document.Model.Blocks["IDP_SYM_ARROW"];
+        Assert.False(block.Handle.IsTemporary);
+        Assert.All(block.Entities, e => Assert.False(e.Handle.IsTemporary));
+        var after = Fixtures.ReadBack(path);
+        Assert.Single(after.BlockRecords, b => b.Name == "IDP_SYM_ARROW");
+        Assert.Single(Syms(after));
+    }
 }

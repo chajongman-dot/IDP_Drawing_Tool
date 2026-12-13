@@ -201,6 +201,9 @@ public static class UserSymbolCodec
 
     private static bool Coord(double v) => double.IsFinite(v) && Math.Abs(v) <= MaxCoordinate;
 
+    /// <summary>도형 레코드가 모두 저장 한도 안인가(이름은 보지 않는다).</summary>
+    public static bool AreShapesValid(IReadOnlyList<ShapeRecord> shapes) => shapes.Count is > 0 and <= MaxShapes && shapes.All(IsValid);
+
     private static bool IsValid(ShapeRecord s) => s.Kind switch
     {
         "line" => Coord(s.X1) && Coord(s.Y1) && Coord(s.X2) && Coord(s.Y2),

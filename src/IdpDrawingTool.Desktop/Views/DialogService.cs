@@ -110,9 +110,23 @@ public sealed class DialogService(Func<Window?> owner, IFolderOpener folders, Ap
 
     private void PopOf(Window dialog)
     {
-        if (_open.Count > 0 && ReferenceEquals(_open.Peek(), dialog))
+        if (_open.Count == 0)
+        {
+            return;
+        }
+
+        if (ReferenceEquals(_open.Peek(), dialog))
         {
             _open.Pop();
+            return;
+        }
+
+        // 맨 위가 아닌 창이 먼저 닫혔다면 스택 중간에서 뺀다(닫힌 창이 소유자로 남지 않게).
+        var rest = _open.Where(w => !ReferenceEquals(w, dialog)).Reverse().ToArray();
+        _open.Clear();
+        foreach (var w in rest)
+        {
+            _open.Push(w);
         }
     }
 

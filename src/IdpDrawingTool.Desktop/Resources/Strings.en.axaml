@@ -801,6 +801,7 @@
   <x:String x:Key="status.symbolSaved">Saved your symbol '{name}'.</x:String>
   <x:String x:Key="status.symbolSavedReplaced">Saved your symbol '{name}' and replaced the originals.</x:String>
   <x:String x:Key="err.symbolEmpty">No usable objects. Only lines, circles, arcs, polylines and text can become a symbol.</x:String>
+  <x:String x:Key="err.symbolShape">Some objects cannot be saved as a symbol (empty text, zero height, huge coordinates or text over 4,096 characters).</x:String>
   <x:String x:Key="err.SymbolTooLarge">More than 1,000 objects. Cannot create a symbol.</x:String>
   <x:String x:Key="err.symbolName.Empty">Enter a name.</x:String>
   <x:String x:Key="err.symbolName.TooLong">A name can have up to 31 characters.</x:String>

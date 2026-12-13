@@ -812,6 +812,36 @@ public class LanguageTests
     [AvaloniaFact]
     [Trait("S", "S-3")]
     [Trait("AC", "AC-185")]
+    public async Task S3_AC185_DialogClosedBelowTop_IsRemovedFromStack_NextDialogOwnedByMainWindow()
+    {
+        using var h = Harness.Create();
+        var service = new DialogService(() => h.Window, h.Folders, h.Paths);
+        MessageDialogModel Model(string id) => new(
+            "제목", MessageIcon.Info, ["본문"], [new DialogButton("ok", Strings.Get("btn.ok"), true, true, id + ".Ok")], id);
+        var first = service.ShowMessageAsync(Model("S3.A"));
+        Harness.Pump();
+        var a = h.Window.OwnedWindows.OfType<MessageDialog>().Single();
+        var second = service.ShowMessageAsync(Model("S3.B"));
+        Harness.Pump();
+        var b = a.OwnedWindows.OfType<MessageDialog>().Single();
+
+        a.Close("ok"); // 맨 위(b)가 아닌 창이 먼저 닫힘
+        b.Close("ok");
+        await first;
+        await second;
+        Harness.Pump();
+
+        var third = service.ShowMessageAsync(Model("S3.C"));
+        Harness.Pump();
+        var c = h.Window.OwnedWindows.OfType<MessageDialog>().Single();
+        Assert.Same(h.Window, c.Owner); // 닫힌 창이 소유자로 남지 않는다
+        c.Close("ok");
+        await third;
+    }
+
+    [AvaloniaFact]
+    [Trait("S", "S-3")]
+    [Trait("AC", "AC-185")]
     [Trait("Plan", "L-H13")]
     [Trait("Category", "I18n")]
     public async Task S3_AC185_WhileModalDialogIsOpen_MainWindowIsBlocked_AfterClose_NextMessageUsesChosenLanguage()

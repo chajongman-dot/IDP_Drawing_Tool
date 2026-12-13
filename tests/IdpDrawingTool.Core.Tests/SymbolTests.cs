@@ -202,6 +202,42 @@ public class SymbolTests
         Assert.Null(SymbolBlockResolver.Resolve(full, Def("ARROW")).Name);
     }
 
+    private static TextEntity Txt(string style = "Standard", double rot = 0, double wf = 1, double obl = 0, int h = 0, int v = 0, Point2? align = null) =>
+        new(Handle.Temporary((1UL << 40) + 1), "0", CadColor.ByBlock, "ByBlock", "A", new Point2(0, 0), 2.5, rot, wf, obl, style, h, v, align);
+
+    [Theory]
+    [InlineData("style")]
+    [InlineData("rotation")]
+    [InlineData("width")]
+    [InlineData("oblique")]
+    [InlineData("halign")]
+    [InlineData("align")]
+    [InlineData("layer")]
+    [InlineData("color")]
+    [Trait("AC", "AC-295")]
+    public void AC295_Resolve_SameNameDifferentTextAttributes_GetsNewSuffixedName(string what)
+    {
+        var baseText = Txt();
+        var other = what switch
+        {
+            "style" => Txt(style: "Other"),
+            "rotation" => Txt(rot: 0.5),
+            "width" => Txt(wf: 0.8),
+            "oblique" => Txt(obl: 0.2),
+            "halign" => Txt(h: 1),
+            "align" => Txt(align: new Point2(1, 1)),
+            "layer" => baseText with { Layer = "L2" },
+            _ => baseText with { Color = CadColor.FromAci(1) },
+        };
+        var existing = new BlockDefinition("IDP_USR_T", new Point2(0, 0), false, false, null, new EntityCollection([baseText]), new Handle(0x600));
+        var (_, model) = Open([existing]);
+        var def = new SymbolDefinition("id-t", SymbolSource.User, "IDP_USR_T", null, "T", [other], SymbolBounds.Of([other]));
+
+        Assert.False(SymbolBlockResolver.SameContent([baseText], [other]));
+        Assert.Equal(("IDP_USR_T_2", true), SymbolBlockResolver.Resolve(model, def));
+        Assert.True(SymbolBlockResolver.SameContent([baseText], [baseText with { Handle = Handle.Temporary((1UL << 40) + 9) }]));
+    }
+
     // ---- AddSymbolCommand (AC-288~AC-299) ----------------------------------------------------
 
     [Fact]

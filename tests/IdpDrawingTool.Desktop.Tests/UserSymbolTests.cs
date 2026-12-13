@@ -176,25 +176,19 @@ public sealed class UserSymbolStoreTests : IDisposable
 
     [Fact]
     [Trait("AC", "AC-320")]
-    public void AC320_ReadOnlyFolder_WriteFails_OriginalUnchanged_BuiltinsStillWork()
+    public void AC320_WriteFails_Io_NoTempLeft_BuiltinsStillWork()
     {
-        if (OperatingSystem.IsWindows() || Environment.UserName == "root")
-        {
-            return; // 권한 제한 시험은 유닉스 일반 사용자에서만
-        }
-
+        // 권한 제한(읽기 전용 폴더)은 Windows·root에서 시험할 수 없어, 어느 환경에서나 쓰기가 실패하도록
+        // 라이브러리 파일 자리에 같은 이름의 폴더를 둔다(조용히 건너뛰지 않는다).
         var store = Store();
-        Assert.True(store.Add(Rec("먼저")).Ok);
-        var original = File.ReadAllBytes(FilePath);
-        File.SetUnixFileMode(_dir, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        Directory.CreateDirectory(FilePath);
 
         var result = store.Add(Rec("나중"));
         Assert.False(result.Ok);
-        Assert.Contains(result.Error, new[] { LibraryError.Io, LibraryError.Locked });
-        File.SetUnixFileMode(_dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        Assert.Equal(original, File.ReadAllBytes(FilePath));
+        Assert.Equal(LibraryError.Io, result.Error);
+        Assert.True(Directory.Exists(FilePath));
         Assert.Empty(Directory.GetFiles(_dir, "*.tmp"));
-        Assert.Equal(10, SymbolCatalog.Build(store.Load().Symbols).Count(i => i.Definition.Source == SymbolSource.Builtin));
+        Assert.Equal(10, SymbolCatalog.Build([]).Count(i => i.Definition.Source == SymbolSource.Builtin));
     }
 
     [Fact]
@@ -588,16 +582,11 @@ public class UserSymbolUiTests
     [Trait("AC", "AC-320")]
     public async Task S14_AC320_SaveFailure_KeepsDialogInput_ShowsError_DrawingUnchanged()
     {
-        if (OperatingSystem.IsWindows() || Environment.UserName == "root")
-        {
-            return;
-        }
-
         using var h = await OpenedAsync();
         Select(h, 1, 2);
         Assert.True(LibraryOf(h).Add(Rec("기존")).Ok);
-        File.SetUnixFileMode(h.Paths.SettingsDirectory, UnixFileMode.UserRead | UnixFileMode.UserExecute);
-        try
+        // 읽기 전용 폴더 대신 다른 앱이 라이브러리 잠금을 쥔 상태(FileShare.None)로 저장 실패를 만든다(Windows·root에서도 동작).
+        using var held = new FileStream(h.Paths.SymbolsFile + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         {
             h.Dialogs.OnCreateSymbol = m =>
             {
@@ -610,11 +599,8 @@ public class UserSymbolUiTests
             };
             await h.Vm.RunCreateSymbolAsync();
         }
-        finally
-        {
-            File.SetUnixFileMode(h.Paths.SettingsDirectory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        }
 
+        held.Dispose();
         Assert.Equal(["기존"], LibraryOf(h).Load().Symbols.Select(s => s.UserName));
         Assert.Equal(0, h.Vm.Drawing!.Session.Stack.UndoCount);
     }

@@ -115,8 +115,8 @@ public sealed class JsonSymbolLibraryStore(string path, ILogger log, TimeProvide
             var needsBackup = false;
             if (File.Exists(path))
             {
-                var parsed = File.ReadAllText(path) is { } text && new FileInfo(path).Length <= UserSymbolCodec.MaxFileBytes
-                    ? UserSymbolCodec.Parse(text)
+                var parsed = new FileInfo(path).Length <= UserSymbolCodec.MaxFileBytes
+                    ? UserSymbolCodec.Parse(File.ReadAllText(path))
                     : new UserSymbolCodec.Parsed(LibraryState.Corrupt, [], 0);
                 switch (parsed.State)
                 {

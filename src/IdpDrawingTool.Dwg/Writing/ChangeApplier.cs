@@ -1,6 +1,7 @@
 using IdpDrawingTool.Core.Editing;
 using IdpDrawingTool.Core.Files;
 using IdpDrawingTool.Core.Model;
+using IdpDrawingTool.Core.Symbols;
 using IdpDrawingTool.Dwg.Reading;
 using Cad = ACadSharp.Entities;
 using Tbl = ACadSharp.Tables;
@@ -53,15 +54,27 @@ internal static class ChangeApplier
         // 선종류는 도면에 정의된 것만 쓴다. 없으면 빈 정의를 조용히 등록하지 않고 거절한다(AC-153, architecture 5.3 (2)·5.4.1).
         ValidateLinetypes(cad, updates.Select(u => u.Core).Concat(creates));
         var pending = new HashSet<ulong>(doc.Edit.PendingSaveHandles.Where(h => !h.IsTemporary).Select(h => h.Value));
-        var newBlocks = PrepareBlocks(cad, doc, session);
+        var newBlocks = PrepareBlocks(cad, doc, session, out var reusedBlocks);
         var ctx = new WriteContext(session.Originals, pending, newBlocks.ToDictionary(b => b.Record.Name, b => b.Record, StringComparer.OrdinalIgnoreCase));
         var prepared = creates.Select(c => EntityWriter.Create(cad, c, ctx, FindCopySource(session, doc, c), doc.Edit.NewTexts.Contains(c.Handle))).ToList();
 
         // 2) 기존 객체 맞추기. 새 블록 정의(심볼, F-43)는 새 INSERT가 가리키므로 객체를 더하기 전에 문서에 넣는다.
         var createdBlocks = new List<BlockDefinition>();
-        foreach (var (record, contents) in newBlocks)
+        foreach (var (record, contents, existing) in newBlocks)
         {
-            cad.BlockRecords.Add(record);
+            if (existing)
+            {
+                // 파일에 같은 이름의 정의가 이미 있는데 내용이 다르다: 모델에 없는 이름이라 어떤 INSERT도 쓰지 않는 이 앱이 만든 고아 정의이므로 새 내용으로 바꾼다.
+                foreach (var old in record.Entities.ToList())
+                {
+                    record.Entities.Remove(old);
+                }
+            }
+            else
+            {
+                cad.BlockRecords.Add(record);
+            }
+
             foreach (var shape in contents)
             {
                 record.Entities.Add(shape);
@@ -69,6 +82,9 @@ internal static class ChangeApplier
 
             createdBlocks.Add(ModelMapper.MapBlock(record));
         }
+
+        // 파일에 이미 있고 내용이 같은 정의: 만들지 않고 파일의 실제 핸들만 모델에 돌려준다(임시 핸들이 남지 않게).
+        createdBlocks.AddRange(reusedBlocks);
 
         foreach (var (target, core) in updates)
         {
@@ -138,22 +154,38 @@ internal static class ChangeApplier
 
     /// <summary>
     /// 문서를 건드리지 않고, 모델에 있고 <c>PendingBlocks</c>에 든 블록 정의 중 파일에 아직 없는 것을 BlockRecord와 안의 객체로 만들어 둔다(F-43).
-    /// 파일에 이미 있으면 건너뛰므로(같은 이름 재사용·이전 저장에서 만든 정의) 여러 번 반영해도 같다. 안의 객체는 레이어 "0"·색·선종류 BYBLOCK이다.
+    /// 파일에 이미 있고 내용이 같으면 만들지 않고 파일 정의를 <paramref name="reused"/>로 돌려주며(여러 번 반영해도 같다, 모델에 실제 핸들을 매핑),
+    /// 내용이 다르면 Existing=true 로 표시해 새 내용으로 바꾼다. 안의 객체는 레이어 "0"·색·선종류 BYBLOCK이다.
     /// </summary>
-    private static List<(Tbl.BlockRecord Record, List<Cad.Entity> Contents)> PrepareBlocks(ACadSharp.CadDocument cad, DrawingDocument doc, AcadSession session)
+    private static List<(Tbl.BlockRecord Record, List<Cad.Entity> Contents, bool Existing)> PrepareBlocks(
+        ACadSharp.CadDocument cad, DrawingDocument doc, AcadSession session, out List<BlockDefinition> reused)
     {
-        var result = new List<(Tbl.BlockRecord, List<Cad.Entity>)>();
+        reused = [];
+        var result = new List<(Tbl.BlockRecord, List<Cad.Entity>, bool)>();
         foreach (var name in doc.Edit.PendingBlocks.Order(StringComparer.Ordinal))
         {
-            if (!doc.Model.Blocks.TryGetValue(name, out var block) || cad.BlockRecords.Contains(name))
+            if (!doc.Model.Blocks.TryGetValue(name, out var block))
             {
                 continue;
+            }
+
+            Tbl.BlockRecord? existing = null;
+            if (cad.BlockRecords.TryGetValue(name, out var found))
+            {
+                var mapped = ModelMapper.MapBlock(found);
+                if (SymbolBlockResolver.SameContent(mapped.Entities, block.Entities))
+                {
+                    reused.Add(mapped);
+                    continue;
+                }
+
+                existing = found;
             }
 
             ValidateLinetypes(cad, block.Entities);
             var blockCtx = new WriteContext(session.Originals, new HashSet<ulong>());
             var contents = block.Entities.Select(e => EntityWriter.Create(cad, e, blockCtx).Entity).ToList();
-            result.Add((new Tbl.BlockRecord(name), contents));
+            result.Add((existing ?? new Tbl.BlockRecord(name), contents, existing is not null));
         }
 
         return result;

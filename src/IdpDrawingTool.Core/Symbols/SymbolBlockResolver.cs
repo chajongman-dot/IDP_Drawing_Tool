@@ -34,7 +34,7 @@ public static class SymbolBlockResolver
         return (null, false);
     }
 
-    /// <summary>객체 종류·개수·좌표·반지름·각도·bulge가 1e-9 이내로 같고 문자는 내용·높이가 같은가.</summary>
+    /// <summary>객체 종류·개수·좌표·반지름·각도·bulge가 1e-9 이내로 같고 문자는 내용·높이·회전·폭 계수·기울임·스타일·정렬이 같고, 모든 객체의 레이어·색·선종류도 같은가.</summary>
     public static bool SameContent(IReadOnlyList<Entity> a, IReadOnlyList<Entity> b)
     {
         if (a.Count != b.Count)
@@ -55,9 +55,18 @@ public static class SymbolBlockResolver
 
     private static bool Near(double x, double y) => Math.Abs(x - y) <= Tolerance;
 
+    private static bool SameAlign(Geometry.Point2? p, Geometry.Point2? q) => p is null ? q is null : q is not null && Near(p.Value, q.Value);
+
     private static bool Near(Geometry.Point2 p, Geometry.Point2 q) => Near(p.X, q.X) && Near(p.Y, q.Y);
 
-    private static bool SameShape(Entity x, Entity y) => (x, y) switch
+    private static bool SameShape(Entity x, Entity y) => SameAppearance(x, y) && SameGeometry(x, y);
+
+    private static bool SameAppearance(Entity x, Entity y) =>
+        string.Equals(x.Layer, y.Layer, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(x.Linetype, y.Linetype, StringComparison.OrdinalIgnoreCase)
+        && x.Color == y.Color;
+
+    private static bool SameGeometry(Entity x, Entity y) => (x, y) switch
     {
         (LineEntity l1, LineEntity l2) => Near(l1.Start, l2.Start) && Near(l1.End, l2.End),
         (CircleEntity c1, CircleEntity c2) => Near(c1.Center, c2.Center) && Near(c1.Radius, c2.Radius),
@@ -67,7 +76,10 @@ public static class SymbolBlockResolver
             p1.IsClosed == p2.IsClosed && p1.Vertices.Count == p2.Vertices.Count
             && p1.Vertices.Zip(p2.Vertices).All(v => Near(v.First.Point, v.Second.Point) && Near(v.First.Bulge, v.Second.Bulge)),
         (TextEntity t1, TextEntity t2) =>
-            string.Equals(t1.Text, t2.Text, StringComparison.Ordinal) && Near(t1.Height, t2.Height) && Near(t1.Insert, t2.Insert),
+            string.Equals(t1.Text, t2.Text, StringComparison.Ordinal) && Near(t1.Height, t2.Height) && Near(t1.Insert, t2.Insert)
+            && Near(t1.Rotation, t2.Rotation) && Near(t1.WidthFactor, t2.WidthFactor) && Near(t1.Oblique, t2.Oblique)
+            && string.Equals(t1.Style, t2.Style, StringComparison.OrdinalIgnoreCase) && t1.HAlign == t2.HAlign && t1.VAlign == t2.VAlign
+            && SameAlign(t1.AlignPoint, t2.AlignPoint),
         _ => false,
     };
 }

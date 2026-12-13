@@ -88,6 +88,11 @@ public static class SymbolFromSelection
         var normalized = SymbolNameRules.Normalize(name);
         var def = new SymbolDefinition(
             Guid.NewGuid().ToString("D"), SymbolSource.User, SymbolDefinition.UserPrefix + normalized, null, normalized, shapes, SymbolBounds.Of(shapes));
+        if (!UserSymbolCodec.AreShapesValid(UserSymbolCodec.ToRecord(def, DateTime.UtcNow).Shapes))
+        {
+            return new SymbolBuildResult(null, [], excluded, ErrorCode.SymbolInvalidShape);
+        }
+
         return new SymbolBuildResult(def, [.. supported.Select(e => e.Handle)], excluded, null);
     }
 

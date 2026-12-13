@@ -307,7 +307,7 @@ public sealed partial class MainWindowViewModel
                 var built = SymbolFromSelection.Build(d.Model, handles, basePoint, name);
                 if (built.Definition is not { } def)
                 {
-                    return built.Error == ErrorCode.SymbolTooLarge ? "err.SymbolTooLarge" : built.Error == ErrorCode.InvalidArgument ? "prompt.error.tooLarge" : "err.symbolEmpty";
+                    return built.Error == ErrorCode.SymbolTooLarge ? "err.SymbolTooLarge" : built.Error == ErrorCode.SymbolInvalidShape ? "err.symbolShape" : built.Error == ErrorCode.InvalidArgument ? "prompt.error.tooLarge" : "err.symbolEmpty";
                 }
 
                 var add = _symbolStore.Add(UserSymbolCodec.ToRecord(def, DateTime.UtcNow));

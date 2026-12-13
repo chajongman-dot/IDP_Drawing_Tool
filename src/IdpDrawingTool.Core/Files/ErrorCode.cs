@@ -73,4 +73,7 @@ public enum ErrorCode
 
     /// <summary>내 심볼로 만들 객체가 한도(1000개)를 넘음(F-44, 구현 단위 ②에서 사용).</summary>
     SymbolTooLarge,
+
+    /// <summary>선택한 객체 중 심볼로 저장할 수 없는 모양이 있음(빈 문자·높이 0·너무 큰 좌표 등).</summary>
+    SymbolInvalidShape,
 }

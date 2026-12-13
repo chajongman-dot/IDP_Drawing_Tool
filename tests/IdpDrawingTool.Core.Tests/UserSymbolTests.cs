@@ -115,6 +115,23 @@ public class UserSymbolTests
     }
 
     [Fact]
+    [Trait("AC", "AC-311")]
+    public void AC311_Build_InvalidShapes_ReportInvalidShape_NotNameError_EvenWithBadName()
+    {
+        TextEntity T(string text, double height) => TestData.Text(1, text) with { Text = text, Height = height };
+        foreach (var bad in new[] { T("", 2.5), T("x", 0), T(new string('가', 4097), 2.5), TestData.Text(1, "x") with { Insert = new Point2(2e12, 0) }, TestData.Text(1, "x") with { WidthFactor = 0 } })
+        {
+            var (_, model) = Open([bad]);
+            foreach (var name in new[] { "정상", "x/y", string.Empty })
+            {
+                var r = SymbolFromSelection.Build(model, [Ents.H(1)], new Point2(0, 0), name);
+                Assert.Null(r.Definition);
+                Assert.Equal(ErrorCode.SymbolInvalidShape, r.Error);
+            }
+        }
+    }
+
+    [Fact]
     [Trait("AC", "AC-314")]
     public void AC314_Build_NonFiniteBase_InvalidArgument()
     {
