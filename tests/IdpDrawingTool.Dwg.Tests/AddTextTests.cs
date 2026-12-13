@@ -193,7 +193,8 @@ public class AddTextTests
         session.Document.TextStyles.Remove("ST_KR");
         var count = Fixtures.ReadBack(path).Entities.Count();
         var r = await Service.SaveAsync(open.Document, TestSupport.Overwrite(path, DwgVersion.AC1032), CancellationToken.None);
-        Assert.IsType<SaveResult.Failure>(r);
+        var failure = Assert.IsType<SaveResult.Failure>(r);
+        Assert.Equal(ErrorCode.InvalidTarget, failure.Code);
         Assert.Equal(count, Fixtures.ReadBack(path).Entities.Count());
     }
 
@@ -207,7 +208,31 @@ public class AddTextTests
         var ed = open.Document.Edit;
         var src = open.Document.Model.ModelSpace.OfType<TextEntity>().First();
         Assert.True(ed.Stack.Execute(new CopyCommand(ed, [src.Handle], new Vector2(5, 5))).IsSuccess);
+        var session = Assert.IsType<AcadSession>(open.Document.FormatSession);
+        session.Document.TextStyles.Remove(src.Style);
         await Save(open.Document, path, DwgVersion.AC1032);
-        Assert.Equal(open.Document.Model.ModelSpace.OfType<TextEntity>().Count(), Fixtures.ReadBack(path).Entities.OfType<Cad.TextEntity>().Count());
+        var texts = Fixtures.ReadBack(path).Entities.OfType<Cad.TextEntity>().ToList();
+        Assert.Equal(open.Document.Model.ModelSpace.OfType<TextEntity>().Count(), texts.Count);
+        Assert.Contains(texts, t => t.Style.Name == "Standard");
+    }
+
+    [Fact]
+    [Trait("AC", "AC-231")]
+    [Trait("Plan", "F31-D06")]
+    public async Task AC231_CopyOfNewText_WithMissingStyle_FallsBackToStandard()
+    {
+        using var dir = new TempDir();
+        var (open, path) = await OpenFresh(dir);
+        var ed = open.Document.Edit;
+        Assert.True(ed.Stack.Execute(new AddTextCommand(ed, new Point2(1, 1), "x", 2, 0, "ST_KR", 256)).IsSuccess);
+        var added = open.Document.Model.ModelSpace.OfType<TextEntity>().Single(t => t.Handle.IsTemporary);
+        Assert.True(ed.Stack.Execute(new CopyCommand(ed, [added.Handle], new Vector2(5, 5))).IsSuccess);
+        // 원본(새 문자)은 저장에서 빼고 복사본만 남긴 상태로 시험하기 위해 새 문자를 지운다.
+        Assert.True(ed.Stack.Execute(new DeleteCommand([added.Handle])).IsSuccess);
+        var session = Assert.IsType<AcadSession>(open.Document.FormatSession);
+        session.Document.TextStyles.Remove("ST_KR");
+        var r = await Service.SaveAsync(open.Document, TestSupport.Overwrite(path, DwgVersion.AC1032), CancellationToken.None);
+        Assert.IsNotType<SaveResult.Failure>(r);
+        Assert.Contains(Fixtures.ReadBack(path).Entities.OfType<Cad.TextEntity>(), t => t.Value == "x" && t.Style.Name == "Standard");
     }
 }

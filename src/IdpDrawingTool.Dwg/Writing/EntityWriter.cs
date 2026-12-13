@@ -32,7 +32,7 @@ internal static partial class EntityWriter
     /// 새 객체 만들기. <paramref name="source"/>가 있으면(복사한 객체의 원본, <c>EditSession.CopySources</c>) 원본을
     /// <c>Clone()</c>해 선종류 축척·두께 같은 Core 모델에 없는 속성을 유지하고 Core 상태로 맞춘다.
     /// </summary>
-    public static Created Create(CadDocument doc, Entity core, WriteContext ctx, Cad.Entity? source = null)
+    public static Created Create(CadDocument doc, Entity core, WriteContext ctx, Cad.Entity? source = null, bool isNewText = false)
     {
         DimensionOriginal? dimensionSource = null;
         Cad.Entity entity;
@@ -47,7 +47,7 @@ internal static partial class EntityWriter
         }
         else
         {
-            entity = CreateNew(doc, core, source, ctx);
+            entity = CreateNew(doc, core, source, ctx, isNewText);
         }
 
         ApplyCommon(doc, entity, core);
@@ -73,7 +73,7 @@ internal static partial class EntityWriter
         return clone;
     }
 
-    private static Cad.Entity CreateNew(CadDocument doc, Entity core, Cad.Entity? source, WriteContext ctx)
+    private static Cad.Entity CreateNew(CadDocument doc, Entity core, Cad.Entity? source, WriteContext ctx, bool isNewText = false)
     {
         return core switch
         {
@@ -90,7 +90,7 @@ internal static partial class EntityWriter
                 EndParameter = el.EndParam,
             },
             SplineEntity sp => CreateSpline(sp),
-            TextEntity t => CreateText(doc, t, strictStyle: source is null),
+            TextEntity t => CreateText(doc, t, strictStyle: isNewText),
             MTextEntity m => new Cad.MText
             {
                 Value = m.RawText,
@@ -293,7 +293,7 @@ internal static partial class EntityWriter
     }
 
     /// <param name="strictStyle">
-    /// 새로 만든 문자(복사본이 아님, F-31)는 스타일 이름이 도면에 없으면 조용히 Standard로 바꾸지 않고 저장을 거절한다(architecture 5.11.4 방어선).
+    /// 이 앱이 새로 추가한 문자(F-31, 복사본·복사본의 복사본은 해당 없음)는 스타일 이름이 도면에 없으면 조용히 Standard로 바꾸지 않고 저장을 거절한다(architecture 5.11.4 방어선).
     /// </param>
     private static Cad.TextEntity CreateText(CadDocument doc, TextEntity t, bool strictStyle = false)
     {

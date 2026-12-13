@@ -241,6 +241,7 @@ public sealed class AddTextCommand : IEditCommand
 
         _text ??= TextEntityFactory.Build(_session.NewTempId(), layer!.Name, _insert, SanitizedText, _height, _rotation, style, CadColor.FromIndex(_colorIndex));
         model.ModelSpace.Add(_text);
+        _session.RegisterNewText(_text.Handle);
         CurrentLayerHidden = !layer!.IsOn || layer.IsFrozen;
         return EditResult.Ok(TouchedHandles);
     }
@@ -250,6 +251,7 @@ public sealed class AddTextCommand : IEditCommand
         if (_text is not null)
         {
             model.ModelSpace.RemoveHandles([_text.Handle]);
+            _session.UnregisterNewText(_text.Handle);
         }
     }
 
