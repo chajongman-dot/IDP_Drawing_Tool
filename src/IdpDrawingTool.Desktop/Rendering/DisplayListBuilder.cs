@@ -64,6 +64,15 @@ public sealed class DisplayListBuilder
         return b.Finish(items);
     }
 
+    /// <summary>객체 하나만 표시 목록으로 만든다(문자 추가 미리보기, F-31 AC-217). 모델에 넣지 않는다.</summary>
+    public static DisplayList BuildSingle(DrawingModel model, FontResolver fonts, ITextMetrics metrics, Entity entity)
+    {
+        var b = new DisplayListBuilder(model, fonts, metrics);
+        var ops = new List<WOp>();
+        b.Emit(entity, Transform2.Identity, entity.Layer, null, 0, ops);
+        return ops.Count == 0 ? DisplayList.Empty : b.Finish([(entity, ops)]);
+    }
+
     private DisplayList Finish(List<(Entity E, List<WOp> Ops)> items)
     {
         var bounds = new List<Extents2>(items.Count);

@@ -90,7 +90,7 @@ internal static partial class EntityWriter
                 EndParameter = el.EndParam,
             },
             SplineEntity sp => CreateSpline(sp),
-            TextEntity t => CreateText(doc, t),
+            TextEntity t => CreateText(doc, t, strictStyle: source is null),
             MTextEntity m => new Cad.MText
             {
                 Value = m.RawText,
@@ -292,8 +292,16 @@ internal static partial class EntityWriter
         return s;
     }
 
-    private static Cad.TextEntity CreateText(CadDocument doc, TextEntity t)
+    /// <param name="strictStyle">
+    /// 새로 만든 문자(복사본이 아님, F-31)는 스타일 이름이 도면에 없으면 조용히 Standard로 바꾸지 않고 저장을 거절한다(architecture 5.11.4 방어선).
+    /// </param>
+    private static Cad.TextEntity CreateText(CadDocument doc, TextEntity t, bool strictStyle = false)
     {
+        if (strictStyle && !doc.TextStyles.Contains(t.Style))
+        {
+            throw new ApplyException(ErrorCode.InvalidTarget, "text style not found");
+        }
+
         var text = new Cad.TextEntity
         {
             Value = t.Text,

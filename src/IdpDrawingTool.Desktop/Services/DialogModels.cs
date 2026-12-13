@@ -195,6 +195,9 @@ public interface IDialogService
     /// <summary>색·선종류(S-12). [적용]으로 명령이 성공했으면 true(<see cref="StyleDialogViewModel.Applied"/>).</summary>
     Task<bool> ShowStyleAsync(StyleDialogViewModel model);
 
+    /// <summary>문자 추가 입력 창(S-13, F-31). [확인]으로 설정이 확정되면 true(<see cref="AddTextViewModel.Draft"/>).</summary>
+    Task<bool> ShowAddTextAsync(AddTextViewModel model);
+
     /// <summary>도움말·단축키·정보(S-11).</summary>
     Task ShowHelpAsync(HelpViewModel model);
 }

@@ -559,7 +559,7 @@
   <x:String x:Key="shortcut.17">편집|실행 취소 / 다시 실행|Ctrl+Z / Ctrl+Y, Ctrl+Shift+Z|S-4</x:String>
   <x:String x:Key="shortcut.18">편집|삭제|Delete|S-4</x:String>
   <x:String x:Key="shortcut.19">편집|이동 / 복사 / 선|M / C / L|S-4</x:String>
-  <x:String x:Key="shortcut.20">편집|회전 / 원 / 호|R / O / A|S-4</x:String>
+  <x:String x:Key="shortcut.20">편집|회전 / 원 / 호 / 문자 추가|R / O / A / T|S-4</x:String>
   <x:String x:Key="shortcut.21">편집|문자 내용 수정|F2, 문자 두 번 클릭|S-4</x:String>
   <x:String x:Key="shortcut.22">편집|레이어 변경|Ctrl+L|S-4</x:String>
   <x:String x:Key="shortcut.23">편집|색·선종류 (창)|Ctrl+Shift+L|S-4</x:String>
@@ -714,4 +714,29 @@
   <x:String x:Key="tip.toolbar.nextDiff">다음 차이 (F8)</x:String>
   <x:String x:Key="tip.toolbar.export">CSV로 내보내기… (Ctrl+E)</x:String>
   <x:String x:Key="tip.toolbar.close">비교 닫기 (Ctrl+W)</x:String>
+  <!-- 문자 추가(F-31, S-13, ui-guide 11.3c) -->
+  <x:String x:Key="tool.text">문자 추가</x:String>
+  <x:String x:Key="menu.edit.text">문자 추가…</x:String>
+  <x:String x:Key="prompt.textDialog">문자 추가 · 문자 내용과 설정을 입력하세요</x:String>
+  <x:String x:Key="prompt.textPosition">문자 추가 · 문자를 넣을 위치를 지정하세요</x:String>
+  <x:String x:Key="err.NoTextStyle">사용할 수 있는 문자 스타일이 없습니다.</x:String>
+  <x:String x:Key="err.TextEmpty">문자 내용을 입력하세요.</x:String>
+  <x:String x:Key="err.TextTooLong">문자는 256자까지 입력할 수 있습니다.</x:String>
+  <x:String x:Key="err.InvalidHeight">문자 크기가 올바르지 않습니다. 0보다 크고 1,000,000 이하여야 합니다.</x:String>
+  <x:String x:Key="err.TextStyleNotFound">선택한 문자 스타일이 도면에 없습니다. 목록에서 다시 고르세요.</x:String>
+  <x:String x:Key="status.textAdded">문자를 추가했습니다.</x:String>
+  <x:String x:Key="dlg.addText.title">문자 추가</x:String>
+  <x:String x:Key="dlg.addText.layer">현재 레이어: {layer}</x:String>
+  <x:String x:Key="dlg.addText.content">문자 내용</x:String>
+  <x:String x:Key="dlg.addText.height">문자 크기(높이)</x:String>
+  <x:String x:Key="dlg.addText.style">문자 스타일</x:String>
+  <x:String x:Key="dlg.addText.angle">각도</x:String>
+  <x:String x:Key="dlg.addText.angle.horizontal">수평</x:String>
+  <x:String x:Key="dlg.addText.angle.vertical">수직</x:String>
+  <x:String x:Key="dlg.addText.angle.number">각도(도)</x:String>
+  <x:String x:Key="dlg.addText.fontUnknown">글꼴 지정 없음</x:String>
+  <x:String x:Key="dlg.addText.color.hint">기본은 BYLAYER(256)입니다. 0~256 (0 = BYBLOCK)</x:String>
+  <x:String x:Key="dlg.addText.lineBreakNote">줄바꿈은 공백 하나로 바꿨습니다. 문자는 한 줄만 만들 수 있습니다.</x:String>
+  <x:String x:Key="dlg.addText.substituteNote">이 스타일의 글꼴은 이 앱에서 대체 글꼴로 표시됩니다. 저장하면 ZWCAD에서는 원래 글꼴로 보입니다.</x:String>
+  <x:String x:Key="dlg.addText.hangulNote">이 스타일의 글꼴은 한글을 담지 못할 수 있어 ZWCAD에서는 다르게 보일 수 있습니다.</x:String>
 </ResourceDictionary>

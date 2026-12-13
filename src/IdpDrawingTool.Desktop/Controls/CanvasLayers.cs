@@ -188,10 +188,28 @@ public sealed class OverlayLayer : Control
             canvas.DrawPoints(SKPointMode.Polygon, pts, rubber);
         }
 
+        if (edit.Stage == EditStage.TextPosition)
+        {
+            DrawTextPreview(canvas, vm, edit, (float)cx, (float)cy, pal);
+        }
+
         if (edit.PreviewLabel is { } label)
         {
             DrawLabel(canvas, label, (float)cx + 14, (float)cy + 22, pal);
         }
+    }
+
+    /// <summary>문자 추가 미리보기(AC-217): 실제 결과와 같은 그리기로 커서 위치에 문자를 보이고, 삽입점에 작은 십자를 둔다(내용이 비면 십자만).</summary>
+    private static void DrawTextPreview(SKCanvas canvas, DrawingViewModel vm, EditController edit, float cx, float cy, CanvasPalette pal)
+    {
+        if (edit.PreviewText is { } text)
+        {
+            DisplayPainter.PaintTextOverlay(canvas, vm.BuildPreviewDisplay(text), vm.Viewport, vm.Background);
+        }
+
+        using var cross = new SKPaint { Color = pal.Preview, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1 };
+        canvas.DrawLine(cx - 6, cy, cx + 6, cy, cross);
+        canvas.DrawLine(cx, cy - 6, cx, cy + 6, cross);
     }
 
     /// <summary>커서 옆 값 라벨(cad-label 상자: 배경 반대색 바탕 + 글자).</summary>

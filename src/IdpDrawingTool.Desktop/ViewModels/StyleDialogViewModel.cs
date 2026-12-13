@@ -23,9 +23,9 @@ public sealed record LinetypeItem(string Name, string Display)
 }
 
 /// <summary>ACI 팔레트 한 칸(14×14 견본). 7번은 반 흰색·반 검정(배경에 따라 바뀜을 알림).</summary>
-public sealed record PaletteItem(int Aci, IBrush Left, IBrush Right, string Name)
+public sealed record PaletteItem(int Aci, IBrush Left, IBrush Right, string Name, string IdPrefix = "S12.Style.Color.Palette.Item.")
 {
-    public string AutomationId => "S12.Style.Color.Palette.Item." + Aci.ToString(CultureInfo.InvariantCulture);
+    public string AutomationId => IdPrefix + Aci.ToString(CultureInfo.InvariantCulture);
 }
 
 /// <summary>
@@ -198,7 +198,7 @@ public sealed partial class StyleDialogViewModel : ViewModelBase
     }
 
     /// <summary>ACI 번호 해석. 오류면 문구 키, 성공이면 null(0~256 정수만).</summary>
-    private static string? ParseAci(string? text, out int aci)
+    internal static string? ParseAci(string? text, out int aci)
     {
         aci = 0;
         var t = (text ?? string.Empty).Trim();
@@ -228,7 +228,7 @@ public sealed partial class StyleDialogViewModel : ViewModelBase
         };
     }
 
-    private static (IBrush, IBrush) Brushes(int aci)
+    internal static (IBrush, IBrush) Brushes(int aci)
     {
         if (aci is 0 or 256)
         {
@@ -246,10 +246,12 @@ public sealed partial class StyleDialogViewModel : ViewModelBase
         return (b, b);
     }
 
-    private static PaletteItem MakePaletteItem(int aci)
+    private static PaletteItem MakePaletteItem(int aci) => MakePaletteItem(aci, "S12.Style.Color.Palette.Item.");
+
+    internal static PaletteItem MakePaletteItem(int aci, string idPrefix)
     {
         var (l, r) = Brushes(aci);
-        return new PaletteItem(aci, l, r, Strings.Format("dlg.style.current.aci", ("n", aci)));
+        return new PaletteItem(aci, l, r, Strings.Format("dlg.style.current.aci", ("n", aci)), idPrefix);
     }
 
     // ---- 선종류 ---------------------------------------------------------------------
@@ -371,7 +373,7 @@ public sealed partial class StyleDialogViewModel : ViewModelBase
 
     // ---- 현재 값 표시(AC-148) -------------------------------------------------------
 
-    private static string AciLabel(int aci, bool named) =>
+    internal static string AciLabel(int aci, bool named) =>
         named && aci is >= 1 and <= 9
             ? Strings.Format("dlg.style.current.aciNamed", ("n", aci), ("name", Strings.Get("dlg.style.aciName." + aci.ToString(CultureInfo.InvariantCulture))))
             : Strings.Format("dlg.style.current.aci", ("n", aci));

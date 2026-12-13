@@ -41,6 +41,7 @@ public sealed partial class MainWindowViewModel
         d.PropertyChanged += OnDrawingPropertyChanged;
         d.TextEditRequested += OnTextEditRequested;
         d.Edit.LayerPickRequested += OnLayerPickRequested;
+        d.Edit.TextInputRequested += OnTextInputRequested;
         d.CurrentLayerOffRequested += OnCurrentLayerOff;
         d.Edit.Changed += OnBarStateChanged;
         d.Measure.Changed += OnBarStateChanged;
@@ -55,6 +56,7 @@ public sealed partial class MainWindowViewModel
         d.PropertyChanged -= OnDrawingPropertyChanged;
         d.TextEditRequested -= OnTextEditRequested;
         d.Edit.LayerPickRequested -= OnLayerPickRequested;
+        d.Edit.TextInputRequested -= OnTextInputRequested;
         d.CurrentLayerOffRequested -= OnCurrentLayerOff;
         d.Edit.Changed -= OnBarStateChanged;
         d.Measure.Changed -= OnBarStateChanged;
@@ -156,6 +158,33 @@ public sealed partial class MainWindowViewModel
     private void OnTextEditRequested(object? sender, Handle handle) => _ = RunSafeAsync(() => EditTextAsync(handle));
 
     private void OnLayerPickRequested(object? sender, EventArgs e) => _ = RunSafeAsync(PickLayerForSelectionAsync);
+
+    private void OnTextInputRequested(object? sender, EventArgs e) => _ = RunSafeAsync(RunAddTextInputAsync);
+
+    /// <summary>문자 추가(F-31) 입력 창을 띄운다. [확인]이면 위치 지정 단계로, 취소·닫기면 명령을 취소한다(도면 불변, AC-224).</summary>
+    public async Task RunAddTextInputAsync()
+    {
+        if (Drawing is not { } d || d.Edit.Stage != EditStage.TextDialog)
+        {
+            return;
+        }
+
+        var model = d.Edit.CreateTextDialogModel();
+        var accepted = await _dialogs.ShowAddTextAsync(model);
+        if (!ReferenceEquals(Drawing, d) || d.Edit.Stage != EditStage.TextDialog)
+        {
+            return; // 그 사이 다른 명령으로 바뀌었다.
+        }
+
+        if (accepted && model.Draft is { } draft)
+        {
+            _ = d.Edit.ConfirmTextDraft(draft);
+        }
+        else
+        {
+            d.Edit.Cancel();
+        }
+    }
 
     private async Task RunSafeAsync(Func<Task> work)
     {

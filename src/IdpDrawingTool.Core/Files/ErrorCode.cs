@@ -50,4 +50,16 @@ public enum ErrorCode
 
     /// <summary>도면에 없는 선종류 이름(<c>DrawingModel.AvailableLinetypes</c>에 없음, architecture 5.4.1).</summary>
     LinetypeNotFound,
+
+    /// <summary>문자 내용이 비었거나 공백뿐(F-31, architecture 5.11).</summary>
+    TextEmpty,
+
+    /// <summary>문자 내용이 256자(UTF-16)를 넘음. 자르지 않는다.</summary>
+    TextTooLong,
+
+    /// <summary>문자 높이가 유한한 양수가 아니거나 상한(1,000,000)을 넘음.</summary>
+    InvalidHeight,
+
+    /// <summary>도면에 없는 문자 스타일 이름.</summary>
+    TextStyleNotFound,
 }

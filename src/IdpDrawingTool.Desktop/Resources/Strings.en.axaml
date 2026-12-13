@@ -552,7 +552,7 @@
   <x:String x:Key="shortcut.17">Edit|Undo / Redo|Ctrl+Z / Ctrl+Y, Ctrl+Shift+Z|S-4</x:String>
   <x:String x:Key="shortcut.18">Edit|Delete|Delete|S-4</x:String>
   <x:String x:Key="shortcut.19">Edit|Move / Copy / Line|M / C / L|S-4</x:String>
-  <x:String x:Key="shortcut.20">Edit|Rotate / Circle / Arc|R / O / A|S-4</x:String>
+  <x:String x:Key="shortcut.20">Edit|Rotate / Circle / Arc / Add Text|R / O / A / T|S-4</x:String>
   <x:String x:Key="shortcut.21">Edit|Edit Text|F2, double-click text|S-4</x:String>
   <x:String x:Key="shortcut.22">Edit|Change Layer|Ctrl+L|S-4</x:String>
   <x:String x:Key="shortcut.23">Edit|Color &amp; Linetype (window)|Ctrl+Shift+L|S-4</x:String>
@@ -704,4 +704,29 @@
   <x:String x:Key="tip.toolbar.nextDiff">Next Difference (F8)</x:String>
   <x:String x:Key="tip.toolbar.export">Export to CSV… (Ctrl+E)</x:String>
   <x:String x:Key="tip.toolbar.close">Close Comparison (Ctrl+W)</x:String>
+  <!-- Add Text (F-31, S-13) -->
+  <x:String x:Key="tool.text">Add Text</x:String>
+  <x:String x:Key="menu.edit.text">Add Text…</x:String>
+  <x:String x:Key="prompt.textDialog">Add Text · Enter the text and options</x:String>
+  <x:String x:Key="prompt.textPosition">Add Text · Specify the insertion point</x:String>
+  <x:String x:Key="err.NoTextStyle">No text style is available in this drawing.</x:String>
+  <x:String x:Key="err.TextEmpty">Enter the text.</x:String>
+  <x:String x:Key="err.TextTooLong">Text can be up to 256 characters.</x:String>
+  <x:String x:Key="err.InvalidHeight">The text height is not valid. It must be greater than 0 and at most 1,000,000.</x:String>
+  <x:String x:Key="err.TextStyleNotFound">The selected text style is not in the drawing. Choose one from the list.</x:String>
+  <x:String x:Key="status.textAdded">Added text.</x:String>
+  <x:String x:Key="dlg.addText.title">Add Text</x:String>
+  <x:String x:Key="dlg.addText.layer">Current layer: {layer}</x:String>
+  <x:String x:Key="dlg.addText.content">Text</x:String>
+  <x:String x:Key="dlg.addText.height">Text height</x:String>
+  <x:String x:Key="dlg.addText.style">Text style</x:String>
+  <x:String x:Key="dlg.addText.angle">Angle</x:String>
+  <x:String x:Key="dlg.addText.angle.horizontal">Horizontal</x:String>
+  <x:String x:Key="dlg.addText.angle.vertical">Vertical</x:String>
+  <x:String x:Key="dlg.addText.angle.number">Angle (deg)</x:String>
+  <x:String x:Key="dlg.addText.fontUnknown">No font set</x:String>
+  <x:String x:Key="dlg.addText.color.hint">Default is BYLAYER (256). Range 0-256 (0 = BYBLOCK)</x:String>
+  <x:String x:Key="dlg.addText.lineBreakNote">Line breaks were replaced with a space. Only one line of text can be created.</x:String>
+  <x:String x:Key="dlg.addText.substituteNote">This app shows this style's font with a substitute font. In ZWCAD it appears in the original font.</x:String>
+  <x:String x:Key="dlg.addText.hangulNote">This style's font may not contain Korean characters, so it may look different in ZWCAD.</x:String>
 </ResourceDictionary>

@@ -30,6 +30,8 @@ public sealed partial class MainWindowViewModel
 
     public bool IsBarArcActive => Drawing?.Edit.Tool == EditTool.Arc;
 
+    public bool IsBarTextActive => Drawing?.Edit.Tool == EditTool.Text;
+
     // ---- 활성 조건(공통 조건은 IsEditEnabled, 여기는 선택 조건만 더한다) ----
 
     public bool IsBarDeleteEnabled => IsEditEnabled && Drawing is { } d && d.Session.Selection.Count > 0;
@@ -57,6 +59,8 @@ public sealed partial class MainWindowViewModel
     public string BarCircleTip => Tip("tool.circle", "O", CommonReason());
 
     public string BarArcTip => Tip("tool.arc", "A", CommonReason());
+
+    public string BarTextTip => Tip("tool.text", "T", CommonReason());
 
     public string BarStyleTip => Tip("tool.style", "Ctrl+Shift+L", CommonReason() ?? (IsBarStyleEnabled ? null : Strings.Get("tip.editbar.needSelection")));
 
@@ -98,6 +102,8 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(IsBarRotateActive));
         OnPropertyChanged(nameof(IsBarCircleActive));
         OnPropertyChanged(nameof(IsBarArcActive));
+        OnPropertyChanged(nameof(IsBarTextActive));
+        OnPropertyChanged(nameof(BarTextTip));
         OnPropertyChanged(nameof(IsBarStyleEnabled));
         OnPropertyChanged(nameof(BarRotateTip));
         OnPropertyChanged(nameof(BarCircleTip));

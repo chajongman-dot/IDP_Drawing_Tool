@@ -18,6 +18,43 @@ public sealed record Layout(string Name, int TabOrder, EntityCollection PaperSpa
 public sealed record TextStyle(
     string Name, string? FontFile, string? BigFontFile, string? TrueTypeFamily, double WidthFactor, double Oblique);
 
+/// <summary>문자 스타일 선택지 한 줄(스타일 + 그 글꼴 정보).</summary>
+public sealed record TextStyleChoice(TextStyle Style, TextStyleFontInfo Font);
+
+public enum StyleFontKind { TrueType, Shx, Unknown }
+
+/// <summary>스타일이 쓰는 글꼴 요약(F-31, architecture 5.11.3). 이름은 도면 그대로이고 번역하지 않는다.</summary>
+public sealed record TextStyleFontInfo(StyleFontKind Kind, string FontName, string? BigFontName)
+{
+    public static TextStyleFontInfo From(TextStyle s)
+    {
+        if (!string.IsNullOrWhiteSpace(s.TrueTypeFamily))
+        {
+            return new TextStyleFontInfo(StyleFontKind.TrueType, s.TrueTypeFamily, null);
+        }
+
+        var file = s.FontFile;
+        if (string.IsNullOrWhiteSpace(file))
+        {
+            return new TextStyleFontInfo(StyleFontKind.Unknown, string.Empty, null);
+        }
+
+        var ext = Path.GetExtension(file.Replace('\\', '/'));
+        if (string.Equals(ext, ".shx", StringComparison.OrdinalIgnoreCase))
+        {
+            return new TextStyleFontInfo(StyleFontKind.Shx, file, string.IsNullOrWhiteSpace(s.BigFontFile) ? null : s.BigFontFile);
+        }
+
+        if (ext.Equals(".ttf", StringComparison.OrdinalIgnoreCase) || ext.Equals(".ttc", StringComparison.OrdinalIgnoreCase)
+            || ext.Equals(".otf", StringComparison.OrdinalIgnoreCase))
+        {
+            return new TextStyleFontInfo(StyleFontKind.TrueType, file, null);
+        }
+
+        return new TextStyleFontInfo(StyleFontKind.Unknown, file, null);
+    }
+}
+
 /// <summary>
 /// 도면 모델. 읽기는 공개, 변경은 편집 명령(<c>internal</c>)만 한다. 레이어 이름은 대소문자를 무시한다.
 /// </summary>
@@ -80,6 +117,20 @@ public sealed class DrawingModel
 
         return list;
     }
+
+    /// <summary>도면의 현재 문자 스타일 이름(헤더). 어댑터가 열 때 채운다. 읽기 실패·없는 이름이면 null(F-31, architecture 5.11.3).</summary>
+    public string? CurrentTextStyleName { get; set; }
+
+    /// <summary>
+    /// 문자 추가에서 고를 수 있는 스타일: 이름이 비지 않고 외부 참조 스타일('|' 포함)이 아닌 것, 이름 순서(대소문자 무시).
+    /// </summary>
+    public IReadOnlyList<TextStyleChoice> TextStyleChoices() =>
+    [
+        .. _textStyles.Values
+            .Where(s => !string.IsNullOrWhiteSpace(s.Name) && !s.Name.Contains('|', StringComparison.Ordinal))
+            .OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(s => new TextStyleChoice(s, TextStyleFontInfo.From(s))),
+    ];
 
     public EntityCollection ModelSpace { get; }
 

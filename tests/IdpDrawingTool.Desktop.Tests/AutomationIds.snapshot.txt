@@ -27,6 +27,7 @@ S4.EditBar.Scroll
 S4.EditBar.Select
 S4.EditBar.Snap
 S4.EditBar.Style
+S4.EditBar.Text
 S4.EditBar.Undo
 S4.EditBar.ZoomWindow
 S4.Layers
@@ -46,6 +47,7 @@ S4.Menu.Edit.Circle
 S4.Menu.Edit.Redo
 S4.Menu.Edit.Rotate
 S4.Menu.Edit.Style
+S4.Menu.Edit.Text
 S4.Menu.Edit.Undo
 S4.Menu.File
 S4.Menu.File.Close

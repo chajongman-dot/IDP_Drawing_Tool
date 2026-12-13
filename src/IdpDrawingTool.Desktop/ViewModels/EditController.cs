@@ -9,7 +9,7 @@ using IdpDrawingTool.Desktop.Services;
 
 namespace IdpDrawingTool.Desktop.ViewModels;
 
-public enum EditTool { None, Move, Copy, Line, ChangeLayer, Rotate, Circle, Arc }
+public enum EditTool { None, Move, Copy, Line, ChangeLayer, Rotate, Circle, Arc, Text }
 
 public enum EditStage
 {
@@ -26,6 +26,12 @@ public enum EditStage
     ArcStart,
     ArcMid,
     ArcEnd,
+
+    /// <summary>문자 추가: 입력 창이 열려 있는 단계(위치는 아직 없다, F-31).</summary>
+    TextDialog,
+
+    /// <summary>문자 추가: 입력을 마치고 삽입 위치를 기다리는 단계. 미리보기가 커서를 따라온다.</summary>
+    TextPosition,
 }
 
 /// <summary>
@@ -48,6 +54,9 @@ public sealed partial class EditController : ViewModelBase
     private Point2? _startDir;
     private Point2? _arcStart;
     private Point2? _arcMid;
+    private TextDraft? _textDraft;
+    private double _lastTextHeight = TextInputRules.DefaultHeight;
+    private readonly HashSet<string> _hangulAdvised = new(StringComparer.OrdinalIgnoreCase);
 
     public EditController(DrawingViewModel owner)
     {
@@ -58,6 +67,9 @@ public sealed partial class EditController : ViewModelBase
 
     /// <summary>선택을 Enter로 확정했을 때(레이어 변경): 호스트가 레이어 고르기를 띄운다.</summary>
     public event EventHandler? LayerPickRequested;
+
+    /// <summary>문자 추가 시작: 호스트가 입력 창(S-13)을 띄운다. 확인이면 <see cref="ConfirmTextDraft"/>, 취소면 <see cref="Cancel"/>.</summary>
+    public event EventHandler? TextInputRequested;
 
     public EditTool Tool { get; private set; }
 
@@ -76,7 +88,33 @@ public sealed partial class EditController : ViewModelBase
 
     public bool NeedsPoint => Stage is EditStage.BasePoint or EditStage.TargetPoint or EditStage.FirstPoint or EditStage.NextPoint
         or EditStage.RotateAngle or EditStage.RotateEnd or EditStage.CircleCenter or EditStage.CircleRadius
-        or EditStage.ArcStart or EditStage.ArcMid or EditStage.ArcEnd;
+        or EditStage.ArcStart or EditStage.ArcMid or EditStage.ArcEnd or EditStage.TextPosition;
+
+    /// <summary>입력 창에 처음 보일 높이: 직전에 쓴 값(앱 실행 중에만, AC-207) 또는 2.5.</summary>
+    public double LastTextHeight => _lastTextHeight;
+
+    /// <summary>문자 추가 입력 창(S-13)의 ViewModel을 만든다.</summary>
+    public AddTextViewModel CreateTextDialogModel() => new(_d.Model, _d.Fonts, _lastTextHeight, _hangulAdvised);
+
+    /// <summary>입력을 마친 문자 설정(위치 지정 단계 중에만).</summary>
+    public TextDraft? TextDraftValue => Stage == EditStage.TextPosition ? _textDraft : null;
+
+    /// <summary>문자 추가 미리보기(AC-217): 현재 설정으로 커서 위치에 놓일 TEXT. 내용이 없거나 설정이 유효하지 않으면 null(위치 표시만).</summary>
+    public TextEntity? PreviewText
+    {
+        get
+        {
+            if (Stage != EditStage.TextPosition || _textDraft is not { } draft || Cursor is not { } at
+                || !_d.Model.TextStyles.TryGetValue(draft.StyleName, out var style))
+            {
+                return null;
+            }
+
+            return TextEntityFactory.Build(
+                Handle.None, _d.Session.CurrentLayer, at, draft.Content, draft.Height,
+                TextInputRules.NormalizeAngleRad(draft.AngleDegrees), style, CadColor.FromIndex(draft.ColorIndex));
+        }
+    }
 
     /// <summary>미리보기 고무줄 선의 시작점(이동·복사의 기준점, 선의 마지막 점).</summary>
     public Point2? PreviewFrom => Stage switch
@@ -207,6 +245,8 @@ public sealed partial class EditController : ViewModelBase
                 EditStage.ArcStart => Strings.Get("prompt.arcStart"),
                 EditStage.ArcMid => Strings.Get("prompt.arcMid"),
                 EditStage.ArcEnd => Strings.Get("prompt.arcEnd"),
+                EditStage.TextDialog => Strings.Get("prompt.textDialog"),
+                EditStage.TextPosition => Strings.Get("prompt.textPosition"),
                 EditStage.TargetPoint => Strings.Format("prompt.targetPoint", ("command", cmd), ("base", _base is { } b ? _d.FormatPoint(b) : string.Empty)),
                 EditStage.FirstPoint => Strings.Get("prompt.lineFirst"),
                 EditStage.NextPoint => Strings.Get("prompt.lineNext"),
@@ -225,6 +265,7 @@ public sealed partial class EditController : ViewModelBase
         EditTool.Rotate => "tool.rotate",
         EditTool.Circle => "tool.circle",
         EditTool.Arc => "tool.arc",
+        EditTool.Text => "tool.text",
         _ => "tool.changeLayer",
     });
 
@@ -277,8 +318,62 @@ public sealed partial class EditController : ViewModelBase
                 Stage = EditStage.ArcStart;
                 WarnIfCurrentLayerHidden();
                 break;
+            case EditTool.Text:
+                return StartText();
         }
 
+        NotifyChanged();
+        return true;
+    }
+
+    /// <summary>
+    /// 문자 추가 시작(F-31, AC-199·AC-211·AC-219): 사전 검사(문자 스타일 있음·현재 레이어 잠기지 않음)를 통과하면 입력 창을 요청한다.
+    /// 실패하면 도면은 그대로이고 상태 표시줄에 안내만 한다.
+    /// </summary>
+    private bool StartText()
+    {
+        if (_d.Model.TextStyleChoices().Count == 0)
+        {
+            Reset();
+            NotifyChanged();
+            _d.RequestStatus(LocalizedText.Of("err.NoTextStyle"));
+            return false;
+        }
+
+        var layerOk = _d.Model.Layers.TryGetValue(_d.Session.CurrentLayer, out var currentLayer);
+        if (!layerOk || currentLayer!.IsLocked)
+        {
+            Reset();
+            NotifyChanged();
+            _d.RequestStatus(LocalizedText.Of(layerOk ? "err.LayerLocked.draw" : "prompt.error.editFailed"));
+            return false;
+        }
+
+        _textDraft = null;
+        Stage = EditStage.TextDialog;
+        NotifyChanged();
+        TextInputRequested?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
+    /// <summary>입력 창에서 [확인]한 설정을 받아 위치 지정 단계로 간다(미리보기 시작).</summary>
+    public bool ConfirmTextDraft(TextDraft draft)
+    {
+        if (Tool != EditTool.Text || Stage != EditStage.TextDialog)
+        {
+            return false;
+        }
+
+        if (!_d.IsEditAllowed)
+        {
+            _d.NotifyEditBlocked();
+            Cancel();
+            return false;
+        }
+
+        _textDraft = draft;
+        Stage = EditStage.TextPosition;
+        WarnIfCurrentLayerHidden();
         NotifyChanged();
         return true;
     }
@@ -370,6 +465,8 @@ public sealed partial class EditController : ViewModelBase
                 break;
             case EditStage.ArcEnd:
                 return FinishArc(p);
+            case EditStage.TextPosition:
+                return FinishText(p);
             case EditStage.TargetPoint:
                 Finish(p - _base!.Value);
                 return true;
@@ -583,27 +680,11 @@ public sealed partial class EditController : ViewModelBase
             : null;
     }
 
-    private const double MaxAngleMagnitude = 1e12;
-
-    private static readonly Regex AngleSuffixPattern = new(@"°$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
-
     /// <summary>회전각 텍스트를 읽는다(끝의 ° 하나 허용). 숫자가 아니면 null, 절댓값이 1e12를 넘으면 tooLarge.</summary>
     private static (double? Value, bool TooLarge) ParseAngle(string? text)
     {
-        var t = (text ?? string.Empty).Trim();
-        t = AngleSuffixPattern.Replace(t, string.Empty);
-        if (!NumberPattern.IsMatch(t))
-        {
-            return (null, false);
-        }
-
-        // 아주 긴 숫자는 double 변환이 무한대가 되므로 크기 초과로 본다.
-        if (!double.TryParse(t, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var v))
-        {
-            return (null, false);
-        }
-
-        return Math.Abs(v) > MaxAngleMagnitude ? (null, true) : (v, false);
+        var r = TextInputRules.ParseAngleDegrees(text); // 문자 추가(F-31)와 같은 파서 한 벌(architecture 5.11.2)
+        return (r.Degrees, r.Error == AngleError.TooLarge);
     }
 
     private static double? TryParseAngle(string? text) => ParseAngle(text).Value;
@@ -623,7 +704,7 @@ public sealed partial class EditController : ViewModelBase
     /// <summary>회전·원·호 도중 저장이 시작되었거나 읽기 전용이면 입력을 받지 않고 명령을 끝낸다(AC-130·AC-138·AC-146).</summary>
     private bool BlockedWhileSaving()
     {
-        if (Tool is not (EditTool.Rotate or EditTool.Circle or EditTool.Arc) || _d.IsEditAllowed)
+        if (Tool is not (EditTool.Rotate or EditTool.Circle or EditTool.Arc or EditTool.Text) || _d.IsEditAllowed)
         {
             return false;
         }
@@ -760,6 +841,39 @@ public sealed partial class EditController : ViewModelBase
         return true;
     }
 
+    private bool FinishText(Point2 at)
+    {
+        var draft = _textDraft!;
+        var cmd = new AddTextCommand(
+            _d.Session, at, draft.Content, draft.Height, TextInputRules.NormalizeAngleRad(draft.AngleDegrees), draft.StyleName, draft.ColorIndex);
+        var result = _d.Session.Stack.Execute(cmd);
+        if (!result.IsSuccess)
+        {
+            // 입력·단계는 유지한다(AC-202·AC-219). 위치 오류만 같은 단계에서 다시 요청한다.
+            return Fail(result.Error switch
+            {
+                ErrorCode.LayerLocked => "err.LayerLocked.draw",
+                ErrorCode.TextEmpty => "err.TextEmpty",
+                ErrorCode.TextTooLong => "err.TextTooLong",
+                ErrorCode.InvalidHeight => "err.InvalidHeight",
+                ErrorCode.TextStyleNotFound => "err.TextStyleNotFound",
+                ErrorCode.InvalidArgument => "prompt.error.tooLarge",
+                ErrorCode.DocumentReadOnly => "error.DocumentReadOnly",
+                _ => "prompt.error.editFailed",
+            });
+        }
+
+        _lastTextHeight = draft.Height;
+        _d.Session.Selection.Set(cmd.TouchedHandles);
+        var hidden = cmd.CurrentLayerHidden;
+        Reset();
+        NotifyChanged();
+        _d.RequestStatus(hidden
+            ? LocalizedText.Of("status.drawnHidden", ("kind", LocalizedText.Of("tool.text")))
+            : LocalizedText.Of("status.textAdded"));
+        return true;
+    }
+
     /// <summary>원·호 그리기 거절 코드 → 문구 키(ui-guide 11.3b 연결표). 명령은 마지막 단계에 머문다.</summary>
     private string DrawErrorKey(ErrorCode? error) => error switch
     {
@@ -780,6 +894,7 @@ public sealed partial class EditController : ViewModelBase
         _startDir = null;
         _arcStart = null;
         _arcMid = null;
+        _textDraft = null;
         ErrorText = null;
         WarningText = null;
         InputText = string.Empty;
@@ -794,6 +909,7 @@ public sealed partial class EditController : ViewModelBase
         OnPropertyChanged(nameof(PreviewFrom));
         OnPropertyChanged(nameof(InputPlaceholder));
         OnPropertyChanged(nameof(PreviewLabel));
+        OnPropertyChanged(nameof(PreviewText));
         Changed?.Invoke(this, EventArgs.Empty);
     }
 }
