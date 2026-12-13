@@ -282,6 +282,12 @@ public sealed class DrawingCanvas : Panel
             _ = zoomVm.StartZoomWindow();
             e.Handled = true;
         }
+        else if (DrawToolOfKey(e) is { } drawTool && Drawing is { } drawVm && !drawVm.Edit.NeedsPoint)
+        {
+            // 한 글자 단축키 R·O·A: 물리 키 기준(한글 입력 상태에서도), Ctrl·Alt·Cmd가 눌리면 무시, 텍스트 입력 중에는 가로채지 않는다.
+            _ = drawVm.Edit.Start(drawTool);
+            e.Handled = true;
+        }
         else if (e.KeyModifiers == KeyModifiers.None && Drawing is { } hot && e.Key is Key.M or Key.C or Key.L && !hot.Edit.NeedsPoint)
         {
             // 한 글자 단축키(M·C·L)는 캔버스에 포커스가 있을 때만(텍스트 상자 입력과 겹치지 않게). 읽기 전용이면 상태 표시줄 메시지만.
@@ -312,6 +318,29 @@ public sealed class DrawingCanvas : Panel
         (e.PhysicalKey == PhysicalKey.Z || e.Key == Key.Z)
         && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) == 0
         && e.Source is not TextBox;
+
+    /// <summary>한 글자 편집 단축키(R 회전, O 원, A 호)인가. 물리 키로 판정하고 Ctrl·Alt·Meta 조합과 텍스트 상자 입력은 제외한다.</summary>
+    internal static EditTool? DrawToolOfKey(KeyEventArgs e)
+    {
+        if ((e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) != 0 || e.Source is TextBox)
+        {
+            return null;
+        }
+
+        return e.PhysicalKey switch
+        {
+            PhysicalKey.R => EditTool.Rotate,
+            PhysicalKey.O => EditTool.Circle,
+            PhysicalKey.A => EditTool.Arc,
+            _ => e.Key switch
+            {
+                Key.R => EditTool.Rotate,
+                Key.O => EditTool.Circle,
+                Key.A => EditTool.Arc,
+                _ => null,
+            },
+        };
+    }
 
     protected override void OnKeyUp(KeyEventArgs e)
     {

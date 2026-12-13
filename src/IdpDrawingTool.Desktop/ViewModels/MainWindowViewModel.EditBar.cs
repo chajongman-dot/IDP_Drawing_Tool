@@ -24,9 +24,18 @@ public sealed partial class MainWindowViewModel
 
     public bool IsBarChangeLayerActive => Drawing?.Edit.Tool == EditTool.ChangeLayer;
 
+    public bool IsBarRotateActive => Drawing?.Edit.Tool == EditTool.Rotate;
+
+    public bool IsBarCircleActive => Drawing?.Edit.Tool == EditTool.Circle;
+
+    public bool IsBarArcActive => Drawing?.Edit.Tool == EditTool.Arc;
+
     // ---- 활성 조건(공통 조건은 IsEditEnabled, 여기는 선택 조건만 더한다) ----
 
     public bool IsBarDeleteEnabled => IsEditEnabled && Drawing is { } d && d.Session.Selection.Count > 0;
+
+    /// <summary>색·선종류 단추·메뉴: 편집 가능하고 선택이 있을 때만(눌림 표시는 없다, 창이 모달).</summary>
+    public bool IsBarStyleEnabled => IsEditEnabled && Drawing is { } d && d.Session.Selection.Count > 0;
 
     public bool IsBarEditTextEnabled => IsEditEnabled && Drawing is { } d && IsSingleTextSelected(d);
 
@@ -42,6 +51,14 @@ public sealed partial class MainWindowViewModel
     public string BarMoveTip => Tip("tool.move", "M", CommonReason());
 
     public string BarCopyTip => Tip("tool.copy", "C", CommonReason());
+
+    public string BarRotateTip => Tip("tool.rotate", "R", CommonReason());
+
+    public string BarCircleTip => Tip("tool.circle", "O", CommonReason());
+
+    public string BarArcTip => Tip("tool.arc", "A", CommonReason());
+
+    public string BarStyleTip => Tip("tool.style", "Ctrl+Shift+L", CommonReason() ?? (IsBarStyleEnabled ? null : Strings.Get("tip.editbar.needSelection")));
 
     public string BarDeleteTip => Tip("tool.delete", "Delete", CommonReason() ?? (IsBarDeleteEnabled ? null : Strings.Get("tip.editbar.needSelection")));
 
@@ -78,6 +95,14 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(IsBarMoveActive));
         OnPropertyChanged(nameof(IsBarCopyActive));
         OnPropertyChanged(nameof(IsBarChangeLayerActive));
+        OnPropertyChanged(nameof(IsBarRotateActive));
+        OnPropertyChanged(nameof(IsBarCircleActive));
+        OnPropertyChanged(nameof(IsBarArcActive));
+        OnPropertyChanged(nameof(IsBarStyleEnabled));
+        OnPropertyChanged(nameof(BarRotateTip));
+        OnPropertyChanged(nameof(BarCircleTip));
+        OnPropertyChanged(nameof(BarArcTip));
+        OnPropertyChanged(nameof(BarStyleTip));
         OnPropertyChanged(nameof(IsBarDeleteEnabled));
         OnPropertyChanged(nameof(IsBarEditTextEnabled));
         OnPropertyChanged(nameof(BarSelectTip));

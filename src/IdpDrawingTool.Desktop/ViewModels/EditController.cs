@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using IdpDrawingTool.Core.Editing;
 using IdpDrawingTool.Core.Files;
@@ -7,9 +9,24 @@ using IdpDrawingTool.Desktop.Services;
 
 namespace IdpDrawingTool.Desktop.ViewModels;
 
-public enum EditTool { None, Move, Copy, Line, ChangeLayer }
+public enum EditTool { None, Move, Copy, Line, ChangeLayer, Rotate, Circle, Arc }
 
-public enum EditStage { None, SelectObjects, BasePoint, TargetPoint, FirstPoint, NextPoint }
+public enum EditStage
+{
+    None,
+    SelectObjects,
+    BasePoint,
+    TargetPoint,
+    FirstPoint,
+    NextPoint,
+    RotateAngle,
+    RotateEnd,
+    CircleCenter,
+    CircleRadius,
+    ArcStart,
+    ArcMid,
+    ArcEnd,
+}
 
 /// <summary>
 /// 1차 편집 명령의 상태 기계(ui-guide S-4 "편집 동작"): 이동·복사(기준점 → 목표점), 선(연속 그리기), 레이어 변경의 객체 선택 단계.
@@ -18,6 +35,9 @@ public enum EditStage { None, SelectObjects, BasePoint, TargetPoint, FirstPoint,
 /// </summary>
 public sealed partial class EditController : ObservableObject
 {
+    /// <summary>방향 점·같은 점 판정 거리(ui-guide: 0.001 이하는 같은 점, AC-124).</summary>
+    public const double DirectionTolerance = 0.001;
+
     private static readonly HashSet<EntityKind> NotEditableKinds = [EntityKind.Unsupported];
 
     private readonly DrawingViewModel _d;
@@ -25,6 +45,9 @@ public sealed partial class EditController : ObservableObject
     private Point2? _base;
     private Point2? _last;
     private Point2? _lastInput;
+    private Point2? _startDir;
+    private Point2? _arcStart;
+    private Point2? _arcMid;
 
     public EditController(DrawingViewModel owner)
     {
@@ -51,13 +74,117 @@ public sealed partial class EditController : ObservableObject
 
     public bool IsActive => Tool != EditTool.None;
 
-    public bool NeedsPoint => Stage is EditStage.BasePoint or EditStage.TargetPoint or EditStage.FirstPoint or EditStage.NextPoint;
+    public bool NeedsPoint => Stage is EditStage.BasePoint or EditStage.TargetPoint or EditStage.FirstPoint or EditStage.NextPoint
+        or EditStage.RotateAngle or EditStage.RotateEnd or EditStage.CircleCenter or EditStage.CircleRadius
+        or EditStage.ArcStart or EditStage.ArcMid or EditStage.ArcEnd;
 
     /// <summary>미리보기 고무줄 선의 시작점(이동·복사의 기준점, 선의 마지막 점).</summary>
-    public Point2? PreviewFrom => Stage == EditStage.TargetPoint ? _base : Stage == EditStage.NextPoint ? _last : null;
+    public Point2? PreviewFrom => Stage switch
+    {
+        EditStage.TargetPoint or EditStage.RotateAngle or EditStage.RotateEnd or EditStage.CircleRadius => _base,
+        EditStage.NextPoint => _last,
+        EditStage.ArcMid => _arcStart,
+        _ => null,
+    };
 
-    /// <summary>미리보기 유령으로 그릴 객체(이동·복사 목표점 단계).</summary>
-    public IReadOnlyList<Handle> GhostHandles => Stage == EditStage.TargetPoint ? _targets : [];
+    /// <summary>미리보기 유령으로 그릴 객체(이동·복사 목표점 단계, 회전각이 정해진 회전).</summary>
+    public IReadOnlyList<Handle> GhostHandles => Stage == EditStage.TargetPoint || PreviewRotation is not null ? _targets : [];
+
+    /// <summary>회전 미리보기 각도(라디안). 입력 상자의 값이 유효하면 그 값(Enter 전에도), 끝 방향 단계에서는 커서 방향. 없으면 null.</summary>
+    public double? PreviewRotation => PreviewRotationDegrees is { } d ? d * Math.PI / 180 : null;
+
+    public double? PreviewRotationDegrees
+    {
+        get
+        {
+            if (Tool != EditTool.Rotate || _base is not { } pivot)
+            {
+                return null;
+            }
+
+            if (Stage is EditStage.RotateAngle or EditStage.RotateEnd && TryParseAngle(InputText) is { } typed)
+            {
+                return typed;
+            }
+
+            if (Stage == EditStage.RotateEnd && _startDir is { } start && Cursor is { } c && Distance(c, pivot) > DirectionTolerance + 1e-9)
+            {
+                return AngleBetween(pivot, start, c);
+            }
+
+            return null;
+        }
+    }
+
+    /// <summary>회전 기준점(회전 중에만).</summary>
+    public Point2? RotationPivot => Tool == EditTool.Rotate ? _base : null;
+
+    /// <summary>회전 시작 방향선의 끝 점(끝 방향 단계에서만).</summary>
+    public Point2? StartDirectionPoint => Stage == EditStage.RotateEnd ? _startDir : null;
+
+    /// <summary>원 미리보기(중심, 반지름). 입력 상자의 숫자가 유효하면 그 값, 아니면 커서까지의 거리.</summary>
+    public (Point2 Center, double Radius)? PreviewCircle
+    {
+        get
+        {
+            if (Stage != EditStage.CircleRadius || _base is not { } center)
+            {
+                return null;
+            }
+
+            if (TryParseRadius(InputText) is { } typed)
+            {
+                return (center, typed);
+            }
+
+            return Cursor is { } c && Distance(c, center) is var r and > 0 && r <= AddCircleCommand.MaxRadius ? (center, r) : null;
+        }
+    }
+
+    /// <summary>호 미리보기(끝점 단계). 호를 만들 수 없는 위치이면 null이고 <see cref="ArcImpossible"/>이 true.</summary>
+    public ArcGeometry? PreviewArc =>
+        Stage == EditStage.ArcEnd && _arcStart is { } a && _arcMid is { } b && Cursor is { } c
+            ? ArcGeometry.FromThreePoints(a, b, c, 0.001, AddCircleCommand.MaxRadius)
+            : null;
+
+    public bool ArcImpossible => Stage == EditStage.ArcEnd && Cursor is not null && PreviewArc is null;
+
+    /// <summary>커서 옆 라벨(회전 각도, 원 반지름, 호 불가 안내). 없으면 null.</summary>
+    public string? PreviewLabel
+    {
+        get
+        {
+            if (PreviewRotationDegrees is { } d)
+            {
+                return Strings.Format("prompt.label.rotate", ("angle", (d >= 0 ? "+" : string.Empty) + _d.FormatNumber(d)));
+            }
+
+            if (PreviewCircle is { } c)
+            {
+                return Strings.Format("prompt.label.radius", ("r", _d.FormatNumber(c.Radius)));
+            }
+
+            return ArcImpossible ? Strings.Get("prompt.warn.arcImpossible") : null;
+        }
+    }
+
+    /// <summary>입력 상자 안내 글자: 회전각은 각도, 원 반지름은 반지름 또는 점, 그 밖은 좌표.</summary>
+    public string InputPlaceholder => Stage switch
+    {
+        EditStage.RotateAngle or EditStage.RotateEnd => Strings.Get("prompt.placeholder.angle"),
+        EditStage.CircleRadius => Strings.Get("prompt.placeholder.radius"),
+        _ => Strings.Get("label.pointInput"),
+    };
+
+    partial void OnInputTextChanged(string value)
+    {
+        if (Stage is EditStage.RotateAngle or EditStage.RotateEnd or EditStage.CircleRadius)
+        {
+            // Enter 전에도 입력값이 유효하면 미리보기가 따라온다.
+            OnPropertyChanged(nameof(PreviewLabel));
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
 
     /// <summary>커서의 도면 좌표(스냅 반영). 미리보기 끝점.</summary>
     public Point2? Cursor { get; set; }
@@ -71,7 +198,15 @@ public sealed partial class EditController : ObservableObject
             {
                 EditStage.SelectObjects when Tool == EditTool.ChangeLayer => Strings.Get("prompt.selectLayerObjects"),
                 EditStage.SelectObjects => Strings.Format("prompt.selectThenEnter", ("command", cmd)),
+                EditStage.BasePoint when Tool == EditTool.Rotate => Strings.Get("prompt.rotateBase"),
                 EditStage.BasePoint => Strings.Format("prompt.basePoint", ("command", cmd)),
+                EditStage.RotateAngle => Strings.Get("prompt.rotateAngle"),
+                EditStage.RotateEnd => Strings.Get("prompt.rotateEnd"),
+                EditStage.CircleCenter => Strings.Get("prompt.circleCenter"),
+                EditStage.CircleRadius => Strings.Get("prompt.circleRadius"),
+                EditStage.ArcStart => Strings.Get("prompt.arcStart"),
+                EditStage.ArcMid => Strings.Get("prompt.arcMid"),
+                EditStage.ArcEnd => Strings.Get("prompt.arcEnd"),
                 EditStage.TargetPoint => Strings.Format("prompt.targetPoint", ("command", cmd), ("base", _base is { } b ? _d.FormatPoint(b) : string.Empty)),
                 EditStage.FirstPoint => Strings.Get("prompt.lineFirst"),
                 EditStage.NextPoint => Strings.Get("prompt.lineNext"),
@@ -87,6 +222,9 @@ public sealed partial class EditController : ObservableObject
         EditTool.Move => "tool.move",
         EditTool.Copy => "tool.copy",
         EditTool.Line => "tool.line",
+        EditTool.Rotate => "tool.rotate",
+        EditTool.Circle => "tool.circle",
+        EditTool.Arc => "tool.arc",
         _ => "tool.changeLayer",
     });
 
@@ -107,6 +245,7 @@ public sealed partial class EditController : ObservableObject
         {
             case EditTool.Move:
             case EditTool.Copy:
+            case EditTool.Rotate:
                 if (_d.Session.Selection.Count > 0)
                 {
                     Prepare();
@@ -129,6 +268,14 @@ public sealed partial class EditController : ObservableObject
                 break;
             case EditTool.Line:
                 Stage = EditStage.FirstPoint;
+                break;
+            case EditTool.Circle:
+                Stage = EditStage.CircleCenter;
+                WarnIfCurrentLayerHidden();
+                break;
+            case EditTool.Arc:
+                Stage = EditStage.ArcStart;
+                WarnIfCurrentLayerHidden();
                 break;
         }
 
@@ -169,14 +316,60 @@ public sealed partial class EditController : ObservableObject
     /// <summary>클릭·스냅으로 정한 점을 받는다.</summary>
     public bool SubmitPoint(Point2 p)
     {
+        if (BlockedWhileSaving())
+        {
+            return false;
+        }
+
         ErrorText = null;
         switch (Stage)
         {
             case EditStage.BasePoint:
                 _base = p;
                 _lastInput = p;
-                Stage = EditStage.TargetPoint;
+                Stage = Tool == EditTool.Rotate ? EditStage.RotateAngle : EditStage.TargetPoint;
                 break;
+            case EditStage.RotateAngle:
+                if (Distance(p, _base!.Value) <= DirectionTolerance + 1e-9)
+                {
+                    return Fail("err.rotateDirection");
+                }
+
+                _startDir = p;
+                _lastInput = p;
+                Stage = EditStage.RotateEnd;
+                break;
+            case EditStage.RotateEnd:
+                if (Distance(p, _base!.Value) <= DirectionTolerance + 1e-9)
+                {
+                    return Fail("err.rotateDirection");
+                }
+
+                return FinishRotate(AngleBetween(_base.Value, _startDir!.Value, p));
+            case EditStage.CircleCenter:
+                _base = p;
+                _lastInput = p;
+                Stage = EditStage.CircleRadius;
+                break;
+            case EditStage.CircleRadius:
+                return FinishCircle(Distance(p, _base!.Value));
+            case EditStage.ArcStart:
+                _arcStart = p;
+                _lastInput = p;
+                Stage = EditStage.ArcMid;
+                break;
+            case EditStage.ArcMid:
+                if (Distance(p, _arcStart!.Value) <= 1e-9)
+                {
+                    return Fail("err.arcMidSame");
+                }
+
+                _arcMid = p;
+                _lastInput = p;
+                Stage = EditStage.ArcEnd;
+                break;
+            case EditStage.ArcEnd:
+                return FinishArc(p);
             case EditStage.TargetPoint:
                 Finish(p - _base!.Value);
                 return true;
@@ -203,12 +396,29 @@ public sealed partial class EditController : ObservableObject
             return false;
         }
 
+        if (BlockedWhileSaving())
+        {
+            return false;
+        }
+
+        if (Stage is EditStage.RotateAngle or EditStage.RotateEnd)
+        {
+            return SubmitAngleText(text);
+        }
+
+        if (Stage == EditStage.CircleRadius && !LooksLikePoint(text))
+        {
+            return SubmitRadiusText(text);
+        }
+
         // 이동·복사의 기준점 단계에서 @로 시작하면 변위로 바로 적용한다(ui-guide 6절).
         var reference = Stage switch
         {
             EditStage.BasePoint => (Point2?)new Point2(0, 0),
-            EditStage.TargetPoint => _base,
+            EditStage.TargetPoint or EditStage.CircleRadius => _base,
             EditStage.NextPoint => _last,
+            EditStage.ArcMid => _arcStart,
+            EditStage.ArcEnd => _arcMid,
             _ => _lastInput,
         };
         var parsed = PointParser.Parse(text, reference);
@@ -220,7 +430,7 @@ public sealed partial class EditController : ObservableObject
         }
 
         InputText = string.Empty;
-        if (Stage == EditStage.BasePoint && parsed.IsRelative)
+        if (Stage == EditStage.BasePoint && parsed.IsRelative && Tool is EditTool.Move or EditTool.Copy)
         {
             ErrorText = null;
             Finish(parsed.Offset!.Value);
@@ -270,7 +480,9 @@ public sealed partial class EditController : ObservableObject
 
         if (targets.Count == 0)
         {
-            var message = Strings.Format("prompt.error.noEditable", ("command", CommandName));
+            var message = Tool == EditTool.Rotate
+                ? (excluded.Count > 0 ? Strings.Get("err.InvalidTarget.rotate") : Strings.Format("err.EmptyTarget.locked", ("command", CommandName)))
+                : Strings.Format("prompt.error.noEditable", ("command", CommandName));
             var warning = WarningText;
             Reset();
             ErrorText = message;
@@ -349,6 +561,190 @@ public sealed partial class EditController : ObservableObject
         return true;
     }
 
+    // ---- 회전·원·호 (ui-guide S-4 "회전·원·호의 입력·안내·오류") ------------------------------
+
+    private static readonly Regex NumberPattern = new(@"^-?(\d+(\.\d*)?|\.\d+)$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    private static double Distance(Point2 a, Point2 b) => Math.Sqrt(((a.X - b.X) * (a.X - b.X)) + ((a.Y - b.Y) * (a.Y - b.Y)));
+
+    /// <summary>기준점에서 본 시작 방향과 끝 방향의 각도 차(도, 반시계 +, -180 초과 180 이하).</summary>
+    private static double AngleBetween(Point2 pivot, Point2 start, Point2 end)
+    {
+        var a0 = Math.Atan2(start.Y - pivot.Y, start.X - pivot.X);
+        var a1 = Math.Atan2(end.Y - pivot.Y, end.X - pivot.X);
+        return Math.IEEERemainder((a1 - a0) * 180 / Math.PI, 360);
+    }
+
+    private static double? TryParseNumber(string? text)
+    {
+        var t = (text ?? string.Empty).Trim();
+        return NumberPattern.IsMatch(t) && double.TryParse(t, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var v) && double.IsFinite(v)
+            ? v
+            : null;
+    }
+
+    private static double? TryParseAngle(string? text) => TryParseNumber(text);
+
+    private static double? TryParseRadius(string? text) =>
+        TryParseNumber(text) is { } r && r > 0 && r <= AddCircleCommand.MaxRadius ? r : null;
+
+    private static bool LooksLikePoint(string? text) => (text ?? string.Empty).Contains(',', StringComparison.Ordinal) || (text ?? string.Empty).TrimStart().StartsWith('@');
+
+    private bool Fail(string key)
+    {
+        ErrorText = Strings.Get(key);
+        NotifyChanged();
+        return false;
+    }
+
+    /// <summary>회전·원·호 도중 저장이 시작되었거나 읽기 전용이면 입력을 받지 않고 명령을 끝낸다(AC-130·AC-138·AC-146).</summary>
+    private bool BlockedWhileSaving()
+    {
+        if (Tool is not (EditTool.Rotate or EditTool.Circle or EditTool.Arc) || _d.IsEditAllowed)
+        {
+            return false;
+        }
+
+        _d.NotifyEditBlocked();
+        Cancel();
+        return true;
+    }
+
+    private void WarnIfCurrentLayerHidden()
+    {
+        if (_d.Model.Layers.TryGetValue(_d.Session.CurrentLayer, out var layer) && (!layer.IsOn || layer.IsFrozen))
+        {
+            WarningText = Strings.Get("prompt.warn.currentLayerHidden");
+        }
+    }
+
+    private bool IsCurrentLayerHidden() =>
+        _d.Model.Layers.TryGetValue(_d.Session.CurrentLayer, out var layer) && (!layer.IsOn || layer.IsFrozen);
+
+    private bool SubmitAngleText(string? text)
+    {
+        if (TryParseAngle(text) is not { } deg)
+        {
+            return Fail("err.InvalidArgument.angle");
+        }
+
+        InputText = string.Empty;
+        return FinishRotate(deg);
+    }
+
+    private bool SubmitRadiusText(string? text)
+    {
+        if (TryParseNumber(text) is not { } r)
+        {
+            return Fail("err.InvalidArgument.radius");
+        }
+
+        InputText = string.Empty;
+        return FinishCircle(r);
+    }
+
+    private bool FinishRotate(double degrees)
+    {
+        var cmd = new RotateCommand(_d.Session.Selection.Handles, _base!.Value, degrees * Math.PI / 180);
+        var result = _d.Session.Stack.Execute(cmd);
+        if (!result.IsSuccess)
+        {
+            var key = result.Error switch
+            {
+                ErrorCode.NoChange => "err.NoChange.rotate",
+                ErrorCode.InvalidArgument => "err.InvalidArgument.angle",
+                ErrorCode.InvalidTarget => "err.InvalidTarget.rotate",
+                ErrorCode.DocumentReadOnly => "error.DocumentReadOnly",
+                _ => null,
+            };
+            var message = result.Error == ErrorCode.EmptyTarget
+                ? Strings.Format("err.EmptyTarget.locked", ("command", CommandName))
+                : Strings.Get(key ?? "prompt.error.editFailed");
+            if (result.Error is ErrorCode.NoChange or ErrorCode.InvalidArgument)
+            {
+                ErrorText = message;
+                NotifyChanged();
+                return false; // 그 단계에 머문다.
+            }
+
+            Reset();
+            ErrorText = message;
+            NotifyChanged();
+            return false;
+        }
+
+        var status = Strings.Format("status.rotated", ("n", cmd.TouchedHandles.Count), ("angle", _d.FormatNumber(degrees)));
+        if (cmd.SkippedLocked > 0)
+        {
+            status += " " + Strings.Format("status.skippedLocked", ("n", cmd.SkippedLocked));
+        }
+
+        if (cmd.SkippedUnsupported.Count > 0)
+        {
+            status += " " + Strings.Format(
+                "status.skippedUnsupported",
+                ("n", cmd.SkippedUnsupported.Values.Sum()),
+                ("kinds", string.Join(", ", cmd.SkippedUnsupported.Select(kv => kv.Key + " " + kv.Value))));
+        }
+
+        Reset();
+        NotifyChanged();
+        _d.RequestStatus(status);
+        return true;
+    }
+
+    private bool FinishCircle(double radius)
+    {
+        if (!double.IsFinite(radius) || radius <= 0 || radius > AddCircleCommand.MaxRadius)
+        {
+            return Fail("err.InvalidArgument.radius");
+        }
+
+        var result = _d.Session.Stack.Execute(new AddCircleCommand(_d.Session, _base!.Value, radius));
+        if (!result.IsSuccess)
+        {
+            return Fail(DrawErrorKey(result.Error));
+        }
+
+        var hidden = IsCurrentLayerHidden();
+        Reset();
+        NotifyChanged();
+        _d.RequestStatus(hidden
+            ? Strings.Format("status.drawnHidden", ("kind", Strings.Get("tool.circle")))
+            : Strings.Format("status.circleDrawn", ("r", _d.FormatNumber(radius))));
+        return true;
+    }
+
+    private bool FinishArc(Point2 end)
+    {
+        var start = _arcStart!.Value;
+        var mid = _arcMid!.Value;
+        var result = _d.Session.Stack.Execute(new AddArcCommand(_d.Session, start, mid, end));
+        if (!result.IsSuccess)
+        {
+            return Fail(DrawErrorKey(result.Error));
+        }
+
+        var radius = ArcGeometry.FromThreePoints(start, mid, end, 0.001, AddCircleCommand.MaxRadius)?.Radius ?? 0;
+        var hidden = IsCurrentLayerHidden();
+        Reset();
+        NotifyChanged();
+        _d.RequestStatus(hidden
+            ? Strings.Format("status.drawnHidden", ("kind", Strings.Get("tool.arc")))
+            : Strings.Format("status.arcDrawn", ("r", _d.FormatNumber(radius))));
+        return true;
+    }
+
+    /// <summary>원·호 그리기 거절 코드 → 문구 키(ui-guide 11.3b 연결표). 명령은 마지막 단계에 머문다.</summary>
+    private string DrawErrorKey(ErrorCode? error) => error switch
+    {
+        ErrorCode.LayerLocked => "err.LayerLocked.draw",
+        ErrorCode.DegenerateGeometry => "err.DegenerateGeometry",
+        ErrorCode.InvalidArgument => Tool == EditTool.Circle ? "err.InvalidArgument.radius" : "err.DegenerateGeometry",
+        ErrorCode.DocumentReadOnly => "error.DocumentReadOnly",
+        _ => "prompt.error.editFailed",
+    };
+
     private void Reset()
     {
         Tool = EditTool.None;
@@ -356,6 +752,9 @@ public sealed partial class EditController : ObservableObject
         _targets = [];
         _base = null;
         _last = null;
+        _startDir = null;
+        _arcStart = null;
+        _arcMid = null;
         ErrorText = null;
         WarningText = null;
         InputText = string.Empty;
@@ -368,6 +767,8 @@ public sealed partial class EditController : ObservableObject
         OnPropertyChanged(nameof(PromptText));
         OnPropertyChanged(nameof(HintText));
         OnPropertyChanged(nameof(PreviewFrom));
+        OnPropertyChanged(nameof(InputPlaceholder));
+        OnPropertyChanged(nameof(PreviewLabel));
         Changed?.Invoke(this, EventArgs.Empty);
     }
 }

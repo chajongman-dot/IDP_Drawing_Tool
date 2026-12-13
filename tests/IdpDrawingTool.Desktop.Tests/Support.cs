@@ -284,6 +284,17 @@ internal sealed class FakeDialogs : IDialogService
         return Task.FromResult(ok);
     }
 
+    public List<StyleDialogViewModel> Styles { get; } = [];
+
+    /// <summary>색·선종류 창 시험 동작: 모델을 채우고 <c>TryApply()</c>를 부른다. 기본은 취소.</summary>
+    public Func<StyleDialogViewModel, bool> OnStyle { get; set; } = _ => false;
+
+    public Task<bool> ShowStyleAsync(StyleDialogViewModel model)
+    {
+        Styles.Add(model);
+        return Task.FromResult(OnStyle(model));
+    }
+
     public Task ShowHelpAsync(HelpViewModel model)
     {
         HelpShown.Add(model);

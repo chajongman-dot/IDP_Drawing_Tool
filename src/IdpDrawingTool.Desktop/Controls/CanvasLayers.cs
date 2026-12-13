@@ -124,10 +124,10 @@ public sealed class OverlayLayer : Control
         }
 
         using var paint = Dashed(pal.Selection, pal.HighlightWidth, pal.SelectionDash, pal.SelectionGap);
-        DrawOutlines(canvas, vm, vm.Session.Selection.Handles, paint, new Vector2(0, 0));
+        DrawOutlines(canvas, vm, vm.Session.Selection.Handles, paint, p => p);
     }
 
-    /// <summary>편집 미리보기: 이동·복사 유령(점선), 고무줄 선, 스냅 글자.</summary>
+    /// <summary>편집 미리보기: 이동·복사·회전 유령(점선), 고무줄 선, 원·호 미리보기, 커서 옆 라벨.</summary>
     private void DrawEdit(SKCanvas canvas, DrawingViewModel vm, CanvasPalette pal)
     {
         var edit = vm.Edit;
@@ -136,26 +136,82 @@ public sealed class OverlayLayer : Control
             return;
         }
 
+        using var rubber = Dashed(pal.Preview, 1, pal.PreviewDash, pal.PreviewDash);
+        var (cx, cy) = vm.Viewport.ToScreen(cursor);
         if (edit.PreviewFrom is { } from)
         {
             var (fx, fy) = vm.Viewport.ToScreen(from);
-            var (cx, cy) = vm.Viewport.ToScreen(cursor);
-            using var rubber = Dashed(pal.Preview, 1, pal.PreviewDash, pal.PreviewDash);
             canvas.DrawLine((float)fx, (float)fy, (float)cx, (float)cy, rubber);
-            if (edit.GhostHandles.Count > 0)
+            if (edit.Stage == EditStage.TargetPoint && edit.GhostHandles.Count > 0)
             {
-                DrawOutlines(canvas, vm, edit.GhostHandles, rubber, cursor - from);
+                var delta = cursor - from;
+                DrawOutlines(canvas, vm, edit.GhostHandles, rubber, p => p + delta);
             }
+        }
+
+        if (edit.PreviewRotation is { } angle && edit.RotationPivot is { } pivot)
+        {
+            if (edit.StartDirectionPoint is { } dir)
+            {
+                var (px, py) = vm.Viewport.ToScreen(pivot);
+                var (dx, dy) = vm.Viewport.ToScreen(dir);
+                canvas.DrawLine((float)px, (float)py, (float)dx, (float)dy, rubber);
+            }
+
+            var (cos, sin) = (Math.Cos(angle), Math.Sin(angle));
+            DrawOutlines(canvas, vm, edit.GhostHandles, rubber, p => new Point2(pivot.X + (((p.X - pivot.X) * cos) - ((p.Y - pivot.Y) * sin)), pivot.Y + (((p.X - pivot.X) * sin) + ((p.Y - pivot.Y) * cos))));
+        }
+
+        if (edit.PreviewCircle is { } circle)
+        {
+            var (ox, oy) = vm.Viewport.ToScreen(circle.Center);
+            canvas.DrawCircle((float)ox, (float)oy, (float)(circle.Radius * vm.Viewport.PixelsPerUnit), rubber);
+        }
+
+        if (edit.PreviewArc is { } arc)
+        {
+            var sweep = arc.EndAngle - arc.StartAngle;
+            if (sweep <= 0)
+            {
+                sweep += 2 * Math.PI;
+            }
+
+            var steps = 96;
+            var pts = new SKPoint[steps + 1];
+            for (var i = 0; i <= steps; i++)
+            {
+                var a = arc.StartAngle + (sweep * i / steps);
+                var (sx, sy) = vm.Viewport.ToScreen(new Point2(arc.Center.X + (arc.Radius * Math.Cos(a)), arc.Center.Y + (arc.Radius * Math.Sin(a))));
+                pts[i] = new SKPoint((float)sx, (float)sy);
+            }
+
+            canvas.DrawPoints(SKPointMode.Polygon, pts, rubber);
+        }
+
+        if (edit.PreviewLabel is { } label)
+        {
+            DrawLabel(canvas, label, (float)cx + 14, (float)cy + 22, pal);
         }
     }
 
-    private static void DrawOutlines(SKCanvas canvas, DrawingViewModel vm, IEnumerable<Handle> handles, SKPaint paint, Vector2 offset)
+    /// <summary>커서 옆 값 라벨(cad-label 상자: 배경 반대색 바탕 + 글자).</summary>
+    private static void DrawLabel(SKCanvas canvas, string text, float x, float y, CanvasPalette pal)
+    {
+        using var font = new SKFont(SKTypeface.Default, 12);
+        using var fg = new SKPaint { Color = pal.LabelText, IsAntialias = true };
+        var width = fg.MeasureText(text) * (font.Size / fg.TextSize) + 8;
+        using var bg = new SKPaint { Color = pal.LabelBg, Style = SKPaintStyle.Fill };
+        canvas.DrawRect(x, y - 13, width, 18, bg);
+        canvas.DrawText(text, x + 4, y, font, fg);
+    }
+
+    private static void DrawOutlines(SKCanvas canvas, DrawingViewModel vm, IEnumerable<Handle> handles, SKPaint paint, Func<Point2, Point2> map)
     {
         var display = vm.Display;
         var vp = vm.Viewport;
         SKPoint S(SKPoint p)
         {
-            var (x, y) = vp.ToScreen(new Point2(p.X + display.LocalOrigin.X + offset.X, p.Y + display.LocalOrigin.Y + offset.Y));
+            var (x, y) = vp.ToScreen(map(new Point2(p.X + display.LocalOrigin.X, p.Y + display.LocalOrigin.Y)));
             return new SKPoint((float)x, (float)y);
         }
 

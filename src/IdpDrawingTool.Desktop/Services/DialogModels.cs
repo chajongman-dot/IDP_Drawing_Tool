@@ -200,6 +200,9 @@ public interface IDialogService
     /// <summary>레이어 고르기. 취소면 null.</summary>
     Task<string?> PickLayerAsync(LayerPickerViewModel model);
 
+    /// <summary>색·선종류(S-12). [적용]으로 명령이 성공했으면 true(<see cref="StyleDialogViewModel.Applied"/>).</summary>
+    Task<bool> ShowStyleAsync(StyleDialogViewModel model);
+
     /// <summary>도움말·단축키·정보(S-11).</summary>
     Task ShowHelpAsync(HelpViewModel model);
 }

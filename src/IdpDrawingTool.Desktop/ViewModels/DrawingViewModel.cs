@@ -242,6 +242,9 @@ public sealed partial class DrawingViewModel : ObservableObject
 
     public string FormatPoint(Point2 p) => Measure_Format(p.X) + ", " + Measure_Format(p.Y);
 
+    /// <summary>도면 소수 자릿수로 쓴 숫자(각도·반지름 안내).</summary>
+    public string FormatNumber(double v) => Measure_Format(v);
+
     public string FileName => Path.GetFileName(Document.Source.FullPath);
 
     public bool NeedsInitialFit

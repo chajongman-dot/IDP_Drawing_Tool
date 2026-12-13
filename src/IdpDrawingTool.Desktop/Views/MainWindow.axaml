@@ -24,6 +24,7 @@
     <KeyBinding Gesture="Ctrl+Y" Command="{Binding RedoCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+Z" Command="{Binding RedoCommand}" />
     <KeyBinding Gesture="Ctrl+L" Command="{Binding StartEditCommand}" CommandParameter="ChangeLayer" />
+    <KeyBinding Gesture="Ctrl+Shift+L" Command="{Binding ShowStyleCommand}" />
     <KeyBinding Gesture="F5" Command="{Binding RecompareCommand}" />
     <KeyBinding Gesture="Ctrl+E" Command="{Binding ExportDiffCommand}" />
     <KeyBinding Gesture="Ctrl+OemComma" Command="{Binding ShowSettingsCommand}" />
@@ -84,8 +85,12 @@
         <MenuItem Header="{DynamicResource menu.edit.move}" InputGesture="M" Command="{Binding StartEditCommand}" CommandParameter="Move" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" />
         <MenuItem Header="{DynamicResource menu.edit.copy}" InputGesture="C" Command="{Binding StartEditCommand}" CommandParameter="Copy" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" />
         <MenuItem Header="{DynamicResource menu.edit.line}" InputGesture="L" Command="{Binding StartEditCommand}" CommandParameter="Line" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" />
+        <MenuItem Header="{DynamicResource menu.edit.circle}" InputGesture="O" Command="{Binding StartEditCommand}" CommandParameter="Circle" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.Edit.Circle" />
+        <MenuItem Header="{DynamicResource menu.edit.arc}" InputGesture="A" Command="{Binding StartEditCommand}" CommandParameter="Arc" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.Edit.Arc" />
+        <MenuItem Header="{DynamicResource menu.edit.rotate}" InputGesture="R" Command="{Binding StartEditCommand}" CommandParameter="Rotate" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.Edit.Rotate" />
         <MenuItem Header="{DynamicResource menu.edit.editText}" InputGesture="F2" Command="{Binding EditTextCommand}" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" />
         <MenuItem Header="{DynamicResource menu.edit.changeLayer}" InputGesture="Ctrl+L" Command="{Binding StartEditCommand}" CommandParameter="ChangeLayer" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" />
+        <MenuItem Header="{DynamicResource menu.edit.style}" InputGesture="Ctrl+Shift+L" Command="{Binding ShowStyleCommand}" IsEnabled="{Binding IsBarStyleEnabled}" ToolTip.Tip="{Binding BarStyleTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.Edit.Style" />
       </MenuItem>
       <MenuItem Header="{DynamicResource menu.view}" AutomationProperties.AutomationId="S4.Menu.View">
         <MenuItem Header="{DynamicResource menu.view.zoomExtents}" InputGesture="Home" Command="{Binding ZoomExtentsCommand}" IsEnabled="{Binding HasDrawing}" />
@@ -288,7 +293,7 @@
           <Border Grid.Row="1" MinHeight="32" Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="0,1,0,0">
             <DockPanel Margin="8,0">
               <TextBox Name="PointInput" DockPanel.Dock="Right" Width="200" MinHeight="24" Margin="8,2,0,2" VerticalAlignment="Center"
-                       IsVisible="{Binding Drawing.Edit.NeedsPoint}" Text="{Binding Drawing.Edit.InputText, Mode=TwoWay}" Watermark="{DynamicResource label.pointInput}"
+                       IsVisible="{Binding Drawing.Edit.NeedsPoint}" Text="{Binding Drawing.Edit.InputText, Mode=TwoWay}" Watermark="{Binding Drawing.Edit.InputPlaceholder}"
                        KeyDown="OnPointInputKeyDown" AutomationProperties.AutomationId="S4.Prompt.Input" />
               <TextBlock DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource BrushDanger}"
                          Text="{Binding Drawing.Edit.ErrorText}" IsVisible="{Binding Drawing.Edit.ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
