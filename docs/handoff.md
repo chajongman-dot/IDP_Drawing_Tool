@@ -1,11 +1,11 @@
 # 회사 PC 이어받기
 
-회사에서는 이 저장소를 Bitbucket으로 옮겨 계속 개발한다. 회사 CI는 Jenkins/Bamboo, 패키지는 사내 미러를 쓴다. (devops가 최신으로 유지. 최종 갱신 2026-12-13, 버전 0.2.0, devops 2차, 브랜치 `feature/more-edit-tools`)
+회사에서는 이 저장소를 Bitbucket으로 옮겨 계속 개발한다. 회사 CI는 Jenkins/Bamboo, 패키지는 사내 미러를 쓴다. (devops가 최신으로 유지. 최종 갱신 2026-12-13, 버전 0.3.0, devops 2차, 브랜치 `feature/i18n-language`)
 
 이 앱은 **데스크톱 독립 앱**이다. 서버·DB·로그인·API가 없으므로 Docker, 마이그레이션, `/health`, 계약 테스트, E2E 단계가 없다. 사내 정보(회사 이름, URL, 계정, 사내 경로)는 이 저장소에 쓰지 않고 자리표시자 `<사내값>`으로 둔다.
 
 ## 0. 먼저 알아 둘 것 (정직한 현황)
-- 자동 시험 852개(Core 370, Dwg 138, Desktop 344; 0.1.0 때는 540개)와 린트·빌드는 **Mac에서만** 실행했다. 새 기능(0.2.0)의 AC별 결과는 `docs/test-results-more-edit-tools.md`.
+- 자동 시험 929개(Core 377, Dwg 138, Desktop 414; 0.2.0 때 852개, 0.1.0 때 540개)와 린트·빌드는 **Mac에서만** 실행했다. 0.2.0의 AC별 결과는 `docs/test-results-more-edit-tools.md`, 0.3.0(화면 언어)은 `docs/test-results-i18n-language.md`.
 - **한 번도 실행되지 않은 것**: `scripts/*.ps1` 전부, `.github/workflows/ci.yml`(GitHub Actions), `ci/Jenkinsfile`. 문법·동작은 `.sh`와 같게 짠 것이고 실제 Windows·CI 서버에서 처음 돌릴 때 고칠 곳이 나올 수 있다.
 - **사람이 확인하지 못한 것**: ZWCAD 2024에서 이 앱이 저장한 DWG가 열리는지, ZWCAD 개정본에서 핸들이 유지되는지, Windows 실제 창 동작, 기준 PC 성능. 8절에 표로 모았다.
 - 코드 서명, 번들 한글 글꼴은 미정이다(9절).
@@ -17,8 +17,8 @@ cd <저장소>.git
 git push --mirror <Bitbucket 저장소 URL>
 ```
 - 이전 후: main 브랜치 보호, PR 기본 설명에 `docs/templates/pr-template.md` 내용 등록
-- 이후 PR은 Bitbucket 웹 화면에서 만든다. 팀장 지침의 `gh pr create`/`gh pr review`는 쓰지 못하므로, PR 본문은 `docs/templates/pr-template.md` 형식(PR 초안: 0.1.0 `docs/reviews/pr-body-feature-requirements.md`, 0.2.0 `docs/reviews/pr-body-feature-more-edit-tools.md`)을 붙여 넣고, 리뷰 기록은 `docs/reviews/<브랜치>-r<회차>.md`로 남긴다. 머지·승인은 사람이 한다.
-- **브랜치 머지 순서**: PR #1(`feature/requirements`, 0.1.0) → `feature/edit-toolbar`(편집 도구 막대) → `feature/more-edit-tools`(0.2.0). 뒤 브랜치는 앞 브랜치 위에 쌓여 있어, 앞이 머지되기 전에 `main` 기준으로 PR을 만들면 앞 변경이 함께 보인다. 쌓인 PR이면 기준 브랜치를 바로 앞 브랜치로 둔다.
+- 이후 PR은 Bitbucket 웹 화면에서 만든다. 팀장 지침의 `gh pr create`/`gh pr review`는 쓰지 못하므로, PR 본문은 `docs/templates/pr-template.md` 형식(PR 초안: 0.1.0 `docs/reviews/pr-body-feature-requirements.md`, 0.2.0 `docs/reviews/pr-body-feature-more-edit-tools.md`, 0.3.0 `docs/reviews/pr-body-feature-i18n-language.md`)을 붙여 넣고, 리뷰 기록은 `docs/reviews/<브랜치>-r<회차>.md`로 남긴다. 머지·승인은 사람이 한다.
+- **브랜치 머지 순서**: PR #1(`feature/requirements`, 0.1.0) → `feature/edit-toolbar`(편집 도구 막대) → `feature/more-edit-tools`(0.2.0) → `feature/i18n-language`(0.3.0). 뒤 브랜치는 앞 브랜치 위에 쌓여 있어, 앞이 머지되기 전에 `main` 기준으로 PR을 만들면 앞 변경이 함께 보인다. 쌓인 PR이면 기준 브랜치를 바로 앞 브랜치로 둔다.
 - `.claude/`(에이전트·스킬)는 git에서 제외되어 있어 이전되지 않는다. `AGENTS.md`가 안내하는 스택 규칙 파일(`.claude/skills/*/SKILL.md`)이 필요하면 팀 저장소(sw_agent_team)의 `.claude/skills/`를 회사 PC의 프로젝트 폴더에 직접 복사한다(커밋하지 않는다).
 
 ## 2. 개발 환경과 패키지 미러 (사내 주소는 저장소에 쓰지 않는다)
@@ -142,6 +142,46 @@ git push --mirror <Bitbucket 저장소 URL>
 | 31 | CI Windows 러너에서 `test.ps1` 실행(`WindowsOnly` 시험 포함), Mac 시험과 결과가 같은지 | 4.1절 |
 | 32 | 시험 Trait와 requirements AC 번호 표본 대조(리뷰 Q3), architecture 변경(ErrorCode 6개 등)은 반영됨(`docs/architecture.md` 17절) | |
 
+### 8.5 화면 언어(F-40, 0.3.0) 사람 확인 — 이 절이 원본이다
+이 기능은 auto dev로 진행되어 아래가 전부 사람 확인 전이다. status·test-plan·PR 본문·`docs/test-results-i18n-language.md`에는 요약과 이 절 링크만 둔다. 시험 ID L-M은 `docs/test-plan.md` 1.8.4절. **Windows 확인 5항목(33~37번)의 절차서·합격 기준·결과 기입란은 `docs/spikes/human-check-i18n.md`.**
+
+#### 8.5.1 Windows PC에서 확인 (L-M01~L-M05)
+| # | 항목 | 시험 ID | 기준 | 실패하면 |
+|---|---|---|---|---|
+| 33 | 언어 전환 시간: S-4 선 2만 개, S-6 차이 1,000건에서 p95 | L-M01 (AC-178) | 1초 이하. Mac 실측 20~106ms는 참고 | 갱신 범위 축소(큰 도면에서는 `DrawingViewModel`·레이어 항목 통지 범위 재검토, 리뷰 N3) |
+| 34 | 한↔영 10왕복 뒤 메모리 증가 | L-M02 (AC-178) | 1MB 이하(Mac은 GC 잡음 ±2~4MB라 판정 못 함) | 통지 대상 해제(`LanguageNotifier`) 점검 |
+| 35 | 실제 글꼴(Segoe UI·맑은 고딕)에서 사전의 비ASCII 기호 24종 글리프, 한↔영 줄 높이 점프 | L-M03 (AC-191) | 두부 글자·□·? 0, 줄 높이 점프 없음 | 기호를 벡터 아이콘으로 교체(6종은 이미 교체) 또는 글꼴 목록 조정 |
+| 36 | 배율 100·150·200%와 최소 창 1024×680에서 두 언어의 모든 화면 잘림·겹침·스크롤 | L-M04 (AC-177·192) | `artifacts/i18n-screenshots/`(자동 시험이 만든 한·영 12화면 스크린샷)와 대조해 새 잘림 없음. **영어 대화상자 S-7·S-9·S-10·S-12는 자동 시험이 없으므로 여기서 직접 열어 본다**(아래 40번) | 해당 화면 길이 예산·고정 폭 보정 |
+| 37 | 열린 메뉴·툴팁의 전환 깜빡임, 전환 직후 내레이터의 이름 재낭독 | L-M05 (AC-178·180·190) | 깜빡임이 거슬리지 않음 | 열린 팝업 닫고 전환 |
+
+#### 8.5.2 그 밖의 사람 확인 (L-M06~L-M08, 번역·환경)
+| # | 항목 | 시험 ID | 비고 |
+|---|---|---|---|
+| 38 | **영어 번역 품질**: 용어표(`docs/ui-guide.md` 11.7)와 일치, 어색한 문구. 영어 사용자 시나리오 1회(열기 → 편집 → 비교 → CSV) | L-M06 (AC-183·187) | 영어 가능한 사람. 번역은 AI가 썼다 |
+| 38a | **번역이 불확실하다고 표시된 14키**(`src/IdpDrawingTool.Desktop/Resources/Strings.en.axaml` 맨 위 주석): `s9.note`, `save.version.defaultNote`, `prompt.rotateAngle`, `prompt.circleRadius`, `btn.closeAndReopen`(Reopen), `btn.discardContinue`(Discard), `btn.compareWithoutSave`(Don't Save), `btn.saveThenCompare`(Save+Compare), `status.decimals`, `s6.positionNone`, `diff.prop.LayerOn`(Visibility), `label.font.default`, `dlg.style.current.more`, `prop.ratio` | L-M06 | 먼저 이 14개만 보면 된다 |
+| 39 | OS 표시 언어가 한국어/영어인 Windows에서 첫 실행 언어(설정 파일 삭제 후) | L-M07 (AC-182) | PC 2대 또는 표시 언어 변경. 규칙: `ko`·`ko-KR` → 한국어, 그 밖 → English |
+| 39a | 영어로 내보낸 CSV를 엑셀에서 열기: 한글 레이어 이름·머리글이 깨지지 않음(UTF-8 BOM) | L-M08 (AC-194) | |
+
+#### 8.5.3 자동 시험이 덮지 못해 사람으로 넘긴 것 (QA "통과(공백)" 5건, `docs/test-results-i18n-language.md` 4절)
+| # | 항목 | 관련 AC | 상태 |
+|---|---|---|---|
+| 40 | **영어 대화상자 S-7(저장 버전)·S-9·S-10·S-12(색·선종류) 화면**: 1024×680에서 잘림·겹침 없는지, 이동·복사·회전·원·호 값 입력, 글꼴 대체 현황, 비교 설정 대화상자를 영어로 띄워 문구 확인 | AC-179·192 | 자동 시험 없음(키 존재만 확인). 리뷰 r1 R4: 위험 중간 |
+| 41 | 모달 대화상자가 열려 있을 때 주 창 입력이 실제로 막히는지, 모달 중 전환 | AC-185 | 소유 관계만 시험함(플랫폼 계약). 위험 낮음 |
+| 42 | 기존 메뉴 액세스 키(`Alt+F` 등) 동작 불변 | AC-189 | 자동 시험 없음. Space/Enter로 언어 변경은 리뷰 r1 처리 때 시험이 추가되었다(`docs/auto-dev-log.md` 18:19 행, 929개에 포함) |
+| 43 | 저장 불가 상태·배치(종이 공간) 탭에서 언어 전환과 사유 문구 | AC-197 | 저장 불가 상태 제목은 리뷰 뒤 시험 추가. 배치 탭은 자동 시험 없음 |
+
+#### 8.5.4 결정·호환·알려진 한계
+| # | 항목 | 내용 |
+|---|---|---|
+| 44 | **큰 도면에서 전환 지연** (리뷰 N3) | `ViewModelBase`가 `DrawingViewModel`·`LayerItemViewModel`·`FilterChoice`까지 넓어져 한 번의 통지로 레이어 수천 개가 다시 읽힌다. 33번 측정에 큰 도면(레이어 수천 개)을 포함해 확인 |
+| 45 | **CSV 기본 파일 이름 형식 변경** (코드로 확인) | 이전 `<A>-<B>-diff.csv`에서 `<접두어>_<A>_<B>_<yyyyMMdd-HHmm>.csv`로 바뀌었다. 접두어는 한국어 `비교`, 영어 `compare`이고 A·B 부분은 파일 이름 그대로다. 이 파일 이름을 읽어 자동 처리하는 사내 스크립트·규칙이 있으면 영향받는다(이 저장소에는 없음). 사용자는 저장 대화상자에서 이름을 바꿀 수 있다 |
+| 46 | **CSV 머리글·비교 종류 이름이 선택 언어를 따름** (기본 방침 `[가정]`) | 언어가 다른 CSV를 자동 처리해야 하면 영어 고정 선택지가 필요하다(`docs/architecture.md` 5.10.3). 한국어 CSV는 기존과 바이트 동일(시험 확인) |
+| 47 | **`settings.json` 호환(`AppSettings.DefaultFontName`)** | 기본값이 `"bundled"`로 바뀌었다. 옛 값이 저장된 `settings.json`은 `IsBundledFont`·검증기·`FontResolver.Concrete`가 인정한다(리뷰 r1 확인). 새 키 `Language`는 `ko`·`en`만 인정하고 다른 값은 오류 없이 무시해 OS 언어 규칙을 따른다. 설정 쓰기가 실패하면 선택은 유지되고 알림 띠만 뜬다 |
+| 48 | **R3 중복 키 12쌍 보류** | `entity.kind.*`와 `label.entityKind.*`가 같은 값으로 중복(`Strings.axaml`, 영어 사전도 동일). `entity.kind.*`는 `LocalizedDiffTextFormatter`에서만 쓴다. 한쪽만 번역이 바뀔 위험이 있어 나중에 `label.entityKind.*`로 통일하고 키 집합 시험을 줄일 것(번역 변경 금지 규칙 때문에 이번 범위 밖) |
+| 49 | **"다음에 열 때부터 새 언어"인 일회성 목록** | 오류·확인·값 입력·진행 같은 일회성 모달은 이미 열린 것은 그대로 두고 다음에 열 때 새 언어다. 설정(S-8)이 열린 채 바뀌는 것은 설정 창뿐이다. 이미 표시 중인 알림 띠·상태 안내는 새 언어로 다시 그려진다(AC-180, 리뷰 R1로 스타일 적용 상태 안내까지 수정). 열린 일회성 모달 전체 목록은 `docs/ui-guide.md` 4.0.2절 "모달 중" 항목과 코드 확인이 필요하며 이 문서에서 전수 확인하지 못함 |
+| 50 | 영어 번역은 AI가 작성, 사용자 매뉴얼 영어판은 이번 범위 제외, 영어 앱 이름 임시 `Drawing Tool` | 38번과 같이 검토 |
+| 51 | S-6 도구 모음의 영어 단축 별칭(`Previous`/`Next`/`Close` 등)을 쓰는 것이 AC-173과 충돌하는지 | 스파이크 SP-12의 열린 질문(`docs/spikes/results-sp11-sp12.md`). 최종 채택 내용은 `docs/ui-guide.md` 11.7절을 따르며, 실제 Windows 화면에서 확인한 적은 없다 |
+
 ## 9. 알려진 위험·미정
 - **재읽기 객체 수 비교 오탐 가능성**: 저장 검증이 모델 공간 엔티티 수를 비교한다. ACadSharp가 읽되 쓰지 못하는 객체가 든 도면의 정상 저장이 `SaveFailed`가 될 수 있다(원본 파일은 보존). 8.1의 7번으로 확인.
 - **대량 복사 후 저장 UI 멈춤**: 도면 반영(`ChangeApplier.Apply`)이 UI 스레드에서 돈다(Core 상태를 UI 스레드에서만 바꾸는 불변식 때문). 8.3의 17번.
@@ -152,6 +192,7 @@ git push --mirror <Bitbucket 저장소 URL>
 - 이 앱이 만든 DWG를 ZWCAD가 여는지는 아직 사람이 확인하지 않았다. 배포 전 8.1의 1·2번이 선행 조건이다.
 
 ## 10. 수정할 때 알아둘 것
+- **0.3.0 인수 내용(화면 언어)**: 실행·배포·CI 방법은 바뀌지 않았고 새 패키지 의존성도 없다(스파이크 프로젝트 `spikes/SP-11-i18n-switch/`만 추가). 영어 사전 `src/IdpDrawingTool.Desktop/Resources/Strings.en.axaml`(697키, 한국어 `Strings.axaml`과 같은 키 집합을 시험이 확인), 전환 인프라 `Services/LocalizationService.cs`. 사람 확인 항목은 위 8.5절, Windows 절차서 `docs/spikes/human-check-i18n.md`, 시험 결과 `docs/test-results-i18n-language.md`, 코드 리뷰 `docs/reviews/feature-i18n-language-r1.md`.
 - **0.2.0 인수 내용**: 실행·배포·CI 방법은 바뀌지 않았고 새 패키지 의존성도 없다(제품 `.csproj`·`Directory.Packages.props` 변경 없음, `THIRD-PARTY-NOTICES.md` 그대로). 새 시험 도면은 `tests/fixtures/newtools/`(6개), 스파이크 코드는 `spikes/SP-7-10-newtools/`(결과 `docs/spikes/SP-7-result.md`~`SP-10-result.md`), ZWCAD 확인용 파일은 `spikes/out/human/H4-new-tools/`(목록 `MANIFEST.md`, 절차 `docs/spikes/human-check-sp7-sp10.md`). 코드 리뷰 `docs/reviews/feature-more-edit-tools-r1.md`·`-r2.md`. 사람 확인 항목은 위 8.1절 9a~9d.
 - 설계 의도는 `docs/architecture.md`(16절 보류, 17절 변경 이력), 요구는 `docs/requirements.md`, 화면 규칙은 `docs/ui-guide.md`.
 - 코딩 규칙은 `AGENTS.md`, 명령은 `PROJECT.md` 5절. 의존성을 바꾸면 PR에 이유를 쓰고 `packages.lock.json`과 `THIRD-PARTY-NOTICES.md`도 갱신한다.
