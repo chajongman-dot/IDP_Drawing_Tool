@@ -82,6 +82,7 @@ public sealed class OverlayLayer : Control
         DrawSelection(canvas, vm, pal);
         DrawMeasure(canvas, vm, pal);
         DrawEdit(canvas, vm, pal);
+        DrawDragMove(canvas, vm, pal);
         DrawSnap(canvas, vm, pal);
         DrawRubber(canvas, pal);
         DrawZoomRect(canvas, vm.ZoomTool.Preview, pal);
@@ -125,6 +126,46 @@ public sealed class OverlayLayer : Control
 
         using var paint = Dashed(pal.Selection, pal.HighlightWidth, pal.SelectionDash, pal.SelectionGap);
         DrawOutlines(canvas, vm, vm.Session.Selection.Handles, paint, p => p);
+    }
+
+    /// <summary>끌어서 이동 미리보기(AC-245): 원래 위치는 그대로 두고 이동 후 모양을 점선으로 그린다. 1,000개를 넘으면 외곽선 상자로 줄인다(AC-255).</summary>
+    private static void DrawDragMove(SKCanvas canvas, DrawingViewModel vm, CanvasPalette pal)
+    {
+        if (!vm.IsDragMoving)
+        {
+            return;
+        }
+
+        var delta = vm.DragDelta;
+        using var paint = Dashed(pal.Preview, 1, pal.PreviewDash, pal.PreviewDash);
+        if (vm.DragTargets.Count <= DrawingViewModel.DragPreviewFullLimit)
+        {
+            DrawOutlines(canvas, vm, vm.DragTargets, paint, p => p + delta);
+            return;
+        }
+
+        var display = vm.Display;
+        SKRect? box = null;
+        foreach (var h in vm.DragTargets)
+        {
+            if (display.Index.TryGetValue(h, out var idx))
+            {
+                var b = display.Items[idx].Bounds;
+                box = box is { } u ? SKRect.Union(u, b) : b;
+            }
+        }
+
+        if (box is { } r)
+        {
+            SKPoint S(float x, float y)
+            {
+                var (sx, sy) = vm.Viewport.ToScreen(new Point2(x + display.LocalOrigin.X + delta.X, y + display.LocalOrigin.Y + delta.Y));
+                return new SKPoint((float)sx, (float)sy);
+            }
+
+            SKPoint[] corners = [S(r.Left, r.Top), S(r.Right, r.Top), S(r.Right, r.Bottom), S(r.Left, r.Bottom)];
+            canvas.DrawPoints(SKPointMode.Polygon, [.. corners, corners[0]], paint);
+        }
     }
 
     /// <summary>편집 미리보기: 이동·복사·회전 유령(점선), 고무줄 선, 원·호 미리보기, 커서 옆 라벨.</summary>

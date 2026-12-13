@@ -27,12 +27,17 @@ public sealed class DrawingCanvas : Panel
     private Point? _pressAt;
     private bool _pressShift;
     private bool _space;
+    private bool _dragCandidate;
+    private bool _dragBlocked;
+    private bool _dragStarted;
+    private static readonly Cursor MoveCursor = new(StandardCursorType.SizeAll);
+    private static readonly Cursor CrossCursor = new(StandardCursorType.Cross);
 
     public DrawingCanvas()
     {
         Focusable = true;
         ClipToBounds = true;
-        Cursor = new Cursor(StandardCursorType.Cross);
+        Cursor = CrossCursor;
         Children.Add(_static);
         Children.Add(_overlay);
         AutomationProperties.SetAutomationId(this, "Canvas.Main");
@@ -45,6 +50,9 @@ public sealed class DrawingCanvas : Panel
         get => GetValue(DrawingProperty);
         set => SetValue(DrawingProperty, value);
     }
+
+    /// <summary>이동 커서(선택된 객체 위, AC-254)를 보이는 중인가.</summary>
+    public bool ShowsMoveCursor => ReferenceEquals(Cursor, MoveCursor);
 
     /// <summary>시험용 진단(마지막 프레임).</summary>
     public int DrawnItems => _static.DrawnItems;
@@ -164,6 +172,10 @@ public sealed class DrawingCanvas : Panel
             {
                 _pressAt = p;
                 _pressShift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
+                var start = _pressShift ? DrawingViewModel.DragStart.None : vm.CheckDragStart(vm.Viewport.ToWorld(p.X, p.Y));
+                _dragCandidate = start == DrawingViewModel.DragStart.Allowed;
+                _dragBlocked = start == DrawingViewModel.DragStart.Blocked;
+                _dragStarted = false;
             }
 
             e.Pointer.Capture(this);
@@ -190,13 +202,62 @@ public sealed class DrawingCanvas : Panel
         {
             _ = vm.ZoomTool.PointerMove(p);
         }
+        else if (_dragStarted)
+        {
+            vm.UpdateDragMove(vm.Viewport.ToWorld(p.X, p.Y));
+            Cursor = MoveCursor;
+            _overlay.InvalidateVisual();
+            return;
+        }
+        else if (_pressAt is { } dragFrom && (_dragCandidate || _dragBlocked) && !_overlay.Rubber.HasValue
+            && (Math.Abs(p.X - dragFrom.X) >= DragThreshold || Math.Abs(p.Y - dragFrom.Y) >= DragThreshold))
+        {
+            if (_dragCandidate && vm.BeginDragMove(vm.Viewport.ToWorld(dragFrom.X, dragFrom.Y)))
+            {
+                _dragStarted = true;
+                vm.UpdateDragMove(vm.Viewport.ToWorld(p.X, p.Y));
+                Cursor = MoveCursor;
+                _overlay.InvalidateVisual();
+                return;
+            }
+
+            if (_dragBlocked && (vm.IsReadOnly || vm.IsSaveBlocked))
+            {
+                vm.NotifyEditBlocked(); // 읽기 전용·저장 불가: 안내만 하고 기존 선택 동작(AC-251)
+            }
+
+            _dragCandidate = _dragBlocked = false;
+            _overlay.Rubber = (dragFrom, p);
+        }
         else if (_pressAt is { } start && (Math.Abs(p.X - start.X) > DragThreshold || Math.Abs(p.Y - start.Y) > DragThreshold || _overlay.Rubber is not null) && !vm.Measure.IsActive)
         {
             _overlay.Rubber = (start, p);
         }
 
-        vm.UpdateCursor(vm.Viewport.ToWorld(p.X, p.Y));
+        var world = vm.Viewport.ToWorld(p.X, p.Y);
+        vm.UpdateCursor(world);
+        Cursor = _pressAt is null && !_space && vm.CheckDragStart(world) == DrawingViewModel.DragStart.Allowed ? MoveCursor : CrossCursor;
         _overlay.InvalidateVisual();
+    }
+
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        if (_dragStarted)
+        {
+            // 마우스 캡처 상실(창 포커스 잃음 등)은 끌기 취소(AC-248). 놓기에서 직접 푸는 경우는 _dragStarted를 먼저 지운다.
+            Drawing?.CancelDragMove();
+            ResetDrag();
+            _pressAt = null;
+            _overlay.Rubber = null;
+            _overlay.InvalidateVisual();
+        }
+    }
+
+    private void ResetDrag()
+    {
+        _dragStarted = _dragCandidate = _dragBlocked = false;
+        Cursor = CrossCursor;
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
@@ -207,9 +268,19 @@ public sealed class DrawingCanvas : Panel
             return;
         }
 
-        e.Pointer.Capture(null);
         var p = e.GetPosition(this);
-        if (_panLast is not null)
+        if (_dragStarted)
+        {
+            _dragStarted = false;
+            if (vm.IsDragMoving)
+            {
+                vm.UpdateDragMove(vm.Viewport.ToWorld(p.X, p.Y));
+                vm.CommitDragMove();
+            }
+
+            _pressAt = null;
+        }
+        else if (_panLast is not null)
         {
             _panLast = null;
         }
@@ -232,7 +303,9 @@ public sealed class DrawingCanvas : Panel
         }
 
         _pressAt = null;
+        ResetDrag();
         _overlay.Rubber = null;
+        e.Pointer.Capture(null);
         _overlay.InvalidateVisual();
     }
 
@@ -249,6 +322,12 @@ public sealed class DrawingCanvas : Panel
         base.OnPointerWheelChanged(e);
         if (Drawing is not { } vm || e.Delta.Y == 0)
         {
+            return;
+        }
+
+        if (vm.IsDragMoving)
+        {
+            e.Handled = true; // 끌기 중에는 휠을 무시한다(AC-249).
             return;
         }
 
@@ -307,6 +386,7 @@ public sealed class DrawingCanvas : Panel
         else if (e.Key == Key.Escape && Drawing is { } vm)
         {
             vm.Escape();
+            ResetDrag();
             _pressAt = null;
             _overlay.Rubber = null;
             e.Handled = true;

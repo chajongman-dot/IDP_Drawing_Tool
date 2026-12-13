@@ -98,6 +98,8 @@
   <x:String x:Key="status.zoomLimitOut">Cannot zoom out any further.</x:String>
   <x:String x:Key="status.snapOn">Snap on (endpoint, midpoint)</x:String>
   <x:String x:Key="status.snapOff">Snap off</x:String>
+  <x:String x:Key="prompt.dragMove">Moving: ΔX {dx}, ΔY {dy} (Esc cancels)</x:String>
+  <x:String x:Key="status.dragMoveSkipped">Moved {m} objects; {n} skipped (locked layer, etc.).</x:String>
   <x:String x:Key="prompt.idle">Select objects</x:String>
   <x:String x:Key="prompt.measureDistance1">Distance · Specify the first point</x:String>
   <x:String x:Key="prompt.measureDistance2">Distance · Specify the second point</x:String>

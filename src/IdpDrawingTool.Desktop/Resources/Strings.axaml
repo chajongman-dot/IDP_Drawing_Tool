@@ -92,6 +92,8 @@
   <x:String x:Key="status.zoomLimitOut">더 이상 축소할 수 없습니다.</x:String>
   <x:String x:Key="status.snapOn">스냅 켜짐(끝점·중점)</x:String>
   <x:String x:Key="status.snapOff">스냅 꺼짐</x:String>
+  <x:String x:Key="prompt.dragMove">끌어서 이동: ΔX {dx}, ΔY {dy} (Esc 취소)</x:String>
+  <x:String x:Key="status.dragMoveSkipped">잠긴 레이어 등으로 {n}개를 제외하고 {m}개를 이동했습니다.</x:String>
   <x:String x:Key="prompt.idle">객체를 선택하세요</x:String>
   <x:String x:Key="prompt.measureDistance1">거리 · 첫 점을 지정하세요</x:String>
   <x:String x:Key="prompt.measureDistance2">거리 · 두 번째 점을 지정하세요</x:String>

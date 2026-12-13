@@ -254,7 +254,7 @@ public sealed partial class DrawingViewModel : ViewModelBase
         set => _needsInitialFit = value;
     }
 
-    public string Prompt => Edit.IsActive ? Edit.PromptText : Strings.Get(ZoomTool.PromptKey ?? Measure.PromptKey);
+    public string Prompt => DragPrompt ?? (Edit.IsActive ? Edit.PromptText : Strings.Get(ZoomTool.PromptKey ?? Measure.PromptKey));
 
     public string SelectionText => Strings.Format("status.selectionCount", ("n", Session.Selection.Count));
 
@@ -358,7 +358,7 @@ public sealed partial class DrawingViewModel : ViewModelBase
     {
         CursorWorld = world;
         SnapResult? snap = null;
-        if (world is { } w && (Measure.NeedsPoint || Edit.NeedsPoint) && SnapModes != SnapModes.None)
+        if (world is { } w && (Measure.NeedsPoint || Edit.NeedsPoint || IsDragMoving) && SnapModes != SnapModes.None)
         {
             snap = Snapper.Find(w, Viewport.ToWorldLength(10), SnapModes, DisplayFilter());
         }
@@ -465,6 +465,12 @@ public sealed partial class DrawingViewModel : ViewModelBase
     /// <summary>Esc: 측정 중이면 측정 취소, 아니면 선택 해제(AC-26).</summary>
     public void Escape()
     {
+        if (IsDragMoving)
+        {
+            CancelDragMove(); // 끌기 이동 중 Esc는 끌기만 취소한다(선택 유지, AC-248).
+            return;
+        }
+
         if (ZoomTool.IsActive)
         {
             ZoomTool.Cancel(); // 구역 확대 중 Esc는 구역 확대만 취소한다(선택 유지, AC-165). 저장 중에도 보기 기능이라 취소된다.
