@@ -43,6 +43,7 @@ public sealed partial class MainWindowViewModel
         d.TextEditRequested += OnTextEditRequested;
         d.Edit.LayerPickRequested += OnLayerPickRequested;
         d.Edit.TextInputRequested += OnTextInputRequested;
+        d.Edit.SymbolInputRequested += OnSymbolInputRequested;
         d.CurrentLayerOffRequested += OnCurrentLayerOff;
         d.Edit.Changed += OnBarStateChanged;
         d.Measure.Changed += OnBarStateChanged;
@@ -59,6 +60,7 @@ public sealed partial class MainWindowViewModel
         d.TextEditRequested -= OnTextEditRequested;
         d.Edit.LayerPickRequested -= OnLayerPickRequested;
         d.Edit.TextInputRequested -= OnTextInputRequested;
+        d.Edit.SymbolInputRequested -= OnSymbolInputRequested;
         d.CurrentLayerOffRequested -= OnCurrentLayerOff;
         d.Edit.Changed -= OnBarStateChanged;
         d.Measure.Changed -= OnBarStateChanged;
@@ -198,6 +200,36 @@ public sealed partial class MainWindowViewModel
         if (accepted && model.Draft is { } draft)
         {
             _ = d.Edit.ConfirmTextDraft(draft);
+        }
+        else
+        {
+            d.Edit.Cancel();
+        }
+    }
+
+    private void OnSymbolInputRequested(object? sender, EventArgs e) => _ = RunSafeAsync(RunSymbolInputAsync);
+
+    /// <summary>
+    /// 심볼 창(S-14, F-43)을 띄운다. 추가 모드 [확인]이면 연속 배치 단계로, 수정 모드 [확인]이면 바뀐 값을 한 단계로 적용하고,
+    /// 취소·닫기면 명령을 취소한다(도면·선택·실행 취소 불변, AC-305).
+    /// </summary>
+    public async Task RunSymbolInputAsync()
+    {
+        if (Drawing is not { } d || d.Edit.Stage != EditStage.SymbolDialog)
+        {
+            return;
+        }
+
+        var model = d.Edit.CreateSymbolDialogModel();
+        var accepted = await _dialogs.ShowSymbolAsync(model);
+        if (!ReferenceEquals(Drawing, d) || d.Edit.Stage != EditStage.SymbolDialog)
+        {
+            return; // 그 사이 다른 명령으로 바뀌었다.
+        }
+
+        if (accepted && model.Accepted)
+        {
+            _ = d.Edit.ConfirmSymbol(model);
         }
         else
         {

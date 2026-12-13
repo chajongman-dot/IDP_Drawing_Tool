@@ -64,6 +64,12 @@ public sealed class DialogService(Func<Window?> owner, IFolderOpener folders, Ap
         return model.Accepted;
     }
 
+    public async Task<bool> ShowSymbolAsync(SymbolViewModel model)
+    {
+        await ShowModal(new SymbolDialog(model));
+        return model.Accepted;
+    }
+
     public Task ShowHelpAsync(HelpViewModel model) => ShowModal(new HelpDialog(model, () => folders.Open(paths.LogDirectory)));
 
     private async Task ShowModal(Window dialog)

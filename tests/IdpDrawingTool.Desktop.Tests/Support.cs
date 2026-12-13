@@ -294,6 +294,17 @@ internal sealed class FakeDialogs : IDialogService
         return Task.FromResult(OnAddText(model));
     }
 
+    public List<SymbolViewModel> Symbols { get; } = [];
+
+    /// <summary>심볼 창 시험 동작: 모델을 채우고 <c>TryConfirm()</c>을 부른다. 기본은 취소.</summary>
+    public Func<SymbolViewModel, bool> OnSymbol { get; set; } = _ => false;
+
+    public Task<bool> ShowSymbolAsync(SymbolViewModel model)
+    {
+        Symbols.Add(model);
+        return Task.FromResult(OnSymbol(model));
+    }
+
     public Task ShowHelpAsync(HelpViewModel model)
     {
         HelpShown.Add(model);

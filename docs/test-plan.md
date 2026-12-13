@@ -853,6 +853,15 @@ ui-guide 12절 기존 ID에 더해 아래가 필요하다(없으면 시각 트�
 - 미시험 3개(268·279·280)와 사람 확인 2개(262·277)는 `docs/handoff.md` 8.7절과 CHANGELOG `[0.5.0]` 한계에 적었다. 자동 시험을 추가할지는 사람 판단(팀장 경유).
 - 스크린샷으로 확인한 화면은 없다. 편집 막대 16단추의 최소 창(1024×680) 스크롤은 Windows에서 확인하지 않았다.
 
+### 1.11 심볼 시험 추적 (F-43 단위 ①, AC-283~AC-308, auto dev, 2026-12-14)
+| 범위 | 시험 파일 | 비고 |
+|---|---|---|
+| 내장 10종·입력 규칙·명령·핸들 재지정 (Core) | `tests/IdpDrawingTool.Core.Tests/SymbolTests.cs` | AddSymbolCommand·EditInsertCommand, 이름 충돌 `_2` |
+| 저장→재열기 동일·정의 재사용·멱등 (Dwg) | `tests/IdpDrawingTool.Dwg.Tests/SymbolTests.cs` | AC-295~298·300·301·308 |
+| 진입점·창·연속 배치·수정 모드·언어·접근성·막대 17단추 (Desktop Headless) | `tests/IdpDrawingTool.Desktop.Tests/SymbolTests.cs`, `EditBarNewButtonsTests.cs`, `ScreenshotTests.cs` | AC-284~307 |
+| 단위 ②(F-44, AC-309~324) | 미작성 | 다음 호출 |
+| 사람 확인 | ZWCAD에서 저장한 DWG 열기(H14-1·H14-2) | 미실행 |
+
 ## 2. 실패 경로·경계값
 (입력 검증 규칙은 ui-guide 6절, 권한 차이는 ui-guide 7절에서 옮겼다)
 

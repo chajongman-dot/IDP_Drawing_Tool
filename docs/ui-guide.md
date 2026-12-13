@@ -115,7 +115,7 @@ flowchart TD
 │ 상태 표시줄 (높이 24)                                                         │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
-4.0.1 **편집 도구 막대(S-4 전용)**: 캔버스 오른쪽 가장자리에 세로로 붙는 40 너비 막대(단추 16개, 2026-12-13 문자 추가 F-31 단추 추가). 상세는 S-4 "편집 도구 막대" 절. S-1·S-6에는 없다.
+4.0.1 **편집 도구 막대(S-4 전용)**: 캔버스 오른쪽 가장자리에 세로로 붙는 40 너비 막대(단추 17개, 2026-12-14 심볼 F-43 단추 추가). 상세는 S-4 "편집 도구 막대" 절. S-1·S-6에는 없다.
 메뉴 구성(작업 공간에 맞지 않는 항목은 비활성):
 - 파일: 열기…(Ctrl+O), 최근 파일 ▸(최대 10개 + 목록 지우기), 저장(Ctrl+S), 다른 이름으로 저장…(Ctrl+Shift+S), 도면 닫기(Ctrl+W), 설정…(Ctrl+,), 끝내기(Alt+F4)
 - 편집: 실행 취소(Ctrl+Z), 다시 실행(Ctrl+Y), 모두 선택(Ctrl+A), 삭제(Delete), 이동(M), 복사(C), **회전(R)**, 선(L), **원(O)**, **호(A)**, 문자 내용 수정(F2), 레이어 변경…(Ctrl+L), **색·선종류…(Ctrl+Shift+L)**  (그리기 메뉴를 새로 만들지 않는다: 선이 이미 편집 메뉴에 있으므로 원·호도 선 아래에 둔다)
@@ -1015,6 +1015,14 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
   - **끌어다 놓기**: 창 전체가 대상. 끌고 들어오는 동안 작업 공간 위에 반투명 덮개 + "놓으면 도면을 엽니다"(S-4) / S-5에서는 각 경로 상자만 대상.
   - **모달 대화상자**: 주 창 가운데, 주 창이 비활성 표시. Esc = 취소. 진행 대화상자(S-2)는 작업이 백그라운드라 주 창 이동·크기 조절에 응답한다.
 
+### S-14 심볼 창 (F-43, AC-283~AC-308, 2026-12-14 구현 반영)
+- **진입**: 편집 막대 17번째 단추 `S4.EditBar.Symbol`(문자 추가 바로 아래, 그리기 그룹 2→5개가 아니라 그리기 그룹 끝 `문자 추가` 다음), 편집 메뉴 "심볼 삽입…" `S4.Menu.Edit.Symbol`, 단축키 **I**(캔버스 포커스, Ctrl·Alt 없이). 선택 없음 = 추가 모드, INSERT 1개 선택 = 수정 모드(더블클릭도 같음), 그 밖의 선택은 시작하지 않고 `status.selectOneInsert`.
+- **창(모달)**: 목록(내장 10종 + 확장 자리 "내 심볼", 이름 · 출처, `S14.Symbol.List`), 미리보기(`S14.Symbol.Preview`, 대체 텍스트 = 심볼 이름), 배율(기본 1, 0.001~1000), 각도(수평·수직 선택 + 숫자, 기본 0), 레이어(기본 현재 레이어, 잠긴 레이어 거부, 꺼진·동결 레이어는 알림), 블록 이름 줄(수정 모드), 확인·취소. 수정 모드: 목록 없음, 비균등 배율이면 배율 입력 비활성(`dlg.symbol.nonUniform`), 속성 있는 INSERT는 레이어만(`dlg.symbol.hasAttributes`), 바뀐 것이 없으면 실행 취소 단계를 만들지 않는다.
+- **연속 배치**: 확인 후 같은 설정으로 클릭·좌표 입력마다 하나씩(한 번 = 실행 취소 한 단계), Esc로 끝, 다른 도구를 고르면 끝. 배치 중 Ctrl+Z는 방금 배치를 취소하고 배치 상태를 유지 `[가정]`. 직전 설정은 그 도면에서 다음 창의 기본값 `[가정]`.
+- **AutomationId**: `S14.Symbol.List`, `.List.Item.<코드>`, `.Preview`, `.Scale`, `.Scale.Error`, `.Angle`, `.Angle.Horizontal`, `.Angle.Vertical`, `.Angle.Error`, `.Layer`, `.Layer.Error`, `.Layer.Hidden`, `.Block`, `.Note.NonUniform`, `.Note.Attributes`, `.Ok`, `.Cancel`(창 자체 `S14.Symbol`).
+- **문구 키**: `tool.symbol`, `menu.edit.symbol`, `tip.editbar.needInsertSelection`, `prompt.symbolDialog`, `prompt.symbolPosition`, `prompt.warn.symbolLayerHidden`, `err.InvalidScale`, `err.SymbolLayerLocked`, `err.SymbolLayerMissing`, `err.InsertLayerLocked`, `err.SymbolNameConflict`, `status.symbolAdded|symbolEdited|symbolNoChange|selectOneInsert`, `dlg.symbol.*`, `sym.<코드>`(10종). 값은 `Resources/Strings.axaml`·`Strings.en.axaml`이 원본.
+- 스크린샷: `docs/screenshots/S-14-symbol-ko.png`, `S-14-symbol-en.png`, `S-4-symbol-placing-en.png`(1024×680, 막대 17단추).
+
 ### 9.1 단축키 목록 (Windows 관례 + ZWCAD 마우스 조작)
 편집 도구 막대 단추(S-4)는 이 표의 단축키를 새로 만들지 않고 그대로 가리킨다: 선택 Esc, 선 L, **원 O**, **호 A**, 이동 M, 복사 C, **회전 R**, **문자 추가 T**, 삭제 Delete, 문자 내용 수정 F2, 레이어 변경 Ctrl+L, **색·선종류 Ctrl+Shift+L**, 실행 취소 Ctrl+Z, 다시 실행 Ctrl+Y, **구역 확대 Z**, 스냅 F3.
 
@@ -1703,6 +1711,7 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 ## 14. 변경 이력
 | 날짜 | 변경 내용 | 사유 | 영향받는 문서 |
 |---|---|---|---|
+| 2026-12-14 | **심볼(F-43 단위 ①) UI 구현 반영 (auto dev).** S-14 심볼 창, 편집 막대 16→17단추(필요 높이 약 640), 단축키 I, 메뉴 편집 ▸ 심볼 삽입…, 문구 키 목록. | 요구 F-43·AC-283~308, architecture 5.14 | test-plan |
 | 2026-12-13 | **문자 추가(F-31, AC-199~AC-232) UI 구현 반영 (auto dev, 상태 유지, 재승인 대상).** S-13 문자 추가 입력 창 신설(설정 먼저·위치 나중 `[가정]`, 실제 결과와 같은 커서 미리보기), 편집 도구 막대 15→**16단추**(그리기 그룹에 문자 추가, 필요 높이 605, 1024×680 최소 창에서 스크롤), 단축키 T, 메뉴 편집 ▸ 문자 추가…, 문구 11.3c, AutomationId `S13.AddText.*`·`S4.EditBar.Text`·`S4.Menu.Edit.Text`. | 요구 F-31·AC-199~AC-232, architecture 5.11 | qa-tester(test-plan AC-199~AC-232), devops(README·user-guide·CHANGELOG·handoff H5-1~H5-3) |
 | 2026-12-12 | 최초 작성(검토 대기). 화면 S-1~S-11, CAD 색 토큰, 문구 사전, 단축키, HTML 시안 4개 | requirements·architecture 검토 대기본 기반 화면 설계 | docs/ui-mockups/(신규 4개), test-plan(작성 예정: AutomationId·S-n), architecture 5.8(R-1 제안) |
 | 2026-12-12 | 승인 후 보완: (1) 보기+비교 메모리 정책 반영 — 예산 초과 시 보기 도면 닫기 확인(`confirm.closeViewForCompare`, 미저장이면 저장 선택을 합친 `…Unsaved`), 비교 닫은 뒤 S-4/S-1 이동(2·3절, S-5, S-6). (2) S-5 파일 선택 즉시 확인 — "확인 중…", 미지원·손상·없음·잠금 인라인 오류 + [비교] 비활성, 200MB 초과 인라인 경고 후 [비교]=계속(`inline.*` 문구 추가, 5·6·11절). (3) S-8·S-4·9절 설정 항목을 `AppSettings`와 대응, 스냅 도구 모음 변경은 세션 한정 `[가정]`, 배경 전환 즉시 저장, 창 배치 종료 시 저장. 13절 Q-4·Q-16·R-1~R-3 해결 표시. HTML 시안 변경 없음(S-5 시안 없음) | architecture 승인 후 보완(5.2, 5.8, 9.1) | frontend-dev(S-5 Probe UI, 비교 시작 확인, 설정 저장 시점), qa-tester(S-5 인라인 상태, 메모리 예산 확인 흐름, 설정 복원·스냅 세션 한정 시험) |

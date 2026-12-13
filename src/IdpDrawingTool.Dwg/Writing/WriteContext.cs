@@ -1,5 +1,6 @@
 using IdpDrawingTool.Core.Model;
 using Cad = ACadSharp.Entities;
+using Tbl = ACadSharp.Tables;
 using Xyz = CSMath.XYZ;
 
 namespace IdpDrawingTool.Dwg.Writing;
@@ -11,11 +12,15 @@ namespace IdpDrawingTool.Dwg.Writing;
 /// </summary>
 internal sealed class WriteContext
 {
-    public WriteContext(IDictionary<ulong, object> originals, IReadOnlySet<ulong> pendingRealHandles)
+    public WriteContext(IDictionary<ulong, object> originals, IReadOnlySet<ulong> pendingRealHandles, IReadOnlyDictionary<string, Tbl.BlockRecord>? newBlocks = null)
     {
         Originals = originals;
         PendingRealHandles = pendingRealHandles;
+        NewBlocks = newBlocks ?? new Dictionary<string, Tbl.BlockRecord>(StringComparer.OrdinalIgnoreCase);
     }
+
+    /// <summary>이번 반영에서 새로 만드는 블록 정의(아직 문서에 넣기 전). 새 INSERT가 가리킬 수 있게 이름으로 찾는다(F-43).</summary>
+    public IReadOnlyDictionary<string, Tbl.BlockRecord> NewBlocks { get; }
 
     /// <summary>객체 핸들 → 처음 손대기 전 상태(<see cref="HatchOriginal"/>·<see cref="SplineOriginal"/>·<see cref="DimensionOriginal"/>).</summary>
     public IDictionary<ulong, object> Originals { get; }

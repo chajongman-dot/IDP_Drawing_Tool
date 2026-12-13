@@ -101,7 +101,7 @@ internal static partial class EntityWriter
                 AttachmentPoint = (Cad.AttachmentPointType)m.Attachment,
                 Style = StyleOrDefault(doc, m.Style),
             },
-            InsertEntity ins => CreateInsert(doc, ins),
+            InsertEntity ins => CreateInsert(doc, ins, ctx),
             HatchEntity h => CreateHatch(doc, h, source as Cad.Hatch, ctx),
             _ => throw new ApplyException(ErrorCode.InvalidTarget, $"cannot create {core.Kind}"),
         };
@@ -332,9 +332,9 @@ internal static partial class EntityWriter
         return text;
     }
 
-    private static Cad.Insert CreateInsert(CadDocument doc, InsertEntity ins)
+    private static Cad.Insert CreateInsert(CadDocument doc, InsertEntity ins, WriteContext ctx)
     {
-        if (!doc.BlockRecords.TryGetValue(ins.BlockName, out var block))
+        if (!ctx.NewBlocks.TryGetValue(ins.BlockName, out var block) && !doc.BlockRecords.TryGetValue(ins.BlockName, out block))
         {
             throw new ApplyException(ErrorCode.InvalidTarget, "block definition not found");
         }
@@ -542,6 +542,16 @@ internal static partial class EntityWriter
     private static void UpdateInsert(InsertEntity ins, Cad.Insert insert)
     {
         insert.InsertPoint = Z(ins.Insert, insert.InsertPoint.Z);
+        if (insert.XScale != ins.Scale.X)
+        {
+            insert.XScale = ins.Scale.X;
+        }
+
+        if (insert.YScale != ins.Scale.Y)
+        {
+            insert.YScale = ins.Scale.Y;
+        }
+
         if (!SameAngle(insert.Rotation, ins.Rotation))
         {
             insert.Rotation = ins.Rotation;

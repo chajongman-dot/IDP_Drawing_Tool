@@ -195,6 +195,9 @@ public interface IDialogService
     /// <summary>문자 추가·수정 입력 창(S-13, F-31). [확인]으로 설정이 확정되면 true(추가는 <see cref="AddTextViewModel.Draft"/>, 수정은 <see cref="AddTextViewModel.Change"/>).</summary>
     Task<bool> ShowAddTextAsync(AddTextViewModel model);
 
+    /// <summary>심볼 선택·수정 창(S-14, F-43). [확인]으로 설정이 확정되면 true(추가는 <see cref="SymbolViewModel.Draft"/>, 수정은 <see cref="SymbolViewModel.Change"/>).</summary>
+    Task<bool> ShowSymbolAsync(SymbolViewModel model);
+
     /// <summary>도움말·단축키·정보(S-11).</summary>
     Task ShowHelpAsync(HelpViewModel model);
 }

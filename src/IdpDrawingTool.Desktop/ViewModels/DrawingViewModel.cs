@@ -560,7 +560,11 @@ public sealed partial class DrawingViewModel : ViewModelBase
             return false;
         }
 
-        Edit.Cancel();
+        if (!Edit.IsSymbolPlacing)
+        {
+            Edit.Cancel(); // 심볼 연속 배치 중 Ctrl+Z는 방금 배치만 취소하고 배치 상태를 유지한다(AC-291 [가정]).
+        }
+
         return Session.Stack.Undo().IsSuccess;
     }
 
@@ -577,7 +581,11 @@ public sealed partial class DrawingViewModel : ViewModelBase
             return false;
         }
 
-        Edit.Cancel();
+        if (!Edit.IsSymbolPlacing)
+        {
+            Edit.Cancel();
+        }
+
         return Session.Stack.Redo().IsSuccess;
     }
 
@@ -652,7 +660,7 @@ public sealed partial class DrawingViewModel : ViewModelBase
         return true;
     }
 
-    /// <summary>TEXT/MTEXT 두 번 클릭(AC-97): 편집 가능하면 수정 요청 이벤트, 아니면 상태 표시줄 메시지.</summary>
+    /// <summary>TEXT/MTEXT 두 번 클릭(AC-97): 편집 가능하면 수정 요청 이벤트, 아니면 상태 표시줄 메시지. INSERT 두 번 클릭은 심볼 수정(AC-301).</summary>
     public void DoubleClick(Point2 world)
     {
         if (IsSaving)
@@ -661,6 +669,20 @@ public sealed partial class DrawingViewModel : ViewModelBase
         }
 
         var handle = Hits.Pick(world, Viewport.ToWorldLength(5), VisibilityFilter.ForSelection(Model, Visibility));
+        if (handle is { } ih && Model.Find(ih) is InsertEntity)
+        {
+            // 블록 참조 두 번 클릭 = 심볼 수정 창(F-43, AC-301). 선택을 그 하나로 바꾸고 막대·메뉴와 같은 시작 경로를 쓴다.
+            if (!IsEditAllowed)
+            {
+                NotifyEditBlocked();
+                return;
+            }
+
+            Session.Selection.Set([ih]);
+            _ = Edit.Start(EditTool.Symbol);
+            return;
+        }
+
         if (handle is { } h && Model.Find(h) is TextEntity or MTextEntity)
         {
             if (!IsEditAllowed)
