@@ -4,7 +4,8 @@
 
 > **현재 작업(2026-12-13 인계용 요약, 세션 재시작 시 여기서 이어간다)**
 > - 브랜치 쌓임: `main` → `feature/requirements`(PR #1 열림, 머지 전) → `feature/edit-toolbar`(원격 있음, PR 없음) → `feature/more-edit-tools`(원격 push 완료, v0.2.0, PR 없음, 본문 초안 `docs/reviews/pr-body-feature-more-edit-tools.md`) → **`feature/i18n-language`(현재, v0.3.0, 로컬만, push 대기)**.
-> - **(0.5.0, 현재 브랜치 `feature/hand-pan`) F-42 손 도구(AC-257~282, US-41, Q-34)**: 구현·QA·리뷰 r1(차단 0·권장 3 반영·참고 4) 완료, 마무리(devops 2차) 문서 반영 완료. 자동 시험 1127개 통과(Core 461, Dwg 148, Desktop 518), 린트·빌드 경고 0. 사람 확인은 `docs/handoff.md` 8.7절(66~71번). 커밋·push·PR은 아직 하지 않았다(사람 지시 대기). PR 본문 초안 `docs/reviews/pr-body-feature-hand-pan.md`.
+> - **(0.6.0, 현재 브랜치 `feature/symbols`) F-43 내장 심볼 삽입·수정(AC-283~308, US-42, Q-35)과 F-44 사용자 심볼 만들기·내 라이브러리·관리(AC-309~324, US-43)**: 구현(단위 ①②)·QA·리뷰 r1(차단 0·권장 5 반영)·r2(차단 0·권장 2 반영) 완료, 마무리(devops 2차) 문서 반영 완료. 자동 시험 1311개 통과(Core 553, Dwg 161, Desktop 597), 빌드 경고 0. 린트 서식 검사 통과, 취약점 점검은 이 환경에서 NuGet 감사 응답 500으로 실패(환경 문제, 재실행 필요. `SKIP_VULN_CHECK=1`은 통과). 사람 확인은 `docs/handoff.md` 8.8절(72~). 커밋·push·PR은 아직 하지 않았다(사람 지시 대기). PR 본문 초안 `docs/reviews/pr-body-feature-symbols.md`. 기준 브랜치는 PR 생성 시 확정.
+> - **(0.5.0, `feature/hand-pan`) F-42 손 도구(AC-257~282, US-41, Q-34)**: 구현·QA·리뷰 r1(차단 0·권장 3 반영·참고 4) 완료, 마무리(devops 2차) 문서 반영 완료. 자동 시험 1127개 통과(Core 461, Dwg 148, Desktop 518), 린트·빌드 경고 0. 사람 확인은 `docs/handoff.md` 8.7절(66~71번). 커밋·push·PR은 아직 하지 않았다(사람 지시 대기). PR 본문 초안 `docs/reviews/pr-body-feature-hand-pan.md`.
 > - **(0.4.0, `feature/add-text`) F-41 끌어서 이동(AC-243~256, US-40, Q-33)**: 구현·QA·리뷰 r3(차단 0·권장 4 반영·참고 2 반영, 참고 1·4 보류) 완료. 마무리(devops 2차) 문서 반영 완료, 자동 시험 1109개 통과(Core 461, Dwg 148, Desktop 500). 사람 확인은 `docs/handoff.md` 8.6절 61~65번. 커밋·push·PR은 아직 하지 않았다.
 > - **(0.4.0, 현재 브랜치 `feature/add-text`) F-31 문자 추가·수정**: 문자 내용 수정(F-30)을 F-31 수정 모드로 통합(S-10·'문자 수정' 단추 제거, 막대 15단추). 구현·QA·리뷰 r1(차단 0·권장 3 반영)·r2(차단 0·권장 2 반영) 완료, 자동 시험 1087개 통과(Core 461 + Dwg 148 + Desktop 478), 린트·빌드 경고 0. 마무리 문서(버전 0.4.0, CHANGELOG, README, user-guide, handoff 8.6절, PR 본문) 통합 반영 완료. PR 본문 초안 `docs/reviews/pr-body-feature-add-text.md`(기준 브랜치 `feature/i18n-language`). 사람 확인은 `docs/handoff.md` 8.6절. 커밋·push·PR은 아직 하지 않았다(사람 지시 대기).
 > - **F-40 화면 언어(한국어/English)**: 구현·QA·코드 리뷰 완료. 자동 시험 929개 통과(Core 377 + Dwg 138 + Desktop 414), AC-177~198 22개 중 17 통과·5 "통과(공백)"·실패 0(`docs/test-results-i18n-language.md`), 리뷰 r1 차단 0·권장 4·참고 3(`docs/reviews/feature-i18n-language-r1.md`). 마무리(devops 2차) 문서 완료: CHANGELOG 0.3.0, README, user-guide, handoff 8.5절, Windows 확인 절차서 `docs/spikes/human-check-i18n.md`, PR 본문 초안 `docs/reviews/pr-body-feature-i18n-language.md`. **다음: 팀장 커밋 → push(PR은 사람 지시 시). 쌓인 PR이면 base는 `feature/more-edit-tools`.**
@@ -24,6 +25,16 @@
 | 리뷰 | 완료: r1 차단 1(B1 저장이 백그라운드 스레드에서 Core 상태 변경) → 수정 → r2 차단 0 (`docs/reviews/feature-requirements-r1.md`, `-r2.md`) |
 | 마무리 (devops 2차) | 완료 (README, handoff, CHANGELOG, THIRD-PARTY-NOTICES, PR 본문 초안, 버전 0.1.0 유지) |
 | PR / 승인 ② | PR 대기 (본문 초안 `docs/reviews/pr-body-feature-requirements.md`). 머지·승인은 사람. 사람 확인 항목은 `docs/handoff.md` 8절 |
+
+### 심볼 브랜치 `feature/symbols` (버전 0.6.0)
+| 항목 | 상태 |
+|---|---|
+| 기능 | 내장 심볼 10종 삽입(S-14, 위치·배율·각도·레이어, 연속 배치, 단축키 I, 막대 17단추)과 선택 심볼 수정(F-43, AC-283~308). 사용자 심볼 만들기(선택에서·새로 그려서), 내 라이브러리(`%APPDATA%\IdpDrawingTool\symbols.json`), 이름 바꾸기·삭제(F-44, AC-309~324) |
+| 구현·QA | 완료. 자동 시험 1311개 통과(Core 553, Dwg 161, Desktop 597). 시험 추적 `docs/test-plan.md` 1.11절. 스크린샷 미작성, Windows 미실행 |
+| 리뷰 | r1 차단 0·권장 5(반영)·참고 4·확인 필요 3(`docs/reviews/feature-symbols-r1.md`). r2 차단 0·권장 2(반영)·참고 2(`docs/reviews/feature-symbols-r2.md`) |
+| 설계 | requirements F-43·F-44·US-42·43·Q-35, architecture 5.14, 스파이크 SP-14 통과 118/118(`docs/spikes/results-sp14.md`) |
+| 마무리 (devops 2차) | 완료: 버전 0.6.0(`[가정]` minor), CHANGELOG `[0.6.0]`, README, user-guide, PROJECT.md 2절, handoff 8.8절, PR 본문 초안 `docs/reviews/pr-body-feature-symbols.md` |
+| PR / 승인 ② | PR 대기(push 전). 기준 브랜치는 `feature/more-edit-tools`를 기본으로 하되 PR 생성 시 확정(PR #5 main 반영 여부 확인). 사람 확인은 `docs/handoff.md` 8.8절 |
 
 ### 손 도구 브랜치 `feature/hand-pan` (버전 0.5.0)
 | 항목 | 상태 |
@@ -89,6 +100,7 @@
 - 마무리(devops 2차, 2026-12-13): 버전 0.1.0 유지(릴리스·태그는 사람 승인 후), 배포 zip에 THIRD-PARTY-NOTICES.md 복사 추가(`publish.*`), `.ps1`·GitHub Actions·Jenkins는 미실행 / 2026-12-13
 
 ## 남은 일
+0d. (0.6.0) 심볼: 커밋·push 후 PR(사람 지시, 기준 브랜치 확정), ZWCAD H14-1(블록 정의·INSERT·BYBLOCK 색)·H14-2(한글·공백 블록 이름), 새로 그려서 만들기·관리 창 스크린샷, 기준점 클릭 방식 필요 여부, 라이브러리 손상·동시 실행(`docs/handoff.md` 8.8절), 머지 후 태그 `v0.6.0`은 사람 지시로만
 0c. (0.5.0) 손 도구: 커밋·push 후 PR(사람 지시, 기준 `feature/more-edit-tools`, 앞 브랜치 머지 순서 확인), 사람 확인 Q-34·커서 모양·S-6 단추 필요 여부·재시작 시 꺼짐(`docs/handoff.md` 8.7절), 머지 후 태그 `v0.5.0`은 사람 지시로만
 0b. (0.4.0) 문자 추가·끌어서 이동: 커밋·push 후 PR(사람 지시, 기준 `feature/i18n-language`), ZWCAD 표시 H5-1~3·Windows 창·영어 번역·AC-227 성능, 끌기 화면·성능·Q-33(`docs/handoff.md` 8.6절), 머지 후 태그 `v0.4.0`은 사람 지시로만
 0a. (0.3.0) 화면 언어: 커밋·push 후 PR(사람 지시), Windows 5항목·영어 번역 확인(`docs/handoff.md` 8.5절, 절차서 `docs/spikes/human-check-i18n.md`), 머지 후 태그 `v0.3.0`은 사람 지시로만
