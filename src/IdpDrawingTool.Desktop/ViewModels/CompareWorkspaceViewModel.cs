@@ -20,6 +20,7 @@ namespace IdpDrawingTool.Desktop.ViewModels;
 public sealed partial class CompareSideViewModel : ObservableObject
 {
     private HitTester? _hit;
+    private bool _isHandMode;
 
     public CompareSideViewModel(bool isB, DrawingDocument document, string path, DisplayList display, Viewport viewport, IReadOnlyDictionary<Handle, DiffKind> status, Background background)
     {
@@ -36,6 +37,25 @@ public sealed partial class CompareSideViewModel : ObservableObject
 
     /// <summary>비교 작업 공간의 구역 확대 도구(양쪽 화면이 공유). 이 화면에서 지정 중일 때만 사각형을 그린다.</summary>
     public Tools.ZoomWindowTool? ZoomTool { get; internal set; }
+
+    /// <summary>손 도구가 켜져 있는가(작업 공간이 양쪽에 같은 값을 넣는다, F-42). 켜져 있으면 캔버스는 클릭 선택 대신 화면 이동만 한다.</summary>
+    public bool IsHandMode
+    {
+        get => _isHandMode;
+        internal set
+        {
+            if (_isHandMode != value)
+            {
+                _isHandMode = value;
+                HandChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+    }
+
+    public event EventHandler? HandChanged;
+
+    /// <summary>이 화면이 속한 작업 공간(손 도구 상태·Esc 처리용).</summary>
+    public CompareWorkspaceViewModel? Owner { get; internal set; }
 
     public DrawingDocument Document { get; }
 
@@ -207,6 +227,7 @@ public sealed partial class CompareWorkspaceViewModel : ViewModelBase
         SideB = new CompareSideViewModel(true, b, pathB, displayB, Synced.B, result.StatusB, background);
         ZoomTool = new Tools.ZoomWindowTool(() => true, () => false);
         SideA.ZoomTool = SideB.ZoomTool = ZoomTool;
+        SideA.Owner = SideB.Owner = this;
         ZoomTool.Changed += (_, _) =>
         {
             SideA.InvalidateOverlay();
@@ -264,7 +285,56 @@ public sealed partial class CompareWorkspaceViewModel : ViewModelBase
     public bool IsZoomWindowActive => ZoomTool.IsActive;
 
     /// <summary>구역 확대 시작(도구 모음·메뉴·Z). 읽기 전용 개념이 없고 편집 명령도 없어 항상 시작된다.</summary>
-    public bool StartZoomWindow() => ZoomTool.Start();
+    public bool StartZoomWindow()
+    {
+        EndHand();
+        return ZoomTool.Start();
+    }
+
+    // ---- 손 도구(F-42, AC-271~AC-273): 켜진 동안 두 패널 어느 쪽을 끌어도 SyncedViewport가 다른 쪽을 따라가고 도면 영역 클릭 선택은 하지 않는다. ----
+
+    public bool IsHandMode { get; private set; }
+
+    public event EventHandler? HandModeChanged;
+
+    public void ToggleHand()
+    {
+        if (IsHandMode)
+        {
+            EndHand();
+            return;
+        }
+
+        ZoomTool.Cancel(byCommand: true);
+        SetHand(true);
+    }
+
+    public void EndHand() => SetHand(false);
+
+    /// <summary>Esc: 손 도구가 켜져 있으면 그것만 끄고, 아니면 구역 확대 취소(기존 규칙).</summary>
+    public bool Escape()
+    {
+        if (IsHandMode)
+        {
+            EndHand();
+            return true;
+        }
+
+        return ZoomTool.Escape();
+    }
+
+    private void SetHand(bool on)
+    {
+        if (IsHandMode == on)
+        {
+            return;
+        }
+
+        IsHandMode = on;
+        SideA.IsHandMode = SideB.IsHandMode = on;
+        OnPropertyChanged(nameof(IsHandMode));
+        HandModeChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     /// <summary>구역 확대가 끝났을 때 두 화면 크기가 1픽셀 넘게 다르면 작은 쪽에는 일부만 보인다는 안내(정상 동작, 오류 아님).</summary>
     private void OnZoomFinished(ZoomWindowResult? result)

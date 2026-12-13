@@ -41,7 +41,7 @@ public sealed partial class DrawingViewModel
     /// <summary>누른 점이 끌기 이동을 시작할 수 있는 곳인가(AC-243): 명령 대기, 선택된 객체 5 DIP 이내.</summary>
     public DragStart CheckDragStart(Point2 world)
     {
-        if (Edit.IsActive || Measure.IsActive || ZoomTool.IsActive || Session.Selection.Count == 0 || IsDragMoving)
+        if (_isHandMode || Edit.IsActive || Measure.IsActive || ZoomTool.IsActive || Session.Selection.Count == 0 || IsDragMoving)
         {
             return DragStart.None;
         }

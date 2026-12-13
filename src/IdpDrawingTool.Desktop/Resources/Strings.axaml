@@ -14,6 +14,7 @@
   <x:String x:Key="menu.file.exit">끝내기</x:String>
   <x:String x:Key="menu.view.zoomExtents">전체 보기</x:String>
   <x:String x:Key="menu.view.zoomWindow">구역 확대</x:String>
+  <x:String x:Key="menu.view.hand">손 도구(화면 이동)</x:String>
   <x:String x:Key="menu.view.zoomIn">확대</x:String>
   <x:String x:Key="menu.view.zoomOut">축소</x:String>
   <x:String x:Key="menu.view.background">배경 검정/흰색</x:String>
@@ -95,6 +96,7 @@
   <x:String x:Key="prompt.dragMove">끌어서 이동: ΔX {dx}, ΔY {dy} (Esc 취소)</x:String>
   <x:String x:Key="status.dragMoveSkipped">잠긴 레이어 등으로 {n}개를 제외하고 {m}개를 이동했습니다.</x:String>
   <x:String x:Key="prompt.idle">객체를 선택하세요</x:String>
+  <x:String x:Key="prompt.hand">손 도구: 끌어서 화면 이동 (Esc 또는 H로 끝내기)</x:String>
   <x:String x:Key="prompt.measureDistance1">거리 · 첫 점을 지정하세요</x:String>
   <x:String x:Key="prompt.measureDistance2">거리 · 두 번째 점을 지정하세요</x:String>
   <x:String x:Key="prompt.measureAngle1">각도 · 꼭짓점을 지정하세요</x:String>
@@ -137,6 +139,7 @@
   <x:String x:Key="tool.snap">스냅</x:String>
   <x:String x:Key="tool.zoomExtents">전체 보기</x:String>
   <x:String x:Key="tool.zoomWindow">구역 확대</x:String>
+  <x:String x:Key="tool.hand">손 도구</x:String>
   <x:String x:Key="zoom.first">확대할 구역의 첫 모서리를 지정하세요 (Esc 취소)</x:String>
   <x:String x:Key="zoom.second">반대쪽 모서리를 지정하세요 (끌었다 놓거나 클릭 · Esc 취소)</x:String>
   <x:String x:Key="zoom.tooSmall">구역이 너무 작습니다. 다시 지정하세요</x:String>

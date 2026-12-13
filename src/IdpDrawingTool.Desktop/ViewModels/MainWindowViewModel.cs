@@ -497,6 +497,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     {
         if (Drawing is { } d && Enum.TryParse<MeasureMode>(mode, out var m))
         {
+            d.EndHand();
             d.Measure.Start(m);
         }
     }
@@ -528,7 +529,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     {
         if (Compare is { } c)
         {
-            _ = c.ZoomTool.Escape();
+            _ = c.Escape();
             return;
         }
 

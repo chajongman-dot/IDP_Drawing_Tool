@@ -138,6 +138,7 @@
       <MenuItem Header="{DynamicResource menu.view}" AutomationProperties.AutomationId="S4.Menu.View">
         <MenuItem Header="{DynamicResource menu.view.zoomExtents}" InputGesture="Home" Command="{Binding ZoomExtentsCommand}" IsEnabled="{Binding HasDrawing}" />
         <MenuItem Header="{DynamicResource menu.view.zoomWindow}" InputGesture="Z" Command="{Binding StartZoomWindowCommand}" IsEnabled="{Binding IsZoomWindowEnabled}" ToolTip.Tip="{Binding ZoomWindowTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.View.ZoomWindow" />
+        <MenuItem Header="{DynamicResource menu.view.hand}" InputGesture="H" ToggleType="CheckBox" IsChecked="{Binding IsHandActive, Mode=OneWay}" Command="{Binding ToggleHandCommand}" IsEnabled="{Binding IsHandEnabled}" ToolTip.Tip="{Binding BarHandTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.View.Hand" />
         <MenuItem Header="{DynamicResource menu.view.zoomIn}" InputGesture="Ctrl+OemPlus" Command="{Binding ZoomInCommand}" IsEnabled="{Binding HasDrawing}" />
         <MenuItem Header="{DynamicResource menu.view.zoomOut}" InputGesture="Ctrl+OemMinus" Command="{Binding ZoomOutCommand}" IsEnabled="{Binding HasDrawing}" />
         <MenuItem Header="{DynamicResource menu.view.background}" InputGesture="Ctrl+B" Command="{Binding ToggleBackgroundCommand}" AutomationProperties.AutomationId="S4.Menu.View.Background" />
@@ -553,6 +554,9 @@
           <StackPanel Name="EditBarPanel" Spacing="2" Margin="{DynamicResource Pad1}" KeyboardNavigation.TabNavigation="Once" XYFocus.NavigationModes="Keyboard">
             <Button Name="EditBarSelect" Classes="editbar" Classes.active="{Binding IsBarSelectActive}" ToolTip.Tip="{Binding BarSelectTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Select" AutomationProperties.Name="{DynamicResource tool.select}" Click="OnEditBarSelect">
               <Grid><Path Classes="icon" Data="{StaticResource IconSelect}" /><Border Classes="mark" /></Grid>
+            </Button>
+            <Button Classes="editbar" Classes.active="{Binding IsHandActive}" Command="{Binding ToggleHandCommand}" IsEnabled="{Binding IsHandEnabled}" ToolTip.Tip="{Binding BarHandTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Hand" AutomationProperties.Name="{DynamicResource tool.hand}">
+              <Grid><Path Classes="icon" Data="{StaticResource IconHand}" /><Border Classes="mark" /></Grid>
             </Button>
             <Border Height="1" Margin="0,4" Background="{DynamicResource BrushBorder}" />
             <Button Classes="editbar" Classes.active="{Binding IsBarLineActive}" Command="{Binding StartEditCommand}" CommandParameter="Line" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarLineTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Line" AutomationProperties.Name="{DynamicResource tool.line}">
