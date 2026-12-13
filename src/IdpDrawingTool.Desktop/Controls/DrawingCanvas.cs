@@ -257,11 +257,11 @@ public sealed class DrawingCanvas : Panel
         var outcome = vm.Viewport.ZoomAt(p.X, p.Y, e.Delta.Y > 0 ? step : 1 / step);
         if (outcome == ZoomOutcome.LimitIn)
         {
-            vm.RequestStatus(Strings.Get("status.zoomLimitIn"));
+            vm.RequestStatus(LocalizedText.Of("status.zoomLimitIn"));
         }
         else if (outcome == ZoomOutcome.LimitOut)
         {
-            vm.RequestStatus(Strings.Get("status.zoomLimitOut"));
+            vm.RequestStatus(LocalizedText.Of("status.zoomLimitOut"));
         }
 
         vm.UpdateCursor(vm.Viewport.ToWorld(p.X, p.Y));

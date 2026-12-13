@@ -56,5 +56,7 @@
   <x:Double x:Key="LayerPanelWidth">240</x:Double>
   <x:Double x:Key="PropertyPanelWidth">280</x:Double>
   <x:Double x:Key="DiffListPanelWidth">380</x:Double>
+  <!-- UI 글꼴(ui-guide 10.1b): 한·영이 같은 목록을 써서 언어를 바꿔도 줄 높이·폭이 흔들리지 않는다. 라틴은 앞 글꼴, 한글은 문자별 대체 -->
+  <FontFamily x:Key="FontUi">Segoe UI, Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR</FontFamily>
   <FontFamily x:Key="FontMono">Consolas, Menlo, monospace</FontFamily>
 </ResourceDictionary>

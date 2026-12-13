@@ -114,7 +114,7 @@ public sealed partial class MainWindowViewModel
         var accepted = d.LossAcceptedCount >= 0 && d.Report.UnreadInfoCount <= d.LossAcceptedCount;
         while (true)
         {
-            SetStatus(Strings.Get("status.saving"));
+            SetStatus(LocalizedText.Of("status.saving"));
             SaveResult result;
             // 저장 중에는 편집·Undo·선택 입력을 막는다. 결과 반영(OnSaved)은 IsSaving 이 풀리기 전, UI 스레드에서 한다.
             d.Edit.Cancel();
@@ -155,7 +155,7 @@ public sealed partial class MainWindowViewModel
                         return await SaveCoreAsync(d, saveAs: true);
                     }
 
-                    SetStatus(Strings.Get("status.ready"));
+                    SetStatus(LocalizedText.Of("status.ready"));
                     return false;
                 case SaveResult.Success:
                     return true;
@@ -192,9 +192,9 @@ public sealed partial class MainWindowViewModel
         _recent.Add(s.SavedPath);
         var name = Path.GetFileName(s.SavedPath);
         SetStatus(
-            s.BackupCreated ? Strings.Format("status.savedWithBackup", ("fileName", name))
-            : s.SavedVersion != originalVersion ? Strings.Format("status.savedUpgraded", ("version", Strings.Get("version." + s.SavedVersion)))
-            : Strings.Get("status.saved"));
+            s.BackupCreated ? LocalizedText.Of("status.savedWithBackup", ("fileName", name))
+            : s.SavedVersion != originalVersion ? LocalizedText.Of("status.savedUpgraded", ("version", LocalizedText.Of("version." + s.SavedVersion)))
+            : LocalizedText.Of("status.saved"));
         _log.Information("Save finished {FileName} {DwgVersion} {Backup}", SafeLog.FileName(target), s.SavedVersion, s.BackupCreated);
         NotifyEditState();
     }
@@ -202,7 +202,7 @@ public sealed partial class MainWindowViewModel
     private async Task<bool> OnSaveFailureAsync(DrawingViewModel d, ErrorCode code)
     {
         _log.Warning("Save failed {FileName} {ErrorCode}", SafeLog.FileName(d.Document.Source.FullPath), code);
-        SetStatus(Strings.Get("status.ready"));
+        SetStatus(LocalizedText.Of("status.ready"));
         if (code == ErrorCode.SessionCorrupted)
         {
             d.IsSaveBlocked = true;

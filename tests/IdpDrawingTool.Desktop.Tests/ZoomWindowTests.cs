@@ -686,7 +686,7 @@ public class ZoomWindowTests
         ws.SelectedRow = ws.Rows.FirstOrDefault();
         var selected = ws.SelectedRow;
         var messages = new List<string>();
-        ws.StatusRequested += (_, m) => messages.Add(m);
+        ws.StatusRequested += (_, m) => messages.Add(m.ToString());
 
         h.Vm.StartZoomWindowCommand.Execute(null);
         Assert.True(ws.ZoomTool.IsActive);
@@ -720,7 +720,7 @@ public class ZoomWindowTests
         using var host = h;
         ws.SetSize(1000, 700, 600, 400);
         var messages = new List<string>();
-        ws.StatusRequested += (_, m) => messages.Add(m);
+        ws.StatusRequested += (_, m) => messages.Add(m.ToString());
         ws.ZoomTool.Start();
         ws.ZoomTool.PointerDown(new Point(100, 100), ws.SideA.Viewport);
         ws.ZoomTool.PointerUp(new Point(500, 300), ws.SideA.Viewport);

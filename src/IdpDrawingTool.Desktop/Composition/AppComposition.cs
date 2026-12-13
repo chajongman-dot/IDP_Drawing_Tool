@@ -9,6 +9,9 @@ using Serilog.Core;
 
 namespace IdpDrawingTool.Desktop.Composition;
 
+/// <summary>OS 표시 언어(첫 실행 언어 규칙의 입력). 프로세스 문화권은 바꾸지 않고 시험은 ko-KR·en-US를 주입한다.</summary>
+public sealed record UiCulture(System.Globalization.CultureInfo Culture);
+
 /// <summary>주 창이 들어갈 자리. 대화상자·파일 선택기가 소유 창을 찾는 데 쓴다.</summary>
 public sealed class MainWindowAccessor
 {
@@ -34,6 +37,9 @@ public static class AppComposition
         services.AddSingleton<ILogger>(log);
         services.AddSingleton<ISettingsStore>(store);
         services.AddSingleton(new StartupInfo(settings, store.ResetOccurred));
+        services.AddSingleton(new UiCulture(System.Globalization.CultureInfo.CurrentUICulture));
+        services.AddSingleton(sp => new LocalizationService(
+            sp.GetRequiredService<ISettingsStore>(), sp.GetRequiredService<StartupInfo>(), sp.GetRequiredService<UiCulture>().Culture, sp.GetRequiredService<ILogger>()));
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IRecentFilesStore>(sp => new RecentFilesStore(paths.RecentFile, sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IDrawingFileService, AcadDrawingFileService>();

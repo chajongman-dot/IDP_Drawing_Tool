@@ -7,7 +7,7 @@
 ZWCAD 없이 Windows PC에서 DWG 도면을 열어 보고, 두 도면의 차이를 비교하고, 간단한 2D 편집 후 ZWCAD에서 열 수 있는 DWG로 저장하는 데스크톱 독립 앱.
 
 ## 2. 현재 단계
-구현·QA·코드 리뷰 완료, PR 대기(auto dev). 0.1.0(PR #1), 편집 도구 막대(`feature/edit-toolbar`), 새 편집 기능 5종(`feature/more-edit-tools`, 버전 0.2.0)이 이 순서로 쌓여 있다. 자동 시험 852개 통과(Mac), 인수 조건 AC-121~176 중 54 통과·2 사람 확인. 사람 확인 항목 대기(ZWCAD 2024 열림·핸들 유지·새 기능 결과, Windows 실제 창, 기준 PC 성능). 버전 0.2.0(미릴리스). 상세는 docs/status.md, docs/handoff.md 8절
+구현·QA·코드 리뷰 완료, push·PR 대기(auto dev). 0.1.0(PR #1), 편집 도구 막대(`feature/edit-toolbar`), 새 편집 기능 5종(`feature/more-edit-tools`, 0.2.0), 화면 언어 한국어/English(`feature/i18n-language`, F-40, 버전 0.3.0)가 이 순서로 쌓여 있다. 자동 시험 929개 통과(Mac, Core 377 + Dwg 138 + Desktop 414), 화면 언어 AC-177~198 22개 중 통과 17·통과(공백) 5·실패 0. 사람 확인 항목 대기(ZWCAD 2024 열림·핸들 유지·새 기능 결과, Windows 실제 창, 기준 PC 성능, 화면 언어의 Windows 5항목·영어 번역 품질). 버전 0.3.0(미릴리스). 상세는 docs/status.md, docs/handoff.md 8절
 
 ## 3. 기술 스택
 (architecture 2절 결정. 패키지 버전 원본은 `Directory.Packages.props`, SDK는 `global.json`)
@@ -45,8 +45,9 @@ ZWCAD 없이 Windows PC에서 DWG 도면을 열어 보고, 두 도면의 차이�
 | 제품 소개·지원 범위·빌드 | README.md |
 | 릴리스 변경 기록 | CHANGELOG.md |
 | 오픈소스 라이선스 고지 | THIRD-PARTY-NOTICES.md |
-| PR 본문 초안 | docs/reviews/pr-body-feature-requirements.md (0.1.0), docs/reviews/pr-body-feature-more-edit-tools.md (0.2.0) |
+| PR 본문 초안 | docs/reviews/pr-body-feature-requirements.md (0.1.0), docs/reviews/pr-body-feature-more-edit-tools.md (0.2.0), docs/reviews/pr-body-feature-i18n-language.md (0.3.0) |
 | 새 편집 기능 시험 결과 (AC-121~176) | docs/test-results-more-edit-tools.md |
+| 화면 언어 시험 결과 (AC-177~198), Windows 확인 절차서 | docs/test-results-i18n-language.md, docs/spikes/human-check-i18n.md |
 | 보안·데이터 규칙 | docs/security-rules.md |
 | 코딩 규칙, 금지 사항 | AGENTS.md |
 

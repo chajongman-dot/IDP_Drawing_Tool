@@ -18,7 +18,7 @@ namespace IdpDrawingTool.Desktop.ViewModels;
 /// 도면 세션(<see cref="EditSession"/>)의 수명은 이 객체가 아니라 <see cref="MainWindowViewModel"/>이 맡는다.
 /// 읽기 전용 판정은 <see cref="IsReadOnly"/> 한 곳이다(<c>EditSession.IsReadOnly</c>).
 /// </summary>
-public sealed partial class DrawingViewModel : ObservableObject
+public sealed partial class DrawingViewModel : ViewModelBase
 {
     private (SceneIndex Index, HitTester Hit, SnapService Snap)? _scene;
     private readonly FontResolver _fonts;
@@ -105,7 +105,7 @@ public sealed partial class DrawingViewModel : ObservableObject
     public event EventHandler? OverlayInvalidated;
 
     /// <summary>상태 표시줄 일시 메시지 요청(문구 사전 키가 아니라 완성된 문구).</summary>
-    public event EventHandler<string>? StatusRequested;
+    public event EventHandler<LocalizedText>? StatusRequested;
 
     public DrawingDocument Document { get; }
 
@@ -239,7 +239,7 @@ public sealed partial class DrawingViewModel : ObservableObject
 
     /// <summary>편집 입력이 막힌 상태에서 시도했을 때 상태 표시줄 메시지(읽기 전용 / 저장 불가).</summary>
     public void NotifyEditBlocked() =>
-        RequestStatus(Strings.Get(IsReadOnly ? "status.readOnlyBlocked" : IsSaving ? "status.saving" : "status.corruptedSaveBlocked"));
+        RequestStatus(LocalizedText.Of(IsReadOnly ? "status.readOnlyBlocked" : IsSaving ? "status.saving" : "status.corruptedSaveBlocked"));
 
     public string FormatPoint(Point2 p) => Measure_Format(p.X) + ", " + Measure_Format(p.Y);
 
@@ -405,7 +405,7 @@ public sealed partial class DrawingViewModel : ObservableObject
         {
             if (Hits.Pick(world, tol, DisplayFilter()) is { } locked && Model.Find(locked) is { } e && Model.IsLayerLocked(e.Layer))
             {
-                StatusRequested?.Invoke(this, Strings.Get("status.lockedPick"));
+                StatusRequested?.Invoke(this, LocalizedText.Of("status.lockedPick"));
             }
 
             return;
@@ -487,7 +487,7 @@ public sealed partial class DrawingViewModel : ObservableObject
         }
     }
 
-    public void RequestStatus(string message) => StatusRequested?.Invoke(this, message);
+    public void RequestStatus(LocalizedText message) => StatusRequested?.Invoke(this, message);
 
     public IReadOnlyList<FontReportRow> FontReport() => _fonts.Report(Model);
 
@@ -515,7 +515,7 @@ public sealed partial class DrawingViewModel : ObservableObject
         }
 
         Session.Selection.Clear();
-        RequestStatus(Strings.Format("status.deleted", ("n", targets.Count)));
+        RequestStatus(LocalizedText.Of("status.deleted", ("n", targets.Count)));
         return true;
     }
 
@@ -608,7 +608,7 @@ public sealed partial class DrawingViewModel : ObservableObject
             return false;
         }
 
-        RequestStatus(Strings.Format("status.layerChanged", ("n", result.Handles.Count), ("layer", Model.Layers.TryGetValue(layer, out var l) ? l.Name : layer)));
+        RequestStatus(LocalizedText.Of("status.layerChanged", ("n", result.Handles.Count), ("layer", Model.Layers.TryGetValue(layer, out var l) ? l.Name : layer)));
         return true;
     }
 

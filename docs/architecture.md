@@ -8,6 +8,7 @@
 > 기본 모드로 작성했다. 입력: `docs/requirements.md`(검토 대기, 차단 질문 해결됨), 스킬 `cad-acadsharp`, `stack-avalonia`, `stack-wpf`(비교용).
 > 2026-12-12 변경: 스파이크 SP-1·SP-2 결과(`docs/spikes/SP-1-result.md`, `SP-2-result.md`)와 요구 변경 2건(AC-78 수정, AC-107~AC-114)을 반영했다(변경 이력). `[사람 확인 대기]`는 ZWCAD 2024가 있어야 확인되는 항목으로 확정이라 쓰지 않는다.
 > 2026-12-13 확장(auto dev): F-25 회전·F-27 원·F-28 호·F-33 색선종류·F-39 구역 줌의 설계를 5.4.1·5.7.1·4절·16절에 추가했다(변경 이력, 재승인 대상, 스파이크 SP-7~SP-10).
+> 2026-12-13 확장 2(auto dev): F-40 화면 언어 선택(한국어/English)의 설계를 5.10·4절·5.8·9절·14절·16절에 추가했다(재승인 대상, 스파이크 SP-11·SP-12 신규, `docs/spikes/spike-plan.md`). 가정은 requirements Q-31.
 > `[스파이크 확인]` 표시는 `docs/spikes/spike-plan.md`의 기술 검증 결과로 확정할 값이다. `[가정]`은 사람이 확인할 제안값이다(15절).
 > 팀 공통 문서 `docs/05-tech-stack-guide.md`가 저장소에 없어 선정 기준은 스킬 파일과 요구사항 9절을 따랐다.
 
@@ -104,6 +105,7 @@ flowchart LR
 - **MEAS** `Core/Geometry/Measure`: 거리·각도·면적·둘레.
 - **CMP** `Core/Compare`: `CompareEngine`, 레이어·블록 정의 비교, `DiffCsvWriter`.
 - **DISP** `[구현 반영]` `Desktop/Rendering`(Core/Display 아님): `DisplayListBuilder`(엔티티 → 그리기 원시 도형, 블록 인스턴싱), `ColorResolver`(ACI 표, BYLAYER/BYBLOCK, 7번 반전), `FontResolver`(스타일 글꼴 → 대체 글꼴, 대체 현황), `Viewport`·`SyncedViewport`, `CanvasPalette`(차이 종류별 색, 별도 `DiffStyleMap` 형식 없음), `SkiaTextMetrics`. `ITextMetrics`(문자 크기 계산 계약)만 `Core/Geometry`에 있고 Desktop이 구현한다. 근거: 표시 목록은 Skia·글꼴과 함께 쓰이고 Core 시험에 필요한 계약은 `ITextMetrics`뿐이다.
+- **LOC** `[F-40, 신규]` `Desktop/Services`: `LocalizationService`(현재 언어·전환·`LanguageChanged`), `StringTable`(불변 문구 조회 표), `LocalizedText`(키+인자, 표시 때 문구 생성). 설계 5.10.
 - **SETM** `Core/Settings`: 설정 모델(글꼴 매핑, 배경, 비교 기본값, 스냅 종류별 기본값, 창·패널 배치, 로그 수준) + `schemaVersion`. 최근 파일은 별도 저장소(5.8).
 - **DIAG** `[구현 반영]` 별도 `Core/Diagnostics` 폴더 없음. `ErrorCode`는 `Core/Files`, 로그에 넣을 값을 만드는 `SafeLog.FileName`(파일 이름만)은 `Desktop/Services`. `OperationId`(작업 상관 ID)는 구현하지 않았다(16절 보류).
 
@@ -241,9 +243,17 @@ flowchart LR
 | F-38 | AC-115~AC-120 | SHELL(편집 도구 막대 구현됨) | ui-guide |
 | F-38 | AC-173, AC-175 | SHELL(막대 새 단추 5개: 회전·원·호·색선종류·구역 줌), ui-designer(위치·순서·아이콘) | 5.4.1, 5.7.1 |
 | F-27~F-33 | AC-174 | EDIT(O(대상 수) 명령 100ms), 로그 정책 | 9절, 8절 |
+| F-40 | AC-177, AC-189, AC-197 | SHELL(`MainWindow` 오른쪽 위 언어 컨트롤 `Main.Language`, 모든 화면 공통), ui-designer(형태·식별자) | 5.10.4 |
+| F-40 | AC-178, AC-180, AC-185, AC-186 | LOC(`LocalizationService`·`StringTable`·`LocalizedText`), SHELL(약한 구독·`OnLanguageChanged`) | 5.10.2, 9절, SP-11 |
+| F-40 | AC-179, AC-183, AC-190 | SHELL(모든 대화상자·툴팁·`AutomationProperties.Name`은 DynamicResource, `AutomationId` 고정) | 5.10.2 |
+| F-40 | AC-181, AC-182, AC-198 | SETM(`AppSettings.Language`, 즉시 저장), LOC(OS 언어 규칙), SHELL(S-8 항목 동기화) | 5.8, 5.10.1, 5.10.4 |
+| F-40 | AC-184, AC-193, AC-194 | CMP(`IDiffTextFormatter` 주입), SHELL(`LocalizedDiffTextFormatter`), 서식 고정(Invariant) | 5.10.3 |
+| F-40 | AC-187, AC-188 | 시험(사전 키·자리표시자·호출 키 검사) | 5.10.8 |
+| F-40 | AC-191, AC-192 | SHELL(`FontUi` 토큰, 고정 폭 제거·말줄임), ui-designer(길이 예산) | 5.10.5, SP-12 |
+| F-40 | AC-195, AC-196 | 로그 정책(언어 코드만), 네트워크·새 파일 없음 | 5.10.7, 8절 |
 
-- 빠진 요구: **없음**. 모든 유효 기능(F-1~F-24 중 유효, F-25~F-28, F-30, F-32, F-33, F-38, F-39)과 유효 인수 조건(AC-1~AC-91, AC-93, AC-97, AC-99, AC-105~AC-176)이 연결됐다. `[2026-12-13]` AC-115~AC-120은 이전 구현에서 연결됐으나 표에 빠져 있어 이번에 채웠다. (2026-12-12 변경: AC-78 수정, AC-107~AC-114 추가 연결)
-- 조건부 연결(스파이크 결과에 따라 범위가 줄 수 있음): AC-78·AC-83·AC-84·AC-109(SP-1, ZWCAD 열림 `[사람 확인 대기]`), AC-56·AC-91(SP-2, ZWCAD 개정본 핸들 `[사람 확인 대기]`), AC-19(SP-3), AC-12·AC-44(SP-4), AC-32·AC-35(SP-5), AC-90·AC-91의 DIMENSION·HATCH·속성 블록(SP-6), AC-129의 치수·해치·속성 블록 회전과 회전한 ELLIPSE·SPLINE(SP-7), AC-140~AC-145의 ARC 표현(SP-8), AC-149~AC-157의 색·선종류 쓰기(SP-9), AC-167·AC-172의 확대 한계·정밀도(SP-10).
+- 빠진 요구: **없음**. 모든 유효 기능(F-1~F-24 중 유효, F-25~F-28, F-30, F-32, F-33, F-38, F-39, F-40)과 유효 인수 조건(AC-1~AC-91, AC-93, AC-97, AC-99, AC-105~AC-198)이 연결됐다. `[2026-12-13]` AC-115~AC-120은 이전 구현에서 연결됐으나 표에 빠져 있어 이번에 채웠다. (2026-12-12 변경: AC-78 수정, AC-107~AC-114 추가 연결)
+- 조건부 연결(스파이크 결과에 따라 범위가 줄 수 있음): AC-78·AC-83·AC-84·AC-109(SP-1, ZWCAD 열림 `[사람 확인 대기]`), AC-56·AC-91(SP-2, ZWCAD 개정본 핸들 `[사람 확인 대기]`), AC-19(SP-3), AC-12·AC-44(SP-4), AC-32·AC-35(SP-5), AC-90·AC-91의 DIMENSION·HATCH·속성 블록(SP-6), AC-129의 치수·해치·속성 블록 회전과 회전한 ELLIPSE·SPLINE(SP-7), AC-140~AC-145의 ARC 표현(SP-8), AC-149~AC-157의 색·선종류 쓰기(SP-9), AC-167·AC-172의 확대 한계·정밀도(SP-10), AC-178·AC-180·AC-190의 즉시 갱신 범위(SP-11), AC-192의 영어 레이아웃(SP-12).
 - 요구사항에 없는 기능은 설계하지 않았다. 9.3의 복구 파일(Q-25, 다음 단계)은 설계에서 자리만 두지 않는다.
 
 ## 5. Core 계약 (API 목록 대신)
@@ -604,6 +614,7 @@ AppSettings {
     PanelState DiffListPanel { double Width = 380; bool IsCollapsed = false }   // 320~560 (S-6)
     bool DiffDetailCollapsed = false }           // S-6 "선택한 차이" 상세 접힘
   string LogLevel = "Information";               // 8절. Information | Debug. 화면 없음(파일 직접 수정) [가정]
+  string? Language = null;                       // F-40, 5.10.1. "ko" | "en". null=아직 안 고름(첫 실행은 OS 언어 규칙, 고르기 전에는 저장 안 함). 인식 못 하는 값은 null로 취급
 }
 ISettingsStore { AppSettings Load(); void Save(AppSettings s) }   // %APPDATA%\IdpDrawingTool\settings.json
 IRecentFilesStore { IReadOnlyList<string> Items; Add(path); Remove(path); Clear() }   // 최대 10, recent.json
@@ -612,6 +623,7 @@ IRecentFilesStore { IReadOnlyList<string> Items; Add(path); Remove(path); Clear(
 - **각 값의 바뀌는 시점** `[가정]`
   - 글꼴 매핑·기본 글꼴·비교 기본값·스냅 기본값: S-8 `[확인]` 때 저장. 글꼴 매핑은 다음에 도면을 열 때 적용(ui-guide S-8 문구).
   - 배경: S-8과 도구 모음 `배경` 전환 모두 같은 값을 바꾸고 즉시 저장(다음 실행에도 유지).
+  - 화면 언어(F-40): 상단 컨트롤과 S-8 항목이 같은 값을 바꾸고 즉시 저장(`[확인]`·`[취소]`와 무관, 5.10.4). 같은 값 재선택은 무시.
   - 스냅: 설정 값은 **시작 시 기본값**이다. 도구 모음 스냅 토글·끝점/중점 드롭다운은 그 세션에만 적용하고 설정 파일을 바꾸지 않는다(S-8 "스냅 기본 켜짐" 표현과 일치).
   - 창·패널 배치: 앱 종료 시 한 번 저장. 최대화 상태에서 끝나면 `IsMaximized=true`, `Bounds`는 마지막 일반 상태 값을 유지한다. 창 폭 1280 미만에서 속성 패널이 **자동으로** 접힌 것은 저장하지 않고, 사용자가 직접 접거나 편 것만 저장한다.
   - 같은 세션 안에서 S-5에 남는 직전 비교 값(ui-guide S-5)은 설정이 아니라 메모리 상태다.
@@ -630,6 +642,81 @@ IRecentFilesStore { IReadOnlyList<string> Items; Add(path); Remove(path); Clear(
 - **한글·SHX(AC-12, AC-44~46)**: SHX 도형은 그리지 않고 `FontResolver`가 매핑 표 → 기본 대체 글꼴(번들 한글 글꼴) 순으로 TrueType 글꼴을 고른다. 문자 높이는 도면 높이 그대로, 폭 비율·기울기는 변환 행렬로 적용. AC1015·AC1018 도면은 헤더의 코드 페이지로 문자열을 디코딩하며, 앱 시작 시 `CodePagesEncodingProvider`를 등록한다(SP-4).
 - **색**: `ColorResolver`가 ACI 256색 표(Core 상수)·BYLAYER·BYBLOCK(블록 참조 색 상속)·트루컬러를 처리하고, ACI 7은 배경 반대색(AC-47). 차이 표시 색은 ui-guide 토큰.
 - **두 화면 동기화(AC-67)**: 두 캔버스가 `SyncedViewport` 하나를 바인딩한다. 같은 `Center`·`PixelsPerUnit`을 쓰므로 두 캔버스 크기가 같으면 표시 범위 차이는 0픽셀이다. 크기가 다르면 중심·배율이 같고 보이는 폭만 다르다(ui 메모 참고).
+
+### 5.10 화면 언어 선택 (F-40, AC-177~AC-198, 2026-12-13 추가, auto dev, 재승인 대상)
+> 전제 사실(코드 확인 2026-12-13): 문구 사전 `Resources/Strings.axaml`은 키 641개(한국어 원본, 신규 UI 키 약 5개가 더해져 영어 사전 기준 약 646개, 5.10.9 ②). `Strings.Get`·`Strings.Format` 호출은 `src/` 36개 파일에 350줄(그중 ViewModel 안 `=>` 속성식 104줄, 나머지는 대입·메서드 안 호출이며 줄 기준 근사로 약 229줄이 `=>` 없는 줄). XAML은 `StaticResource` 29곳(아이콘 16, 팔레트 템플릿 3, 색 토큰 10 — **문구 키는 0**), `DynamicResource` 356곳(문구·토큰·글꼴 포함). `AutomationProperties.Name` 23곳. Core·Dwg의 사용자 문구는 `Core/Compare/DiffCsvWriter.cs`의 `KoreanDiffTextFormatter`(`IDiffTextFormatter` 구현)뿐이고 `Strings` 호출은 Core·Dwg에 0건이다. 앱 전역에서 숫자·날짜는 이미 `CultureInfo.InvariantCulture`로 쓴다.
+> 따라서 "StaticResource → DynamicResource 이관"은 **문구에 대해 필요 없다**(이미 전부 동적). 일이 되는 곳은 (1) ViewModel에 값으로 저장된 문구, (2) `Strings` 캐시, (3) Core의 CSV 문구, (4) 레이아웃이다.
+
+**5.10.1 문구 사전 구조와 설정**
+- 파일: `Resources/Strings.axaml`(한국어 원본, 지금 그대로, 항상 로드) + `Resources/Strings.en.axaml`(영어, 같은 키 이름). 키 이름·`{name}` 자리표시자는 두 파일이 같다. 근거: 기존 방식(리소스 사전, ui-guide 11절 키)을 유지하고 새 패키지(resx 등)를 들이지 않는다.
+- **누락은 구조로 막는다**: 영어 사전은 *덧씌우는 사전*이다. 조회 순서가 영어 → 한국어이므로 영어에 없는 키는 한국어가 나온다(AC-187 대체 동작). 출시 기준(누락 0)은 시험으로 지킨다(5.10.8).
+- `LocalizationService`(Desktop/Services, 신규): `AppLanguage { Ko, En }`, `Current`, `Set(AppLanguage)`, `event LanguageChanged`, `Resolve(AppSettings, CultureInfo uiCulture)`. 첫 실행(저장된 값 없음)은 `CurrentUICulture.TwoLetterISOLanguageName == "ko"`이면 Ko, 아니면 En `[가정]`(AC-182. 근거: Windows 표시 언어와 같은 값이고 설치 직후 사용자가 읽을 수 있는 쪽. 대안: 항상 한국어).
+- `AppSettings`(5.8)에 `string? Language = null`("ko" | "en"; null이면 아직 고르지 않음) 추가. `SchemaVersion`은 1 유지(필드 추가만, 기본값 null). 인식 못 하는 값은 null로 보고 오류 없이 OS 규칙(AC-181). 사용자가 고르기 전에는 저장하지 않는다(AC-182). 고르면 **즉시 저장**(배경과 같은 규칙, 5.8). 저장 실패는 알림 띠(`error.settingsSaveFailed`)로 알리되 그 실행에서는 선택 언어가 유지된다. `AppSettings`는 하나의 메모리 인스턴스를 읽어 고쳐 쓴다(다른 값을 옛 값으로 덮지 않는다).
+- 번역 안 하는 것(AC-183): 도면 안 이름·문자, 파일 경로, 로그, `ErrorCode` 이름, 설정 키. **주의**: `AppSettings.DefaultFontName = "<번들 한글 글꼴>"`은 화면에 보이는 한국어 값이 설정 파일에 저장되는 자리다. 구현 때 언어 중립 표지값(예: `"bundled"`)으로 바꾸고 화면에는 문구 키(`font.bundled`)로 보여 준다. 기존 저장값 `"<번들 한글 글꼴>"`은 읽을 때 표지값으로 인정한다(호환).
+
+**5.10.2 실행 중 사전 교체 (재시작 없음, AC-178~AC-180, AC-186, AC-190)**
+전환 순서(UI 스레드, `Set(lang)`):
+1. `StringTable` 스냅샷 교체. `Strings.Get`은 지금의 `Application.TryGetResource` + 영구 캐시 대신, 두 사전에서 만든 **불변 사전**(영어 키 우선, 없으면 한국어)을 읽는다. 언어가 바뀌면 통째로 바꾼다(스레드 안전, 오래된 캐시가 남지 않음). `Strings.Format`·`Count` 시그니처는 그대로(호출처 350줄 수정 불필요).
+2. `Application.Resources.MergedDictionaries`의 영어 덧씌움 사전을 넣거나 뺀다(한국어 사전은 항상 기본). **[SP-11 확정]** 나중에 추가한 사전이 이긴다 → 영어 사전은 **반드시 목록 끝에 추가**(한국어보다 앞에 넣으면 한국어가 이겨 무효). 교체는 같은 자리 대입(`md[i]=…`, 통지 1회) 한 번으로 하고 Remove+Add(통지 2회)는 쓰지 않는다. 영어에 없는 키는 한국어로 나온다. `{DynamicResource key}`(메뉴 `Header`, `ToolTip.Tip`, `AutomationProperties.Name`, 단추·레이블)는 **열린 메뉴·툴팁·컨텍스트 메뉴·모달 안 본문까지 즉시** 바뀐다(실측). **기각**: 단일 사전 641키 값 덮어쓰기(S-1 한 방향 p95 941ms, 덧씌움 교체는 1~5ms).
+3. `LanguageChanged` 이벤트(약한 참조 구독, 대화상자 ViewModel이 쌓이지 않게): 구독자는 `ViewModelBase.OnLanguageChanged()`에서 `PropertyChanged(string.Empty)`를 낸다. **[SP-11 확정] `Set`은 아래 4가지를 모두 한다**(하나라도 빠지면 어긋남): (a) 사전 추가/교체 (b) `Strings` 캐시 비움 (c) `PropertyChanged("")` (d) `UpdateTitle()` 호출. `=>` 속성식은 **캐시 비움과 `PropertyChanged("")` 둘 다 있어야** 바뀐다(캐시만 비우면 TextBlock이 안 바뀌고, 통지만 하면 옛 문구를 다시 읽는다).
+
+**갱신 안 되는 지점 8곳 (SP-11 실측, 구현 지시로 확정, 단위 ①~②에서 모두 처리)**
+| # | 지점 | 원인 | 구현 지시 | 단위 |
+|---|---|---|---|---|
+| 1 | `WindowTitle` | `=>` 식이 아니라 `UpdateTitle()`가 값을 저장 | `OnLanguageChanged`에서 `UpdateTitle()` 호출 | ① |
+| 2 | `StatusMessage`, 알림 띠 `NoticeViewModel.Text` | `Strings.Get` 값 저장 | `LocalizedText`(키+인자)로 보관 | ① |
+| 3 | S-6 `DiffRow`·`LayerDiffRow`, `FilterChoice.Label`·`FontChoice.Label` | 생성자에서 문구 저장 | 행은 종류 enum + `LocalizationService.Version` MultiBinding(5만 행 21ms, 행 구독 불필요). 콤보 라벨은 `LocalizedText` 또는 재생성(`ItemsSource` 재설정은 선택이 해제되어 쓰지 않음) | ② |
+| 4 | 대화상자 `Title` 8곳(S5·S8·S11·S9·S7·S12·레이어·`model.Title`) | 코드 비하인드 `Title = Strings.Get` 한 번 대입 | 열린 채 언어가 바뀌는 대화상자는 S-8·비모달 창뿐 → 이들만 `LanguageChanged`에서 제목 재설정(또는 XAML `Title={DynamicResource}`). 나머지 모달은 닫고 다시 열면 새 언어 | ① |
+| 5 | `RebuildRecentMenu`의 "최근 목록 지우기" | 코드로 만든 `Header` | `OnLanguageChanged`에서 재호출 | ① |
+| 6 | `MessageDialogModel`(제목·본문·단추) | 문자열 보관, 모달 | **허용**: 닫고 다시 열면 새 언어(영어 상태에서 새로 연 것 확인) | - |
+| 7 | `ComboBoxItem Content={DynamicResource}`의 닫힌 선택 상자 | `SelectionBoxItem`이 값을 복사 | 제품에는 없음. **이 패턴 금지**(`ItemTemplate`+VM 라벨 속성 갱신). 시험으로 막는다 | ② |
+| 8 | 캔버스 스냅 라벨(`CanvasLayers.cs`) | 그릴 때 `Strings.Get`(캐시를 비우면 다음 프레임부터 새 언어) | 전환 직후 캔버스 `InvalidateVisual` | ① |
+- 문제 없음(실측): 닫힌 컨텍스트 메뉴 항목은 열릴 때 현재 언어로 해석, `AutomationProperties.Name`·UIA 피어 이름 갱신(`AutomationId` 98개 집합 전후 동일), VM 바인딩 툴팁은 통지만 필요.
+4. 설정 저장(비동기). UI 갱신이 끝난 뒤에 하므로 1초 목표(AC-178)에 파일 쓰기가 들어가지 않는다.
+- **ViewModel에 값으로 저장된 문구**(줄 기준 약 229줄, 구현 단위 ①에서 전수 분류): (a) 알림 띠·상태 안내·오류 안내처럼 *남아 있는 일회성 안내* → 문자열 대신 `LocalizedText`(키 + 인자, `ToString()`이 현재 언어로 만든다)를 보관하고 언어가 바뀌면 다시 그린다(AC-180 기본 경로). 인자의 도면 값(레이어 이름, 파일 이름)은 번역하지 않는다. (b) 선택 대상에서 만드는 목록(속성 패널 `PropertyRow` 등) → 언어 변경 시 만드는 메서드를 다시 호출한다. (c) `static readonly`·`const`에 담긴 문구(코드에서 1곳) → 호출 시점 조회로 바꾼다. (d) 기록·진단용 문자열은 대상 아님. 분류에서 (a)로 옮기기 어려운 일회성은 "다음 표시부터 새 언어"로 둔다(AC-180이 허용, `[가정]`, 목록은 handoff 8절에 적는다).
+- **작업이 끝난 뒤 만드는 문구**: 저장·열기·비교·편집 작업은 결과를 `ErrorCode`·값으로 돌려주고, 문구는 *표시하는 순간* 현재 언어로 만든다(`ErrorPresenter`가 이미 그렇다). 작업 시작 때 문구를 만들어 쥐고 있지 않는다(AC-185).
+- **긴 목록**(S-6 차이 목록 등 가상화 행): 행마다 구독하지 않는다. 행 문구는 종류 enum을 보관하고 XAML이 `LocalizationService.Version`(언어가 바뀔 때마다 1 증가하는 정수)과 함께 변환기로 문구를 만든다(MultiBinding) — 보이는 행만 갱신되고 5만 행이어도 비용이 늘지 않는다. 방식은 SP-11에서 행 1,000개로 확인한다.
+- **AutomationName은 바뀌고 AutomationId는 유지**(AC-190): 이름은 위 DynamicResource 경로를 따르고 `AutomationId`는 XAML·코드의 리터럴이며 문구 사전에서 만들지 않는다. 시험이 두 언어에서 `AutomationId` 집합이 같고 이름은 달라짐을 확인한다. 코드 비하인드에서 이름·툴팁을 `Set`하는 곳(현재 `AutomationProperties.SetName` 0건)이 새로 생기면 `LanguageChanged`에서 다시 설정한다.
+- **상태 유지**(AC-186): 창·도면·선택·Undo·뷰포트는 건드리지 않는다(문구 교체는 리소스·표시 속성 갱신뿐). 변경 표시(*)와 `CommandStack`은 언어 변경과 무관하다. 같은 언어를 다시 고르면 아무 일도 하지 않는다(AC-198).
+
+**5.10.3 숫자·날짜·CSV (AC-184, AC-193, AC-194)**
+- **서식 고정 `[가정]`**: `CurrentCulture`·`CurrentUICulture`를 언어에 맞춰 바꾸지 **않는다**. 숫자는 `InvariantCulture`(소수점 `.`, 천 단위 `,`: `Strings.Count`), 날짜·시각은 `yyyy-MM-dd HH:mm`(두 언어 같음). 근거: 코드가 이미 전부 Invariant이고, 문화권을 바꾸면 입력 파싱·CSV·내부 직렬화가 흔들린다(AC-193의 소수점 `.` 요구와 일치). 영어 사용자도 같은 표기라 혼동이 없다. (`LayerPicker`의 `CurrentCultureIgnoreCase` 검색은 OS 문화권이고 언어 선택과 무관하게 둔다.)
+- **CSV**: 파일 구조는 언어와 무관(열 수·순서·BOM·핸들·위치 값). 머리글·차이 종류·객체 종류 이름·변경 요약 문장은 **내보내는 시점의 선택 언어**(AC-194 `[가정]`). 구현: Core는 이미 `IDiffTextFormatter`(`DiffCsvWriter.Write(..., formatter)`)로 문구를 주입받는다. Desktop에 `LocalizedDiffTextFormatter`(문구 사전 키 `csv.header.*`, `diff.kind.*`, `entity.kind.*`, `diff.summary.*`)를 두고 화면(S-6)과 CSV가 **같은 공급자**를 쓴다(AC-184: 화면·CSV 용어 일치). Core의 `KoreanDiffTextFormatter`는 Core 단독 시험·기본값으로 남기고, 시험이 "한국어 사전 값 = `KoreanDiffTextFormatter` 값"을 확인해 두 곳이 어긋나지 않게 한다. Core에 영어 문구를 새로 하드코딩하지 않는다(Core는 문구 출처를 모른다). 비교 판정·정렬은 문구와 무관(AC-184).
+- **대안(사람 확인)**: CSV 머리글·종류 이름을 영어(또는 코드 값)로 **고정**. 장점: 언어가 다른 사람이 만든 CSV를 스크립트·엑셀 매크로로 같은 열 이름으로 처리, 시험 단순. 단점: 한국어 화면 사용자가 엑셀에서 영어 머리글을 본다. 추천은 현재안(선택 언어): 요구(AC-194)가 사용자 읽기를 우선했고 구조(열 순서)는 같아서 자동 처리는 열 번호로 가능하다.
+
+**5.10.4 언어 컨트롤 배치 (AC-177, AC-189, AC-197, AC-198)** — 세부 모양은 ui-designer가 정하고 아래는 설계 제약이다.
+- 위치: `MainWindow` 최상단 줄(메뉴 줄)의 오른쪽 끝에 고정, 도구 모음 줄과 별도. 메뉴는 왼쪽, 언어 컨트롤은 `DockPanel`의 오른쪽 도킹이라 메뉴·도구 모음이 커져도 밀려나지 않는다. 폭은 고정(약 120~140px) → 최소 창 1024×680에서 항상 보임(AC-177). 시작 화면(S-1)·도면 보기(S-4)·비교(S-5·S-6)는 같은 `MainWindow`의 화면 전환이라 한 컨트롤이 모두 덮는다.
+- 형태 제안 `[가정]`: 두 칸 선택(RadioButton 두 개를 칸 모양으로 스타일: `한국어` | `English`, 선택 칸 강조). 근거: 항목이 2개라 드롭다운보다 한 번에 보이고, 방향키·Space로 키보드 조작이 되며, 현재 선택이 시각·접근성 모두 노출된다(AC-189). 컨테이너 `AutomationId` = `Main.Language`, 칸은 `Main.Language.Ko`·`Main.Language.En` `[가정]`(최종 식별자는 ui-guide). 접근성 이름은 `화면 언어`/`Language`(문구 키), 칸 이름 `한국어`·`English`는 **번역하지 않는 고정 표기**(자기 언어로 보여야 길을 잃지 않는다).
+- `Alt+L`은 제안값: 컨트롤의 액세스 키 `_L`. 시험이 언어별 메뉴·단추의 액세스 키가 같은 범위에서 겹치지 않음을 확인한다(영어 사전은 한국어와 **같은 알파벳**을 액세스 키로 쓴다: `파일(_F)` ↔ `_File`, 단축키표·사용 습관 유지).
+- **모달 대화상자 중 동작**(AC-185): Avalonia 모달은 주 창 입력을 막으므로 대화상자가 열린 동안 상단 컨트롤은 눌리지 않는다(AC-185 예비 경로). 설정 S-8에는 같은 값의 언어 항목(AC-198)이 있고 S-8이 열린 동안 바꾸면 **즉시 적용·저장**한다(`[확인]`·`[취소]`와 무관, 배경과 같은 규칙. 근거: 언어를 `[취소]`로 되돌리면 방금 읽던 화면이 다시 바뀌어 혼란). S-8의 같은 값 갱신은 `LanguageChanged`로 양방향 동기화(상단 컨트롤 ↔ S-8 항목 둘 다 한 상태를 구독, 같은 값 재선택은 무시). 그 밖의 모달(오류·확인·값 입력·진행)은 사용자가 닫은 뒤 바꾼다. **[SP-11 정정]** 이미 열린 모달 안의 `{DynamicResource}` 문구도 **즉시 바뀐다**(S-8 열린 채 실측). 따라서 "모달 안 문구는 바뀌지 않는다"는 전제는 틀렸다. 혼재가 남는 것은 값으로 쥔 것뿐이다: 대화상자 제목(위 표 4번)과 콤보 라벨(3번)은 S-8에서 `LanguageChanged`로 다시 설정하고, `MessageDialogModel`(6번) 같은 그 밖의 모달은 언어를 바꿀 수 없으므로(주 창 입력 차단) 혼재가 생기지 않는다.
+- 비모달 작업 중(저장·열기·비교·편집 명령 대기)에도 컨트롤은 활성이고 작업에 영향을 주지 않는다(5.10.2). 편집 명령 안내줄("끝점을 지정하세요" 등)은 `LocalizedText`라 즉시 새 언어로 바뀐다.
+
+**5.10.5 글꼴·레이아웃 (AC-191, AC-192)**
+- UI 글꼴: 언어별로 바꾸지 않고 **하나의 글꼴 목록**을 토큰 `FontUi`로 정한다(예: `Segoe UI, Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR`). 라틴 글자는 앞 글꼴, 한글은 문자별 대체로 뒤 글꼴이 맡는다. 근거: 언어 전환 때 글꼴이 바뀌면 줄 높이·너비가 변해 레이아웃이 흔들린다. `°`·`×`·`…` 지원은 SP-12에서 확인. 도면 캔버스 글꼴(`FontResolver`)은 별개라 영향 없음. 번들 한글 글꼴은 여전히 보류(16절).
+- **영어가 길어지는 문제**: 한국어 한 글자(≈1em)가 영어로는 대개 2~2.5자(≈1.1~1.4em)가 된다. 위험 지점: 메뉴 줄·도구 모음(텍스트 단추), 상태 표시줄 안내(좁은 칸), 고정 폭 레이블이 있는 대화상자(설정·비교 설정·값 입력·색선종류), S-6 차이 목록 열 머리글, 툴팁 없는 아이콘 단추 옆 글자. 규칙: (1) 텍스트 컨트롤에 고정 `Width`를 쓰지 않고 `MinWidth`+내용 맞춤, (2) 대화상자는 `SizeToContent`+`MaxWidth`+`TextWrapping`, (3) 한 줄에 둘 수밖에 없는 곳은 `TextTrimming=CharacterEllipsis`+툴팁 전체 문구, (4) 영어 사전은 도구 모음·메뉴·단추에 **짧은 표현**을 쓴다(**[SP-12 확정]** 상대 예산 "한글×2.0·≤16자"는 폐기, 절대 예산: 단추 ≤12자, S-6 도구 모음 텍스트 단추 합계 ≤95자, S-4 ≤80자, 최상위 메뉴 ≤10자, 상태 안내 ≤44자+말줄임·툴팁. 값과 근거는 ui-guide 9.2와 같다), (5) 도구 모음은 폭이 모자라면 일부를 `더보기(»)` 넘침 메뉴로 보내지 않고(스크롤 금지, AC-192) 단추 문구를 줄이는 쪽으로 정한다 — 이를 위해 SP-12가 최소 창에서 도구 모음 폭 여유를 먼저 잰다. 최종 배치는 ui-designer.
+
+**5.10.6 성능**
+- 목표: 언어 전환 1초 이내(AC-178 `[가정]`), 10회 왕복 후 메모리 증가 1MB 이하. 사전 교체는 644~646개 문자열 조회 표 교체 + 리소스 통지 1회이고, 비용은 보이는 컨트롤의 다시 계산에 비례한다(가상화 목록은 보이는 행만). 예상 수백 ms 이내이나 `[가정]`이므로 SP-11이 S-4(도면 열림)·S-6(차이 1,000건)에서 측정한다. 영구 구독이 메모리 증가의 주원인이라 약한 구독·교체 사전 1개만 유지(이전 영어 사전 객체는 로드 후 캐시, 새로 만들지 않음)로 억제한다.
+- **[SP-11 실측, Mac Headless]** 전환 완료까지 p95: S-4(선 2만) 20.7ms, S-6 1,000건 14.2ms, S-6 5만 건 106ms(40회) → 1초 목표 통과(Windows 미측정). 10왕복 메모리는 `GC.GetTotalMemory` 잡음 ±2~4MB(빈 사전 교체 대조군도 같음)라 **1MB 판정 불가, 누수 증거 없음**(단조 증가 없음, 200왕복 기울기 −18~+12KB). 이 기준은 **Windows 사람 확인으로 이관**(5.10.9 ③, dotMemory 등).
+
+**5.10.7 보안·로그**
+- 네트워크·새 파일 없음(AC-196). 영어 사전은 앱에 내장된 리소스이고 사용자가 편집하지 않는다. 설정 파일의 `Language`는 "ko"/"en" 외 값을 무시(7절 설정 파일은 입력으로 본다). 로그에는 시작 시 언어 코드 한 필드만 남기고 문구·도면 내용은 남기지 않는다. `ErrorCode`·로그 메시지 템플릿은 언어와 무관(AC-195). 오류 대화상자의 기술 상세·코드는 원문 그대로.
+
+**5.10.8 시험 설계** (세부 계획은 qa-tester)
+- 단위(Desktop.Tests, Headless 없이): (1) 한국어·영어 사전의 키 집합 동일, 값이 비어 있지 않음(AC-187), (2) `{name}` 자리표시자 집합 동일, (3) 영어 값이 한국어와 똑같은 항목은 시험이 *목록으로 출력*(실패 아님, 사람 확인), (4) 소스에서 `Strings.Get/Format`의 문자열 리터럴 키와 XAML `{DynamicResource ...}` 키를 정규식으로 모아 모두 사전에 존재(AC-188). 문자열 연결로 만든 키(`"version." + v`, `"dlg.style.aciName." + aci`, `"err.InvalidArgument.aci"` 등)는 대응 enum 값 전체·ACI 번호 범위를 순회해 키 존재를 확인, (5) 한국어 `LocalizedDiffTextFormatter` = `KoreanDiffTextFormatter`, 같은 도면 쌍을 두 언어로 비교해 차이 핸들 집합 동일(AC-184), (6) 설정 저장·복원·OS 언어 규칙·잘못된 값(AC-181·182), (7) XAML에서 문구 키를 `StaticResource`로 참조하지 못하게 하는 검사(새로 생기는 퇴행 방지).
+- Headless UI: 창을 만들고 한↔영 10회 전환 — 오류 없음, 같은 `AutomationId` 집합, 이름·툴팁·메뉴 `Header`·대화상자 문구 변경, 뷰포트·선택·Undo·열린 파일 유지(AC-178~AC-190), 열린 메뉴·툴팁 팝업 갱신(SP-11 결과에 따라). 메모리 증가(AC-178)는 PerfTests 성격이라 수동·콘솔 측정. 두 언어 스크린샷을 1024×680에서 생성해 사람이 눈으로 확인(AC-192·AC-191).
+- 사람 확인: 영어 번역 품질, Windows에서 글꼴 모양, 영어 사용자 시나리오 한 번.
+
+**5.10.9 구현 단위 분해 제안** (frontend-dev, 데스크톱 독립 앱이라 backend-dev 없음)
+| 단위 | 범위 | 끝났다고 볼 기준 |
+|---|---|---|
+| ① 전환 인프라·컨트롤·설정 | `LocalizationService`·`StringTable`·`Strings` 교체, 영어 덧씌움 사전을 **끝에 추가**(빈 `Strings.en.axaml` 골격 + 시험용 일부 키, 교체는 `md[i]=`), `Set` 4동작(사전·캐시 비움·`PropertyChanged("")`·`UpdateTitle()`), `AppSettings.Language`·OS 언어 규칙·즉시 저장, 언어 컨트롤(`Main.Language`)·S-8 항목 동기화, `LocalizedText`·`ViewModelBase.OnLanguageChanged`, **`FontUi` 토큰(전역 스타일, 한↔영 줄 높이 점프 3px 방지)**, 지점 표 1·2·4·5·8(`UpdateTitle`·`StatusMessage`/`Notice`→`LocalizedText`·S-8/비모달 제목 재설정·`RebuildRecentMenu` 재호출·캔버스 무효화), `DefaultFontName` 표지값, ViewModel 저장 문구 약 229줄 분류표(handoff 8절에 일회성 목록), `LocalizedDiffTextFormatter` 골격 | SP-11 통과(2026-12-13 부분 통과, 전환 방식 채택 가능). 컨트롤로 전환 시 한국어↔(부분)영어가 열린 창에서 바뀌고 상태 유지, 같은 `TextBlock` `Bounds.Height`가 두 언어에서 같음, 설정 시험(6), 한국어 화면 회귀 없음(기존 852개 시험 통과) |
+| ② 영어 사전·화면 이관 | `Strings.en.axaml` 전체 번역(한국어 641키 + 신규 UI 키: `lang.control`·`lang.tip`·`dlg.settings.language`·`dlg.settings.languageNote`·`compare.csvPrefix` 5개 `[가정]`, CSV 포매터 키 `csv.header.*`·`entity.kind.*`·`diff.summary.*`는 이 단계에서 목록 확정; 자리표시자·액세스 키 규칙 준수), 길이 예산(단추 ≤12자·S-6 ≤95자·S-4 ≤80자·메뉴 ≤10자·안내 ≤44자)을 번역 규칙으로, **ui-guide 11.7 B-2 영어 단추 별칭 키 등록**(`Setup…`·`Recompare`·`Previous`·`Next`·`Export CSV…`·`Close`; 별칭 단추는 툴팁·접근성 이름에 정식 용어), 지점 표 3(`DiffRow`·`LayerDiffRow`·`FilterChoice`·`FontChoice`)·(a)(b)(c) 분류대로 ViewModel 문구를 `LocalizedText`·재생성으로 이관, CSV·S-6 종류 이름 키화, `KoreanDiffTextFormatter` 일치 시험, **시험 추가: `ComboBoxItem`에 `DynamicResource` 금지(표 7), 영어 상태에서 새로 연 모달(`MessageDialogModel`) 문구 확인(표 6)** | 5.10.8의 (1)~(5) 시험 통과, 영어 키 누락 0, 문구 키·빈 문자열 노출 0, 위 시험 2종 통과 |
+| ③ 시험·레이아웃 보정 | Headless 전환 시험(AutomationId·이름·상태 유지·10회), 1024×680 영어 스크린샷, **고정 폭 수정**(ui-guide 9.2 13번: S-6 차이 목록 열 `36,56,80,*`, S-11 단축키 표 `90,*,160,90`, S-8 콤보 `Width`, S-1 드롭 안내), **상태 표시줄 안내 칸 `TextTrimming`+툴팁**, **도구 모음 글자 수 예산 시험**(자연 폭 합계로 단추 12자·S-6 95자·S-4 80자·안내 44자 위반을 목록 출력), 비ASCII 기호 아이콘화(ui-guide 10.1b), **Windows 사람 확인 절차서**(`docs/spikes/human-check-*` 형식): (1) 전환 p95 ≤1초(S-4·S-6 1,000건), (2) 10왕복 메모리 ≤1MB(dotMemory 등, Mac 판정 불가분), (3) 실제 글꼴(Segoe UI·맑은 고딕) 글리프 24종 두부 글자 0, (4) 배율 150·200% 레이아웃, (5) 열린 메뉴·툴팁 팝업 깜빡임·체감 | AC-177·AC-189~AC-192 시험·스크린샷 통과, Windows 확인 항목을 handoff 8절에 정리(결과 기록은 사람) |
+- **편집 도구 막대 세로 스크롤**(알림 띠 있을 때 필요 571 > 514~549)은 한국어 기준선 문제라 이번 범위 밖(영어 시험은 기준선으로 뺀다).
+- ①은 ②보다 먼저(전환이 되어야 ②의 영어가 화면에서 확인된다). ②의 번역 일부와 ③의 레이아웃 측정은 섞일 수 있어 ③은 ② 뒤에 하되 SP-12가 ① 전에 위험을 미리 알린다. 병렬은 하지 않는다(같은 ViewModel·XAML을 건드린다).
+- 영향: ui-guide(언어 컨트롤 위치·형태·식별자, 11절 영어 문구 전체, `FontUi` 토큰, 길이 예산), test-plan(AC-177~AC-198, 5.10.8), devops(README·매뉴얼 언어 안내는 한국어만 — 제외 범위), requirements Q-31 확인.
+
 
 ## 6. 인증·권한
 - 앱 자체 로그인·권한 없음(요구 3절). 파일 접근은 Windows 계정의 파일 시스템 권한을 따른다. 쓰기 권한이 없으면 `SaveTargetReadOnly`로 알리고 다른 이름으로 저장을 권한다.
@@ -661,6 +748,7 @@ IRecentFilesStore { IReadOnlyList<string> Items; Add(path); Remove(path); Clear(
   - 형식: Serilog Compact JSON 한 줄 하나. 공통 필드 `@t`(UTC), `@l`, `@mt`, `AppVersion`(전역 속성)과 호출마다 필요한 값(`ErrorCode`, `DwgVersion`, `FileName`(이름만), 소요 시간(ms), 객체 수). `[구현 반영]` `OperationId`·`Stage` 필드는 구현하지 않았다(16절 보류). 오류 구분은 `ErrorCode`와 메시지 템플릿(`@mt`)으로 한다.
   - 금지: 전체 경로, 문자 내용, 레이어·블록 이름, 좌표 목록, 사용자 이름. **`[구현 반영, 리뷰 R1]` 예외는 메시지를 기록하지 않고 예외 형식(`ExceptionType`)만 남긴다**(메시지에 전체 경로·내용이 들어갈 수 있고 치환 규칙을 모든 호출부가 지키기 어렵다). 전역 처리기(`Fatal`)는 형식과 스택 추적을 남긴다. 파일은 `SafeLog.FileName`으로 이름만 쓴다. 알려진 불일치: 열기 흐름의 예기치 않은 예외 로그(`DrawingOpener.LogException`)는 아직 경로를 파일 이름으로 치환한 메시지를 남긴다(16절 보류, 정정 대상).
   - 수준: 기본 `Information`(열기·저장·비교의 시작·끝·소요 시간), 설정에서 `Debug` 켜기 가능(문서화만, 화면 노출 여부는 ui-designer 판단).
+  - 화면 언어(F-40): 시작 때 언어 코드(ko/en) 한 필드만 기록한다. 로그 메시지·`ErrorCode`는 언어와 무관(AC-195, 5.10.7).
   - 감사 로그 없음(요구 9.4). 원격 전송 없음.
 
 ## 9. 성능·규모 가정
@@ -675,6 +763,7 @@ IRecentFilesStore { IReadOnlyList<string> Items; Add(path); Remove(path); Clear(
 | 메모리 | ≤ 1.5GB (보기: 모델 + 보관 문서 + 표시 목록, 비교: 모델 2개, 문서 보관 안 함) | 요구 9.2, 3.3의 `retainForSave=false` |
 | 상한 | 파일 200MB 경고, 열기 120초 중단 | AC-34, AC-35 |
 | 확장 명령 `[2026-12-13]` | 회전·색선종류는 대상 수에 선형(선택 1,000개 이하 ≤ 100ms, AC-174). 원·호 추가는 O(1). 구역 줌은 계산 O(1)+다시 그리기 1회(AC-172, 휠 확대와 같은 경로). 편집 뒤 `SceneIndex` 전체 재생성(O(n))이 100ms를 넘는지는 M-5 측정(16절) | AC-172, AC-174 |
+| 화면 언어 전환 `[2026-12-13]` | 전환 ≤ 1초(S-4 도면 열림·S-6 차이 1,000건에서), 10회 왕복 메모리 증가 ≤ 1MB | AC-178 `[가정]`. 사전 교체는 문구 약 646개 표 교체 + 리소스 통지 1회, 비용은 보이는 컨트롤 수에 비례. 측정은 SP-11(5.10.6) |
 | Undo | 100단계 보관(요구 최소 50). 불변 레코드라 단계당 메모리는 바뀐 객체 수에 비례 | AC-86 |
 
 ### 9.1 보기 + 비교 동시 메모리 정책 (승인 후 보완, ui-guide Q-4·R-3)
@@ -711,8 +800,8 @@ src/
     Views/  ViewModels/
     Controls/                    # DrawingCanvas, CompareCanvas, CanvasLayers, SkiaDrawOperation
     Rendering/                   # 표시 목록·색·글꼴 해석, Viewport·SyncedViewport, CanvasPalette, SkiaTextMetrics
-    Services/                    # 열기 흐름(DrawingOpener), 설정·최근 파일 저장소, 메모리 예산, 로그 구성, 안전 로그 값, 전역 예외, 문구(Strings), 오류 문구(ErrorPresenter)
-    Resources/ Themes/           # 문구 사전(Strings.axaml), 디자인 토큰
+    Services/                    # 열기 흐름(DrawingOpener), 설정·최근 파일 저장소, 메모리 예산, 로그 구성, 안전 로그 값, 전역 예외, 문구(Strings), 오류 문구(ErrorPresenter), 화면 언어(LocalizationService·LocalizedText `[F-40, 신규]`)
+    Resources/ Themes/           # 문구 사전(Strings.axaml 한국어 원본, Strings.en.axaml 영어 `[F-40, 신규]`), 디자인 토큰(+FontUi)
     # [구현 반영] Assets/Fonts/(번들 한글 글꼴)는 아직 없다(SP-4 이후, 16절 보류)
 tests/
   IdpDrawingTool.Core.Tests/     # 기하·편집·Undo·비교·스냅·측정·색·글꼴 해석 (Mac·Windows)
@@ -748,6 +837,7 @@ scripts/                         # devops: .sh/.ps1 쌍
 | UI (Headless) | 열기·취소 흐름, 레이어 패널, 속성 패널, 저장 확인(AC-77), 비교 화면 건수·필터·동기화(AC-64, AC-65, AC-67 1px), 단축키. 주요 화면 스크린샷을 Mac에서 생성 | Avalonia.Headless.XUnit | 그리기 결과 눈 확인(기준 이미지 갱신은 사람) |
 | 성능 | 열기 10초, 반응 100ms, 비교 30초, 메모리 1.5GB | PerfTests 콘솔 + FixtureGen | Windows 기준 PC 측정(사람 또는 CI Windows 러너, 수치는 기준 PC 기준) |
 | ZWCAD 호환 | 이 앱이 저장한 세트가 ZWCAD 2024에서 열림(AC-84), ZWCAD 개정본 핸들 유지(SP-2) | - | **회사 PC 수동 확인 목록**(test-plan) |
+- 화면 언어(F-40): 사전 키·자리표시자 동일성, 호출 키 존재, 두 언어 Headless 전환·AutomationId 집합, 1024×680 두 언어 스크린샷. 설계는 5.10.8.
 - 테스트 이름에 `AC-n` 포함. 세부 계획은 qa-tester가 `docs/test-plan.md`에 쓴다.
 - 비교 정답 쌍(AC-62)은 FixtureGen이 A를 만들고 정해진 편집을 적용해 B와 정답 JSON을 함께 만든다. 이 방식은 ACadSharp 쓰기로 만든 파일만 검증하므로, ZWCAD로 만든 가상 개정본 쌍(FX-REV)을 별도로 하나 이상 둔다.
 
@@ -773,6 +863,11 @@ scripts/                         # devops: .sh/.ps1 쌍
 | ACadSharp 판 올림 때 동작 변화 | 회귀 | 버전 고정, 올릴 때 호환성 세트·왕복 테스트 재실행(스킬 규칙) | CI |
 | Avalonia 11.x 지원 종료 시점 | 장기 유지보수 | Core가 UI 독립이라 12.x 이전 비용은 화면층에 한정 | 15절 판단 |
 | 비교 정답 쌍이 ACadSharp 생성 파일뿐이면 실제 ZWCAD 개정과 차이 | 지표 3 과대평가 | FX-REV(사람이 ZWCAD로 만든 가상 개정본) 추가 | test-plan |
+| 언어 전환 때 일부 문구가 갱신되지 않음(열린 메뉴·툴팁 팝업, ViewModel에 저장된 문구 약 229줄, 가상화 목록 행) | AC-178~AC-180, AC-190(한 화면 한국어·영어 혼재) | 문구는 이미 전부 DynamicResource라 XAML은 문제가 작다. 저장 문구는 `LocalizedText`·재생성으로 이관, 목록은 `Version` 변환기. 안 되는 일회성은 AC-180 허용 범위로 두고 handoff 8절에 목록 | SP-11 |
+| 영어 문구가 길어 최소 창 1024×680에서 잘림·겹침 | AC-192, AC-177(컨트롤 가림) | 길이 예산·고정 폭 제거·말줄임+툴팁·문구 단축(5.10.5). 언어 컨트롤은 고정 폭 오른쪽 도킹 | SP-12 |
+| 영어 번역 품질·용어 일관성(번역자 없음, AI·개발자 번역) | 영어 사용자의 이해 | 번역은 의미 우선·짧게. 영어 화면을 사람이 한 번 훑어 확인(Q-31). 시험은 누락·자리표시자만 보증 | 사람 확인 |
+| 한국어 문구를 값으로 저장한 설정·코드(`DefaultFontName` `<번들 한글 글꼴>`, 연결로 만든 키) | 영어 화면에 한국어 노출, 키 누락 | 표지값으로 교체, 연결 키는 enum 순회 시험(5.10.1, 5.10.8) | 시험 |
+| 영구 구독·캐시로 인한 메모리 증가(10회 전환 1MB) | AC-178 | 약한 구독, 사전 객체 재사용, 전환 시 스냅샷 1개 교체 | SP-11 |
 
 ## 15. 사람이 판단할 사항
 > 승인 ①(2026-12-12)에서 1·2·3·5번은 추천안대로 채택됐다. 아래에 결과를 함께 적는다.
@@ -782,6 +877,7 @@ scripts/                         # devops: .sh/.ps1 쌍
 4. **코드 서명**: 서명하지 않은 exe는 SmartScreen·백신 경고가 날 수 있다. 사내 인증서로 서명할지, 사내 배포 경로(허용 목록 등)로 해결할지.
 5. **SP-6 실패 시 DIMENSION·HATCH 이동·복사 제외 허용 여부**. → **채택: 허용**(SP-6 실패 시 두 종류를 이동·복사 대상에서 뺀다, 5.4).
 6. `[가정]` 세부값 확인: 기존 `.bak` 덮어쓰기, 현재 레이어(CLAYER) 저장, 각도 비교 방식, `GeometryOnly`에서도 레이어 비교, 제외 레이어 판정(A·B 어느 쪽이든), 차이 목록 정렬, 선 굵기 무시, 확대 범위, 메모리 감시 3GB, 로그 보관 14일·10MB, MTEXT 서식 코드 편집 방식. (2026-12-12 변경에서 추가) 점검 자체가 실패할 때 읽기 전용(`HandleCheckFailed`)으로 여는 것 `[가정]`(3.4), VIEWPORT를 경고 집계 대상에서 뺀 것 `[가정]`(5.2), 경고 제외로 둔 스플라인 매듭 파라미터화 등(5.3 표), 경고 제외 항목을 `UnreadInfoCount`에 셀지, 저장 후 삭제 객체 Undo 때 핸들이 바뀌는 한계 수용(3.3). (승인 후 보완에서 추가) 보기+비교 조건부 유지와 메모리 배수 임시값 `k=25`(9.1), S-5 크기 경고에서 `[비교]`=계속(5.2), 스냅 도구 모음 변경은 세션 한정·배경 전환은 저장(5.8), 로그 수준 설정은 파일 직접 수정(5.8).
+7. `[가정]`(F-40, Q-31) 화면 언어: (a) 언어 컨트롤 형태(두 칸 선택, 대안 드롭다운), (b) `Alt+L`, (c) 첫 실행 언어(OS가 한국어면 한국어, 그 밖 English, 대안 항상 한국어), (d) CSV 머리글·종류 이름이 선택 언어를 따름(대안: 영어 고정, 장단점 5.10.3), (e) 숫자·날짜 서식 고정(Invariant, `yyyy-MM-dd HH:mm`), (f) 언어는 S-8 `[취소]`와 무관하게 즉시 적용·저장, (g) 한국어 안내 문서(README·사용 설명서)의 영어판 제외, (h) 영어 번역은 AI·개발자가 쓰고 사람이 훑어 확인. → 추천안대로 진행 중(auto dev).
 
 ### 15.1 스파이크 SP-7~SP-10 결과 요약 (2026-12-13, auto dev, 사람 미승인)
 기계 검증은 끝났고 ZWCAD 표시 확인(`docs/spikes/human-check-sp7-sp10.md`)만 사람에게 남았다. 결과 문서: `docs/spikes/SP-7-result.md` ~ `SP-10-result.md`.
@@ -819,6 +915,9 @@ scripts/                         # devops: .sh/.ps1 쌍
 | 구역 줌 그리기 포함 100ms p95 | 5.7.1, AC-172 | 미측정(계산만 0.2µs) | M-5, Windows 기준 PC에서 SP-3 방식 |
 | ZWCAD가 저장한 실제 `*D`(DIMSTYLE 오버라이드 포함)·지름·좌표·지시선 치수의 직접 변환 | 5.4.1 | SP-7은 가상 입력의 선형·정렬·반지름·각도 치수만 검증 | 실제 도면 표본 확인, 지름·좌표·지시선 치수는 편집 대상 종류인지 확인 |
 | 확장 명령 후 `SceneIndex` 전체 재생성 지연 | 5.6 | 선택 1,000개·10만 객체에서 미측정 | M-5, AC-174 |
+| 화면 언어(F-40) 중 즉시 갱신이 어려운 일회성 안내 | 5.10.2 | 설계만(구현 전). 분류에서 (a)로 못 옮긴 항목은 "다음 표시부터 새 언어"(AC-180) | 구현 단위 ①에서 목록 확정 → handoff 8절 |
+| 사용 설명서(`docs/user-guide.md`)·README의 영어판 | 5.10.7 | 제외(요구 11절) | 필요 시 사람이 요청 |
+| 번들 글꼴 없이 Windows 기본 글꼴 목록(`FontUi`)에 의존 | 5.10.5 | 설치된 글꼴 대체. 번들 한글 글꼴 보류와 같은 이유(16절) | SP-4 이후 |
 
 > 알려진 한계(코드 리뷰 r2 P1, 2026-12-13): 같은 `Apply`에서 새로 만든 복사본을 다시 복사하면 원본이 임시 핸들이라 `FindCopySource`가 null이 되어 `CreateNew` 경로로 가며 해치 무늬선·시드점·스플라인 접선을 잃는다(회전 무관, `c7e476a` 이전부터). 후속: `Create`를 `Add`·`Record`와 교차 실행. handoff 8.1 #9d.
 
@@ -832,3 +931,5 @@ scripts/                         # devops: .sh/.ps1 쌍
 | 2026-12-13 | **구현 결과 동기화(설계 변경 아님, 상태는 `자동 진행(auto dev)` 유지).** 코드를 읽어 문서를 실제와 맞춤. (1) 5.2: 편집 거절용 `ErrorCode` 6개(`EmptyTarget`·`LayerLocked`·`LayerNotFound`·`InvalidTarget`·`InvalidArgument`·`NoChange`)의 의미·발생 조건 표, `SaveAsync`의 스레드 계약(호출한 동기화 문맥에서 이어짐, 문맥 없는 호출자는 단일 스레드 사용 전제). (2) 5.3: 저장 순서에 스레드 구분 추가(문서 반영 (2)·기준점/`Source` 갱신 (8)은 UI 스레드, 쓰기·재읽기·`.bak`·교체만 백그라운드), 재읽기 "객체 수 확인" 정의(모델 공간 엔티티 수, `UnknownEntity` 양쪽 제외), `.bak` 이름·세션 정책 정정. (3) 3.5: 새 불변식 "Core 상태는 UI 스레드에서만 바꾼다"와 저장 중 입력 차단. (4) 5.4: `EditSession`·`CommandStack`·명령 시그니처를 코드에 맞춤(`CopyCommand`·`AddLineCommand`는 `EditSession` 수신, `Undo`/`Redo`가 `EditResult` 반환, `SetCurrentLayer`는 `EditSession` 메서드), `ApplyHandleRemap`은 선택이 실제로 바뀔 때만 `Selection.Changed`. (5) 5.5·5.6·5.7: `CompareEngine` 클래스·`DiffCsvWriter.Write`·`PropertyChange.Delta`·`SceneIndex`·`SelectionSet`·`Measure` 시그니처 정정. (6) 3.1·11: 컴포넌트 위치 정정(DISP·TOOLS는 Desktop, `SafeFileSaver`는 Dwg, `ErrorCode`는 Core/Files, Core에 Tools·Display·Diagnostics 폴더 없음). (7) 7·8: 3GB 감시 미구현 표시, 예외 메시지 미기록 원칙과 `OperationId` 미구현. (8) 9.1: `MemoryBudget` 구현값(`k=25`, 1.5GB, 캐시 해제 전 작업 집합) 반영. (9) 16절 신설: 보류·미구현 목록. | 구현 1~5와 코드 리뷰 r1(B1·R1~R4·N1~N3)·r2(N5~N9, Q1~Q4) 결과 | ui-guide(S-4·S-7 저장 중 입력 차단, 12절 `S4.*` 이름), test-plan(`Shell.*` AutomationId 제안은 구현이 `S4.*`를 써서 정정 필요: qa-tester), src(`DrawingOpener.LogException` 메시지 제거: frontend-dev) |
 | 2026-12-13 | **확장 기능 설계 추가(auto dev, 재승인 대상, 상태는 `자동 진행(auto dev)` 유지).** (1) 5.4.1 신설: `RotateCommand`·`AddCircleCommand`·`AddArcCommand`·`ChangeColorLinetypeCommand`의 시그니처·검증·거절 코드, 종류별 처리 표(이동·복사·회전·색선종류), 3점→호 변환 알고리즘, 색(ACI 0~256)·선종류 표현, 저장 반영기의 선종류 검증(준비 단계), 비교 엔진 일관성. (2) 5.7.1 신설: 구역 줌 상태 기계·계산식·확대 한계(=휠 `MaxScale`)·`SyncedViewport` 연결·편집과의 관계(Desktop에 둠, Core 변경 없음). (3) 새 `ErrorCode` 2개(`DegenerateGeometry`, `LinetypeNotFound`)와 5.2 표 갱신. (4) 5.1: `DrawingModel.Linetypes`, `DimensionEntity.BlockRotation`, `Entity.Rotate`·`WithStyle`, `CadColor.FromIndex`. (5) 4절 추적표에 F-25·27·28·33·38(AC-115~120 누락 보충)·39 추가, 9절 성능 행, 14절 위험 4행, 16절 보류 7행. (6) `EntityWriter.Update`가 색·선종류·호 각도·문자 회전 등을 쓰도록 확장 필요(어댑터 구현 변경). 스파이크 SP-7~SP-10 추가(`docs/spikes/spike-plan.md`). **바꾸지 않은 것**: `IEditCommand`·`CommandStack`·`EditSession` 계약, 비교 엔진, 저장 순서 골격, 핸들 정책. | requirements 2026-12-13 변경(F-25·27·28·33·39, AC-121~AC-176) | ui-guide(막대 단추 위치·순서·아이콘·단축키 R·Z, 색·선종류 창, 구역 줌 커서·사각형, 문구), test-plan(AC-121~AC-176), spike-plan(SP-7~SP-10), src(Core 명령 4개, Dwg 반영기, Viewport, TOOLS, 막대·창) |
 | 2026-12-13 | **스파이크 SP-7~SP-10 결과 반영(auto dev, 설계 확정, 상태 `자동 진행(auto dev)` 유지, 재승인 대상에 포함).** (1) 5.4.1 회전 종류별 표 정정: `ApplyTransform`/`ApplyRotation`/`UpdateBlock()` 폐기, 종류별 직접 쓰기(ARC 각 가산·정규화, ELLIPSE `MajorAxisEndPoint`, SPLINE 맞춤점 접선, TEXT·MTEXT·INSERT+ATTRIB, HATCH 무늬선·`PatternAngle` 세터 뒤 덮어쓰기·연관 끊기 `[가정]`, DIMENSION 정의점·`Rotation`·`*D` 내부 도형 강체 변환). 제외 종류 없음. Core가 어댑터에 점 쌍 대신 회전각·기준점을 직접 전달. `-0.0`→`+0.0`. (2) 기존 `UpdateDimension` 이동 결함을 "구현 단위에서 함께 고칠 기존 결함"으로 명시(치수 이동도 `*D` 직접 변환). (3) 5.4.1 색·선종류: 문서 소유 `LineType`만 대입·`LinetypeNotFound` 준비 단계 거절, 기본 이름 세 가지 제외, 0..256 검사가 유일한 방어, 치수 `*D` ByBlock. (4) 5.7.1 구역 줌 가드 3가지, `MaxScale=1e6` 유지, 100ms 그리기 포함은 M-5. (5) ArcGeometry 시험 기준에 `max(1e-9·r, 4·ulp)`. (6) 14절 위험 4행 갱신, 15.1 결과 요약 신설, 16절 보류 3행 추가·1행 결정. **바꾸지 않은 것**: 명령 계약(`IEditCommand`·`CommandStack`), 핸들 정책, 저장 순서, 비교 엔진. | SP-7~SP-10 결과(`docs/spikes/SP-7-result.md` ~ `SP-10-result.md`) | ui-guide(동기 화면 크기가 다를 때 구역 일부만 보임 안내 문구, 치수 색·선종류 변경 제외 시 안내 문구 대기), test-plan(종류 × 각도 4종 × 연속·이동 조합, 반지름·각도 치수 이동·복사, `LineTypes` 개수 불변, 색 −1·257 거부, 구역 줌 가드 3가지·경계 3.999/4.0, 큰 좌표 허용 오차), src(`EntityWriter.Update`·`UpdateDimension`·`ApplyStyle`, `Entity.Rotate`, `Viewport.ZoomToWindow`, `ArcGeometry`), spike-plan(SP-3 방식 구역 줌 그리기 측정 M-5) |
+| 2026-12-13 | **화면 언어 선택(F-40) 설계 추가(auto dev, 재승인 대상, 상태는 `자동 진행(auto dev)` 유지).** 5.10 신설(문구 사전 구조·누락 대체, 실행 중 전환 순서, `LocalizedText`·`LanguageChanged`, 서식 고정, CSV 문구 공급자 `LocalizedDiffTextFormatter`, 컨트롤 배치 제약·모달 중 동작, 글꼴·레이아웃 규칙, 시험 설계, 구현 단위 ①②③), 5.8 `AppSettings.Language`, 4절 F-40 행·빠진 요구 없음, 8·9·11·13·14·15·16절 보강, 스파이크 SP-11(전환 갱신 범위)·SP-12(영어 레이아웃) 추가. 코드 사실 확인: 문구 키 641, `Strings` 호출 350줄·36파일, `StaticResource` 29(문구 0), `DynamicResource` 356 | requirements 2026-12-13(F-40, AC-177~AC-198, Q-31) 반영 | docs/spikes/spike-plan.md, ui-guide(언어 컨트롤·영어 문구 11절·`FontUi`·길이 예산), test-plan(AC-177~AC-198), docs/doc-map.md, PROJECT.md, src(Strings·App·MainWindow·ViewModel·Settings·DiffCsv 공급자, 구현 단위 ①~③) |
+| 2026-12-13 | **SP-11·SP-12 결과 반영, 구현 단위 ①~③ 범위 확정 (auto dev, 상태 `자동 진행(auto dev)` 유지, 재승인 대상).** (1) 5.10.4 정정: 열린 모달의 `DynamicResource` 문구도 즉시 바뀐다(S-8 실측), 혼재는 값으로 쥔 제목·콤보 라벨만. (2) 5.10.2: `Set` 4동작(사전·캐시 비움·`PropertyChanged("")`·`UpdateTitle()`), 영어 사전은 목록 끝에 추가, 교체는 `md[i]=`, 단일 사전 641키 덮어쓰기 기각(p95 941ms), 갱신 안 되는 지점 8곳 표(구현 지시). (3) 5.10.5 길이 예산을 절대 예산으로 교체(ui-guide 9.2와 동기화), 키 수 정리(한국어 641 + 신규 UI 5 + CSV 포매터 키는 ②에서 확정). (4) 5.10.6 실측 요약, 메모리 1MB는 Mac 판정 불가라 Windows 확인으로 이관. (5) 5.10.9 단위 재분해: ①에 `FontUi`·`UpdateTitle`·`RebuildRecentMenu`·캔버스 무효화·제목 갱신, ②에 영어 별칭 키·`ComboBoxItem`+`DynamicResource` 금지 시험, ③에 고정 폭·상태 줄 `TextTrimming`·글자 수 예산 시험·Windows 사람 확인 절차. | spikes/results-sp11-sp12.md | spike-plan(SP-11·SP-12 상태), ui-guide(11.7 B-2 별칭, 9.2는 이미 동기화), test-plan(5.10.8에 `ComboBoxItem` 시험·예산 시험·모달 신규 문구 시험 추가), frontend-dev(①~③ 범위), devops(handoff 8절 Windows 확인 항목) |

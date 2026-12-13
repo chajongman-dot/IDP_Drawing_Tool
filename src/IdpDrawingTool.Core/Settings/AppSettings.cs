@@ -43,7 +43,17 @@ public sealed record WindowLayout
 public sealed record AppSettings
 {
     public const int CurrentSchemaVersion = 1;
-    public const string DefaultFontName = "<번들 한글 글꼴>";
+    /// <summary>번들 한글 글꼴을 뜻하는 언어 중립 표지값(F-40: 화면에 보이는 한국어를 설정 파일에 저장하지 않는다). 화면에는 문구 키 font.bundled로 보인다.</summary>
+    public const string DefaultFontName = "bundled";
+
+    /// <summary>이전 판이 저장한 표지값. 읽을 때 <see cref="DefaultFontName"/>으로 인정한다(호환).</summary>
+    public const string LegacyDefaultFontName = "<번들 한글 글꼴>";
+
+    /// <summary>화면 언어 설정값(F-40, architecture 5.10.1).</summary>
+    public const string LanguageKo = "ko";
+
+    public const string LanguageEn = "en";
+
     public const double DefaultTolerance = 0.001;
     public const double MaxTolerance = 1000;
     public const double DefaultLayerPanelWidth = 240;
@@ -65,6 +75,15 @@ public sealed record AppSettings
     public WindowLayout Window { get; init; } = new();
 
     public string LogLevel { get; init; } = "Information";
+
+    /// <summary>화면 언어(F-40). "ko" | "en". null이면 아직 고르지 않음(첫 실행은 OS 언어 규칙, 고르기 전에는 저장하지 않는다). 인식 못 하는 값은 null로 취급한다.</summary>
+    public string? Language { get; init; }
+
+    /// <summary>번들 한글 글꼴을 뜻하는 값인가(표지값 또는 이전 판 저장값).</summary>
+    public static bool IsBundledFont(string? name) => name is DefaultFontName or LegacyDefaultFontName;
+
+    /// <summary>"ko"/"en"(정확히 소문자)만 인식한다. 그 밖(null·빈 값·"fr"·"KO")은 null.</summary>
+    public static string? NormalizeLanguage(string? value) => value is LanguageKo or LanguageEn ? value : null;
 }
 
 /// <summary>설정 저장소(%APPDATA%\IdpDrawingTool\settings.json). 읽기 실패·형식 오류는 기본값으로 시작하고 원본을 .invalid로 남긴다.</summary>

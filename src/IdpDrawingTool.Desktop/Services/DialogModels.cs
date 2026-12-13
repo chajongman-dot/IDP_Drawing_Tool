@@ -24,14 +24,6 @@ public sealed record MessageDialogModel(
 {
     public string? LogHint => ShowLogHint ? Strings.Get("common.logHint") : null;
 
-    public string IconGlyph => Icon switch
-    {
-        MessageIcon.Error => Strings.Get("icon.error"),
-        MessageIcon.Warning => Strings.Get("icon.warning"),
-        MessageIcon.Info => Strings.Get("icon.info"),
-        _ => string.Empty,
-    };
-
     public string LogFolderText => Strings.Get("btn.openLogFolder");
 }
 

@@ -33,7 +33,7 @@ public enum EditStage
 /// 명령 객체의 실행·되돌리기는 Core(<see cref="CommandStack"/>)가 하고 여기는 단계 진행·입력 해석·미리보기 데이터만 맡는다.
 /// Esc는 어느 단계에서나 명령을 취소하고 선택은 유지한다. 읽기 전용·저장 불가 도면에서는 시작하지 않는다.
 /// </summary>
-public sealed partial class EditController : ObservableObject
+public sealed partial class EditController : ViewModelBase
 {
     /// <summary>방향 점·같은 점 판정 거리(ui-guide: 0.001 이하는 같은 점, AC-124).</summary>
     public const double DirectionTolerance = 0.001;
@@ -697,20 +697,21 @@ public sealed partial class EditController : ObservableObject
             return false;
         }
 
-        var status = Strings.Format("status.rotated", ("n", cmd.TouchedHandles.Count), ("angle", _d.FormatNumber(degrees)));
+        var parts = new List<LocalizedText> { LocalizedText.Of("status.rotated", ("n", cmd.TouchedHandles.Count), ("angle", _d.FormatNumber(degrees))) };
         if (cmd.SkippedLocked > 0)
         {
-            status += " " + Strings.Format("status.skippedLocked", ("n", cmd.SkippedLocked));
+            parts.Add(LocalizedText.Of("status.skippedLocked", ("n", cmd.SkippedLocked)));
         }
 
         if (cmd.SkippedUnsupported.Count > 0)
         {
-            status += " " + Strings.Format(
+            parts.Add(LocalizedText.Of(
                 "status.skippedUnsupported",
                 ("n", cmd.SkippedUnsupported.Values.Sum()),
-                ("kinds", string.Join(", ", cmd.SkippedUnsupported.Select(kv => kv.Key + " " + kv.Value))));
+                ("kinds", string.Join(", ", cmd.SkippedUnsupported.Select(kv => kv.Key + " " + kv.Value)))));
         }
 
+        var status = LocalizedText.Concat(" ", [.. parts]);
         Reset();
         NotifyChanged();
         _d.RequestStatus(status);
@@ -734,8 +735,8 @@ public sealed partial class EditController : ObservableObject
         Reset();
         NotifyChanged();
         _d.RequestStatus(hidden
-            ? Strings.Format("status.drawnHidden", ("kind", Strings.Get("tool.circle")))
-            : Strings.Format("status.circleDrawn", ("r", _d.FormatNumber(radius))));
+            ? LocalizedText.Of("status.drawnHidden", ("kind", LocalizedText.Of("tool.circle")))
+            : LocalizedText.Of("status.circleDrawn", ("r", _d.FormatNumber(radius))));
         return true;
     }
 
@@ -754,8 +755,8 @@ public sealed partial class EditController : ObservableObject
         Reset();
         NotifyChanged();
         _d.RequestStatus(hidden
-            ? Strings.Format("status.drawnHidden", ("kind", Strings.Get("tool.arc")))
-            : Strings.Format("status.arcDrawn", ("r", _d.FormatNumber(radius))));
+            ? LocalizedText.Of("status.drawnHidden", ("kind", LocalizedText.Of("tool.arc")))
+            : LocalizedText.Of("status.arcDrawn", ("r", _d.FormatNumber(radius))));
         return true;
     }
 

@@ -124,17 +124,16 @@ public sealed partial class CompareSideViewModel : ObservableObject
     partial void OnSyncCursorChanged(Point2? value) => InvalidateOverlay();
 }
 
-/// <summary>차이 목록 한 행(S-6). 기호(− + ~)+문자로 종류를 보이고, 글자색은 흰 배경용 차이 색(10.2).</summary>
+/// <summary>
+/// 차이 목록 한 행(S-6). 기호(− + ~)+문자로 종류를 보이고, 글자색은 흰 배경용 차이 색(10.2).
+/// 문구는 값으로 쥐지 않고 종류 enum에서 부를 때 현재 언어로 만든다. 가상화 목록 행은 XAML이 <see cref="LanguageVersion"/>과 함께
+/// 변환기(<c>DiffRowText</c>)로 읽으므로 언어를 바꾸면 보이는 행만 새 언어로 다시 그려진다(행 구독 없음, architecture 5.10.2).
+/// </summary>
 public sealed class DiffRow
 {
-    private static readonly KoreanDiffTextFormatter Formatter = new();
-
     public DiffRow(EntityDiff diff)
     {
         Diff = diff;
-        KindText = Strings.Get("diff.kind." + diff.Kind);
-        ObjectText = Strings.Get("label.entityKind." + diff.Type);
-        Summary = Formatter.Summarize(diff.Changes, full: false);
         KindBrush = CompareWorkspaceViewModel.ChromeBrush(diff.Kind);
     }
 
@@ -142,15 +141,15 @@ public sealed class DiffRow
 
     public int No => Diff.No;
 
-    public string KindText { get; }
+    public string KindText => Strings.Get("diff.kind." + Diff.Kind);
 
-    public string ObjectText { get; }
+    public string ObjectText => LocalizedDiffTextFormatter.Instance.EntityName(Diff.Type);
 
     public string Layer => Diff.Layer;
 
-    public string Summary { get; }
+    public string Summary => LocalizedDiffTextFormatter.Instance.Summarize(Diff.Changes, full: false);
 
-    public bool HasSummary => Summary.Length > 0;
+    public bool HasSummary => Diff.Changes.Count > 0;
 
     public IBrush KindBrush { get; }
 
@@ -161,24 +160,35 @@ public sealed record DetailRow(string Name, string A, string B);
 
 public sealed class LayerDiffRow(LayerDiff diff)
 {
-    private static readonly KoreanDiffTextFormatter Formatter = new();
+    public LayerDiff Diff { get; } = diff;
 
-    public string KindText { get; } = Strings.Get("diff.kind." + diff.Kind);
+    public string KindText => Strings.Get("diff.kind." + Diff.Kind);
 
-    public string Name { get; } = diff.Name;
+    public string Name => Diff.Name;
 
-    public string Summary { get; } = Formatter.Summarize(diff.Changes, full: true);
+    public string Summary => LocalizedDiffTextFormatter.Instance.Summarize(Diff.Changes, full: true);
 
     public IBrush KindBrush { get; } = CompareWorkspaceViewModel.ChromeBrush(diff.Kind);
 }
 
-public sealed record FilterChoice(string Label, object? Value);
+/// <summary>필터 콤보 항목. 문구는 <see cref="LocalizedText"/>(키+인자)로 쥐어 닫힌 선택 상자도 언어를 따라 바뀐다(지점 표 3).</summary>
+public sealed class FilterChoice(LocalizedText label, object? value) : ViewModelBase
+{
+    public FilterChoice(string label, object? value)
+        : this(LocalizedText.Literal(label), value)
+    {
+    }
+
+    public string Label => label.ToString();
+
+    public object? Value { get; } = value;
+}
 
 /// <summary>
 /// 비교 결과 작업 공간(S-6). 두 캔버스는 <see cref="SyncedViewport"/> 하나를 공유한다. 편집·선택 도구·스냅은 없고
 /// 차이 객체 클릭·목록 선택·F8/Shift+F8로 차이를 검토한다. 차이 목록 정렬은 Core 결과 그대로다.
 /// </summary>
-public sealed partial class CompareWorkspaceViewModel : ObservableObject
+public sealed partial class CompareWorkspaceViewModel : ViewModelBase
 {
     private readonly Dictionary<Handle, DiffRow> _byHandleA = [];
     private readonly Dictionary<Handle, DiffRow> _byHandleB = [];
@@ -203,7 +213,7 @@ public sealed partial class CompareWorkspaceViewModel : ObservableObject
             SideB.InvalidateOverlay();
             OnPropertyChanged(nameof(IsZoomWindowActive));
         };
-        ZoomTool.Message += (_, m) => StatusRequested?.Invoke(this, m.Text);
+        ZoomTool.Message += (_, m) => StatusRequested?.Invoke(this, LocalizedText.Of(m.Key));
         ZoomTool.Finished += (_, r) => OnZoomFinished(r);
         _all = [.. result.Diffs.Select(d => new DiffRow(d))];
         foreach (var r in _all)
@@ -220,8 +230,8 @@ public sealed partial class CompareWorkspaceViewModel : ObservableObject
         }
 
         LayerRows = [.. result.LayerDiffs.Select(l => new LayerDiffRow(l))];
-        KindFilters = [new FilterChoice(Strings.Get("s6.filter.all"), null), .. new[] { DiffKind.Deleted, DiffKind.Added, DiffKind.Changed }.Select(k => new FilterChoice(Strings.Get("diff.kind." + k), k))];
-        LayerFilters = [new FilterChoice(Strings.Get("s6.filter.all"), null), .. result.Diffs.Select(d => d.Layer).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).Select(n => new FilterChoice(n, n))];
+        KindFilters = [new FilterChoice(LocalizedText.Of("s6.filter.all"), null), .. new[] { DiffKind.Deleted, DiffKind.Added, DiffKind.Changed }.Select(k => new FilterChoice(LocalizedText.Of("diff.kind." + k), k))];
+        LayerFilters = [new FilterChoice(LocalizedText.Of("s6.filter.all"), null), .. result.Diffs.Select(d => d.Layer).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).Select(n => new FilterChoice(n, n))];
         _selectedKindFilter = KindFilters[0];
         _selectedLayerFilter = LayerFilters[0];
         _background = background;
@@ -268,7 +278,7 @@ public sealed partial class CompareWorkspaceViewModel : ObservableObject
         var b = Synced.B;
         if (Math.Abs(a.Width - b.Width) > 1 || Math.Abs(a.Height - b.Height) > 1)
         {
-            StatusRequested?.Invoke(this, Strings.Get("zoom.syncPartial"));
+            StatusRequested?.Invoke(this, LocalizedText.Of("zoom.syncPartial"));
         }
     }
 
@@ -413,7 +423,7 @@ public sealed partial class CompareWorkspaceViewModel : ObservableObject
     private string _detailLocation = string.Empty;
 
     /// <summary>"처음 차이로 돌아왔습니다." 같은 상태 표시줄 메시지 요청.</summary>
-    public event EventHandler<string>? StatusRequested;
+    public event EventHandler<LocalizedText>? StatusRequested;
 
     /// <summary>흰 배경(UI 크롬) 위에서 읽히는 차이 색 붓(10.2: 글자·견본은 흰 배경 값).</summary>
     public static IBrush ChromeBrush(DiffKind kind) => ToBrush(CanvasPalette.For(Background.White).DiffColor(kind));
@@ -552,14 +562,7 @@ public sealed partial class CompareWorkspaceViewModel : ObservableObject
         DetailLocation = value is { } r ? Strings.Format("status.cursor", ("x", Measure.Format(r.Diff.Location.X, SideA.Model.Header.Units)), ("y", Measure.Format(r.Diff.Location.Y, SideA.Model.Header.Units))) : string.Empty;
         if (value is not null)
         {
-            foreach (var c in value.Diff.Changes)
-            {
-                Details.Add(new DetailRow(
-                    Strings.Get("diff.prop." + c.Key),
-                    c.Before ?? string.Empty,
-                    c.After ?? (c.Delta is { } d ? Strings.Get("measure.dx") + " " + d.X.ToString("F3", CultureInfo.InvariantCulture) + ", " + Strings.Get("measure.dy") + " " + d.Y.ToString("F3", CultureInfo.InvariantCulture) : string.Empty)));
-            }
-
+            FillDetails(value);
             var bounds = Union(value.Diff.BoundsA, value.Diff.BoundsB);
             if (bounds is { } b)
             {
@@ -568,6 +571,27 @@ public sealed partial class CompareWorkspaceViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(PositionText));
+    }
+
+    private void FillDetails(DiffRow row)
+    {
+        foreach (var c in row.Diff.Changes)
+        {
+            Details.Add(new DetailRow(
+                Strings.Get("diff.prop." + c.Key),
+                c.Before ?? string.Empty,
+                c.After ?? (c.Delta is { } d ? Strings.Get("measure.dx") + " " + d.X.ToString("F3", CultureInfo.InvariantCulture) + ", " + Strings.Get("measure.dy") + " " + d.Y.ToString("F3", CultureInfo.InvariantCulture) : string.Empty)));
+        }
+    }
+
+    /// <summary>언어가 바뀌면 값으로 쥔 "선택한 차이" 속성 이름을 새 언어로 다시 만든다(선택·스크롤·도면 위치는 건드리지 않는다).</summary>
+    protected override void OnLanguageChangedCore()
+    {
+        if (SelectedRow is { } row)
+        {
+            Details.Clear();
+            FillDetails(row);
+        }
     }
 
     private static Extents2? Union(Extents2? a, Extents2? b) => (a, b) switch
@@ -597,18 +621,18 @@ public sealed partial class CompareWorkspaceViewModel : ObservableObject
         if (next >= Rows.Count)
         {
             next = 0;
-            message = Strings.Get("status.wrapFirst");
+            message = "status.wrapFirst";
         }
         else if (next < 0)
         {
             next = Rows.Count - 1;
-            message = Strings.Get("status.wrapLast");
+            message = "status.wrapLast";
         }
 
         SelectedRow = Rows[next];
         if (message is not null)
         {
-            StatusRequested?.Invoke(this, message);
+            StatusRequested?.Invoke(this, LocalizedText.Of(message));
         }
     }
 

@@ -9,7 +9,7 @@ namespace IdpDrawingTool.Desktop.ViewModels;
 /// 문자 내용 수정 창(S-10, AC-97). TEXT는 한 줄(256자), MTEXT는 10,000자.
 /// MTEXT는 서식 코드가 있으면 원문 그대로, 없으면 여러 줄로 보이고 저장할 때 <c>\P</c>로 바꾼다. 내용이 같으면 명령을 만들지 않는다.
 /// </summary>
-public sealed partial class TextEditViewModel : ObservableObject
+public sealed partial class TextEditViewModel : ViewModelBase
 {
     public const int MaxTextLength = 256;
     public const int MaxMTextLength = 10_000;

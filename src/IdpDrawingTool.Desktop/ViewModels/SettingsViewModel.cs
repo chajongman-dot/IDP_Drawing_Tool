@@ -8,7 +8,13 @@ using IdpDrawingTool.Desktop.Services;
 namespace IdpDrawingTool.Desktop.ViewModels;
 
 /// <summary>대체 글꼴 후보(설치 글꼴·번들 글꼴). 파일 경로 입력은 없다(architecture 5.8).</summary>
-public sealed record FontChoice(string Value, string Label);
+public sealed class FontChoice(string value, LocalizedText label) : ViewModelBase
+{
+    public string Value { get; } = value;
+
+    /// <summary>키+인자로 쥐어 언어가 바뀌면 닫힌 선택 상자 글자도 새 언어로 다시 그려진다(architecture 5.10.2 지점 3).</summary>
+    public string Label => label.ToString();
+}
 
 public sealed partial class FontMappingRow : ObservableObject
 {
@@ -26,12 +32,13 @@ public sealed partial class FontMappingRow : ObservableObject
 /// 설정 화면(S-8). <c>[확인]</c>을 눌러야 저장하고 <c>[취소]</c>는 버린다. 필드는 <see cref="AppSettings"/>와 1:1:
 /// 글꼴 매핑·기본 글꼴, 배경, 비교 기본값, 시작 시 스냅. 최근 파일 지우기는 설정 확인·취소와 무관하게 즉시 처리한다.
 /// </summary>
-public sealed partial class SettingsViewModel : ObservableObject
+public sealed partial class SettingsViewModel : ViewModelBase
 {
     private readonly AppSettings _initial;
 
-    public SettingsViewModel(AppSettings settings, IReadOnlyList<string> installedFonts, Func<Task> clearRecent, string? prefillFont = null)
+    public SettingsViewModel(AppSettings settings, IReadOnlyList<string> installedFonts, Func<Task> clearRecent, string? prefillFont = null, LocalizationService? localization = null)
     {
+        Localization = localization;
         _initial = settings;
         _background = settings.Background;
         _tolerance = settings.Compare.Tolerance.ToString("0.##########", CultureInfo.InvariantCulture);
@@ -39,11 +46,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         _snapEnabled = settings.Snap.Enabled;
         _snapEndpoint = settings.Snap.Endpoint;
         _snapMidpoint = settings.Snap.Midpoint;
-        _defaultFont = settings.DefaultFont;
-        FontChoices = [new FontChoice(AppSettings.DefaultFontName, Strings.Get("font.bundled")), .. installedFonts.Select(f => new FontChoice(f, f))];
+        _defaultFont = AppSettings.IsBundledFont(settings.DefaultFont) ? AppSettings.DefaultFontName : settings.DefaultFont;
+        FontChoices = [new FontChoice(AppSettings.DefaultFontName, LocalizedText.Of("font.bundled")), .. installedFonts.Select(f => new FontChoice(f, LocalizedText.Literal(f)))];
         foreach (var m in settings.FontMappings)
         {
-            Mappings.Add(new FontMappingRow { Source = m.OriginalName, Target = m.ReplacementFamily });
+            Mappings.Add(new FontMappingRow { Source = m.OriginalName, Target = AppSettings.IsBundledFont(m.ReplacementFamily) ? AppSettings.DefaultFontName : m.ReplacementFamily });
         }
 
         ClearRecentAction = clearRecent;
@@ -55,6 +62,34 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     public IReadOnlyList<FontChoice> FontChoices { get; }
+
+    /// <summary>화면 언어(F-40). null이면 언어 항목은 있지만 바꿔도 아무 일도 없다(시험에서 서비스 없이 만든 경우).</summary>
+    public LocalizationService? Localization { get; }
+
+    /// <summary>S-8 "화면 언어" 항목. [확인]·[취소]와 무관하게 고르는 즉시 적용·저장한다(5.10.4). 상단 컨트롤과 한 상태를 본다.</summary>
+    public bool IsKorean
+    {
+        get => Localization?.Current == AppLanguage.Ko;
+        set
+        {
+            if (value)
+            {
+                Localization?.Set(AppLanguage.Ko);
+            }
+        }
+    }
+
+    public bool IsEnglish
+    {
+        get => Localization?.Current == AppLanguage.En;
+        set
+        {
+            if (value)
+            {
+                Localization?.Set(AppLanguage.En);
+            }
+        }
+    }
 
     public ObservableCollection<FontMappingRow> Mappings { get; } = [];
 
