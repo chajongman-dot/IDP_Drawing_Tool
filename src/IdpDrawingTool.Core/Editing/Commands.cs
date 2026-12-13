@@ -185,7 +185,7 @@ public sealed class CopyCommand : IEditCommand
     public void RemapDimensionBlocks(IReadOnlyDictionary<Handle, DimensionBlockInfo> blocks)
     {
         _copies = [.. _copies.Select(c => c is DimensionEntity d && blocks.TryGetValue(d.Handle, out var info)
-            ? d with { BlockName = info.Definition.Name, BlockOffset = Vector2.Zero }
+            ? d with { BlockName = info.Definition.Name, BlockOffset = Vector2.Zero, BlockRotation = 0 }
             : c)];
     }
 }

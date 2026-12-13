@@ -114,7 +114,7 @@ public sealed record EllipseEntity(
 public sealed record SplineEntity(
     Handle Handle, string Layer, CadColor Color, string Linetype,
     int Degree, IReadOnlyList<Point2> ControlPoints, IReadOnlyList<double> Knots,
-    IReadOnlyList<double>? Weights, IReadOnlyList<Point2>? FitPoints, bool IsClosed)
+    IReadOnlyList<double>? Weights, IReadOnlyList<Point2>? FitPoints, bool IsClosed, double Rotation = 0)
     : Entity(Handle, Layer, Color, Linetype)
 {
     public override EntityKind Kind => EntityKind.Spline;
@@ -125,10 +125,12 @@ public sealed record SplineEntity(
         FitPoints = FitPoints?.Select(p => p + delta).ToArray(),
     };
 
+    /// <summary>제어점·맞춤점을 회전하고 누적 회전각(<see cref="Rotation"/>)에 더한다. 시작·끝 접선은 어댑터가 이 각도로 돌린다.</summary>
     public override Entity Rotate(Point2 pivot, double cos, double sin) => this with
     {
         ControlPoints = ControlPoints.Select(p => RotationMath.RotatePoint(p, pivot, cos, sin)).ToArray(),
         FitPoints = FitPoints?.Select(p => RotationMath.RotatePoint(p, pivot, cos, sin)).ToArray(),
+        Rotation = RotationMath.NormalizeAngle(Rotation + RotationMath.AngleOf(cos, sin)),
     };
 }
 
@@ -200,7 +202,7 @@ public sealed record InsertEntity(
 
 public sealed record HatchEntity(
     Handle Handle, string Layer, CadColor Color, string Linetype,
-    string PatternName, bool IsSolid, IReadOnlyList<IReadOnlyList<Point2>> BoundaryLoops)
+    string PatternName, bool IsSolid, IReadOnlyList<IReadOnlyList<Point2>> BoundaryLoops, double Rotation = 0)
     : Entity(Handle, Layer, Color, Linetype)
 {
     public override EntityKind Kind => EntityKind.Hatch;
@@ -210,11 +212,15 @@ public sealed record HatchEntity(
         BoundaryLoops = BoundaryLoops.Select(l => (IReadOnlyList<Point2>)l.Select(p => p + delta).ToArray()).ToArray(),
     };
 
-    /// <summary>경계 루프만 회전한다. 무늬 각도는 Core가 표시하지 않아 모델에 필드가 없다(Dwg 어댑터 소관).</summary>
+    /// <summary>
+    /// 경계 루프를 회전하고 누적 회전각(<see cref="Rotation"/>, 읽은 상태 기준)에 더한다. 무늬 각도·무늬 선·시드점은
+    /// Core가 표시하지 않으므로 어댑터가 이 각도로 저장 때 돌린다(architecture 5.4.1 표).
+    /// </summary>
     public override Entity Rotate(Point2 pivot, double cos, double sin) => this with
     {
         BoundaryLoops = BoundaryLoops
             .Select(l => (IReadOnlyList<Point2>)l.Select(p => RotationMath.RotatePoint(p, pivot, cos, sin)).ToArray()).ToArray(),
+        Rotation = RotationMath.NormalizeAngle(Rotation + RotationMath.AngleOf(cos, sin)),
     };
 }
 

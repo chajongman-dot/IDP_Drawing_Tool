@@ -118,7 +118,7 @@ public sealed class EditSession
             if (Model.Find(handle) is DimensionEntity d)
             {
                 Model.SetBlock(info.Definition);
-                Model.ModelSpace.Replace(d with { BlockName = info.Definition.Name, BlockOffset = Vector2.Zero });
+                Model.ModelSpace.Replace(d with { BlockName = info.Definition.Name, BlockOffset = Vector2.Zero, BlockRotation = 0 });
             }
         }
 

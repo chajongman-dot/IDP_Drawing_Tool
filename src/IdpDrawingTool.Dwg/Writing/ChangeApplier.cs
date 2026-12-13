@@ -49,12 +49,16 @@ internal static class ChangeApplier
         }
 
         // 1) 문서를 건드리지 않는 준비. 여기서 실패하면 문서는 그대로다.
-        var prepared = creates.Select(c => EntityWriter.Create(cad, c, FindCopySource(session, doc, c))).ToList();
+        // 선종류는 도면에 정의된 것만 쓴다. 없으면 빈 정의를 조용히 등록하지 않고 거절한다(AC-153, architecture 5.3 (2)·5.4.1).
+        ValidateLinetypes(cad, updates.Select(u => u.Core).Concat(creates));
+        var pending = new HashSet<ulong>(doc.Edit.PendingSaveHandles.Where(h => !h.IsTemporary).Select(h => h.Value));
+        var ctx = new WriteContext(session.Originals, pending);
+        var prepared = creates.Select(c => EntityWriter.Create(cad, c, ctx, FindCopySource(session, doc, c))).ToList();
 
         // 2) 기존 객체 맞추기
         foreach (var (target, core) in updates)
         {
-            EntityWriter.Update(cad, target, core);
+            EntityWriter.Update(cad, target, core, ctx);
         }
 
         // 3) 새 객체 Add. 직후 실제 핸들을 읽어 대응표를 만든다.
@@ -77,6 +81,7 @@ internal static class ChangeApplier
             {
                 var dimension = (Cad.Dimension)item.Entity;
                 dimension.UpdateBlock();
+                EntityWriter.FinishDimensionBlock(cad, dimension, item);
                 if (dimension.Block is { } block)
                 {
                     dimensionBlocks[item.Core.Handle] = new DimensionBlockInfo(ModelMapper.MapBlock(block));
@@ -110,6 +115,18 @@ internal static class ChangeApplier
 
         session.StashedRemap.Clear();
         return applied;
+    }
+
+    /// <summary>보류 엔티티의 선종류 이름이 도면 <c>LineTypes</c>에 모두 있는지 훑는다(문서를 건드리지 않음). 없으면 <see cref="ApplyException"/>.</summary>
+    private static void ValidateLinetypes(ACadSharp.CadDocument cad, IEnumerable<Entity> entities)
+    {
+        foreach (var core in entities)
+        {
+            if (!cad.LineTypes.TryGetValue(core.Linetype, out _))
+            {
+                throw new ApplyException(ErrorCode.SaveFailed, "linetype not defined in drawing");
+            }
+        }
     }
 
     /// <summary>복사본의 원본 객체(<c>EditSession.CopySources</c>). 원본이 아직 저장 전이거나 모형 공간에 없으면 null.</summary>

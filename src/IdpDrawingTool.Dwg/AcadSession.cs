@@ -36,5 +36,11 @@ internal sealed class AcadSession : IFormatSession
     /// </summary>
     public Dictionary<Handle, Handle> StashedRemap { get; } = [];
 
+    /// <summary>
+    /// 객체 핸들 → 처음 손대기 전 상태(해치 무늬·스플라인 접선·치수 *D 블록). 회전을 읽은 직후 상태에서 다시 계산해
+    /// 같은 결과를 내기 위해 세션 동안 유지한다(<see cref="Writing.WriteContext"/>).
+    /// </summary>
+    public Dictionary<ulong, object> Originals { get; } = [];
+
     public void MarkCorrupted() => IsCorrupted = true;
 }

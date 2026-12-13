@@ -86,9 +86,18 @@ internal static class ModelMapper
 
         var modelSpace = MapEntities(document.ModelSpace.Entities, skipped, ref unread, count: true, ct);
         progress?.Report(new ProgressInfo(ProgressStage.Convert, 1.0));
-        var model = new DrawingModel(drawingHeader, layers, modelSpace, blocks, layouts, styles);
+        var model = new DrawingModel(drawingHeader, layers, modelSpace, blocks, layouts, styles)
+        {
+            Linetypes = [.. document.LineTypes.Select(l => l.Name).Where(n => !IsBuiltInLinetype(n))],
+        };
         return new MappedDocument(model, skipped, xrefs.Distinct(StringComparer.OrdinalIgnoreCase).ToList(), unread, fonts);
     }
+
+    /// <summary>기본 세 가지(ByLayer·ByBlock·Continuous)는 <c>DrawingModel.Linetypes</c>에 넣지 않는다(architecture 5.4.1).</summary>
+    private static bool IsBuiltInLinetype(string name) =>
+        string.Equals(name, "ByLayer", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(name, "ByBlock", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(name, "Continuous", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>블록 레코드 하나를 Core 블록 정의로(저장 뒤 새로 생긴 익명 치수 블록을 Core 에 알릴 때).</summary>
     internal static BlockDefinition MapBlock(Tbl.BlockRecord record)
