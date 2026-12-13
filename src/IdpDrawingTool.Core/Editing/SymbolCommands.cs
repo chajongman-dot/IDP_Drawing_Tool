@@ -220,3 +220,104 @@ public sealed class EditInsertCommand : IEditCommand
         _original = _original?.WithHandles(h => CommandHelpers.Map(map, h)) as InsertEntity;
     }
 }
+
+/// <summary>
+/// 내 심볼 만들기의 "원본 교체"(F-44, AC-312): 원본 객체 삭제 + 기준점에 심볼 INSERT(배율 1·각도 0) 추가·정의 생성을 한 단계로 한다.
+/// 원본 중 하나라도 잠긴 레이어에 있으면 <see cref="ErrorCode.LayerLocked"/>로 전체를 거절한다. 라이브러리 저장은 이 명령 밖이다(되돌리지 않음).
+/// </summary>
+public sealed class CreateSymbolReplaceCommand : IEditCommand
+{
+    private readonly EditSession _session;
+    private readonly SymbolDefinition _definition;
+    private readonly IReadOnlyCollection<Handle> _used;
+    private readonly Point2 _insert;
+    private readonly string _layer;
+    private InsertEntity? _entity;
+    private List<(int Index, Entity Entity)> _removed = [];
+    private bool _created;
+
+    public CreateSymbolReplaceCommand(EditSession session, SymbolDefinition definition, IReadOnlyCollection<Handle> used, Point2 insertAt, string layer)
+    {
+        _session = session ?? throw new ArgumentNullException(nameof(session));
+        _definition = definition ?? throw new ArgumentNullException(nameof(definition));
+        _used = used ?? throw new ArgumentNullException(nameof(used));
+        _insert = insertAt;
+        _layer = layer ?? string.Empty;
+    }
+
+    public string Name => "CreateSymbolReplace";
+
+    public string BlockName { get; private set; } = string.Empty;
+
+    public IReadOnlyCollection<Handle> TouchedHandles => _entity is null ? [.. _used] : [.. _used, _entity.Handle];
+
+    public EditResult Execute(DrawingModel model)
+    {
+        if (!_insert.IsFinite || Math.Abs(_insert.X) > TextInputRules.MaxCoordinate || Math.Abs(_insert.Y) > TextInputRules.MaxCoordinate)
+        {
+            return EditResult.Rejected(ErrorCode.InvalidArgument);
+        }
+
+        var targets = _used.Select(model.Find).OfType<Entity>().ToList();
+        if (targets.Count == 0)
+        {
+            return EditResult.Rejected(ErrorCode.EmptyTarget);
+        }
+
+        if (targets.Any(t => model.IsLayerLocked(t.Layer)))
+        {
+            return EditResult.Rejected(ErrorCode.LayerLocked);
+        }
+
+        if (ExtendedHelpers.CheckCurrentLayer(model, _layer, out var layer) is { } layerError)
+        {
+            return EditResult.Rejected(layerError);
+        }
+
+        var (name, needsCreate) = SymbolBlockResolver.Resolve(model, _definition);
+        if (name is null)
+        {
+            return EditResult.Rejected(ErrorCode.SymbolNameConflict);
+        }
+
+        _removed = model.ModelSpace.RemoveRange(targets.Select(t => t.Handle).ToHashSet());
+        if (needsCreate)
+        {
+            model.SetBlock(new BlockDefinition(
+                name, new Point2(0, 0), false, false, null, new EntityCollection(_definition.Shapes), _session.NewTempId()));
+            _session.AddPendingBlock(name);
+        }
+
+        _created = needsCreate;
+        BlockName = name;
+        _entity ??= new InsertEntity(
+            _session.NewTempId(), layer!.Name, CadColor.ByLayer, "ByLayer", name, _insert, new Vector2(1, 1), 0, []);
+        model.ModelSpace.Add(_entity);
+        return EditResult.Ok(TouchedHandles);
+    }
+
+    public void Undo(DrawingModel model)
+    {
+        if (_entity is not null)
+        {
+            model.ModelSpace.RemoveHandles([_entity.Handle]);
+        }
+
+        model.ModelSpace.RestoreRange(_removed);
+        if (_created)
+        {
+            model.RemoveBlock(BlockName);
+            _session.RemovePendingBlock(BlockName);
+        }
+    }
+
+    public void RemapHandles(IReadOnlyDictionary<Handle, Handle> map)
+    {
+        if (_entity is not null)
+        {
+            _entity = _entity with { Handle = CommandHelpers.Map(map, _entity.Handle) };
+        }
+
+        _removed = [.. _removed.Select(r => (r.Index, r.Entity.WithHandles(h => CommandHelpers.Map(map, h))))];
+    }
+}

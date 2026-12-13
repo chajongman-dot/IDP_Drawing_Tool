@@ -859,7 +859,9 @@ ui-guide 12절 기존 ID에 더해 아래가 필요하다(없으면 시각 트�
 | 내장 10종·입력 규칙·명령·핸들 재지정 (Core) | `tests/IdpDrawingTool.Core.Tests/SymbolTests.cs` | AddSymbolCommand·EditInsertCommand, 이름 충돌 `_2` |
 | 저장→재열기 동일·정의 재사용·멱등 (Dwg) | `tests/IdpDrawingTool.Dwg.Tests/SymbolTests.cs` | AC-295~298·300·301·308 |
 | 진입점·창·연속 배치·수정 모드·언어·접근성·막대 17단추 (Desktop Headless) | `tests/IdpDrawingTool.Desktop.Tests/SymbolTests.cs`, `EditBarNewButtonsTests.cs`, `ScreenshotTests.cs` | AC-284~307 |
-| 단위 ②(F-44, AC-309~324) | 미작성 | 다음 호출 |
+| 단위 ②(F-44, AC-309~324) 규칙·선택에서 만들기·원본 교체 명령·파일 읽기 검증 (Core) | `tests/IdpDrawingTool.Core.Tests/UserSymbolTests.cs` | 30개. AC-311·312·313·314·315·316·320 |
+| 단위 ② 라이브러리 파일(없음·빈·잘림·큰 버전·중복 Id·객체 한도·읽기 전용 폴더·잠금·동시 쓰기·성능) | `tests/IdpDrawingTool.Desktop.Tests/UserSymbolTests.cs` `UserSymbolStoreTests` | 임시 폴더만 사용. AC-320·321·323 |
+| 단위 ② 만들기 창·S-14 관리·새로 그려서 만들기·접근성·문구 | 같은 파일 `UserSymbolUiTests` | AC-309~319·322·323 |
 | 사람 확인 | ZWCAD에서 저장한 DWG 열기(H14-1·H14-2) | 미실행 |
 
 ## 2. 실패 경로·경계값

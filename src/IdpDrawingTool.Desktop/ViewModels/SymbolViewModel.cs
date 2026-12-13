@@ -35,14 +35,21 @@ public sealed partial class SymbolViewModel : ViewModelBase
     private readonly string _origAngleText = string.Empty;
     private readonly string _origLayer = string.Empty;
     private readonly SymbolDefinition? _targetDefinition;
+    private readonly SymbolLibraryContext? _library;
+    private LibraryLoadResult _load = LibraryLoadResult.Empty;
 
-    /// <summary>추가 모드. <paramref name="last"/>가 있으면 직전 설정으로 시작한다(없는 심볼·레이어는 기본값으로).</summary>
-    public SymbolViewModel(DrawingModel model, string currentLayer, SymbolMemory? last, IReadOnlyList<SymbolListItem> items)
+    /// <summary>
+    /// 추가 모드. <paramref name="last"/>가 있으면 직전 설정으로 시작한다(없는 심볼·레이어는 기본값으로).
+    /// <paramref name="library"/>가 있으면 열 때마다 최신 라이브러리를 읽어 내 심볼을 목록에 더한다(AC-318·AC-320).
+    /// </summary>
+    public SymbolViewModel(DrawingModel model, string currentLayer, SymbolMemory? last, SymbolLibraryContext? library = null)
     {
         _model = model;
+        _library = library;
         Layers = BuildLayers(model);
-        _items = items;
-        _selectedItem = items.FirstOrDefault(i => string.Equals(i.Id, last?.SymbolId, StringComparison.Ordinal)) ?? items.FirstOrDefault();
+        _load = library?.Store.Load() ?? LibraryLoadResult.Empty;
+        _items = SymbolCatalog.Build(_load.Symbols);
+        _selectedItem = _items.FirstOrDefault(i => string.Equals(i.Id, last?.SymbolId, StringComparison.Ordinal)) ?? _items.FirstOrDefault();
         _scaleText = last?.ScaleText ?? "1";
         _angleText = last?.AngleText ?? "0";
         var layer = last?.Layer ?? currentLayer;
@@ -105,6 +112,117 @@ public sealed partial class SymbolViewModel : ViewModelBase
     {
         UpdatePreview();
         Refresh();
+        OnPropertyChanged(nameof(CanManageSelected));
+    }
+
+    // ---- 내 심볼 관리(F-44, AC-318~AC-320) --------------------------------------------------
+
+    /// <summary>만들기·이름 바꾸기·삭제 단추를 보일 수 있는가(추가 모드이고 라이브러리가 있을 때).</summary>
+    public bool ShowManagement => !IsEditMode && _library is not null;
+
+    /// <summary>선택한 항목이 내 심볼이라 이름 바꾸기·삭제가 가능한가(내장은 비활성).</summary>
+    public bool CanManageSelected => ShowManagement && SelectedItem?.Definition.Source == SymbolSource.User;
+
+    /// <summary>"내 심볼을 불러오지 못했습니다" 류 안내(읽기 실패·손상·버전·일부 버림).</summary>
+    public string? LibraryNotice => !ShowManagement || !_load.HasProblem
+        ? null
+        : Strings.Get(_load.State == LibraryState.NewerVersion ? "notice.symbolLib.newer" : "notice.symbolLib.loadFailed");
+
+    /// <summary>내 심볼이 없을 때 목록 아래 안내(AC-318). 읽기 실패 때는 위 안내를 쓴다.</summary>
+    public string? NoUserNote => ShowManagement && !_load.HasProblem && !Items.Any(i => i.Definition.Source == SymbolSource.User)
+        ? Strings.Get("dlg.symbol.noUser")
+        : null;
+
+    /// <summary>이름 바꾸기·삭제 결과 한 줄(읽어 주는 영역).</summary>
+    [ObservableProperty]
+    private string? _manageMessage;
+
+    /// <summary>최신 라이브러리를 다시 읽어 목록을 갱신한다. <paramref name="selectId"/>가 있으면 그 항목을 고른다.</summary>
+    public void ReloadLibrary(string? selectId = null)
+    {
+        if (_library is null)
+        {
+            return;
+        }
+
+        var keep = selectId ?? SelectedItem?.Id;
+        _load = _library.Store.Load();
+        Items = SymbolCatalog.Build(_load.Symbols);
+        SelectedItem = Items.FirstOrDefault(i => i.Id == keep) ?? Items.FirstOrDefault();
+        OnPropertyChanged(nameof(LibraryNotice));
+        OnPropertyChanged(nameof(NoUserNote));
+        OnPropertyChanged(nameof(CanManageSelected));
+    }
+
+    /// <summary>"이름 바꾸기": 라이브러리의 이름만 바꾼다. 도면의 블록 정의·INSERT는 그대로(AC-319).</summary>
+    public async Task RenameAsync()
+    {
+        if (!CanManageSelected || SelectedItem is not { } item || _library is null)
+        {
+            return;
+        }
+
+        var others = _library.Store.Load().Symbols.Where(d => d.Id != item.Id).Select(d => d.UserName ?? string.Empty).ToList();
+        var model = new CreateSymbolViewModel(
+            CreateSymbolMode.Rename, item.Display, new Point2(0, 0), 0, others, SymbolLibraryContext.BuiltinNames(),
+            (name, _, _) =>
+            {
+                var r = _library.Store.Rename(item.Id, name);
+                return r.Ok ? null : SymbolLibraryContext.ErrorKey(r.Error);
+            });
+        if (await _library.Dialogs.ShowCreateSymbolAsync(model) && model.Accepted)
+        {
+            ReloadLibrary(item.Id);
+            ManageMessage = Strings.Format("status.symbolRenamed", ("name", model.ResultName));
+        }
+    }
+
+    /// <summary>"삭제": 확인 뒤 라이브러리에서만 지운다. 이미 도면에 넣은 심볼은 그대로(AC-319).</summary>
+    public async Task DeleteAsync()
+    {
+        if (!CanManageSelected || SelectedItem is not { } item || _library is null)
+        {
+            return;
+        }
+
+        var answer = await _library.Dialogs.ShowMessageAsync(new MessageDialogModel(
+            Strings.Get("dlg.deleteSymbol.title"), MessageIcon.Warning, [Strings.Format("dlg.deleteSymbol.confirm", ("name", item.Display))],
+            [
+                new DialogButton("delete", Strings.Get("dlg.deleteSymbol.ok"), AutomationId: "S14.Delete.Confirm"),
+                new DialogButton("cancel", Strings.Get("btn.cancel"), true, true, "S14.Delete.Cancel"),
+            ],
+            "S14.Delete.Dialog"));
+        if (answer != "delete")
+        {
+            return;
+        }
+
+        var result = _library.Store.Delete(item.Id);
+        if (!result.Ok && result.Error != LibraryError.NotFound)
+        {
+            ManageMessage = Strings.Get(SymbolLibraryContext.ErrorKey(result.Error));
+            return;
+        }
+
+        ReloadLibrary();
+        ManageMessage = Strings.Format("status.symbolDeleted", ("name", item.Display));
+    }
+
+    /// <summary>"새로 그려서 만들기…": 빈 작업 도면 창을 띄운다. 저장하고 닫히면 목록을 갱신해 새 심볼을 고른다(AC-317).</summary>
+    public async Task NewDrawnAsync()
+    {
+        if (!ShowManagement || _library is null)
+        {
+            return;
+        }
+
+        var work = new SymbolWorkViewModel(_library);
+        await _library.Dialogs.ShowSymbolWorkAsync(work);
+        if (work.SavedId is { } id)
+        {
+            ReloadLibrary(id);
+            ManageMessage = Strings.Get("status.symbolCreated");
+        }
     }
 
     [ObservableProperty]
@@ -302,6 +420,8 @@ public sealed partial class SymbolViewModel : ViewModelBase
 
     protected override void OnLanguageChangedCore()
     {
+        OnPropertyChanged(nameof(LibraryNotice));
+        OnPropertyChanged(nameof(NoUserNote));
         var id = SelectedItem?.Id;
         Items = [.. Items.Select(i => new SymbolListItem(i.Definition))];
         SelectedItem = Items.FirstOrDefault(i => i.Id == id);

@@ -116,6 +116,9 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(IsBarTextActive));
         OnPropertyChanged(nameof(BarTextTip));
         OnPropertyChanged(nameof(IsBarSymbolActive));
+        OnPropertyChanged(nameof(IsCreateSymbolEnabled));
+        OnPropertyChanged(nameof(IsDrawSymbolEnabled));
+        OnPropertyChanged(nameof(CreateSymbolTip));
         OnPropertyChanged(nameof(IsBarSymbolEnabled));
         OnPropertyChanged(nameof(BarSymbolTip));
         OnPropertyChanged(nameof(IsBarStyleEnabled));

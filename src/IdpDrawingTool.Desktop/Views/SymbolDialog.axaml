@@ -24,6 +24,13 @@
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
+        <TextBlock Classes="muted" Text="{Binding NoUserNote}" IsVisible="{Binding NoUserNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap"
+                   AutomationProperties.AutomationId="S14.Symbol.NoUser" />
+        <WrapPanel IsVisible="{Binding ShowManagement}" ItemSpacing="4" LineSpacing="4">
+          <Button Content="{DynamicResource dlg.symbol.draw}" Click="OnDraw" AutomationProperties.AutomationId="S14.Symbol.Draw" />
+          <Button Content="{DynamicResource dlg.symbol.rename}" Click="OnRename" IsEnabled="{Binding CanManageSelected}" AutomationProperties.AutomationId="S14.Symbol.Rename" />
+          <Button Content="{DynamicResource dlg.symbol.delete}" Click="OnDelete" IsEnabled="{Binding CanManageSelected}" AutomationProperties.AutomationId="S14.Symbol.Delete" />
+        </WrapPanel>
       </StackPanel>
 
       <!-- 미리보기 -->
@@ -37,6 +44,13 @@
       </StackPanel>
     </Grid>
 
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding LibraryNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <Path Classes="sicon warning" />
+      <TextBlock Text="{Binding LibraryNotice}" TextWrapping="Wrap" MaxWidth="540"
+                 AutomationProperties.AutomationId="S14.Symbol.Notice.Library" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+    <TextBlock Text="{Binding ManageMessage}" IsVisible="{Binding ManageMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap" MaxWidth="540"
+               AutomationProperties.AutomationId="S14.Symbol.Message" AutomationProperties.LiveSetting="Polite" />
     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding NonUniformNote}">
       <Path Classes="sicon info" />
       <TextBlock Text="{DynamicResource dlg.symbol.nonUniform}" TextWrapping="Wrap" MaxWidth="540"

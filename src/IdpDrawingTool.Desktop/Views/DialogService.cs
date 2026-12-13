@@ -10,6 +10,11 @@ namespace IdpDrawingTool.Desktop.Views;
 /// <summary>실제 대화상자 구현. 모달이고 주 창 가운데에 뜬다. 진행 대화상자는 작업이 백그라운드라 주 창 입력을 막지 않는다.</summary>
 public sealed class DialogService(Func<Window?> owner, IFolderOpener folders, AppPaths paths) : IDialogService
 {
+    // 모달 위에 모달을 띄울 때(심볼 창 → 이름 바꾸기·작업 도면 창 → 문자 입력) 가장 위의 창을 소유 창으로 쓴다.
+    private readonly Stack<Window> _open = new();
+
+    private Window? Owner => _open.Count > 0 ? _open.Peek() : owner();
+
     public async Task<string> ShowMessageAsync(MessageDialogModel model)
     {
         var dialog = new MessageDialog(model, () => folders.Open(paths.LogDirectory));
@@ -70,13 +75,29 @@ public sealed class DialogService(Func<Window?> owner, IFolderOpener folders, Ap
         return model.Accepted;
     }
 
+    public async Task<bool> ShowCreateSymbolAsync(CreateSymbolViewModel model)
+    {
+        await ShowModal(new CreateSymbolDialog(model));
+        return model.Accepted;
+    }
+
+    public Task ShowSymbolWorkAsync(SymbolWorkViewModel model) => ShowModal(new SymbolWorkWindow(model));
+
     public Task ShowHelpAsync(HelpViewModel model) => ShowModal(new HelpDialog(model, () => folders.Open(paths.LogDirectory)));
 
     private async Task ShowModal(Window dialog)
     {
-        if (owner() is { } w)
+        if (Owner is { } w)
         {
-            await dialog.ShowDialog(w);
+            _open.Push(dialog);
+            try
+            {
+                await dialog.ShowDialog(w);
+            }
+            finally
+            {
+                PopOf(dialog);
+            }
         }
         else
         {
@@ -87,14 +108,45 @@ public sealed class DialogService(Func<Window?> owner, IFolderOpener folders, Ap
         }
     }
 
-    private async Task<string?> Show(MessageDialog dialog) =>
-        owner() is { } w ? await dialog.ShowDialog<string?>(w) : await ShowWithoutOwner(dialog);
+    private void PopOf(Window dialog)
+    {
+        if (_open.Count > 0 && ReferenceEquals(_open.Peek(), dialog))
+        {
+            _open.Pop();
+        }
+    }
+
+    private async Task<string?> Show(MessageDialog dialog)
+    {
+        if (Owner is not { } w)
+        {
+            return await ShowWithoutOwner(dialog);
+        }
+
+        _open.Push(dialog);
+        try
+        {
+            return await dialog.ShowDialog<string?>(w);
+        }
+        finally
+        {
+            PopOf(dialog);
+        }
+    }
 
     private async Task Show(Window dialog)
     {
-        if (owner() is { } w)
+        if (Owner is { } w)
         {
-            await dialog.ShowDialog(w);
+            _open.Push(dialog);
+            try
+            {
+                await dialog.ShowDialog(w);
+            }
+            finally
+            {
+                PopOf(dialog);
+            }
         }
         else
         {
@@ -113,7 +165,7 @@ public sealed class DialogService(Func<Window?> owner, IFolderOpener folders, Ap
     private Task ShowWindow(Window dialog)
     {
         // 진행 대화상자는 닫힐 때까지 기다리지 않는다(주 창 이동·크기 조절에 응답해야 함).
-        if (owner() is { } w)
+        if (Owner is { } w)
         {
             dialog.Show(w);
         }

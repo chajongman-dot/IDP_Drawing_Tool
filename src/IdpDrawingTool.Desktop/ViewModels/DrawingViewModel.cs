@@ -111,6 +111,12 @@ public sealed partial class DrawingViewModel : ViewModelBase
 
     public LoadReport Report { get; }
 
+    /// <summary>내 심볼 라이브러리 접점(F-44). 심볼 창이 목록·이름 바꾸기·삭제에 쓴다. 없으면 내장 심볼만.</summary>
+    public SymbolLibraryContext? Library { get; set; }
+
+    /// <summary>심볼 삽입 도구를 쓸 수 있는가. 새로 그려서 만들기 작업 도면은 false(심볼 안 심볼 방지, architecture 5.14.6).</summary>
+    public bool AllowSymbols { get; init; } = true;
+
     public DrawingModel Model => Document.Model;
 
     public EditSession Session => Document.Edit;

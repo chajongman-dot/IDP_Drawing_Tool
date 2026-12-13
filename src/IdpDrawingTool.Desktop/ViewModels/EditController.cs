@@ -122,7 +122,7 @@ public sealed partial class EditController : ViewModelBase
     public SymbolViewModel CreateSymbolDialogModel() =>
         _symbolTarget is { } target
             ? new SymbolViewModel(_d.Model, target)
-            : new SymbolViewModel(_d.Model, _d.Session.CurrentLayer, _lastSymbol, SymbolCatalog.Build());
+            : new SymbolViewModel(_d.Model, _d.Session.CurrentLayer, _lastSymbol, _d.Library);
 
     /// <summary>배치 중인 심볼 설정(연속 배치 단계에서만).</summary>
     public SymbolDraft? SymbolDraftValue => IsSymbolPlacing ? _symbolDraft : null;
@@ -309,6 +309,11 @@ public sealed partial class EditController : ViewModelBase
     /// <summary>명령을 시작한다. 읽기 전용·저장 불가면 시작하지 않고 상태 표시줄 메시지만 보인다.</summary>
     public bool Start(EditTool tool)
     {
+        if (tool == EditTool.Symbol && !_d.AllowSymbols)
+        {
+            return false;
+        }
+
         if (_d.IsDragMoving)
         {
             return false; // 끌기 중에는 Esc만 받는다.

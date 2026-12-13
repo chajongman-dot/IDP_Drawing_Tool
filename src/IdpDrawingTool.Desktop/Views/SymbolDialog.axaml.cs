@@ -45,5 +45,11 @@ public partial class SymbolDialog : Window
         }
     }
 
+    private async void OnDraw(object? sender, RoutedEventArgs e) => await _model.NewDrawnAsync();
+
+    private async void OnRename(object? sender, RoutedEventArgs e) => await _model.RenameAsync();
+
+    private async void OnDelete(object? sender, RoutedEventArgs e) => await _model.DeleteAsync();
+
     private void OnCancel(object? sender, RoutedEventArgs e) => Close(false);
 }
