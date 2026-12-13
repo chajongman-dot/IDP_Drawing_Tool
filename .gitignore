@@ -26,3 +26,6 @@ Thumbs.db
 artifacts/
 *.trx
 *.binlog
+
+# 성능 시험용 대용량 생성물(커밋하지 않음)
+tests/fixtures/generated/
