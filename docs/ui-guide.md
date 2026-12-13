@@ -3,6 +3,7 @@
 상태: 자동 진행(auto dev) (승인 ① 2026-12-12 사람 승인, 이후 변경분은 auto dev로 사람 미승인, 근거 docs/auto-dev-log.md)
 승인 후 보완: 변경 이력 참고
 승인 후 변경: 변경 이력 참고(재승인 대상)
+보완(2026-12-13, auto dev, 2차): F-40 화면 언어 선택(한국어/English)의 UI를 추가했다(언어 컨트롤 4.0.2, S-8 언어 항목, 영어 길이·레이아웃 규칙 9.2, `FontUi` 토큰 10.1b, 영어 문구 규칙 11.7, S-6 종류 이름 표기, AutomationId 12절). 변경 이력 참고(재승인 대상). 영어 번역 641키 자체는 구현 단위 ②에서 쓴다.
 보완(2026-12-13, auto dev): 새 기능 5종(회전 F-25, 원 F-27, 호 F-28, 색·선종류 F-33, 구역 확대 F-39)의 UI를 기존 규칙에 맞춰 추가했다(편집 도구 막대 15단추, 명령 안내·오류 문구, S-12 색·선종류 창, 구역 확대 사각형). 변경 이력 참고(재승인 대상).
 
 > 기본 모드로 작성했다. 입력: `docs/requirements.md`(검토 대기), `docs/architecture.md`(검토 대기), 스킬 `ui-design-tokens`, `stack-avalonia`.
@@ -33,7 +34,7 @@ requirements 7절의 화면 9개를 S-1~S-9로 두고, 인수 조건·비기능 
 | S-5 | 비교 설정 | 모달 대화상자 | F-13, F-17 | Windows | - (와이어프레임만) |
 | S-6 | 비교 결과 (나란히 보기) | 주 창의 비교 작업 공간 | F-14, F-15, F-16, F-18, F-39 | Windows | docs/ui-mockups/S-6-compare-result.html |
 | S-7 | 저장 흐름 (저장 확인, 정보 손실 경고, 저장 버전 선택(AC1021 이상만), 세션 오염 안내, 파일 저장 대화상자) | 모달 대화상자 묶음 | F-19 | Windows | docs/ui-mockups/S-2-S-3-S-7-dialogs.html |
-| S-8 | 설정 | 모달 대화상자 | F-10, F-11, F-12, F-17(기본값), F-21(스냅 기본값) | Windows | - (와이어프레임만) |
+| S-8 | 설정 | 모달 대화상자 | F-10, F-11, F-12, F-17(기본값), F-21(스냅 기본값), F-40(화면 언어 항목) | Windows | - (와이어프레임만) |
 | S-9 | 글꼴 대체 현황 | 모달 대화상자 | F-11 | Windows | - (와이어프레임만) |
 | S-10 | 문자 내용 수정 창 | 모달 대화상자 | F-30 | Windows | docs/ui-mockups/S-2-S-3-S-7-dialogs.html |
 | S-11 | 도움말·단축키·정보 | 모달 대화상자(탭 3개) | F-2(AC-14 고지), 9.5 단축키, 9.6 앱 버전·라이선스 | Windows | - (와이어프레임만) |
@@ -120,6 +121,24 @@ flowchart TD
 - 비교: 비교…(Ctrl+Shift+C), (S-6에서) 다시 비교(F5), 다음 차이(F8), 이전 차이(Shift+F8), CSV로 내보내기…(Ctrl+E), 비교 닫기(Ctrl+W)
 - 도구: 스냅 켜기/끄기(F3), 스냅 종류 ▸ 끝점 / 중점, 측정 ▸ 거리 / 각도 / 면적
 - 도움말: 도움말(F1), 단축키 목록, 표시 제한 안내, 정보
+
+#### 4.0.2 화면 언어 컨트롤 (F-40, AC-177·AC-189·AC-197·AC-198) — 주 창 전체 공통
+```
+메뉴 줄(높이 26)
+│ 파일  편집  보기  비교  도구  도움말                       ┌───────────┬───────────┐ │
+│                                                          │ ● 한국어  │   English │ │   ← 폭 고정 132, 높이 24
+│                                                          └───────────┴───────────┘ │
+```
+- **위치**: 4.0의 메뉴 줄 맨 오른쪽 끝에 도킹(오른쪽 여백 `space-2`=8). 메뉴는 왼쪽에서 시작하고 컨트롤은 `DockPanel`의 오른쪽 도킹이므로 메뉴·도구 모음 글자가 길어져도 밀려나지 않는다. S-1·S-4·S-6이 같은 주 창이라 한 컨트롤이 모두 덮고, 모달 대화상자가 열린 동안에는 주 창이 비활성이라 눌리지 않는다(아래 "모달 중").
+- **형태**: 두 칸 선택(`RadioButton` 둘을 칸 모양으로 스타일, 한 번에 한 칸 선택). 칸 `MinWidth 64`·합계 폭 132·높이 24(`row-height-dense`). 선택 칸: color-primary 12% 바탕 + 글자 굵게(600) + 앞에 `●`(선택을 색에만 의존하지 않음). 비선택 칸: 투명 바탕, color-text. 테두리 1px color-border, radius-sm. 호버 color-background. 칸 글자는 font-sm.
+- **칸 글자는 번역하지 않는 고정 표기** `한국어` / `English`(각 언어를 그 언어로 쓴다. 언어를 잘못 골라도 되돌릴 칸을 읽을 수 있어야 한다). 문구 사전 키가 아닌 상수.
+- **고정 폭 예외**: 8절·9.2의 "텍스트 컨트롤에 고정 `Width` 금지"의 유일한 예외다. 이 컨트롤의 글자는 언어와 무관해(두 칸 글자 고정) 길이가 변하지 않고, 폭이 변하면 오히려 언어를 바꿀 때 컨트롤이 움직여 연타·오조작이 생긴다. 1024 폭에서 메뉴 6개(영어 기준 약 330)와 합쳐 여유 600 이상이다.
+- **동작**: 칸을 누르거나(마우스) 방향키 ←→/Space/Enter(키보드)로 선택하면 **즉시 적용**하고 설정에 저장한다(`[확인]` 없음, 5.10.4). 같은 칸을 다시 고르면 아무 일도 없다(저장도 하지 않음). 적용 중 컨트롤은 위치·포커스를 그대로 유지한다(창이 다시 만들어지지 않음, AC-186).
+- **키보드**: `Alt+L`(제안값 `[가정]`)은 컨트롤로 **포커스만 옮긴다**(선택은 바꾸지 않는다. 실수로 언어가 바뀌는 것을 막는다). 이후 ←→로 칸 이동 = 선택 변경. 한국어 메뉴 액세스 키는 `_F _E _V _C _T _H`이고 `_L`은 쓰이지 않아 충돌이 없다(영어 사전도 같은 알파벳을 쓰므로 영어에서도 `_L` 단독, 11.7). Tab 순서: 기존 순서(9절) 끝(속성 패널 다음)에 한 번 들어가고 같은 컨트롤 안은 방향키. 포커스 표시는 2px color-primary(기존 규칙). 캔버스에 포커스가 있어도 `Alt+L`은 동작한다(Alt 조합은 한 글자 단축키로 보지 않음, 9절).
+- **화면 읽기용 이름·툴팁**: 컨테이너 `AutomationId` = `Main.Language`, `AutomationProperties.Name` = 문구 `lang.control`(한국어 "화면 언어" / English "Language"), 칸 `Main.Language.Ko`·`Main.Language.En`의 이름은 고정 표기 `한국어`·`English`(선택 상태는 `IsChecked`로 노출). 툴팁 `lang.tip`(한국어 "화면 언어 (Alt+L)" / English "Display language (Alt+L)"). 이 문구 3개 키(`lang.control`, `lang.tip`, S-8 `dlg.settings.language`)는 사전에 추가한다(구현 단위 ②에서 641→644키, 11.7).
+- **모달 중**: 오류·확인·값 입력·진행 같은 모달은 닫은 뒤 바꾼다. **설정(S-8)이 열려 있을 때만** S-8 "화면" 범주의 `화면 언어` 항목으로 바꿀 수 있고 **[취소]와 무관하게 즉시 적용·저장**한다(언어를 되돌리면 방금 읽던 화면이 또 바뀌어 혼란, 5.10.4). 상단 컨트롤과 S-8 항목은 한 상태를 구독해 한쪽을 바꾸면 다른 쪽이 즉시 같은 값이 된다(AC-198).
+- **비모달 작업 중**(저장·열기·비교·편집 명령 대기, 읽기 전용 도면, 배치 탭, S-1·S-6): 컨트롤은 항상 활성이다(AC-185·AC-197). 언어를 바꿔도 변경 표시(*)·실행 취소 기록·선택·확대 위치·열린 대화상자 외의 상태는 변하지 않는다.
+- **창 제목 표시줄**: `<파일 이름>[*][ [읽기 전용]] — <앱 이름>`에서 앱 이름은 `app.title`이고 영어는 11.7 표의 값. 파일 이름은 번역하지 않는다.
 
 ### S-1 시작 화면
 - 목적: 도면이 열리지 않은 빈 상태. 열기·비교·최근 파일 진입점.
@@ -621,6 +640,7 @@ Avalonia 예(frontend-dev가 그대로 복사):
 - **차이 목록**(오른쪽 패널, 기본 너비 380, 320~560, 접기 가능)
   - 탭: "객체 차이 N" / "레이어 차이 M"(AC-105).
   - 필터 줄(AC-71): 종류 [전체 / 삭제 / 추가 / 변경] 드롭다운, 레이어 [전체 / 레이어 이름…] 드롭다운(결과에 나온 레이어만). 필터가 걸리면 "12건 중 4건 표시 [필터 지우기]".
+  - **언어 표기(F-40, AC-184)**: 종류 이름(− 삭제/+ 추가/~ 변경/= 동일 ↔ − Removed/+ Added/~ Changed/= Unchanged)·객체 종류 표시 이름·변경 요약 문장·건수 줄·범례·필터 드롭다운·레이어 차이의 "바뀐 항목"은 선택 언어를 따르고, 언어를 바꾸면 **선택·스크롤·정렬을 유지한 채** 즉시 다시 표시한다. **기호(− + ~ =)는 두 언어 공통**이라 열 폭이 흔들리지 않는다. 도면 안 값(레이어 이름, 문자 내용 '…', 블록 이름, 좌표·길이 숫자)은 번역하지 않는다. 열 폭은 영어에 맞춰 종류 열 `MinWidth 96`("~ Unchanged"가 들어가는 폭), 객체 종류 열 `MinWidth 88`, 넘치면 말줄임+툴팁(9.2). 건수 줄 영어 예: "− Removed 3 · + Added 5 · ~ Changed 4 · = Unchanged 1,284"(필요 폭 약 360 < 목록 아닌 상단 줄 전체 폭이라 한 줄 유지, 체크 상자 4개 줄은 줄바꿈 허용). 천 단위 쉼표는 두 언어 모두 쉼표(서식 고정, 5.10.3). 차이 개수·정렬·번호·핸들 집합은 언어와 무관하게 같다.
   - 열: 번호(#), 종류(기호+문자 "− 삭제" 등, 글자색 = 차이 색 흰 배경용), 객체 종류(한글: 선, 원, 호, 폴리선, 타원, 스플라인, 문자, 여러 줄 문자, 블록 참조, 해치, 치수), 레이어, 변경 요약(AC-69; 2줄째에 작은 글씨). 행 높이: 요약 없으면 24, 있으면 40.
   - **정렬**: architect 제안을 따른다 — 종류(삭제 → 추가 → 변경) 다음 위치(Y 내림차순, X 오름차순). 근거: 건수 줄·범례의 종류 순서와 같아 검토 범위를 예측하기 쉽고, 위→아래·왼→오른 순서가 도면을 읽는 순서와 같다. 열 머리를 눌러 정렬을 바꾸는 기능은 1차에 두지 않는다 `[가정]`. 번호는 이 정렬 순서이며 CSV 번호와 같다.
   - 변경 요약 형식: "반지름 5 → 6", "레이어 외형선 → 중심선", "문자 '고정 구멍 4-Ø10' → '고정 구멍 4-Ø12'"(앞 20자, 넘치면 …), "위치 이동 (ΔX 10.000, ΔY 0.000)", "블록 정의 변경"(AC-61). 여러 항목이면 첫 항목 + "외 2개".
@@ -628,7 +648,7 @@ Avalonia 예(frontend-dev가 그대로 복사):
   - 다음·이전 차이(AC-72, F8/Shift+F8): 현재 **필터가 적용된 목록** 순서로 이동. 끝에서 다음을 누르면 첫 항목으로 돌아가고 상태 표시줄 "처음 차이로 돌아왔습니다." `[가정]`.
   - "선택한 차이" 상세(패널 아래, 접기 가능): 변경 항목 전체 표(속성 / A / B), 핸들 A·B, 위치 X·Y.
 - **레이어 차이 탭**(AC-105): 열 = 종류(− 삭제 / + 추가 / ~ 변경), 레이어 이름, 바뀐 항목("색 1 → 3", "잠금 꺼짐 → 켜짐"). 행을 골라도 화면은 움직이지 않는다. 0건이면 "레이어 차이가 없습니다."
-- **CSV로 내보내기**(AC-76): Windows 파일 저장 대화상자, 기본 이름 `비교_<A이름>_<B이름>_<YYYYMMDD-HHmm>.csv`. **필터와 관계없이 전체 목록**을 내보낸다 `[가정]`. 성공 시 상태 표시줄 "차이 목록을 내보냈습니다." 실패 시 S-3 오류(SaveFailed 문구의 내보내기용 변형, 11절).
+- **CSV로 내보내기**(AC-76, F-40 AC-194): Windows 파일 저장 대화상자, 기본 이름 `비교_<A이름>_<B이름>_<YYYYMMDD-HHmm>.csv`(영어 선택 시 `compare_<A>_<B>_<YYYYMMDD-HHmm>.csv` `[가정]`, 접두어만 `compare.csvPrefix` 키로 언어를 따르고 파일 이름 부분은 번역하지 않음). **머리글 이름과 "종류"·"객체 종류" 열의 표시 값은 내보내는 시점의 선택 언어**를 따른다 `[가정]`(근거: 사용자가 엑셀에서 화면과 같은 용어로 읽는다. 단점: 다른 언어로 내보낸 CSV를 자동 처리하면 머리글이 다르다. 자동 처리가 필요하면 머리글을 영어 고정으로 바꾼다 — 사람 확인). 열 순서·개수·UTF-8 BOM·핸들·좌표·숫자 서식은 언어와 무관하게 같다. 도면 안 데이터(레이어 이름, 변경 요약 속 도면 값)는 번역하지 않는다. 영어 머리글: `No`, `Kind`, `Object Type`, `Layer`, `Summary`, `Handle A`, `Handle B`, `X`, `Y` — 정확한 한국어 머리글과의 1:1 표는 구현 단위 ②에서 `DiffCsvWriter` 문구 키와 함께 확정한다. **필터와 관계없이 전체 목록**을 내보낸다 `[가정]`. 성공 시 상태 표시줄 "차이 목록을 내보냈습니다." 실패 시 S-3 오류(SaveFailed 문구의 내보내기용 변형, 11절).
 - **비교 닫기**: S-6을 닫고 보기 도면을 유지했으면 S-4(표시 목록을 다시 만드는 동안 "표시 준비 중…"), 비교 시작 때 닫았거나 원래 없었으면 S-1로. 확인 대화상자 없음(비교 결과는 저장 대상이 아님).
 #### S-6 상태
 | 상태 | 표시 |
@@ -746,7 +766,7 @@ Avalonia 예(frontend-dev가 그대로 복사):
 | 범주 | 항목 | 설정 필드 | 컨트롤 |
 |---|---|---|---|
 | 글꼴 매핑 (AC-46) | 매핑 표(원래 글꼴 이름 → 대체 글꼴), 기본 대체 글꼴 | `FontMappings`, `DefaultFont` | 원래 이름: 텍스트 상자(6절). 대체 글꼴: **드롭다운만**(설치 글꼴 패밀리 + "번들 한글 글꼴" 맨 위). 파일 경로 입력·찾아보기 없음(architecture 5.8). 행 추가/삭제. S-9에서 넘어오면 해당 글꼴 이름이 채워진 새 행이 선택된 상태 |
-| 화면 (AC-47) | 캔버스 배경: ( ) 검정 ( ) 흰색 (기본 검정) | `Background` | 라디오. `[확인]` 때 저장·반영. 도구 모음 배경 전환도 같은 필드를 바꾸고 즉시 저장 |
+| 화면 (AC-47, AC-198) | **화면 언어: ( ) 한국어 ( ) English** (맨 위, 레이블 `dlg.settings.language`), 캔버스 배경: ( ) 검정 ( ) 흰색 (기본 검정) | `Language`, `Background` | 라디오. **언어는 고르는 즉시 적용·저장**(`[확인]`·`[취소]`와 무관, 항목 아래 안내 `dlg.settings.languageNote` "언어는 바로 적용되며 [취소]로 되돌려지지 않습니다." 한 줄). `AutomationId` `S8.Language`·`.Ko`·`.En`. 상단 컨트롤(4.0.2)과 같은 값을 보여 주고 양방향 동기화. 배경은 `[확인]` 때 저장·반영. 도구 모음 배경 전환도 같은 필드를 바꾸고 즉시 저장 |
 | 비교 (F-17 기본값) | 좌표 허용 오차 기본값, 기하만 비교 기본값 | `Compare.Tolerance`, `Compare.GeometryOnly` | S-5와 같은 검증. 제외 레이어 기본값은 두지 않는다 `[가정]`(도면마다 다름) |
 | 편집 (F-21) | 시작 시 스냅 켜짐, 끝점 [x], 중점 [x] | `Snap.Enabled`, `Snap.Endpoint`, `Snap.Midpoint` | 체크 상자. 레이블 "앱을 시작할 때의 스냅 상태"(도구 모음·F3 변경은 세션 한정이라 여기 값이 바뀌지 않음) `[가정]` |
 | 최근 파일 (F-10) | `[최근 파일 목록 지우기]` | `recent.json`(설정 파일 아님) | 누르면 확인 대화상자(11절) → 즉시 지움(설정 확인/취소와 무관) |
@@ -885,6 +905,7 @@ TEXT(한 줄)                                    MTEXT(서식 코드 있음 → 
 | S-9 | `FontResolver.Report(model)` (5.7) | 없음 | "이 도면은 문자 스타일을 쓰지 않습니다." | - | - |
 | S-10 | `EditTextCommand` (5.4), `MTextEntity.RawText` (5.1) | 없음 | 빈 내용 → 확인 비활성(6절) | 입력 검증 인라인 | - |
 | S-11 | 앱 버전, THIRD-PARTY-NOTICES | 없음 | - | - | 로그 폴더 없음 → 폴더를 만들고 연다 |
+| 모든 화면 (F-40) | `LocalizationService.Set/Current/LanguageChanged`, `AppSettings.Language`(5.8, 5.10), `LocalizedText`·`IDiffTextFormatter`(5.10.2, 5.10.3) | 없음(1초 이내 즉시 교체, 별도 로딩 표시 없음) | - | 설정 저장 실패 → 알림 띠 `error.settingsSaveFailed`(선택 언어는 그 실행 동안 유지). 영어 문구 키 누락 → 한국어 원문으로 대체 표시(출시 기준은 누락 0, 시험) | 설정 폴더 쓰기 불가 → 같은 알림 띠 |
 | S-12 | `ChangeColorLinetypeCommand(handles, colorIndex?, linetype?)`·`NoChange`·`LinetypeNotFound`·`InvalidArgument`·`EmptyTarget` (5.4.1), `DrawingModel.AvailableLinetypes()`·`CadColor.FromIndex/ToIndex`·`ColorResolver`(팔레트 색) (5.1, 5.7) | 없음(메모리 안 동기 실행, 선택 1,000개 이하 100ms 이내 AC-174). 창은 즉시 열림 | 선택이 없으면 창이 열리지 않음(단추·메뉴 비활성). 도면 선종류 정의가 없으면 목록은 BYLAYER·BYBLOCK·Continuous 세 개 | 코드별 인라인 문구(11.3b `err.*`), 창은 열린 채 유지 | 읽기 전용·저장 불가·저장 중·배치 탭에서는 창이 열리지 않음(`status.readOnlyBlocked` 등). Core `DocumentReadOnly`는 `error.DocumentReadOnly` |
 
 ## 6. 입력 검증 규칙
@@ -915,12 +936,15 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 | S-8 | 대체 글꼴 | 예 | 드롭다운 선택만(설치 글꼴 + 번들 글꼴) | "대체 글꼴을 고르세요." |
 | S-7 | 저장 형식(라디오) | 예 | `WritableVersions`(AC1021·AC1024·AC1027·AC1032) 중 하나, 기본 AC1032. 목록 밖 값은 UI에서 만들 수 없고 Core가 `UnsupportedSaveVersion`으로 한 번 더 거부 | (오류 문구 없음 — 항상 선택된 상태) |
 | S-7 | 다른 이름으로 저장 경로 | 예 | Windows 파일 저장 대화상자가 검증. 확장자 없으면 `.dwg` 붙임. 원본과 같은 경로면 일반 저장과 같게 처리 | (Windows 대화상자 문구) |
+| 모든 화면 | 화면 언어(4.0.2, S-8) | 아니오(기본: 첫 실행은 OS 표시 언어가 한국어면 한국어, 그 밖 English `[가정]`) | `ko` 또는 `en` 두 값만(설정 파일의 다른 값은 오류 없이 무시하고 기본 규칙). 입력 상자가 아니라 두 칸 선택이라 사용자 오류 문구는 없음 | (오류 문구 없음. 저장 실패는 `error.settingsSaveFailed`) |
+| 모든 화면 | 숫자 입력의 소수점 | - | 언어와 무관하게 점(`.`)만 소수점(AC-193). 영어 화면에서도 쉼표 소수점 불가, 오류 문구는 기존 것의 영어판 | 기존 문구의 영어판(11.7) |
 | S-6 | CSV 내보내기 경로 | 예 | Windows 파일 저장 대화상자, 확장자 없으면 `.csv` | (Windows 대화상자 문구) |
 
 ## 7. 권한별 화면 차이
 | 역할 | 보이는 메뉴·버튼·필드 | 숨김·비활성 |
 |---|---|---|
 | 설계 담당자 (단일 역할) | 모든 메뉴·버튼 | 역할에 따른 차이 없음. 상태에 따른 비활성만 있음: 도면 없음 → 저장·편집·측정 비활성 / **읽기 전용 도면(HANDSEED 비정상) → 편집 단추 전부(삭제·이동·복사·회전·선·원·호·문자 수정·레이어 변경·색·선종류)·현재 레이어·실행 취소/다시 실행·저장·다른 이름으로 저장 비활성, 보기·구역 확대·측정·비교는 가능 / 저장 불가 도면(세션 오염) → 읽기 전용과 같은 비활성** / 배치 탭 → 편집 비활성(구역 확대는 활성) `[가정]` / 비교 작업 공간 → 편집·저장 메뉴 비활성 / 잠긴 레이어 객체 → 선택 불가 |
+- **화면 언어(F-40)** 컨트롤·S-8 언어 항목은 모든 사용자·모든 도면 상태(읽기 전용, 저장 불가, 배치 탭)에서 보이고 활성이다. 역할 차이 없음. 막는 서버 권한 검사는 없고, 설정 파일 쓰기 권한이 없으면 저장 실패 알림만 뜬다.
 - 앱 자체 로그인·권한이 없다(요구 3절). 파일 접근은 Windows 계정의 파일 시스템 권한을 따른다. 쓰기 권한이 없으면 저장 시 `SaveTargetReadOnly`로 알리고 다른 이름으로 저장을 권한다.
 - 화면 숨김·비활성은 편의 기능이다. 서버가 없으므로 "서버 권한 검사"에 해당하는 것은 **Core의 검사**다: 잠긴 레이어 객체 편집 차단은 Core 명령이 다시 검사하고(architecture 5.4 공통 규칙), 원본 보호는 `SafeFileSaver`가 보장한다. 읽기 전용 도면의 편집·저장 차단도 같다: UI 비활성은 편의이고, 실제 차단은 `CommandStack.Execute`·`SaveAsync`·어댑터의 3중 검사(architecture 3.4)다. 비활성이 새어 나가 Core가 `DocumentReadOnly`를 돌려주면 `error.DocumentReadOnly`를 보인다. UI 비활성만 믿고 Core 검사를 빼지 않는다.
 
@@ -996,6 +1020,21 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 - 근거: 파일·실행 취소·F1·F2·F5·Alt+F4는 Windows 관례, F8/Shift+F8 "다음/이전 항목"은 Visual Studio 등 Windows 도구 관례, F3 스냅은 ZWCAD·AutoCAD 관례(요구 12.3 확정값), M·C·L은 ZWCAD 명령 별칭 첫 글자 `[가정]`.
 - Ctrl+C·Ctrl+V(클립보드)는 1차에서 도면 객체에 쓰지 않는다. 텍스트 상자 안에서는 일반 복사·붙여넣기.
 
+### 9.2 영어 문구 레이아웃 규칙 (F-40, AC-191·AC-192, 모든 화면 S-1~S-12 공통)
+기준: 최소 창 1024×680, 두 언어, 100%~200% 배율에서 문구가 잘리거나 겹치지 않고 가로·세로 스크롤 없이 필요한 조작이 가능하다. 한국어에서도 같은 규칙이다.
+1. **고정 폭·고정 높이 금지**: 텍스트가 들어가는 컨트롤(단추·레이블·메뉴 항목·탭·표 머리글·상태 칸)에 `Width`/`Height`를 쓰지 않고 `MinWidth`+내용 맞춤(`Auto`)을 쓴다. 예외는 4.0.2 언어 컨트롤 하나와 아이콘 전용 단추(32×32, 글자 없음)뿐이다.
+2. **영어 문구 길이 예산 `[가정]`**: 영어 글자 수 ≤ 한국어 글자 수 × 2.0. 근거: 영어 한 글자의 평균 폭이 한글의 약 0.5~0.6배이므로 글자 수 2.0배는 폭으로 1.0~1.2배다. 설계 여유는 한국어 폭 대비 **+30%**까지로 잡는다. 단추·메뉴 항목·도구 모음 글자·탭·표 머리글은 한국어가 5자 이하이면 영어 ≤ 16자(예: `다른 이름으로 저장…` 11자 → `Save As…` 8자), 대화상자 제목은 ≤ 32자, 한 줄 안내(상태 표시줄·명령 안내줄)는 ≤ 70자. **SP-12(spikes)가 실제 렌더링으로 측정해 이 숫자를 확정한다.** 통과하지 못하는 문구는 문구를 줄이는 쪽으로 고친다(레이아웃을 키우지 않는다).
+3. **긴 글은 줄바꿈**: 대화상자는 `SizeToContent=Height`+`MaxWidth`(S-8 640, 그 밖 기존 값)+`TextWrapping=Wrap`. 알림 띠는 최대 3줄까지 줄바꿈(기존), 넘치면 [자세히].
+4. **한 줄뿐인 곳은 말줄임**: 표 셀·목록 행·상태 표시줄·툴바 글자·머리글은 `TextTrimming=CharacterEllipsis`(`…`) + **툴팁에 전체 문구**. 파일 이름·경로는 기존 가운데 생략 규칙. 말줄임으로 의미가 사라지는 문구(단추 이름, 메뉴 항목, 모드 이름)는 말줄임에 의존하지 않고 예산 안으로 줄인다.
+5. **도구 모음**: 스크롤·넘침 메뉴(»)로 보내지 않는다(AC-192). 텍스트 단추는 영어에서 길어지므로 상단 도구 모음의 텍스트 단추는 **아이콘+짧은 문구**를 쓰고 글자가 없어도 의미가 통하는 단추는 툴팁만으로 둔다. 영어 도구 모음 단추 문구(예: `Zoom Window`는 단추에서 `Zoom Window`, 폭 ≈ 96)는 SP-12가 1024 폭에서 도구 모음의 가로 여유를 측정해 정한다. 여유가 모자라면 영어 단추 문구를 줄인다(`Zoom Extents`→`Fit`처럼 기능 이름이 유지되는 짧은 별칭은 용어 대응표 11.7에 등록해야 쓸 수 있다).
+6. **편집 도구 막대(S-4)**: 아이콘 전용(폭 40)이라 영어 영향은 툴팁(긴 영어도 `MaxWidth 280`에서 줄바꿈)과 접근성 이름뿐이다. 필요 높이 571(15단추)은 변하지 않는다.
+7. **대화상자 레이블+입력 행**: 레이블 열은 `SharedSizeGroup`으로 같은 대화상자 안 가장 긴 레이블에 맞춰 자란다(고정 폭 금지). 레이블이 너무 길어 입력 상자가 `MinWidth`(S-5·S-8 240, 점 입력 200)보다 좁아지면 레이블을 입력 상자 **위로** 올린다(세로 배치로 전환, 영어에서만 적용되는 규칙이 아니라 폭 부족 시 공통).
+8. **S-6 차이 목록**: 종류·객체 종류 열 `MinWidth`는 S-6 "언어 표기" 규칙, 목록 폭 320 미만으로 줄일 수 없다(기존). 변경 요약은 2줄째 말줄임.
+9. **상태 표시줄(높이 24)**: 칸마다 `MinWidth`, 안내 칸이 나머지 폭을 쓰고 넘치면 말줄임+툴팁. 영어로 가장 긴 고정 칸(`Read-only`, `Save blocked`)은 기호 포함 `MinWidth 96`.
+10. **글꼴·글자 크기**: 10.1b의 `FontUi` 하나를 두 언어가 같이 쓴다(언어를 바꿔도 줄 높이가 변하지 않게). 영어도 font-sm 14 기본, 굵기 400·600.
+11. **번역하지 않는 것**(AC-183): 도면 안 데이터(문자 내용, 레이어·블록·선종류·글꼴·텍스트 스타일 이름), 파일 이름·경로, 로그·`ErrorCode` 이름·기술 상세 원문, 설정 파일 키, 단위 기호(mm, °, ×), 파일 형식 이름(DWG, CSV, AutoCAD 버전 이름 `DWG 2018`), ACI 번호·색 이름 중 도면 자료. 두 언어가 한 줄에 섞이는 경우(예: 영어 UI의 한글 레이어 이름)는 정상이다.
+12. **시험(qa-tester)**: 두 언어 × 최소 창 × 주요 화면 스크린샷(1024×680, 배율 100·150·200%)에서 AutomationId 존재, 잘림·겹침 없음. 길이 예산 위반은 시험이 목록으로 보여 준다(5.10.8, SP-12).
+
 ## 10. 디자인 토큰 (기본: ui-design-tokens 스킬)
 ### 10.1 공통 토큰 (스킬 값 그대로)
 | 토큰 | 값 | Avalonia 리소스 키 (`Themes/Tokens.axaml`) | 이 앱에서의 용도 |
@@ -1015,8 +1054,15 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 | font-xs~xl | 12, 14, 16, 20, 24 | `FontXs`…`FontXl` (`x:Double`) | xs: 상태 표시줄·목록 2줄째, sm: 기본(패널·표·입력·메뉴), md: 대화상자 본문 제목줄, lg: 대화상자 제목, xl: S-1 제목 |
 | radius-sm / radius-md | 4 / 8 | `RadiusSm` / `RadiusMd` (`CornerRadius`) | sm: 버튼·입력, md: 대화상자·S-1 놓기 영역 |
 | control-height | 32 | `ControlHeight` | 버튼·입력·콤보 |
-- UI 글꼴: Windows 맑은 고딕(시스템 기본), Mac 개발 시 시스템 기본. 굵기는 400·600만.
+- UI 글꼴: 10.1b `FontUi`(한/영 공통 대체 순서, 2026-12-13 변경). 굵기는 400·600만.
 - XAML에 색·간격 값을 직접 쓰지 않는다. Skia 캔버스 코드도 색 값을 상수로 쓰지 않고 리소스에서 읽는다(아래).
+
+### 10.1b UI 글꼴 토큰 `FontUi` (F-40, AC-191) — 기존 "맑은 고딕" 한 줄 규칙을 대체
+| 토큰 | 값(대체 순서) | Avalonia 리소스 키 | 비고 |
+|---|---|---|---|
+| font-ui | `Segoe UI`, `Malgun Gothic`(맑은 고딕), `Apple SD Gothic Neo`(Mac 개발), `Noto Sans KR`, 시스템 기본 | `FontUi` (`FontFamily`, `Themes/Tokens.axaml`) | 라틴은 앞 글꼴(영어 가독성), 한글은 문자별 대체로 `Malgun Gothic`이 맡는다. **언어와 무관하게 하나**라 전환 때 글꼴이 바뀌지 않아 줄 높이·너비가 흔들리지 않는다. 숫자·`° × … − + ~ =` 지원 여부는 SP-12에서 확인 |
+- 모든 UI 텍스트는 `FontFamily="{DynamicResource FontUi}"`(창 루트에서 한 번 상속). `font-mono`(Consolas)는 그대로 좌표·핸들 전용. 도면 캔버스 글꼴(`FontResolver`, F-11)은 언어와 무관하다.
+- `Segoe UI`는 Windows 기본 설치 글꼴이라 외부 글꼴이 아니다. 번들 글꼴은 도입하지 않는다(보류 유지, 16절).
 
 ### 10.2 CAD 캔버스 색 토큰 (프로젝트 추가)
 캔버스 배경이 검정·흰색 두 가지라 **토큰마다 배경별 값 2개**를 둔다. 대비는 각 배경 대비 비율(WCAG 대비 공식, 그래픽 요소 기준 3:1 이상)을 계산해 적었다.
@@ -1057,12 +1103,15 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 | (추가) toolbar-height / statusbar-height / tab-height | 없음 | 40 / 24 / 28 | 캔버스 면적 확보. control-height(32)는 그대로 쓰고 바깥 틀 높이만 정한다 |
 | (추가) 패널 기본 너비 | 없음 | 레이어 240, 속성 280, 차이 목록 380 | 레이아웃 값(색·글꼴 토큰 아님). 프론트엔드가 한 곳(`Tokens.axaml`)에서 관리하도록 |
 | (추가) cad-zoom 선 굵기·패턴 3값 | 없음 | 2px / 점선 8·4 / 표식 6px | 구역 확대 사각형을 창 선택·교차 선택과 모양으로 구분하려고(AC-163). 색은 기존 cad-window-stroke 재사용이라 색 토큰 예외는 없다 |
+| (추가) font-ui | 스킬 기본(시스템 기본) | 10.1b 대체 순서 | 한국어·영어를 한 글꼴 목록으로 표시해 전환 시 레이아웃이 안 흔들리게 하려고(F-40). 새 크기·색은 없음 |
+| (추가) 언어 컨트롤 폭 | 없음 | 132×24 | 4.0.2. 레이아웃 값 |
 - 공통 토큰 값은 바꾸지 않았다. 스킬 파일은 고치지 않았다(팀 저장소 소관).
 
 ## 11. 문구 사전
 - 말투: 합니다체, 짧게, 주어 생략. 사용자를 탓하지 않는다. 버튼은 동사(열기, 저장, 비교). "확인/취소"는 단순 확인에만.
 - 용어 통일: 도면(파일 대신 문맥상 도면), **기준 도면(A)·대상 도면(B)**, 삭제·추가·변경·동일, 레이어, 객체, 현재 레이어, 스냅, 끝점·중점, 실행 취소·다시 실행, 다른 이름으로 저장, 배치·모형, 외부 참조, 표시하지 않음.
 - 자리표시: `{fileName}`(파일 이름만, 경로 금지), `{version}`(판 이름: "DWG 2013", 미지원은 "R14", 뒤에 "형식"을 붙여 쓴다), `{n}` 숫자(천 단위 쉼표).
+- **영어 문구**(F-40): 아래 11.1~11.6은 **한국어 원본**이다. 영어 번역 규칙·용어 대응표·대표 예시는 11.7, 영어 번역 641키 전체는 구현 단위 ②(`Strings.en.axaml`)에서 쓴다. 키 이름·`{자리표시자}`는 두 언어가 같다.
 - 키 이름은 리소스 키(`Strings.resx` 또는 `Strings.axaml`)로 쓴다. 문구를 코드에 직접 쓰지 않는다.
 
 ### 11.1 오류 (ErrorCode별, S-3)
@@ -1366,6 +1415,92 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 | help.supportedVersions | 열 수 있는 형식: DWG 2000 ~ DWG 2018 형식 (AC1015 ~ AC1032). DXF는 열 수 없습니다. 저장할 수 있는 형식: DWG 2007 ~ DWG 2018 형식. DWG 2000·2004 형식 도면은 저장할 때 더 높은 형식으로 바뀝니다. |
 | help.compareScope | 비교는 모형 공간 객체만 대상으로 합니다. 같은 도면을 고친 개정본끼리 비교할 때 가장 정확합니다. |
 
+### 11.7 영어 문구 규칙과 대표 예시 (F-40, AC-183·AC-187·AC-191·AC-192)
+한국어(11.1~11.6)가 원본이고 영어는 같은 키의 번역이다. 영어 사전 `Strings.en.axaml`은 한국어 위에 덧씌우는 사전이라 키가 빠지면 한국어가 보이지만(AC-187 대체), **출시 기준은 누락 0**이다. 이번에는 규칙과 대표 문구만 정하고 641키 전체 번역은 구현 단위 ②에서 쓴다.
+
+**A. 번역 규칙**
+| 항목 | 규칙 |
+|---|---|
+| 용어 | 아래 B 표와 1:1. 같은 한국어 용어는 같은 영어 용어로 **어디서나 동일**하게 쓴다(메뉴·툴팁·오류·CSV). 새 용어는 표에 먼저 등록한다. 시험이 영어 사전 문구에서 금지 별칭(예: `Delete`가 아닌 `Remove`를 편집 명령에 쓴 경우)을 찾지는 않지만 리뷰 항목이다 |
+| 대소문자 | 메뉴 항목·단추·탭·대화상자 제목·명령 이름: **Title Case**(`Zoom Window`, `Save As…`). 문장(안내·오류·알림·상태 표시줄·툴팁 설명): **문장 첫 글자만 대문자**, 끝에 마침표(상태 표시줄 짧은 상태 `Ready`·`Saving…` 같은 명사구는 마침표 없음). 레이블(입력 위·옆 이름): 문장 형태(`Coordinate tolerance`) |
+| 어조 | 한국어 합니다체의 중립·간결한 평서/명령형. 사용자를 탓하지 않는다(`You entered…` 금지, `Enter a number…`처럼 해결 방법을 명령형으로). `please`·감탄·농담 없음, 축약형(`can't`)보다 `cannot`·`could not`. 원인+해결 순서는 한국어와 같게 유지 |
+| 메뉴 액세스 키 | 한국어와 **같은 알파벳**(`파일(_F)` ↔ `_File`, `편집(_E)` ↔ `_Edit`, `보기(_V)` ↔ `_View`, `비교(_C)` ↔ `_Compare`, `도구(_T)` ↔ `_Tools`, `도움말(_H)` ↔ `_Help`). 하위 항목도 한국어와 같은 알파벳을 쓰되 영어 단어에 그 글자가 없으면 같은 메뉴 안에서 안 쓰인 영어 단어의 글자 하나를 택하고 **예외 목록**(사전 주석)에 적는다. 같은 단계 안에서 액세스 키가 겹치지 않는지 시험이 두 언어에서 확인한다. 언어 컨트롤은 `_L`(4.0.2)이라 메뉴에 `L`을 쓰지 않는다. 한국어 사전의 `(_F)` 괄호 꼬리는 영어에서 쓰지 않고 글자 앞 `_`만 쓴다 |
+| 단축키 표기 | 한국어와 같다(`Ctrl+Shift+S`). 키 이름 영어 그대로 |
+| 자리표시자 | `{fileName}`·`{n}`·`{version}`·`{kinds}`·`{names}`·`{name}`·`{key}` 등 이름·**개수·종류가 한국어와 똑같아야** 한다(AC-187 시험). 이름 변경·삭제·추가 금지(필요하면 한국어 키도 같이 바꾼다). 서식 지정자 `{0}` 형태가 새로 생겨도 같은 규칙 |
+| 복수형 | 개수에 따라 문법이 바뀌는 문장을 쓰지 않는다. `{n} objects`·`{n} object(s)` 대신 **`Objects not displayed ({n}): …`**처럼 개수를 뒤로 보내거나 `Count: {n}` 형태로 쓴다 |
+| 단위·기호 | `°`·`×`·`…`(U+2026, 한국어와 같은 한 글자)·`−`(U+2212)·`+`·`~`·`=`·`·`은 그대로. 숫자 소수점은 `.`, 천 단위 `,`, 날짜 `yyyy-MM-dd HH:mm`(두 언어 고정, AC-193) |
+| 길이 | 9.2의 예산(영어 ≤ 한국어 글자 수 × 2.0, 단추·메뉴 ≤ 16자 등, SP-12가 확정). 넘으면 문구를 줄인다 |
+| 번역하지 않음 | 9.2의 11번(도면 데이터, 파일 이름·경로, 로그·코드, DWG·CSV·`DWG 2018` 같은 형식 이름). `한국어`·`English` 칸 글자. 영어 문구 속에 한글이 나타나는 곳은 이것들 뿐이어야 한다 |
+| 오류 문구 | 구조 유지: 무엇이 안 되는지 → 원인(단정하지 않음) → 할 일. 기술 상세·`ErrorCode` 이름·`common.logHint`의 로그 폴더 안내는 구조는 같고 문장만 번역, 코드·경로 원문 |
+| 검증 | 번역하며 한국어 문구를 그대로 복사한 항목은 시험이 목록으로 보여 준다(`DWG`·`CSV` 같은 고유 표기만 허용 목록). 문구를 빈 문자열이나 키 이름으로 두지 않는다(AC-188) |
+
+**B. 용어 대응표 (한국어 ↔ English, 1:1)**
+| 한국어 | English | 비고 |
+|---|---|---|
+| 도면 | Drawing | 파일 이름이 아닌 문맥. 파일을 가리키면 `file` |
+| 기준 도면(A) / 대상 도면(B) | Base drawing (A) / Target drawing (B) | 비교 입력. 짧은 배지는 `A` / `B` |
+| 삭제 / 추가 / 변경 / 동일 (비교 종류) | Removed / Added / Changed / Unchanged | S-6·CSV·범례·필터. 기호 `− + ~ =`는 공통 |
+| 삭제 (편집 명령) | Delete | 같은 한국어 "삭제"가 두 뜻이라 영어는 **비교 종류=Removed, 편집 명령=Delete**로 구분한다 `[가정]` |
+| 레이어 / 현재 레이어 / 레이어 변경 | Layer / Current layer / Change Layer | 레이어 이름은 도면 데이터라 번역 없음 |
+| 객체 / 객체 종류 | Object / Object type | |
+| 선·원·호·폴리선·타원·스플라인·문자·여러 줄 문자·블록 참조·해치·치수 | Line·Circle·Arc·Polyline·Ellipse·Spline·Text·Multiline Text·Block Reference·Hatch·Dimension | S-6 객체 종류. 문자 객체 `Text`, `여러 줄 문자`는 AutoCAD 용어 `MText`를 쓰지 않고 풀어 쓴다 `[가정]` |
+| 이동 / 복사 / 회전 | Move / Copy / Rotate | |
+| 구역 확대 / 전체 보기 | Zoom Window / Zoom Extents | 확대·축소는 `Zoom In`·`Zoom Out` |
+| 색·선종류 | Color & Linetype | `&`는 액세스 키 표시와 구분하려고 `and`로 쓰지 않음 |
+| 문자 내용 수정 | Edit Text | |
+| 스냅 / 끝점 / 중점 | Snap / Endpoint / Midpoint | |
+| 실행 취소 / 다시 실행 | Undo / Redo | |
+| 다른 이름으로 저장 / 저장 / 저장 안 함 | Save As / Save / Don't Save | |
+| 배치 / 모형 | Layout / Model | |
+| 외부 참조 / 표시하지 않음 | External reference / Not displayed | `xref`는 약어로 쓰지 않는다 |
+| 읽기 전용 / 저장 불가 | Read-only / Save blocked | 상태 표시줄 배지 |
+| 글꼴 / 글꼴 대체 | Font / Font substitution | 글꼴 이름은 도면 데이터 |
+| 허용 오차 | Tolerance | `좌표 허용 오차` = `Coordinate tolerance` |
+| 핸들 / 속성 | Handle / Properties | |
+| 측정(거리·각도·면적) | Measure (Distance·Angle·Area) | |
+| 비교 / 다시 비교 / 비교 닫기 | Compare / Compare Again / Close Comparison | |
+| 설정 / 도움말 / 정보 / 단축키 목록 | Settings / Help / About / Keyboard Shortcuts | |
+| 화면 언어 | Language (접근성 이름) / Display language (레이블·툴팁) | 4.0.2 |
+| 최근 파일 | Recent Files | |
+| 내보내기 | Export | `CSV로 내보내기…` = `Export to CSV…` |
+
+**C. 대표 문구 (한국어 키 ↔ English). 구현 단위 ②에서 641키 전부 이 규칙으로 쓴다**
+| 키 | 한국어 원본 | English |
+|---|---|---|
+| menu.file / menu.edit | 파일(_F) / 편집(_E) | _File / _Edit |
+| menu.view / menu.compare | 보기(_V) / 비교(_C) | _View / _Compare |
+| menu.tools / menu.help | 도구(_T) / 도움말(_H) | _Tools / _Help |
+| lang.control (신규) | 화면 언어 | Language |
+| lang.tip (신규) | 화면 언어 (Alt+L) | Display language (Alt+L) |
+| dlg.settings.language (신규) | 화면 언어 | Display language |
+| dlg.settings.languageNote (신규) | 언어는 바로 적용되며 [취소]로 되돌려지지 않습니다. | The language applies immediately and is not undone by Cancel. |
+| btn.open / btn.ok / btn.cancel | 열기 / 확인 / 취소 | Open / OK / Cancel |
+| btn.saveAs / btn.dontSave | 다른 이름으로 저장… / 저장 안 함 | Save As… / Don't Save |
+| btn.exportCsv | CSV로 내보내기… | Export to CSV… |
+| tool.zoomWindow / tool.zoomExtents | 구역 확대 / 전체 보기 | Zoom Window / Zoom Extents |
+| tool.changeLayer / tool.snap | 레이어 변경 / 스냅 | Change Layer / Snap |
+| diff.kind.Deleted / Added | − 삭제 / + 추가 | − Removed / + Added |
+| diff.kind.Changed / Unchanged | ~ 변경 / = 동일 | ~ Changed / = Unchanged |
+| label.tolerance | 좌표 허용 오차 | Coordinate tolerance |
+| status.ready / status.saving | 준비 / 저장하는 중… | Ready / Saving… |
+| status.snapOn | 스냅 켜짐(끝점·중점) | Snap on (endpoint, midpoint) |
+| status.zoomLimitIn | 더 이상 확대할 수 없습니다. | Cannot zoom in any further. |
+| prompt.idle | 객체를 선택하세요 | Select objects |
+| prompt.measureDistance1 | 거리 · 첫 점을 지정하세요 | Distance · Specify the first point |
+| tip.editbar.needSelection | 먼저 객체를 선택하세요. | Select objects first. |
+| tip.editbar.format | {name} ({key}) | {name} ({key}) |
+| notice.fontFallback | 글꼴 {n}개를 기본 글꼴로 대체해 표시합니다. | Fonts substituted with the default font: {n} |
+| notice.skippedEntities | 표시하지 못한 객체 {n}개: {kinds} | Objects not displayed ({n}): {kinds} |
+| notice.nonDwgDrop | DWG 파일만 열 수 있습니다. | Only DWG files can be opened. |
+| notice.readOnly.generic | 이 도면은 읽기 전용이라 편집·저장할 수 없습니다. 보기와 비교만 가능합니다. | This drawing is read-only, so it cannot be edited or saved. You can still view and compare it. |
+| error.FileNotFound | 파일을 찾을 수 없습니다. 파일이 옮겨졌거나 삭제되었을 수 있습니다. | File not found. It may have been moved or deleted. |
+| error.CorruptFile | 열 수 없는 파일입니다. 파일이 손상되었거나 DWG 파일이 아닐 수 있습니다. | Cannot open this file. It may be damaged or may not be a DWG file. |
+| error.SaveFailed | 저장하지 못했습니다. 원본 파일은 바뀌지 않았습니다. 디스크 공간과 폴더 권한을 확인한 뒤 다시 저장하거나 다른 이름으로 저장하세요. | Could not save. The original file was not changed. Check the disk space and folder permissions, then save again or use Save As. |
+| app.title | 도면 도구 | Drawing Tool |
+
+- 영어 길이 점검(예산 9.2 기준): `Save As…`(8자, 한국어 11자), `Zoom Extents`(12자, 한국어 5자 → 5자 이하 규칙 16자 이내 통과), `− Unchanged`(11자, 한국어 5자), `Display language (Alt+L)`(24자, 한국어 10자, 툴팁이라 줄바꿈 허용). 가장 긴 후보는 `Objects not displayed ({n}): {kinds}`처럼 한 줄 알림 띠이고 3줄까지 줄바꿈이라 통과. 실제 렌더링 폭은 SP-12에서 확정한다.
+- `app.title`(창 제목 뒤 앱 이름)은 사내 제품명이 아니라 임시 이름이다. 영어 이름을 바꾸려면 팀장에게 알린다.
+
 ## 12. 접근성 기준
 - 글자 대비 4.5:1 이상(10.1 공통 토큰 조합은 모두 충족: muted on background 6.9, warning on background 4.6). 캔버스 그래픽 요소는 3:1 이상(동일 색만 3.1~3.2로 의도적 하한).
 - 색만으로 구분하지 않는다: 차이 종류 기호(− + ~ =)+문자, 진행 단계 ✓●○, 글꼴 결과 ✓⚠◆, 스냅 □△+글자, 선택 점선, 창/교차 선택 실선/점선.
@@ -1377,6 +1512,7 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 - **편집 도구 막대 AutomationId(2026-12-13)**: 막대 `S4.EditBar`, 단추 `S4.EditBar.Select` · `.Line` · `.Move` · `.Copy` · `.Delete` · `.EditText` · `.ChangeLayer` · `.Undo` · `.Redo` · `.Snap`. **기존 `S4.Toolbar.Delete/Move/Copy/Line/EditText/ChangeLayer/Undo/Redo`는 상단에서 제거되어 사라지고 위 이름으로 바뀐다**(같은 단추를 옮긴 것이라 이름만 `Toolbar`→`EditBar`). 상단에 남는 `S4.Toolbar.Open/Save/CurrentLayer/Snap/Measure(.*)/ZoomExtents/Background`는 그대로다. 영향받는 시험: `EditTests`(Move·Undo·Redo 조회), `SaveFlowTests`(Move 조회), docs/test-plan.md의 해당 ID.
 - **새 기능 AutomationId(2026-12-13)**: 막대 단추 `S4.EditBar.Circle` · `.Arc` · `.Rotate` · `.Style` · `.ZoomWindow`(5개). 메뉴 `S4.Menu.Edit.Rotate` · `.Circle` · `.Arc` · `.Style`, `S4.Menu.View.ZoomWindow`. S-6 도구 모음 `S6.Toolbar.ZoomWindow`. **S-12 색·선종류 창** `S12.Style`(창) · `S12.Style.Selection`(선택 요약) · `S12.Style.Color.Current` · `.Color.NoChange` · `.Color.Set` · `.Color.Aci`(입력) · `.Color.Swatch`(견본) · `.Color.ByLayer` · `.Color.ByBlock` · `.Color.PaletteToggle` · `.Color.Palette`(팝업) · `.Color.Palette.Item.<번호>` · `.Color.TrueColorNote` · `.Color.Error` · `S12.Style.Linetype.Current` · `.Linetype.NoChange` · `.Linetype.Set` · `.Linetype.List` · `.Linetype.Item.<이름>` · `.Linetype.Note`(실선 표시 안내, 항상 보임) · `.Linetype.Error` · `S12.Style.DimNote` · `S12.Style.Error`(창 아래 인라인 오류) · `S12.Style.Apply` · `S12.Style.Cancel`. 명령 안내줄·입력 상자는 기존 이름을 그대로 쓴다.
 - **접근성 보강(새 기능)**: ① 구역 사각형 구분은 색·굵기·점선·모서리 표식 4가지(색에만 의존하지 않음). ② 구역 확대는 마우스 지정만 지원하므로 **키보드 대안**(Ctrl+= / Ctrl+- / Home, 다른 도구로 대체 불가 항목은 아님)을 문서에 둔다 `[가정]`. 근거: 구역 확대는 보기 편의 기능이고 같은 결과를 확대·이동으로 얻을 수 있다. ③ S-12의 "여러 값"·트루컬러·오류는 아이콘(⚠)과 글자로 표시하고 색(warning·danger)만으로 구분하지 않는다. 오류·안내는 LiveRegion(assertive/polite)로 읽힌다. ④ 색 견본·팔레트 칸은 모두 `Name`("ACI 38", "BYLAYER")을 갖고 선택됨은 테두리 두께로도 표시한다. ⑤ 새 막대 단추 5개 아이콘은 대비 15 이상(`BrushText` on `BrushBackground`), 눌림은 파랑 + 아래 2px 막대(기존 규칙).
+- **화면 언어 AutomationId(F-40, 2026-12-13)**: 컨테이너 `Main.Language`, 칸 `Main.Language.Ko`·`Main.Language.En`, 설정 항목 `S8.Language`·`S8.Language.Ko`·`S8.Language.En`·`S8.Language.Note`. **AutomationId는 언어와 무관하게 고정**(AC-190), `AutomationProperties.Name`·툴팁은 선택 언어를 따른다(칸 이름 `한국어`·`English`는 고정 표기). 선택 상태는 `IsChecked`로 노출. 언어 전환 후 포커스는 컨트롤에 남는다. 상태 표시줄 안내는 LiveRegion(polite)이라 전환 직후 새 언어로 다시 읽힐 수 있다 `[가정]`(과다하면 전환 직후 한 번은 읽지 않음 처리, 구현 판단).
 - 포커스 표시를 지우지 않는다(2px color-primary 테두리, 캔버스는 1px 안쪽).
 - 글자 크기: Windows 텍스트 크기 설정·배율을 따른다(DIP). 최소 글자 12(font-xs).
 
@@ -1416,6 +1552,14 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 | Q-26 | S-12 "변경 안 함" 기본 선택 + 값을 건드리면 자동으로 "지정" | 그대로 | AC-154(색만·선종류만 바꾸기)를 실수 없이 지키는 가장 단순한 방법. 팔레트는 팝업이라 창 높이가 늘지 않아 최소 창 높이 680에 맞음 |
 | Q-27 | 막대가 넘칠 때 처리 | `ScrollViewer`(Auto) | 15단추가 되어 필요 높이 571 > 알림 띠 1줄 이상일 때 높이. 간격 축소·그룹 접기는 채택하지 않음(S-4 막대 절) |
 | Q-28 | 치수의 색·선종류 | **변경 허용**(내부 도형 ByBlock으로 맞춤, architecture 5.4.1). **사람 확인 H4-6 결과가 나쁘면 치수를 대상에서 제외하고 안내** | 문구 두 벌을 준비했다(`dlg.style.dimNote` / `dlg.style.dimExcluded`). 어느 쪽을 쓸지는 설정 상수 `StyleSupportsDimension`으로 한 곳에서 전환(구현은 Core가 치수를 제외하는 쪽을 따름) |
+| Q-29 | 언어 컨트롤 형태·위치 (F-40) | 메뉴 줄 오른쪽 끝, 폭 132 두 칸 선택(`한국어` · `English`) | requirements Q-31, architecture 5.10.4. 대안: 드롭다운(항목 2개라 한 번 더 눌러야 함). 칸 글자는 번역하지 않는 고정 표기 |
+| Q-30 | `Alt+L`은 포커스만 이동 | 이동만, 선택은 방향키 | AC-189 제안값 Alt+L. 누르면 바로 언어가 바뀌는 방식은 실수 전환 위험. 메뉴 액세스 키(F E V C T H)와 충돌 없음 |
+| Q-31a | 영어 길이 예산 | 영어 글자 수 ≤ 한국어 × 2.0(폭 약 +30% 허용), 단추·메뉴 ≤ 16자, 제목 ≤ 32자, 한 줄 안내 ≤ 70자 | 영어 글자 폭이 한글의 0.5~0.6배라는 일반 근거. **SP-12가 실제 렌더링으로 확정**, 어긋나면 이 표를 고친다 |
+| Q-32 | 비교 종류 영어 용어와 "삭제" 구분 | 비교 종류 Removed/Added/Changed/Unchanged, 편집 명령 삭제는 Delete | 한국어는 한 단어지만 영어는 뜻별로 나누는 것이 관례 |
+| Q-33 | 영어 메뉴 액세스 키 | 한국어와 같은 알파벳, 안 맞으면 예외 목록 | requirements AC-189 / 사용 습관 유지. 겹침은 시험 |
+| Q-34 | UI 글꼴 `FontUi` | Segoe UI → Malgun Gothic → Apple SD Gothic Neo → Noto Sans KR | 한 목록으로 두 언어 처리(전환 시 레이아웃 안 흔들림). 글리프(° × …)는 SP-12 |
+| Q-35 | CSV 머리글·종류 이름이 선택 언어를 따름 / 영어 머리글 후보 | 따름 | requirements Q-31. 자동 처리 필요 시 영어 고정으로 변경(사람 확인). 영어 파일 이름 접두어는 `compare_` |
+| Q-36 | S-8 언어는 `[취소]`와 무관하게 즉시 적용·저장 | 즉시 | architecture 5.10.4. 항목 아래 한 줄 안내로 예측 가능하게 함 |
 
 ### 13.3 참고 (다른 문서 소관, 팀장에게 전달)
 | 번호 | 내용 | 대상 |
@@ -1459,3 +1603,4 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 | 2026-12-13 | **구현 결과 동기화(설계 변경 아님, 상태 `자동 진행(auto dev)` 유지).** S-4 상태 "저장 중"과 S-7 흐름 3에 저장 중 편집·Undo·Redo·선택 변경·열기·닫기·비교 시작·창 닫기 비활성/무시와 `status.saving` 표시를 반영, 진행 대화상자는 미구현 표시. 12절에 주 창 공통 AutomationId가 `S4.*`(`Shell.*` 아님)임, S-2에 비교가 `S2.Open.*`를 재사용함, S-5에 경로 입력이 읽기 전용임을 명시. 13.4 구현 현황 표 신설(보류·차이). | 구현 1~5, 코드 리뷰 r1 B1 수정(저장 중 입력 차단), 리뷰 r2 | qa-tester(test-plan의 `Shell.*` AutomationId 제안을 `S4.*`로 정정), frontend-dev(보류 항목은 필요 시 별도 작업) |
 | 2026-12-13 | **새 기능 5종 UI 추가 (재승인 대상, auto dev).** (1) 편집 도구 막대 10→**15단추**(그리기: 선·원·호 / 수정: 이동·복사·회전·삭제 / 속성: 문자·레이어·색·선종류 / 실행 취소·다시 실행 / 보기·스냅: 구역 확대·스냅), 아이콘 path 5개 신설, 필요 높이 571 계산과 `ScrollViewer` 필수화, 구역 확대는 읽기 전용·배치 탭에서도 활성. (2) 단축키 R(회전)·O(원)·A(호)·Z(구역 확대)·Ctrl+Shift+L(색·선종류), 메뉴 편집·보기 항목, 9.1·F1 도움말 `shortcut.01~31`로 갱신. (3) 회전·원·호 대화형 입력(안내줄·입력 상자·미리보기·오류 단계 유지), 잠긴·꺼진 현재 레이어·제외 개수 안내. (4) **S-12 색·선종류 창 신설**(ACI 0~256 입력 + 팔레트 팝업 + BYLAYER·BYBLOCK, 선종류 목록, 변경 안 함/여러 값/트루컬러, 실선 표시 상시 안내, 치수 안내, 포커스·AutomationId). (5) 구역 확대: 커서·사각형(굵은 점선 파랑 + 모서리 표식)·끌기/두 번 클릭·Esc·4픽셀·한계·S-6 동기와 크기 차이 안내·편집 명령과의 상호작용. (6) 문구 사전 11.3b·11.5·12절·13절·6절·8절·10절 갱신. 이전 판의 "회전·원·호는 넣지 않는다" 문구 제거. HTML 시안: S-4-editing.html(15단추 + 구역 확대 지정 중 보기 전환), S-12-style-dialog.html 신설. | 요구 변경 AC-121~AC-176, architecture 5.4.1·5.7.1 | frontend-dev(막대 5단추·`EditBarIcons.axaml`·`ScrollViewer`·대화형 도구 3개·S-12 창·구역 확대 오버레이·`Strings.axaml`·메뉴·단축키·도움말 31행), qa-tester(test-plan AC-121~AC-176의 화면 시험·AutomationId·막대 높이 시험·S-11 31행), pm(R-9 AC-115 목록), architect(R-10 참조 정정) |
 | 2026-12-13 | **편집 도구 막대 추가(F-38, AC-115~AC-120, 상태 `자동 진행(auto dev)` 유지, 재승인 대상).** S-4 캔버스 오른쪽에 편집 단추 10개를 세로로 모은 막대(4.0, S-4 "편집 도구 막대" 절): 배치(캔버스와 속성 패널 사이, 너비 40), 단추 순서·그룹, 아이콘 path 10종(24×24, 선 1.5), 상태 색, 툴팁, 비활성 조건, 키보드·접근성. 상단 도구 모음에서 편집 단추 8개 제거(메뉴·단축키는 유지). 문구 `tip.editbar.*`·`editbar.title`·`tool.select` 추가, 12절 AutomationId `S4.EditBar.*`(기존 `S4.Toolbar.<편집명>` 대체), 9절 Tab 순서·1280 미만 동작, 시안 S-4-editing.html 갱신. | 사람 요청: "도면 편집 시 편집 도면 오른쪽에 편집 기능 아이콘들이 있어 편집할 때 편리하게" | requirements(F-38, AC-115~AC-120), frontend-dev(MainWindow.axaml 레이아웃·`Themes/EditBarIcons.axaml`·스타일·접근성 ID), qa-tester(`S4.Toolbar.*` 편집 ID를 쓰는 EditTests·SaveFlowTests·test-plan 수정, AC-115~AC-120 시험 추가) |
+| 2026-12-13 | **화면 언어 선택(F-40, AC-177~AC-198) UI 추가 (재승인 대상, auto dev, 상태 `자동 진행(auto dev)` 유지).** 4.0.2 언어 컨트롤(메뉴 줄 오른쪽 끝 폭 132 두 칸 선택, `Main.Language`, Alt+L=포커스 이동, 방향키 선택, 즉시 적용·저장, 모달 중에는 S-8), S-8 "화면 언어" 항목(`S8.Language`, 취소와 무관), S-6 종류 이름·열 폭·CSV 머리글 규칙, 5·6·7절 행, 9.2 영어 문구 레이아웃 규칙(고정 폭 금지·말줄임+툴팁·길이 예산), 10.1b `FontUi` 토큰, 11.7 영어 번역 규칙·용어 대응표·대표 문구 30개, 12절 AutomationId, 13.2 Q-29~Q-36 | requirements F-40·AC-177~AC-198, architecture 5.10(SP-11·SP-12). 영어 641키 전체 번역은 구현 단위 ②에서 | frontend-dev(`MainWindow` 컨트롤·`FontUi`·고정 폭 제거·문구 키 3개 추가·영어 사전), qa-tester(AC-177~198 시험·AutomationId 두 언어 동일·1024×680 스크린샷), spikes SP-12(길이 예산·글리프·도구 모음 여유 측정), architecture(키 641→644 반영), 시안 `docs/ui-mockups/S-1-S-4-S-6-language-control.html` |
