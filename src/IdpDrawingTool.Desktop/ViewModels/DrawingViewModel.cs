@@ -44,6 +44,7 @@ public sealed partial class DrawingViewModel : ObservableObject
         ZoomTool.Changed += (_, _) =>
         {
             OnPropertyChanged(nameof(IsZoomWindowActive));
+            OnPropertyChanged(nameof(Prompt));
             OverlayInvalidated?.Invoke(this, EventArgs.Empty);
         };
         Layers = new ObservableCollection<LayerItemViewModel>(
@@ -253,7 +254,7 @@ public sealed partial class DrawingViewModel : ObservableObject
         set => _needsInitialFit = value;
     }
 
-    public string Prompt => Edit.IsActive ? Edit.PromptText : Strings.Get(Measure.PromptKey);
+    public string Prompt => Edit.IsActive ? Edit.PromptText : Strings.Get(ZoomTool.PromptKey ?? Measure.PromptKey);
 
     public string SelectionText => Strings.Format("status.selectionCount", ("n", Session.Selection.Count));
 

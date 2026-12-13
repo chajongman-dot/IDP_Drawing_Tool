@@ -1226,6 +1226,7 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 | err.DegenerateGeometry | 호를 만들 수 없습니다. 세 점이 한 직선 위에 있거나 너무 가깝거나, 반지름이 너무 큽니다. 끝점을 다시 지정하세요. | Core `DegenerateGeometry`(AC-143) |
 | err.LayerLocked.draw | 잠긴 레이어에는 그릴 수 없습니다. 현재 레이어를 바꾸세요. | Core `LayerLocked`(원·호, AC-137·AC-145) |
 | err.EmptyTarget.locked | 선택한 객체가 모두 잠긴 레이어에 있어 {command}할 수 없습니다. (색·선종류는 "바꿀 수 없습니다.") | Core `EmptyTarget`(AC-127·AC-155) |
+| err.EmptyTarget.locked.style `[구현 반영]` | 선택한 객체가 모두 잠긴 레이어에 있어 바꿀 수 없습니다. (색·선종류 적용용 단독 문구) | Core `EmptyTarget`(AC-155) |
 | err.styleNoTarget | 바꿀 수 있는 객체가 없습니다. | 치수 제외 `[가정]` 상태에서 선택이 치수뿐 |
 | err.InvalidArgument.aci | 색 번호는 0~256이어야 합니다. | AC-150 |
 | err.aciRequired | 색 번호를 입력하세요. | "지정"인데 비어 있음 |
@@ -1266,6 +1267,12 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 | dlg.style.current | 현재: {value} |
 | dlg.style.current.mixed | 여러 값 ({summary}) — 예: BYLAYER 8개, ACI 1 2개, 트루컬러 2개 |
 | dlg.style.current.trueColor | 트루컬러 (R {r} G {g} B {b}) |
+| dlg.style.current.trueColorShort `[구현 반영]` | 트루컬러 |
+| dlg.style.current.count `[구현 반영]` | {value} {n}개 |
+| dlg.style.current.more `[구현 반영]` | 외 {k}종 |
+| dlg.style.current.aci `[구현 반영]` | ACI {n} |
+| dlg.style.current.aciNamed `[구현 반영]` | ACI {n} ({name}) |
+| dlg.style.aciName.1~9 `[구현 반영]` | 빨강 / 노랑 / 초록 / 하늘색 / 파랑 / 자홍 / 흰색/검정 / 진한 회색 / 연한 회색 |
 | dlg.style.noChange / set | 변경 안 함 / 지정 |
 | dlg.style.aci.label | ACI 번호 |
 | dlg.style.aci.hint | 0~256 (0 = BYBLOCK, 256 = BYLAYER) |

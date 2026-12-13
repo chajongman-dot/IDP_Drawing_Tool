@@ -17,7 +17,7 @@ namespace IdpDrawingTool.Desktop.Tests;
 /// <summary>F-38 편집 도구 막대(S-4, AC-115~AC-120). 가상 도면만 쓴다.</summary>
 public class EditBarTests
 {
-    private static readonly string[] Order = ["Select", "Line", "Move", "Copy", "Delete", "EditText", "ChangeLayer", "Undo", "Redo", "Snap"];
+    private static readonly string[] Order = ["Select", "Line", "Circle", "Arc", "Move", "Copy", "Rotate", "Delete", "EditText", "ChangeLayer", "Style", "Undo", "Redo", "ZoomWindow", "Snap"];
 
     private static async Task<Harness> OpenedAsync(ReadOnlyReason? readOnly = null, DwgVersion version = DwgVersion.AC1032)
     {
@@ -42,6 +42,8 @@ public class EditBarTests
 
     [AvaloniaFact]
     [Trait("AC", "AC-115")]
+    [Trait("AC", "AC-173")]
+    [Trait("Plan", "N-U01")]
     public async Task S4_AC115_Bar_IsBetweenCanvasAndPropertyPanel_Width40_ButtonsInDesignOrder()
     {
         using var h = await OpenedAsync();
@@ -316,6 +318,8 @@ public class EditBarTests
 
     [AvaloniaFact]
     [Trait("AC", "AC-119")]
+    [Trait("AC", "AC-175")]
+    [Trait("Plan", "N-U06")]
     public async Task S4_AC119_Tooltips_NameWithShortcut_AutomationNamesAndIds()
     {
         using var h = await OpenedAsync();
@@ -325,6 +329,11 @@ public class EditBarTests
         {
             ["Select"] = ("tool.select", "Esc"),
             ["Line"] = ("tool.line", "L"),
+            ["Circle"] = ("tool.circle", "O"),
+            ["Arc"] = ("tool.arc", "A"),
+            ["Rotate"] = ("tool.rotate", "R"),
+            ["Style"] = ("tool.style", "Ctrl+Shift+L"),
+            ["ZoomWindow"] = ("tool.zoomWindow", "Z"),
             ["Move"] = ("tool.move", "M"),
             ["Copy"] = ("tool.copy", "C"),
             ["Delete"] = ("tool.delete", "Delete"),

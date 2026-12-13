@@ -96,6 +96,7 @@ public sealed partial class MainWindowViewModel
 
     private void NotifyZoomState()
     {
+        OnPropertyChanged(nameof(IsBarSelectActive));
         OnPropertyChanged(nameof(IsZoomWindowActive));
         OnPropertyChanged(nameof(IsZoomWindowEnabled));
         OnPropertyChanged(nameof(ZoomWindowTip));

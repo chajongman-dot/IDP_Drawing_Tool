@@ -47,6 +47,7 @@ public partial class MainWindow : Window
             }
         };
         EditBar.AddHandler(Button.ClickEvent, OnEditBarClick);
+        EditBar.AddHandler(GotFocusEvent, (_, e) => (e.Source as Control)?.BringIntoView());
         EditBar.AddHandler(PointerPressedEvent, OnEditBarPointerPressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         RecentMenu.SubmenuOpened += (_, _) => RebuildRecentMenu();
         DragDrop.SetAllowDrop(this, true);
