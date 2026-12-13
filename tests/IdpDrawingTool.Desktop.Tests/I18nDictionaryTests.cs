@@ -454,6 +454,41 @@ public partial class I18nDictionaryTests(ITestOutputHelper output)
         }
     }
 
+    [AvaloniaFact]
+    [Trait("AC", "AC-184")]
+    [Trait("Plan", "L-U17")]
+    [Trait("Category", "I18n")]
+    public async Task S6_AC184_SamePair_ComparedInBothLanguages_HasSameHandlesLocationsCountsAndOrder()
+    {
+        try
+        {
+            static string Key(CompareResult r) => string.Join("|", r.Diffs.Select(d =>
+                $"{d.No}/{d.Kind}/{d.Type}/{d.HandleA}/{d.HandleB}/{d.Layer}/{d.Location.X:R},{d.Location.Y:R}"))
+                + $"#{r.Counts.Added},{r.Counts.Deleted},{r.Counts.Changed},{r.Counts.Unchanged}";
+
+            StringTable.Install(AppLanguage.Ko);
+            string ko;
+            using (var h = await CompareReadyAsync())
+            {
+                ko = Key(h.Vm.Compare!.Result);
+            }
+
+            StringTable.Install(AppLanguage.En);
+            string en;
+            using (var h = await CompareReadyAsync())
+            {
+                en = Key(h.Vm.Compare!.Result);
+            }
+
+            Assert.False(string.IsNullOrEmpty(ko));
+            Assert.Equal(ko, en); // 판정·개수·정렬은 언어와 무관
+        }
+        finally
+        {
+            StringTable.Install(AppLanguage.Ko);
+        }
+    }
+
     private static byte[] Csv(CompareResult result, IDiffTextFormatter f)
     {
         using var ms = new MemoryStream();
