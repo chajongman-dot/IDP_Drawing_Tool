@@ -4,6 +4,7 @@
 
 > **현재 작업(2026-12-13 인계용 요약, 세션 재시작 시 여기서 이어간다)**
 > - 브랜치 쌓임: `main` → `feature/requirements`(PR #1 열림, 머지 전) → `feature/edit-toolbar`(원격 있음, PR 없음) → `feature/more-edit-tools`(원격 push 완료, v0.2.0, PR 없음, 본문 초안 `docs/reviews/pr-body-feature-more-edit-tools.md`) → **`feature/i18n-language`(현재, v0.3.0, 로컬만, push 대기)**.
+> - **(0.4.0, 현재 브랜치 `feature/add-text`) F-31 문자 추가**: 구현·QA·리뷰 r1(차단 0·권장 3 반영) 완료, 자동 시험 1068개 통과(Core 454 + Dwg 147 + Desktop 467), 린트·빌드 경고 0. 마무리 문서(버전 0.4.0, CHANGELOG, README, user-guide, handoff 8.6절) 완료. PR 본문 초안 `docs/reviews/pr-body-feature-add-text.md`(기준 브랜치 `feature/i18n-language`). 사람 확인은 `docs/handoff.md` 8.6절. 커밋·push·PR은 아직 하지 않았다(사람 지시 대기).
 > - **F-40 화면 언어(한국어/English)**: 구현·QA·코드 리뷰 완료. 자동 시험 929개 통과(Core 377 + Dwg 138 + Desktop 414), AC-177~198 22개 중 17 통과·5 "통과(공백)"·실패 0(`docs/test-results-i18n-language.md`), 리뷰 r1 차단 0·권장 4·참고 3(`docs/reviews/feature-i18n-language-r1.md`). 마무리(devops 2차) 문서 완료: CHANGELOG 0.3.0, README, user-guide, handoff 8.5절, Windows 확인 절차서 `docs/spikes/human-check-i18n.md`, PR 본문 초안 `docs/reviews/pr-body-feature-i18n-language.md`. **다음: 팀장 커밋 → push(PR은 사람 지시 시). 쌓인 PR이면 base는 `feature/more-edit-tools`.**
 > - 사람 확인 항목의 원본은 `docs/handoff.md` 8절(이 기능은 8.5절): Windows 5항목, 영어 번역 품질(불확실 14키), 영어 대화상자 S-7·S-9·S-10·S-12, 큰 도면 전환 지연, CSV 파일 이름 형식 변경 등.
 > - 사람 결정 대기: 저장소 `IDP_Drawing_Tool`이 **공개(public)** 상태(비공개 전환은 사람이 다음으로 미룸), 샘플 `spikes/out/human/` 아래 수정된 DWG 2개를 되돌릴지(커밋하지 않고 남겨 둠), CSV 머리글 언어 정책, 매뉴얼 영어판 필요 여부(이번 범위 제외).
@@ -21,6 +22,16 @@
 | 리뷰 | 완료: r1 차단 1(B1 저장이 백그라운드 스레드에서 Core 상태 변경) → 수정 → r2 차단 0 (`docs/reviews/feature-requirements-r1.md`, `-r2.md`) |
 | 마무리 (devops 2차) | 완료 (README, handoff, CHANGELOG, THIRD-PARTY-NOTICES, PR 본문 초안, 버전 0.1.0 유지) |
 | PR / 승인 ② | PR 대기 (본문 초안 `docs/reviews/pr-body-feature-requirements.md`). 머지·승인은 사람. 사람 확인 항목은 `docs/handoff.md` 8절 |
+
+### 문자 추가 브랜치 `feature/add-text` (버전 0.4.0)
+| 항목 | 상태 |
+|---|---|
+| 기능 | 한 줄 TEXT 추가: 위치·내용·높이·글꼴(문자 스타일)·색·각도, 입력 창 S-13, 막대 16단추, 단축키 T (F-31, AC-199~232) |
+| 구현·QA | 완료. 자동 시험 1068개 통과(Core 454, Dwg 147, Desktop 467). AC-222 사람 확인, AC-227 미측정, FX-BAD 미수행 |
+| 설계 | architecture 5.11, requirements Q-32 가정, 스파이크 SP-13 통과 66/66(`docs/spikes/results-sp13.md`) |
+| 리뷰 | r1 차단 0·권장 3(반영)·참고 2(`docs/reviews/feature-add-text-r1.md`). 재리뷰 기록 없음 |
+| 마무리 (devops 2차) | 완료: 버전 0.4.0, CHANGELOG, README, user-guide, handoff 8.6절, PR 본문 초안 `docs/reviews/pr-body-feature-add-text.md` |
+| PR / 승인 ② | PR 대기(push 전). **기준 브랜치는 `feature/i18n-language`**. 머지 순서: PR #1 → `feature/edit-toolbar` → `feature/more-edit-tools` → `feature/i18n-language` → 이 브랜치. 사람 확인은 `docs/handoff.md` 8.6절 |
 
 ### 화면 언어 브랜치 `feature/i18n-language` (버전 0.3.0)
 | 항목 | 상태 |
@@ -41,6 +52,7 @@
 | PR / 승인 ② | PR 대기. **머지 순서**: PR #1(`feature/requirements`) → `feature/edit-toolbar` → 이 브랜치. 사람 확인 항목은 `docs/handoff.md` 8절(9a~9d) |
 
 ## 결정 기록
+- 문자 추가 마무리(devops 2차, 2026-12-13): 버전 0.3.0 → 0.4.0([가정] 호환되는 기능 추가라 minor), 새 패키지 없음(제품 csproj 변경 없음), 시험 1068개, 태그 없음. 작업 폴더의 `spikes/out/human/` DWG 2개 수정본은 커밋하지 않음 / 2026-12-13
 - 화면 언어 마무리(devops 2차, 2026-12-13): 버전 0.2.0 → 0.3.0([가정] 호환되는 기능 추가라 minor), 새 패키지 없음, 시험 929개, 태그 없음 / 2026-12-13
 (결정 / 후보 / 근거 / 날짜)
 - 서비스 형태: 데스크톱 독립 앱 (ZWCAD 플러그인 아님) / 후보: ZWCAD .NET 플러그인 / ZWCAD 없이 DWG를 직접 다루는 도구를 원함 / 2026-12-12
@@ -61,6 +73,7 @@
 - 마무리(devops 2차, 2026-12-13): 버전 0.1.0 유지(릴리스·태그는 사람 승인 후), 배포 zip에 THIRD-PARTY-NOTICES.md 복사 추가(`publish.*`), `.ps1`·GitHub Actions·Jenkins는 미실행 / 2026-12-13
 
 ## 남은 일
+0b. (0.4.0) 문자 추가: 커밋·push 후 PR(사람 지시, 기준 `feature/i18n-language`), ZWCAD 표시 H5-1~3·Windows 창·영어 번역·AC-227 성능(`docs/handoff.md` 8.6절), 머지 후 태그 `v0.4.0`은 사람 지시로만
 0a. (0.3.0) 화면 언어: 커밋·push 후 PR(사람 지시), Windows 5항목·영어 번역 확인(`docs/handoff.md` 8.5절, 절차서 `docs/spikes/human-check-i18n.md`), 머지 후 태그 `v0.3.0`은 사람 지시로만
 0. (0.2.0) PR #1 → 편집 도구 막대 → 이 브랜치 순서로 검토·머지, 새 기능의 ZWCAD 확인·S-12 실화면·알려진 한계 P1(`docs/handoff.md` 8.1절 9a~9d), 머지 후 태그 `v0.2.0`은 사람 지시로만
 1. 사람: ZWCAD 2024 열림·핸들 유지 확인 → Windows 실제 창 → 기준 PC 성능 → 기타 결정 (`docs/handoff.md` 8절 번호 순)

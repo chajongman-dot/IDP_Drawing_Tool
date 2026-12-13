@@ -7,8 +7,7 @@
 ZWCAD 없이 Windows PC에서 DWG 도면을 열어 보고, 두 도면의 차이를 비교하고, 간단한 2D 편집 후 ZWCAD에서 열 수 있는 DWG로 저장하는 데스크톱 독립 앱.
 
 ## 2. 현재 단계
-구현·QA·코드 리뷰 완료, push·PR 대기(auto dev). 0.1.0(PR #1), 편집 도구 막대(`feature/edit-toolbar`), 새 편집 기능 5종(`feature/more-edit-tools`, 0.2.0), 화면 언어 한국어/English(`feature/i18n-language`, F-40, 버전 0.3.0)가 이 순서로 쌓여 있다. 자동 시험 929개 통과(Mac, Core 377 + Dwg 138 + Desktop 414), 화면 언어 AC-177~198 22개 중 통과 17·통과(공백) 5·실패 0. 사람 확인 항목 대기(ZWCAD 2024 열림·핸들 유지·새 기능 결과, Windows 실제 창, 기준 PC 성능, 화면 언어의 Windows 5항목·영어 번역 품질). 버전 0.3.0(미릴리스). 상세는 docs/status.md, docs/handoff.md 8절
-
+구현·QA·코드 리뷰 완료, push·PR 대기(auto dev). 0.1.0(PR #1), 편집 도구 막대(`feature/edit-toolbar`), 새 편집 기능 5종(`feature/more-edit-tools`, 0.2.0), 화면 언어 한국어/English(`feature/i18n-language`, F-40, 0.3.0), 문자 추가(`feature/add-text`, F-31, 0.4.0)가 이 순서로 쌓여 있다. 자동 시험 1068개 통과(Mac, Core 454 + Dwg 147 + Desktop 467), 린트·빌드 경고 0. 문자 추가 AC-199~232 중 AC-222(ZWCAD 표시)는 사람 확인, AC-227(성능)은 미측정. 사람 확인 항목 대기(ZWCAD 2024 열림·핸들 유지·새 기능 결과, 문자 추가 H5-1~3, Windows 실제 창, 기준 PC 성능, 화면 언어 Windows 5항목·영어 번역 품질). 버전 0.4.0(미릴리스). 상세는 docs/status.md, docs/handoff.md 8절
 ## 3. 기술 스택
 (architecture 2절 결정. 패키지 버전 원본은 `Directory.Packages.props`, SDK는 `global.json`)
 | 영역 | 선택 | 버전 |
