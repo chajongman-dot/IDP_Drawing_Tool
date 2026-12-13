@@ -2,6 +2,13 @@
 
 모드: auto dev (2026-12-12 22:00 사람 지시, 근거 docs/auto-dev-log.md). 머지·main push는 사람
 
+> **현재 작업(2026-12-13 14:20 인계용 요약, 세션 재시작 시 여기서 이어간다)**
+> - 브랜치 쌓임: `main` → `feature/requirements`(PR #1 열림, 머지 전) → `feature/edit-toolbar`(원격 있음, PR 없음) → `feature/more-edit-tools`(원격 push 완료 `7db3aca`, v0.2.0, PR 없음, PR 본문 초안 `docs/reviews/pr-body-feature-more-edit-tools.md`, 쌓인 PR이면 base는 `feature/edit-toolbar`) → **`feature/i18n-language`(현재, 로컬만)**.
+> - 새 기능 편집 5종(회전·원·호·색선종류·구역 확대): 구현·QA(852개 통과, AC 56개 중 통과 54·사람 확인 2)·리뷰 r1/r2(차단 0) 완료. 알려진 한계 P1(저장 전 복사본을 다시 복사)은 `docs/handoff.md` 8.1 #9d.
+> - **진행 중: F-40 화면 언어(한국어/English) 선택**(AC-177~198, auto dev, 전체 경로). 요구사항 완료·커밋(`b675c91`), **architect 설계 진행 중**(`docs/architecture.md`·`docs/spikes/spike-plan.md`, 스파이크 SP-11~ 후보: 런타임 사전 교체 갱신 범위·영어 문구 레이아웃). 다음: 스파이크 → ui-designer(영어 번역 약 640키, 컨트롤 위치) → qa-tester 계획 → frontend-dev 구현 3단위(전환 인프라·컨트롤·설정 → 영어 사전·화면 이관 → 시험·레이아웃 보정) → QA → 리뷰 → 문서 → push(PR은 사람 지시 시).
+> - 사람 결정 대기: 저장소 `IDP_Drawing_Tool`이 **공개(public)** 상태(비공개 전환은 사람이 다음으로 미룸, 설정 변경하지 않음), 샘플 `spikes/out/human/H2-edits/…NAIVE_AC1032.dwg` 수정본 되돌릴지(커밋하지 않고 남겨 둠), CSV 헤더 언어 정책, 매뉴얼 영어판 필요 여부.
+> - 규칙: 에이전트는 한 번에 하나, 진행 알림 반복 금지(요청 시에만), 머지·main push 금지, 실행 결과는 직접 재실행해 확인.
+
 | 항목 | 상태 |
 |---|---|
 | 요구사항 | 자동 진행(auto dev). 사람 검토 대기 |
