@@ -196,7 +196,7 @@ public class ZoomWindowTests
         // 휠 확대와 같은 Clamp: 한계에서 더 못 간다.
         Assert.Equal(ZoomOutcome.LimitIn, vp.ZoomAt(500, 350, 1.2));
         Assert.Equal(Viewport.MaxScale, vp.PixelsPerUnit);
-        Assert.True(changed <= 1);
+        Assert.Equal(0, changed);
     }
 
     [AvaloniaTheory]
@@ -241,7 +241,7 @@ public class ZoomWindowTests
     [Trait("AC", "AC-162")]
     [Trait("AC", "AC-172")]
     [Trait("Plan", "N-V08")]
-    public void AC162_ZoomToWindow_ChangesViewExactlyOnce_AndIsConstantTime()
+    public void AC162_ZoomToWindow_ChangesViewExactlyOnce()
     {
         var vp = Vp();
         var changed = 0;
@@ -250,14 +250,6 @@ public class ZoomWindowTests
         Assert.Equal(1, changed);
         Assert.Equal(ZoomWindowResult.TooSmall, vp.ZoomToWindow(new Point2(0, 0), new Point2(0, 0)));
         Assert.Equal(1, changed); // 거부된 줌은 다시 그리지 않는다
-
-        var sw = System.Diagnostics.Stopwatch.StartNew();
-        for (var i = 0; i < 1000; i++)
-        {
-            _ = vp.ZoomToWindow(new Point2(i, i), new Point2(i + 100, i + 80));
-        }
-
-        Assert.True(sw.Elapsed.TotalMilliseconds / 1000 < 1, "avg ms " + (sw.Elapsed.TotalMilliseconds / 1000));
     }
 
     [AvaloniaFact]

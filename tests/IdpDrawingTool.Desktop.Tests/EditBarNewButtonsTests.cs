@@ -393,7 +393,7 @@ public class EditBarNewButtonsTests
         var missing = new List<string>();
         var literal = new System.Text.RegularExpressions.Regex(@"Strings\.(?:Get|Format)\(\s*""([A-Za-z][\w.]*)""");
         var dyn = new System.Text.RegularExpressions.Regex(@"DynamicResource ([A-Za-z][\w.]*)\}");
-        foreach (var file in Directory.EnumerateFiles(src, "*.*", SearchOption.AllDirectories).Where(f => !f.Contains("/obj/") && !f.Contains("/bin/") && (f.EndsWith(".cs") || f.EndsWith(".axaml"))))
+        foreach (var file in Directory.EnumerateFiles(src, "*.*", SearchOption.AllDirectories).Where(f => !f.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(seg => seg is "obj" or "bin") && (f.EndsWith(".cs") || f.EndsWith(".axaml"))))
         {
             var text = File.ReadAllText(file);
             foreach (System.Text.RegularExpressions.Match m in literal.Matches(text))

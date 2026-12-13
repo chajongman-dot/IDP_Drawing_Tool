@@ -583,7 +583,30 @@ public sealed partial class EditController : ObservableObject
             : null;
     }
 
-    private static double? TryParseAngle(string? text) => TryParseNumber(text);
+    private const double MaxAngleMagnitude = 1e12;
+
+    private static readonly Regex AngleSuffixPattern = new(@"°$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    /// <summary>회전각 텍스트를 읽는다(끝의 ° 하나 허용). 숫자가 아니면 null, 절댓값이 1e12를 넘으면 tooLarge.</summary>
+    private static (double? Value, bool TooLarge) ParseAngle(string? text)
+    {
+        var t = (text ?? string.Empty).Trim();
+        t = AngleSuffixPattern.Replace(t, string.Empty);
+        if (!NumberPattern.IsMatch(t))
+        {
+            return (null, false);
+        }
+
+        // 아주 긴 숫자는 double 변환이 무한대가 되므로 크기 초과로 본다.
+        if (!double.TryParse(t, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var v))
+        {
+            return (null, false);
+        }
+
+        return Math.Abs(v) > MaxAngleMagnitude ? (null, true) : (v, false);
+    }
+
+    private static double? TryParseAngle(string? text) => ParseAngle(text).Value;
 
     private static double? TryParseRadius(string? text) =>
         TryParseNumber(text) is { } r && r > 0 && r <= AddCircleCommand.MaxRadius ? r : null;
@@ -623,9 +646,10 @@ public sealed partial class EditController : ObservableObject
 
     private bool SubmitAngleText(string? text)
     {
-        if (TryParseAngle(text) is not { } deg)
+        var (parsed, tooLarge) = ParseAngle(text);
+        if (parsed is not { } deg)
         {
-            return Fail("err.InvalidArgument.angle");
+            return Fail(tooLarge ? "prompt.error.tooLarge" : "err.InvalidArgument.angle");
         }
 
         InputText = string.Empty;

@@ -185,7 +185,7 @@ public class InteractiveToolTests
             Assert.False(d.IsDirty);
         }
 
-        foreach (var text in new[] { "abc", "NaN", "∞", "1e5", string.Empty, "1,2", new string('9', 400) })
+        foreach (var text in new[] { "abc", "NaN", "∞", "1e5", string.Empty, "1,2", "90°°", "°", "@30" })
         {
             Assert.False(h.Vm.SubmitInput(text), text);
             Assert.Equal(Strings.Get("err.InvalidArgument.angle"), d.Edit.ErrorText);
@@ -193,8 +193,34 @@ public class InteractiveToolTests
             Assert.False(d.CanUndo);
         }
 
+        foreach (var text in new[] { "1000000000001", "-1000000000001", "1000000000000.5", new string('9', 400) })
+        {
+            Assert.False(h.Vm.SubmitInput(text), text);
+            Assert.Equal(Strings.Get("prompt.error.tooLarge"), d.Edit.ErrorText);
+            Assert.Equal(EditStage.RotateAngle, d.Edit.Stage);
+            Assert.False(d.CanUndo);
+        }
+
         Assert.True(h.Vm.SubmitInput("450"));
         AssertNear(new Point2(0, 30), Line(d, 1).End);
+        Assert.Equal(1, d.Session.Stack.UndoCount);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("90°")]
+    [InlineData("-45°")]
+    [InlineData("1000000000000")]
+    [InlineData("-1000000000000°")]
+    [Trait("AC", "AC-126")]
+    [Trait("Plan", "N-T04")]
+    public async Task S4_AC126_Rotate_DegreeSignAndMagnitudeBoundary_Accepted(string text)
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        d.Session.Selection.Set([Sample.H(1)]);
+        h.Vm.StartEditCommand.Execute("Rotate");
+        d.Edit.SubmitPoint(new Point2(0, 0));
+        Assert.True(h.Vm.SubmitInput(text), text);
         Assert.Equal(1, d.Session.Stack.UndoCount);
     }
 
