@@ -234,6 +234,11 @@ public sealed class OverlayLayer : Control
             DrawTextPreview(canvas, vm, edit, (float)cx, (float)cy, pal);
         }
 
+        if (edit.Stage == EditStage.SymbolPosition)
+        {
+            DrawSymbolPreview(canvas, vm, edit, (float)cx, (float)cy, pal);
+        }
+
         if (edit.PreviewLabel is { } label)
         {
             DrawLabel(canvas, label, (float)cx + 14, (float)cy + 22, pal);
@@ -246,6 +251,65 @@ public sealed class OverlayLayer : Control
         if (edit.PreviewText is { } text)
         {
             DisplayPainter.PaintTextOverlay(canvas, vm.BuildPreviewDisplay(text), vm.Viewport, vm.Background);
+        }
+
+        using var cross = new SKPaint { Color = pal.Preview, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1 };
+        canvas.DrawLine(cx - 6, cy, cx + 6, cy, cross);
+        canvas.DrawLine(cx, cy - 6, cx, cy + 6, cross);
+    }
+
+    /// <summary>심볼 배치 미리보기(AC-288): 현재 설정이 적용된 모양을 커서 위치에 그리고, 삽입점에 작은 십자를 둔다. 곡선은 선분으로 근사한다(미리보기 전용).</summary>
+    private static void DrawSymbolPreview(SKCanvas canvas, DrawingViewModel vm, EditController edit, float cx, float cy, CanvasPalette pal)
+    {
+        using var paint = new SKPaint { Color = pal.Preview, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.5f };
+        SKPoint S(Point2 p)
+        {
+            var (x, y) = vm.Viewport.ToScreen(p);
+            return new SKPoint((float)x, (float)y);
+        }
+
+        foreach (var shape in edit.PreviewSymbol ?? [])
+        {
+            switch (shape)
+            {
+                case LineEntity l:
+                    canvas.DrawLine(S(l.Start), S(l.End), paint);
+                    break;
+                case CircleEntity c:
+                    canvas.DrawCircle(S(c.Center), (float)(c.Radius * vm.Viewport.PixelsPerUnit), paint);
+                    break;
+                case ArcEntity a:
+                    {
+                        var sweep = a.EndAngle - a.StartAngle;
+                        if (sweep <= 0)
+                        {
+                            sweep += 2 * Math.PI;
+                        }
+
+                        const int steps = 48;
+                        var pts = new SKPoint[steps + 1];
+                        for (var i = 0; i <= steps; i++)
+                        {
+                            var t = a.StartAngle + (sweep * i / steps);
+                            pts[i] = S(new Point2(a.Center.X + (a.Radius * Math.Cos(t)), a.Center.Y + (a.Radius * Math.Sin(t))));
+                        }
+
+                        canvas.DrawPoints(SKPointMode.Polygon, pts, paint);
+                        break;
+                    }
+
+                case PolylineEntity p when p.Vertices.Count > 1:
+                    {
+                        var pts = p.Vertices.Select(v => S(v.Point)).ToList();
+                        if (p.IsClosed)
+                        {
+                            pts.Add(pts[0]);
+                        }
+
+                        canvas.DrawPoints(SKPointMode.Polygon, [.. pts], paint);
+                        break;
+                    }
+            }
         }
 
         using var cross = new SKPaint { Color = pal.Preview, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1 };

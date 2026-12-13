@@ -142,4 +142,68 @@ public class ScreenshotTests
         await SaveAsync(h, "S-4-add-text-preview.png");
         Assert.Equal(EditStage.TextPosition, d.Edit.Stage);
     }
+
+    [AvaloniaTheory]
+    [InlineData(AppLanguage.Ko, "S-14-symbol-ko.png")]
+    [InlineData(AppLanguage.En, "S-14-symbol-en.png")]
+    [Trait("AC", "AC-306")]
+    [Trait("AC", "AC-287")]
+    public async Task S14_Capture_SymbolWindow(AppLanguage lang, string file)
+    {
+        var h = Harness.Create();
+        using var host = h;
+        await h.Vm.OpenPathAsync(h.OpenFake("샘플-도면.dwg", Sample.Doc(TextCaptureModel())));
+        h.Localization.Set(lang);
+        var vm = h.Vm.Drawing!.Edit.CreateSymbolDialogModel();
+        vm.SelectedItem = vm.Items.Single(i => i.Id == "WARN");
+        vm.AngleText = "30";
+        var window = new IdpDrawingTool.Desktop.Views.SymbolDialog(vm);
+        window.Show();
+        Harness.Pump();
+        var dir = Environment.GetEnvironmentVariable("IDP_CAPTURE_DIR");
+        for (var i = 0; i < 6; i++)
+        {
+            Harness.Pump();
+            window.CaptureRenderedFrame()?.Dispose();
+            await Task.Delay(20);
+        }
+
+        if (!string.IsNullOrEmpty(dir))
+        {
+            Directory.CreateDirectory(dir);
+            using var frame = window.CaptureRenderedFrame()!;
+            frame.Save(Path.Combine(dir, file));
+        }
+
+        Assert.True(window.Bounds.Height <= 620 && window.Bounds.Width <= 600, window.Bounds.ToString()); // 1024×680 창 안에 들어간다.
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-288")]
+    [Trait("AC", "AC-286")]
+    public async Task S4_Capture_SymbolPlacing_English_1024x680()
+    {
+        var h = Harness.Create();
+        using var host = h;
+        h.Localization.Set(AppLanguage.En);
+        h.Window.Width = 1024;
+        h.Window.Height = 680;
+        await h.Vm.OpenPathAsync(h.OpenFake("sample-drawing.dwg", Sample.Doc(TextCaptureModel())));
+        var d = h.Vm.Drawing!;
+        h.Dialogs.OnSymbol = m =>
+        {
+            m.SelectedItem = m.Items.Single(i => i.Id == "NORTH");
+            m.ScaleText = "12";
+            m.AngleText = "20";
+            return m.TryConfirm();
+        };
+        h.Vm.StartEditCommand.Execute("Symbol");
+        Harness.Pump();
+        d.Edit.SubmitPoint(new Point2(20, 25));
+        d.Edit.SubmitPoint(new Point2(60, 25));
+        d.UpdateCursor(new Point2(40, 12));
+        await SaveAsync(h, "S-4-symbol-placing-en.png");
+        Assert.Equal(2, d.Model.ModelSpace.OfType<InsertEntity>().Count());
+    }
 }

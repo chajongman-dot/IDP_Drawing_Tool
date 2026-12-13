@@ -11,6 +11,7 @@ public sealed class EditSession
     private readonly HashSet<Handle> _pending = [];
     private readonly Dictionary<Handle, Handle> _copySources = [];
     private readonly HashSet<Handle> _newTexts = [];
+    private readonly HashSet<string> _pendingBlocks = new(StringComparer.OrdinalIgnoreCase);
     private ulong _tempSequence;
     private long _savedStateId;
 
@@ -44,6 +45,7 @@ public sealed class EditSession
     {
         _savedStateId = Stack.StateId;
         _pending.Clear();
+        _pendingBlocks.Clear();
     }
 
     /// <summary>
@@ -54,6 +56,12 @@ public sealed class EditSession
 
     /// <summary>이 앱이 문자 추가(F-31)로 새로 만든, 아직 저장 전인 문자의 임시 핸들(복사본은 포함하지 않는다). 저장 때 스타일을 엄격히 검사하는 기준.</summary>
     public IReadOnlySet<Handle> NewTexts => _newTexts;
+
+    /// <summary>
+    /// 심볼 삽입(F-43)이 모델에 새로 넣은, 아직 저장하지 않은 블록 정의 이름. 저장 반영(어댑터)이 파일에 BlockRecord로 만든다
+    /// (이미 있으면 건너뛰므로 여러 번 반영해도 같다). 저장 성공 뒤 비운다.
+    /// </summary>
+    public IReadOnlySet<string> PendingBlocks => _pendingBlocks;
 
     /// <summary>임시 ID 발급(최상위 비트 1). 세션 안에서 증가하므로 중복이 없다.</summary>
     public Handle NewTempId() => Handle.Temporary(++_tempSequence);
@@ -129,6 +137,26 @@ public sealed class EditSession
 
         Stack.RemapDimensionBlocks(blocks);
     }
+
+    /// <summary>
+    /// 저장 뒤 어댑터가 만든 블록 정의의 실제 핸들(정의와 안의 객체)을 모델에 돌려준다. 모델에 아직 있는 이름만 바꾼다
+    /// (그 사이 실행 취소로 사라졌다면 건드리지 않는다). 변경 표시·Undo 단계에는 영향이 없다.
+    /// </summary>
+    public void ApplyBlockDefinitions(IEnumerable<BlockDefinition> definitions)
+    {
+        ArgumentNullException.ThrowIfNull(definitions);
+        foreach (var d in definitions)
+        {
+            if (Model.Blocks.ContainsKey(d.Name))
+            {
+                Model.SetBlock(d);
+            }
+        }
+    }
+
+    internal void AddPendingBlock(string name) => _pendingBlocks.Add(name);
+
+    internal void RemovePendingBlock(string name) => _pendingBlocks.Remove(name);
 
     internal void AddPending(IEnumerable<Handle> handles) => _pending.UnionWith(handles);
 

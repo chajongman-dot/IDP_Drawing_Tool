@@ -32,6 +32,8 @@ public sealed partial class MainWindowViewModel
 
     public bool IsBarTextActive => Drawing?.Edit.Tool == EditTool.Text;
 
+    public bool IsBarSymbolActive => Drawing?.Edit.Tool == EditTool.Symbol;
+
     // ---- 활성 조건(공통 조건은 IsEditEnabled, 여기는 선택 조건만 더한다) ----
 
     public bool IsBarDeleteEnabled => IsEditEnabled && Drawing is { } d && d.Session.Selection.Count > 0;
@@ -41,6 +43,12 @@ public sealed partial class MainWindowViewModel
 
     /// <summary>문자 추가·수정 단추·메뉴: 선택 없음(추가 모드) 또는 문자 1개(수정 모드)일 때만 활성. 2개 이상·다른 종류는 비활성+이유(AC-237).</summary>
     public bool IsBarTextEnabled => IsEditEnabled && Drawing is { } d && (d.Session.Selection.Count == 0 || IsSingleTextSelected(d));
+
+    /// <summary>심볼 삽입·수정 단추·메뉴: 선택 없음(추가 모드) 또는 블록 참조 1개(수정 모드)일 때만 활성. 그 밖은 비활성+이유(AC-301).</summary>
+    public bool IsBarSymbolEnabled => IsEditEnabled && Drawing is { } d && (d.Session.Selection.Count == 0 || IsSingleInsertSelected(d));
+
+    private static bool IsSingleInsertSelected(DrawingViewModel d) =>
+        d.Session.Selection.Count == 1 && d.Model.Find(d.Session.Selection.Handles.First()) is InsertEntity;
 
     private static bool IsSingleTextSelected(DrawingViewModel d) =>
         d.Session.Selection.Count == 1 && d.Model.Find(d.Session.Selection.Handles.First()) is TextEntity or MTextEntity;
@@ -62,6 +70,8 @@ public sealed partial class MainWindowViewModel
     public string BarArcTip => Tip("tool.arc", "A", CommonReason());
 
     public string BarTextTip => Tip("tool.text", "T", CommonReason() ?? (IsBarTextEnabled ? null : Strings.Get("tip.editbar.needTextSelection")));
+
+    public string BarSymbolTip => Tip("tool.symbol", "I", CommonReason() ?? (IsBarSymbolEnabled ? null : Strings.Get("tip.editbar.needInsertSelection")));
 
     public string BarStyleTip => Tip("tool.style", "Ctrl+Shift+L", CommonReason() ?? (IsBarStyleEnabled ? null : Strings.Get("tip.editbar.needSelection")));
 
@@ -105,6 +115,12 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(IsBarArcActive));
         OnPropertyChanged(nameof(IsBarTextActive));
         OnPropertyChanged(nameof(BarTextTip));
+        OnPropertyChanged(nameof(IsBarSymbolActive));
+        OnPropertyChanged(nameof(IsCreateSymbolEnabled));
+        OnPropertyChanged(nameof(IsDrawSymbolEnabled));
+        OnPropertyChanged(nameof(CreateSymbolTip));
+        OnPropertyChanged(nameof(IsBarSymbolEnabled));
+        OnPropertyChanged(nameof(BarSymbolTip));
         OnPropertyChanged(nameof(IsBarStyleEnabled));
         OnPropertyChanged(nameof(BarRotateTip));
         OnPropertyChanged(nameof(BarCircleTip));

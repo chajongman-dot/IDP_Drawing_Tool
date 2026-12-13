@@ -145,5 +145,8 @@ public sealed class DrawingModel
     /// <summary>블록 정의를 더하거나 같은 이름을 바꾼다(저장 뒤 어댑터가 확정한 익명 치수 블록, <c>EditSession.ApplyDimensionBlocks</c>).</summary>
     internal void SetBlock(BlockDefinition block) => _blocks[block.Name] = block;
 
+    /// <summary>블록 정의를 지운다(심볼 삽입을 실행 취소할 때 그 명령이 만든 정의만).</summary>
+    internal bool RemoveBlock(string name) => _blocks.Remove(name);
+
     public bool IsLayerLocked(string layerName) => _layers.TryGetValue(layerName, out var l) && l.IsLocked;
 }

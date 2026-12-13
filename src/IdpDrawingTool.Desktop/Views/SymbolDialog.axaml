@@ -1,0 +1,117 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:IdpDrawingTool.Desktop.ViewModels"
+        xmlns:svc="using:IdpDrawingTool.Desktop.Services"
+        x:Class="IdpDrawingTool.Desktop.Views.SymbolDialog"
+        x:DataType="vm:SymbolViewModel"
+        Title="{Binding Title}"
+        Width="600" SizeToContent="Height" MaxHeight="620" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BrushSurface}"
+        AutomationProperties.AutomationId="S14.Symbol">
+  <StackPanel Margin="{DynamicResource Pad4}" Spacing="{DynamicResource Space2}">
+    <TextBlock Classes="muted" Text="{Binding BlockLine}" IsVisible="{Binding IsEditMode}" AutomationProperties.AutomationId="S14.Symbol.Block" />
+
+    <Grid ColumnDefinitions="240,*">
+      <!-- 심볼 목록(추가 모드) -->
+      <StackPanel Spacing="{DynamicResource Space1}" IsVisible="{Binding ShowList}" Margin="0,0,16,0">
+        <TextBlock Text="{DynamicResource dlg.symbol.list}" FontWeight="SemiBold" />
+        <ListBox Name="SymbolList" Height="248" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem, Mode=TwoWay}" TextSearch.TextBinding="{ReflectionBinding Display}"
+                 AutomationProperties.Name="{DynamicResource dlg.symbol.list}" AutomationProperties.AutomationId="S14.Symbol.List">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="svc:SymbolListItem">
+              <TextBlock Text="{Binding Line}" AutomationProperties.AutomationId="{Binding AutomationId}" AutomationProperties.Name="{Binding Display}" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock Classes="muted" Text="{Binding NoUserNote}" IsVisible="{Binding NoUserNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap"
+                   AutomationProperties.AutomationId="S14.Symbol.NoUser" />
+        <WrapPanel IsVisible="{Binding ShowManagement}" ItemSpacing="4" LineSpacing="4">
+          <Button Content="{DynamicResource dlg.symbol.draw}" Click="OnDraw" AutomationProperties.AutomationId="S14.Symbol.Draw" />
+          <Button Content="{DynamicResource dlg.symbol.rename}" Click="OnRename" IsEnabled="{Binding CanManageSelected}" AutomationProperties.AutomationId="S14.Symbol.Rename" />
+          <Button Content="{DynamicResource dlg.symbol.delete}" Click="OnDelete" IsEnabled="{Binding CanManageSelected}" AutomationProperties.AutomationId="S14.Symbol.Delete" />
+        </WrapPanel>
+      </StackPanel>
+
+      <!-- 미리보기 -->
+      <StackPanel Grid.Column="1" Spacing="{DynamicResource Space1}" IsVisible="{Binding HasPreview}">
+        <TextBlock Text="{DynamicResource dlg.symbol.preview}" FontWeight="SemiBold" />
+        <Border Width="160" Height="160" HorizontalAlignment="Left" Background="{DynamicResource BrushBackground}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1"
+                AutomationProperties.Name="{Binding PreviewName}" AutomationProperties.AutomationId="S14.Symbol.Preview">
+          <Path Data="{Binding PreviewGeometry}" Stroke="{DynamicResource BrushText}" StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round" Stretch="Uniform" Margin="20" />
+        </Border>
+        <TextBlock Text="{Binding PreviewName}" />
+      </StackPanel>
+    </Grid>
+
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding LibraryNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <Path Classes="sicon warning" />
+      <TextBlock Text="{Binding LibraryNotice}" TextWrapping="Wrap" MaxWidth="540"
+                 AutomationProperties.AutomationId="S14.Symbol.Notice.Library" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+    <TextBlock Text="{Binding ManageMessage}" IsVisible="{Binding ManageMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap" MaxWidth="540"
+               AutomationProperties.AutomationId="S14.Symbol.Message" AutomationProperties.LiveSetting="Polite" />
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding NonUniformNote}">
+      <Path Classes="sicon info" />
+      <TextBlock Text="{DynamicResource dlg.symbol.nonUniform}" TextWrapping="Wrap" MaxWidth="540"
+                 AutomationProperties.AutomationId="S14.Symbol.Note.NonUniform" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding AttributesNote}">
+      <Path Classes="sicon info" />
+      <TextBlock Text="{DynamicResource dlg.symbol.hasAttributes}" TextWrapping="Wrap" MaxWidth="540"
+                 AutomationProperties.AutomationId="S14.Symbol.Note.Attributes" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+
+    <!-- 배율 -->
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space2}" IsEnabled="{Binding ScaleEnabled}">
+      <TextBlock Text="{DynamicResource dlg.symbol.scale}" VerticalAlignment="Center" MinWidth="96" />
+      <TextBox Name="ScaleBox" Width="96" FontFamily="{DynamicResource FontMono}" Text="{Binding ScaleText, Mode=TwoWay}"
+               AutomationProperties.Name="{DynamicResource dlg.symbol.scale}" AutomationProperties.AutomationId="S14.Symbol.Scale" />
+      <TextBlock Classes="muted" Text="{DynamicResource dlg.symbol.scale.hint}" VerticalAlignment="Center" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding ScaleError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <Path Classes="sicon danger" />
+      <TextBlock Text="{Binding ScaleError}" Foreground="{DynamicResource BrushDanger}" TextWrapping="Wrap" MaxWidth="540"
+                 AutomationProperties.AutomationId="S14.Symbol.Scale.Error" AutomationProperties.LiveSetting="Assertive" />
+    </StackPanel>
+
+    <!-- 각도 -->
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space3}" IsEnabled="{Binding AngleEnabled}">
+      <TextBlock Text="{DynamicResource dlg.addText.angle}" VerticalAlignment="Center" MinWidth="96" />
+      <RadioButton GroupName="symbolAngle" IsChecked="{Binding IsHorizontal, Mode=TwoWay}" Content="{DynamicResource dlg.addText.angle.horizontal}"
+                   AutomationProperties.AutomationId="S14.Symbol.Angle.Horizontal" />
+      <RadioButton GroupName="symbolAngle" IsChecked="{Binding IsVertical, Mode=TwoWay}" Content="{DynamicResource dlg.addText.angle.vertical}"
+                   AutomationProperties.AutomationId="S14.Symbol.Angle.Vertical" />
+      <TextBlock Text="{DynamicResource dlg.addText.angle.number}" VerticalAlignment="Center" />
+      <TextBox Name="AngleBox" Width="96" FontFamily="{DynamicResource FontMono}" Text="{Binding AngleText, Mode=TwoWay}"
+               AutomationProperties.Name="{DynamicResource dlg.addText.angle.number}" AutomationProperties.AutomationId="S14.Symbol.Angle" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding AngleError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <Path Classes="sicon danger" />
+      <TextBlock Text="{Binding AngleError}" Foreground="{DynamicResource BrushDanger}" TextWrapping="Wrap" MaxWidth="540"
+                 AutomationProperties.AutomationId="S14.Symbol.Angle.Error" AutomationProperties.LiveSetting="Assertive" />
+    </StackPanel>
+
+    <!-- 레이어 -->
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space2}">
+      <TextBlock Text="{DynamicResource dlg.symbol.layer}" VerticalAlignment="Center" MinWidth="96" />
+      <ComboBox MinWidth="240" ItemsSource="{Binding Layers}" SelectedItem="{Binding SelectedLayer, Mode=TwoWay}"
+                AutomationProperties.Name="{DynamicResource dlg.symbol.layer}" AutomationProperties.AutomationId="S14.Symbol.Layer" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding LayerError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <Path Classes="sicon danger" />
+      <TextBlock Text="{Binding LayerError}" Foreground="{DynamicResource BrushDanger}" TextWrapping="Wrap" MaxWidth="540"
+                 AutomationProperties.AutomationId="S14.Symbol.Layer.Error" AutomationProperties.LiveSetting="Assertive" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding LayerHiddenNote}">
+      <Path Classes="sicon warning" />
+      <TextBlock Text="{DynamicResource prompt.warn.symbolLayerHidden}" TextWrapping="Wrap" MaxWidth="540"
+                 AutomationProperties.AutomationId="S14.Symbol.Layer.Hidden" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Space2}" Margin="0,8,0,0">
+      <Button Content="{Binding ConfirmLabel}" IsDefault="True" Click="OnOk" AutomationProperties.AutomationId="S14.Symbol.Ok" />
+      <Button Content="{DynamicResource btn.cancel}" IsCancel="True" Click="OnCancel" AutomationProperties.AutomationId="S14.Symbol.Cancel" />
+    </StackPanel>
+  </StackPanel>
+</Window>

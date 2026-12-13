@@ -7,6 +7,9 @@ public sealed record AppPaths(string SettingsDirectory, string LogDirectory)
 
     public string RecentFile => Path.Combine(SettingsDirectory, "recent.json");
 
+    /// <summary>내 심볼 라이브러리(F-44, architecture 5.14.4). 같은 폴더의 사용자 데이터라 손상돼도 지우지 않는다.</summary>
+    public string SymbolsFile => Path.Combine(SettingsDirectory, "symbols.json");
+
     public static AppPaths Default()
     {
         var roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);

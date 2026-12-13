@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using IdpDrawingTool.Core.Files;
 using IdpDrawingTool.Core.Settings;
+using IdpDrawingTool.Core.Symbols;
 using IdpDrawingTool.Desktop.Services;
 using Serilog;
 
@@ -23,6 +24,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly DrawingOpener _opener;
     private readonly IMemoryBudget _budget;
     private readonly LocalizationService _localization;
+    private readonly ISymbolLibraryStore _symbolStore;
+    private readonly SymbolLibraryContext _symbolLibrary;
     private LocalizedText _status = LocalizedText.Of("status.ready");
     private CancellationTokenSource? _statusCts;
     private bool _propertyPanelUserCollapsed;
@@ -40,8 +43,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         ILogger log,
         StartupInfo startup,
         IMemoryBudget budget,
-        LocalizationService localization)
+        LocalizationService localization,
+        ISymbolLibraryStore symbolStore)
     {
+        _symbolStore = symbolStore;
         _budget = budget;
         _localization = localization;
         _files = files;
@@ -54,6 +59,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _paths = paths;
         _log = log;
         Settings = startup.Settings;
+        _symbolLibrary = new SymbolLibraryContext(symbolStore, dialogs, () => Settings);
         _localization.Settings = () => Settings;
         _localization.SettingsApplied = s => Settings = s;
         _localization.SaveFailed += OnLanguageSaveFailed;

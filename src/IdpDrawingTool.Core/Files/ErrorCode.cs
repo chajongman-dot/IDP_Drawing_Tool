@@ -62,4 +62,18 @@ public enum ErrorCode
 
     /// <summary>도면에 없는 문자 스타일 이름.</summary>
     TextStyleNotFound,
+
+    // --- 심볼(F-43, architecture 5.14) ---
+
+    /// <summary>심볼 배율이 0.001~1000 범위의 유한한 양수가 아님.</summary>
+    InvalidScale,
+
+    /// <summary>같은 이름의 다른 블록이 많아 새 정의 이름(<c>_2</c>~<c>_99</c>)을 정할 수 없음.</summary>
+    SymbolNameConflict,
+
+    /// <summary>내 심볼로 만들 객체가 한도(1000개)를 넘음(F-44, 구현 단위 ②에서 사용).</summary>
+    SymbolTooLarge,
+
+    /// <summary>선택한 객체 중 심볼로 저장할 수 없는 모양이 있음(빈 문자·높이 0·너무 큰 좌표 등).</summary>
+    SymbolInvalidShape,
 }

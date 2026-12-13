@@ -456,7 +456,7 @@ public sealed class DrawingCanvas : Panel
         && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) == 0
         && e.Source is not TextBox;
 
-    /// <summary>한 글자 편집 단축키(R 회전, O 원, A 호, T 문자 추가)인가. 물리 키로 판정하고 Ctrl·Alt·Meta 조합과 텍스트 상자 입력은 제외한다.</summary>
+    /// <summary>한 글자 편집 단축키(R 회전, O 원, A 호, T 문자 추가, I 심볼 삽입)인가. 물리 키로 판정하고 Ctrl·Alt·Meta 조합과 텍스트 상자 입력은 제외한다.</summary>
     internal static EditTool? DrawToolOfKey(KeyEventArgs e)
     {
         if ((e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) != 0 || e.Source is TextBox)
@@ -470,12 +470,14 @@ public sealed class DrawingCanvas : Panel
             PhysicalKey.O => EditTool.Circle,
             PhysicalKey.A => EditTool.Arc,
             PhysicalKey.T => EditTool.Text,
+            PhysicalKey.I => EditTool.Symbol,
             _ => e.Key switch
             {
                 Key.R => EditTool.Rotate,
                 Key.O => EditTool.Circle,
                 Key.A => EditTool.Arc,
                 Key.T => EditTool.Text,
+                Key.I => EditTool.Symbol,
                 _ => null,
             },
         };

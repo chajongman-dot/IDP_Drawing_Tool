@@ -195,6 +195,7 @@
 | 날짜 | 변경 내용 | 사유 |
 |---|---|---|
 | 2026-12-13 | SP-13(문자 추가 저장·스타일 조회) 추가·실행: 통과 | requirements F-31·AC-199~AC-232·Q-32, architecture 5.11, docs/spikes/results-sp13.md |
+| 2026-12-14 | SP-14(심볼 블록 정의·INSERT 저장) 추가·실행: 통과(118/118) | requirements F-43·F-44·AC-283~AC-324·Q-35, architecture 5.14, docs/spikes/results-sp14.md |
 | 2026-12-13 | SP-11·SP-12 상태를 "부분 통과(Mac Headless 실측, Windows 미측정)"로 갱신. 메모리 1MB 기준은 Mac 판정 불가라 Windows 사람 확인으로 이관 | docs/spikes/results-sp11-sp12.md, architecture 5.10(2026-12-13 SP-11·SP-12 반영) |
 | 2026-12-13 | SP-11(화면 언어 전환 시 갱신 안 되는 지점)·SP-12(영어 문구 길이·1024×680 레이아웃) 추가 | requirements F-40·AC-177~AC-198·Q-31, architecture 5.10 |
 | 2026-12-13 | SP-7(회전 저장, 타원·스플라인 표현 포함)·SP-8(ARC 표현)·SP-9(색·선종류 쓰기)·SP-10(줌 한계·정밀도) 추가 | requirements 2026-12-13 확장(F-25·27·28·33·39), architecture 5.4.1·5.7.1 |

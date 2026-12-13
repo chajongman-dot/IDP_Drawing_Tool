@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Input;
 using IdpDrawingTool.Core.Editing;
 using IdpDrawingTool.Core.Files;
 using IdpDrawingTool.Core.Model;
+using IdpDrawingTool.Core.Symbols;
 using IdpDrawingTool.Desktop.Services;
 
 namespace IdpDrawingTool.Desktop.ViewModels;
@@ -36,6 +37,7 @@ public sealed partial class MainWindowViewModel
 
     private void AttachDrawing(DrawingViewModel d)
     {
+        d.Library = _symbolLibrary;
         d.StatusRequested += OnDrawingStatus;
         AttachZoom(d);
         d.Dirtied += OnDrawingDirtied;
@@ -43,6 +45,7 @@ public sealed partial class MainWindowViewModel
         d.TextEditRequested += OnTextEditRequested;
         d.Edit.LayerPickRequested += OnLayerPickRequested;
         d.Edit.TextInputRequested += OnTextInputRequested;
+        d.Edit.SymbolInputRequested += OnSymbolInputRequested;
         d.CurrentLayerOffRequested += OnCurrentLayerOff;
         d.Edit.Changed += OnBarStateChanged;
         d.Measure.Changed += OnBarStateChanged;
@@ -59,6 +62,7 @@ public sealed partial class MainWindowViewModel
         d.TextEditRequested -= OnTextEditRequested;
         d.Edit.LayerPickRequested -= OnLayerPickRequested;
         d.Edit.TextInputRequested -= OnTextInputRequested;
+        d.Edit.SymbolInputRequested -= OnSymbolInputRequested;
         d.CurrentLayerOffRequested -= OnCurrentLayerOff;
         d.Edit.Changed -= OnBarStateChanged;
         d.Measure.Changed -= OnBarStateChanged;
@@ -202,6 +206,156 @@ public sealed partial class MainWindowViewModel
         else
         {
             d.Edit.Cancel();
+        }
+    }
+
+    private void OnSymbolInputRequested(object? sender, EventArgs e) => _ = RunSafeAsync(RunSymbolInputAsync);
+
+    /// <summary>
+    /// 심볼 창(S-14, F-43)을 띄운다. 추가 모드 [확인]이면 연속 배치 단계로, 수정 모드 [확인]이면 바뀐 값을 한 단계로 적용하고,
+    /// 취소·닫기면 명령을 취소한다(도면·선택·실행 취소 불변, AC-305).
+    /// </summary>
+    public async Task RunSymbolInputAsync()
+    {
+        if (Drawing is not { } d || d.Edit.Stage != EditStage.SymbolDialog)
+        {
+            return;
+        }
+
+        var model = d.Edit.CreateSymbolDialogModel();
+        var accepted = await _dialogs.ShowSymbolAsync(model);
+        if (!ReferenceEquals(Drawing, d) || d.Edit.Stage != EditStage.SymbolDialog)
+        {
+            return; // 그 사이 다른 명령으로 바뀌었다.
+        }
+
+        if (accepted && model.Accepted)
+        {
+            _ = d.Edit.ConfirmSymbol(model);
+        }
+        else
+        {
+            d.Edit.Cancel();
+        }
+    }
+
+    // ---- 내 심볼 만들기(F-44, AC-309~AC-316) ----------------------------------------------
+
+    /// <summary>편집 메뉴 "심볼 만들기…": 편집 가능하고 객체를 1개 이상 선택했을 때만 활성(AC-309). 막대 단추는 만들지 않는다(17개 유지).</summary>
+    public bool IsCreateSymbolEnabled => IsEditEnabled && Drawing is { } d && d.Session.Selection.Count > 0;
+
+    /// <summary>"새로 그려서 심볼 만들기…": 임시 작업 도면이라 읽기 전용 도면에서도 가능하다(AC-309).</summary>
+    public bool IsDrawSymbolEnabled => Drawing is not null;
+
+    public string? CreateSymbolTip => IsCreateSymbolEnabled ? null : CommonReason() ?? Strings.Get("tip.editbar.needSelection");
+
+    [RelayCommand]
+    private Task CreateSymbol() => RunSafeAsync(RunCreateSymbolAsync);
+
+    [RelayCommand]
+    private Task DrawSymbol() => RunSafeAsync(RunDrawSymbolAsync);
+
+    /// <summary>
+    /// 선택한 객체로 내 심볼 만들기. 이름·기준점·원본 교체 입력 창에서 [확인]하면 라이브러리에 저장하고(실패하면 창에서 안내, 입력 유지),
+    /// 원본 교체가 켜져 있으면 도면을 한 단계로 바꾼다(저장은 되돌리지 않는다, AC-316).
+    /// </summary>
+    public async Task RunCreateSymbolAsync()
+    {
+        if (Drawing is not { } d)
+        {
+            return;
+        }
+
+        if (!d.IsEditAllowed)
+        {
+            d.NotifyEditBlocked();
+            return;
+        }
+
+        var handles = d.Session.Selection.Handles.ToList();
+        var (supported, excluded) = SymbolFromSelection.Count(d.Model, handles);
+        if (supported == 0)
+        {
+            SetStatus(Strings.Get("err.symbolEmpty"));
+            return;
+        }
+
+        if (supported > SymbolFromSelection.MaxShapes)
+        {
+            SetStatus(Strings.Get("err.SymbolTooLarge"));
+            return;
+        }
+
+        var load = _symbolStore.Load();
+        if (load.State == LibraryState.NewerVersion)
+        {
+            SetStatus(Strings.Get("err.symbolLib.newer"));
+            return;
+        }
+
+        if (d.Edit.IsActive)
+        {
+            d.Edit.Cancel();
+        }
+
+        var names = load.Symbols.Select(s => s.UserName ?? string.Empty).ToList();
+        SymbolDefinition? created = null;
+        var model = new CreateSymbolViewModel(
+            CreateSymbolMode.FromSelection, string.Empty, SymbolFromSelection.DefaultBase(d.Model, handles), excluded, names, SymbolLibraryContext.BuiltinNames(),
+            (name, basePoint, _) =>
+            {
+                var built = SymbolFromSelection.Build(d.Model, handles, basePoint, name);
+                if (built.Definition is not { } def)
+                {
+                    return built.Error == ErrorCode.SymbolTooLarge ? "err.SymbolTooLarge" : built.Error == ErrorCode.SymbolInvalidShape ? "err.symbolShape" : built.Error == ErrorCode.InvalidArgument ? "prompt.error.tooLarge" : "err.symbolEmpty";
+                }
+
+                var add = _symbolStore.Add(UserSymbolCodec.ToRecord(def, DateTime.UtcNow));
+                if (!add.Ok)
+                {
+                    return SymbolLibraryContext.ErrorKey(add.Error);
+                }
+
+                created = def;
+                return null;
+            });
+        var accepted = await _dialogs.ShowCreateSymbolAsync(model);
+        if (!accepted || !model.Accepted || created is null)
+        {
+            return;
+        }
+
+        if (!model.ResultReplace || !ReferenceEquals(Drawing, d))
+        {
+            SetStatus(Strings.Format("status.symbolSaved", ("name", model.ResultName)));
+            return;
+        }
+
+        var used = SymbolFromSelection.Build(d.Model, handles, model.ResultBase, model.ResultName).Used;
+        var layer = SymbolFromSelection.ChooseLayer(d.Model, used, d.Session.CurrentLayer);
+        var result = d.Session.Stack.Execute(new CreateSymbolReplaceCommand(d.Session, created, used, model.ResultBase, layer));
+        if (result.IsSuccess)
+        {
+            d.Session.Selection.Clear();
+            SetStatus(Strings.Format("status.symbolSavedReplaced", ("name", model.ResultName)));
+            return;
+        }
+
+        // 라이브러리에는 이미 저장됐다(되돌리지 않음): 도면은 그대로라고 알린다.
+        await _dialogs.ShowMessageAsync(new MessageDialogModel(
+            Strings.Get("dlg.createSymbol.replaceFailed.title"), MessageIcon.Warning,
+            [Strings.Get(result.Error == ErrorCode.LayerLocked ? "dlg.createSymbol.replaceFailed.locked" : "dlg.createSymbol.replaceFailed")],
+            [new DialogButton("ok", Strings.Get("btn.ok"), true, true, "S14.Create.ReplaceFailed.Ok")], "S14.Create.ReplaceFailed"));
+    }
+
+    /// <summary>새로 그려서 심볼 만들기(메뉴): 빈 작업 도면 창. 열어 둔 도면은 바뀌지 않는다(AC-317).</summary>
+    public async Task RunDrawSymbolAsync()
+    {
+        var work = new SymbolWorkViewModel(_symbolLibrary);
+        await _dialogs.ShowSymbolWorkAsync(work);
+        if (work.SavedId is not null)
+        {
+            SetStatus(Strings.Get("status.symbolCreated"));
         }
     }
 

@@ -1,0 +1,56 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:IdpDrawingTool.Desktop.ViewModels"
+        x:Class="IdpDrawingTool.Desktop.Views.CreateSymbolDialog"
+        x:DataType="vm:CreateSymbolViewModel"
+        Title="{Binding Title}"
+        Width="520" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BrushSurface}"
+        AutomationProperties.AutomationId="S14.Create">
+  <StackPanel Margin="{DynamicResource Pad4}" Spacing="{DynamicResource Space2}">
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding HasExcludedNote}">
+      <Path Classes="sicon info" />
+      <TextBlock Text="{Binding ExcludedNote}" TextWrapping="Wrap" MaxWidth="460"
+                 AutomationProperties.AutomationId="S14.Create.Excluded" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space2}">
+      <TextBlock Text="{DynamicResource dlg.createSymbol.name}" VerticalAlignment="Center" MinWidth="96" />
+      <TextBox Name="NameBox" Width="280" MaxLength="64" Text="{Binding NameText, Mode=TwoWay}"
+               AutomationProperties.Name="{DynamicResource dlg.createSymbol.name}" AutomationProperties.AutomationId="S14.Create.Name" />
+    </StackPanel>
+    <TextBlock Classes="muted" Text="{DynamicResource dlg.createSymbol.name.hint}" TextWrapping="Wrap" MaxWidth="480" />
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding NameMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <Path Classes="sicon danger" />
+      <TextBlock Text="{Binding NameMessage}" Foreground="{DynamicResource BrushDanger}" TextWrapping="Wrap" MaxWidth="460"
+                 AutomationProperties.AutomationId="S14.Create.Name.Error" AutomationProperties.LiveSetting="Assertive" />
+    </StackPanel>
+
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space2}" IsVisible="{Binding ShowBase}">
+      <TextBlock Text="{DynamicResource dlg.createSymbol.base}" VerticalAlignment="Center" MinWidth="96" />
+      <TextBox Name="BaseBox" Width="200" FontFamily="{DynamicResource FontMono}" Text="{Binding BaseText, Mode=TwoWay}"
+               AutomationProperties.Name="{DynamicResource dlg.createSymbol.base}" AutomationProperties.AutomationId="S14.Create.Base" />
+      <TextBlock Classes="muted" Text="{DynamicResource dlg.createSymbol.base.hint}" VerticalAlignment="Center" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding BaseMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <Path Classes="sicon danger" />
+      <TextBlock Text="{Binding BaseMessage}" Foreground="{DynamicResource BrushDanger}" TextWrapping="Wrap" MaxWidth="460"
+                 AutomationProperties.AutomationId="S14.Create.Base.Error" AutomationProperties.LiveSetting="Assertive" />
+    </StackPanel>
+
+    <CheckBox IsChecked="{Binding ReplaceOriginal, Mode=TwoWay}" IsVisible="{Binding ShowReplace}" Content="{DynamicResource dlg.createSymbol.replace}"
+              AutomationProperties.AutomationId="S14.Create.Replace" />
+
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding SaveMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <Path Classes="sicon danger" />
+      <TextBlock Text="{Binding SaveMessage}" Foreground="{DynamicResource BrushDanger}" TextWrapping="Wrap" MaxWidth="460"
+                 AutomationProperties.AutomationId="S14.Create.Save.Error" AutomationProperties.LiveSetting="Assertive" />
+    </StackPanel>
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Space2}" Margin="0,8,0,0">
+      <Button Content="{DynamicResource btn.ok}" IsDefault="True" Click="OnOk" AutomationProperties.AutomationId="S14.Create.Ok" />
+      <Button Content="{DynamicResource btn.cancel}" IsCancel="True" Click="OnCancel" AutomationProperties.AutomationId="S14.Create.Cancel" />
+    </StackPanel>
+  </StackPanel>
+</Window>

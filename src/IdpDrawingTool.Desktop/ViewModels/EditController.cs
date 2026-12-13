@@ -5,11 +5,12 @@ using IdpDrawingTool.Core.Editing;
 using IdpDrawingTool.Core.Files;
 using IdpDrawingTool.Core.Geometry;
 using IdpDrawingTool.Core.Model;
+using IdpDrawingTool.Core.Symbols;
 using IdpDrawingTool.Desktop.Services;
 
 namespace IdpDrawingTool.Desktop.ViewModels;
 
-public enum EditTool { None, Move, Copy, Line, ChangeLayer, Rotate, Circle, Arc, Text }
+public enum EditTool { None, Move, Copy, Line, ChangeLayer, Rotate, Circle, Arc, Text, Symbol }
 
 public enum EditStage
 {
@@ -32,6 +33,12 @@ public enum EditStage
 
     /// <summary>문자 추가: 입력을 마치고 삽입 위치를 기다리는 단계. 미리보기가 커서를 따라온다.</summary>
     TextPosition,
+
+    /// <summary>심볼 삽입·수정: 심볼 창(S-14)이 열려 있는 단계(F-43).</summary>
+    SymbolDialog,
+
+    /// <summary>심볼 연속 배치: 같은 설정으로 위치를 계속 받는다. 미리보기가 커서를 따라온다(Esc로 끝).</summary>
+    SymbolPosition,
 }
 
 /// <summary>
@@ -55,6 +62,9 @@ public sealed partial class EditController : ViewModelBase
     private Point2? _arcStart;
     private Point2? _arcMid;
     private TextDraft? _textDraft;
+    private SymbolDraft? _symbolDraft;
+    private InsertEntity? _symbolTarget;
+    private SymbolMemory? _lastSymbol;
     private double _lastTextHeight = TextInputRules.DefaultHeight;
     private readonly HashSet<string> _hangulAdvised = new(StringComparer.OrdinalIgnoreCase);
 
@@ -70,6 +80,9 @@ public sealed partial class EditController : ViewModelBase
 
     /// <summary>문자 추가 시작: 호스트가 입력 창(S-13)을 띄운다. 확인이면 <see cref="ConfirmTextDraft"/>, 취소면 <see cref="Cancel"/>.</summary>
     public event EventHandler? TextInputRequested;
+
+    /// <summary>심볼 삽입·수정 시작: 호스트가 심볼 창(S-14)을 띄운다. 확인이면 <see cref="ConfirmSymbol"/>, 취소면 <see cref="Cancel"/>.</summary>
+    public event EventHandler? SymbolInputRequested;
 
     public EditTool Tool { get; private set; }
 
@@ -88,7 +101,7 @@ public sealed partial class EditController : ViewModelBase
 
     public bool NeedsPoint => Stage is EditStage.BasePoint or EditStage.TargetPoint or EditStage.FirstPoint or EditStage.NextPoint
         or EditStage.RotateAngle or EditStage.RotateEnd or EditStage.CircleCenter or EditStage.CircleRadius
-        or EditStage.ArcStart or EditStage.ArcMid or EditStage.ArcEnd or EditStage.TextPosition;
+        or EditStage.ArcStart or EditStage.ArcMid or EditStage.ArcEnd or EditStage.TextPosition or EditStage.SymbolPosition;
 
     /// <summary>입력 창에 처음 보일 높이: 직전에 쓴 값(앱 실행 중에만, AC-207) 또는 2.5.</summary>
     public double LastTextHeight => _lastTextHeight;
@@ -101,6 +114,24 @@ public sealed partial class EditController : ViewModelBase
 
     /// <summary>입력을 마친 문자 설정(위치 지정 단계 중에만).</summary>
     public TextDraft? TextDraftValue => Stage == EditStage.TextPosition ? _textDraft : null;
+
+    /// <summary>연속 배치 중인가(Ctrl+Z가 배치 상태를 유지하는 조건, AC-291).</summary>
+    public bool IsSymbolPlacing => Tool == EditTool.Symbol && Stage == EditStage.SymbolPosition;
+
+    /// <summary>심볼 창을 만든다. 선택이 INSERT 하나면 수정 모드, 없으면 추가 모드(직전 설정으로 시작).</summary>
+    public SymbolViewModel CreateSymbolDialogModel() =>
+        _symbolTarget is { } target
+            ? new SymbolViewModel(_d.Model, target)
+            : new SymbolViewModel(_d.Model, _d.Session.CurrentLayer, _lastSymbol, _d.Library);
+
+    /// <summary>배치 중인 심볼 설정(연속 배치 단계에서만).</summary>
+    public SymbolDraft? SymbolDraftValue => IsSymbolPlacing ? _symbolDraft : null;
+
+    /// <summary>심볼 배치 미리보기(AC-288): 현재 설정으로 커서 위치에 놓일 모양(모델에 넣지 않음). 커서가 없으면 null.</summary>
+    public IReadOnlyList<Entity>? PreviewSymbol =>
+        IsSymbolPlacing && _symbolDraft is { } draft && Cursor is { } at
+            ? SymbolGeometry.Instantiate(draft.Definition, at, draft.Scale, TextInputRules.NormalizeAngleRad(draft.AngleDegrees))
+            : null;
 
     /// <summary>문자 추가 미리보기(AC-217): 현재 설정으로 커서 위치에 놓일 TEXT. 내용이 없거나 설정이 유효하지 않으면 null(위치 표시만).</summary>
     public TextEntity? PreviewText
@@ -250,6 +281,8 @@ public sealed partial class EditController : ViewModelBase
                 EditStage.ArcEnd => Strings.Get("prompt.arcEnd"),
                 EditStage.TextDialog => Strings.Get("prompt.textDialog"),
                 EditStage.TextPosition => Strings.Get("prompt.textPosition"),
+                EditStage.SymbolDialog => Strings.Get("prompt.symbolDialog"),
+                EditStage.SymbolPosition => Strings.Get("prompt.symbolPosition"),
                 EditStage.TargetPoint => Strings.Format("prompt.targetPoint", ("command", cmd), ("base", _base is { } b ? _d.FormatPoint(b) : string.Empty)),
                 EditStage.FirstPoint => Strings.Get("prompt.lineFirst"),
                 EditStage.NextPoint => Strings.Get("prompt.lineNext"),
@@ -269,12 +302,18 @@ public sealed partial class EditController : ViewModelBase
         EditTool.Circle => "tool.circle",
         EditTool.Arc => "tool.arc",
         EditTool.Text => "tool.text",
+        EditTool.Symbol => "tool.symbol",
         _ => "tool.changeLayer",
     });
 
     /// <summary>명령을 시작한다. 읽기 전용·저장 불가면 시작하지 않고 상태 표시줄 메시지만 보인다.</summary>
     public bool Start(EditTool tool)
     {
+        if (tool == EditTool.Symbol && !_d.AllowSymbols)
+        {
+            return false;
+        }
+
         if (_d.IsDragMoving)
         {
             return false; // 끌기 중에는 Esc만 받는다.
@@ -329,6 +368,8 @@ public sealed partial class EditController : ViewModelBase
                 break;
             case EditTool.Text:
                 return StartText();
+            case EditTool.Symbol:
+                return StartSymbol();
         }
 
         NotifyChanged();
@@ -362,6 +403,130 @@ public sealed partial class EditController : ViewModelBase
         Stage = EditStage.TextDialog;
         NotifyChanged();
         TextInputRequested?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
+    /// <summary>
+    /// 심볼 삽입·수정 시작(F-43, AC-284·AC-301): 선택 없음 = 추가 모드, INSERT 하나 = 수정 모드, 그 밖은 안내만 하고 시작하지 않는다.
+    /// </summary>
+    private bool StartSymbol()
+    {
+        var selected = _d.Session.Selection.Handles.ToList();
+        if (selected.Count == 0)
+        {
+            _symbolTarget = null;
+        }
+        else if (selected.Count == 1 && _d.Model.Find(selected[0]) is InsertEntity insert)
+        {
+            _symbolTarget = insert;
+        }
+        else
+        {
+            Reset();
+            NotifyChanged();
+            _d.RequestStatus(LocalizedText.Of("status.selectOneInsert"));
+            return false;
+        }
+
+        Stage = EditStage.SymbolDialog;
+        NotifyChanged();
+        SymbolInputRequested?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
+    /// <summary>심볼 창에서 [확인]한 결과를 받는다: 추가 모드면 연속 배치 단계로, 수정 모드면 바뀐 값을 한 단계로 적용한다.</summary>
+    public bool ConfirmSymbol(SymbolViewModel model)
+    {
+        if (Tool != EditTool.Symbol || Stage != EditStage.SymbolDialog)
+        {
+            return false;
+        }
+
+        if (!_d.IsEditAllowed)
+        {
+            _d.NotifyEditBlocked();
+            Cancel();
+            return false;
+        }
+
+        if (model.IsEditMode)
+        {
+            return model.Change is { } change && ApplySymbolEdit(change);
+        }
+
+        if (model.Draft is not { } draft)
+        {
+            return false;
+        }
+
+        _symbolDraft = draft;
+        _lastSymbol = model.Memory;
+        Stage = EditStage.SymbolPosition;
+        if (_d.Model.Layers.TryGetValue(draft.Layer, out var layer) && (!layer.IsOn || layer.IsFrozen))
+        {
+            WarningText = Strings.Get("prompt.warn.symbolLayerHidden");
+        }
+
+        NotifyChanged();
+        return true;
+    }
+
+    private bool ApplySymbolEdit(SymbolEditChange change)
+    {
+        var target = _symbolTarget!;
+        if (!change.HasChanges)
+        {
+            Reset();
+            NotifyChanged();
+            _d.RequestStatus(LocalizedText.Of("status.symbolNoChange"));
+            return true;
+        }
+
+        var result = _d.Session.Stack.Execute(new EditInsertCommand(
+            target.Handle, change.Scale, change.AngleDegrees is { } a ? TextInputRules.NormalizeAngleRad(a) : null, change.Layer));
+        Reset();
+        NotifyChanged();
+        if (!result.IsSuccess)
+        {
+            _d.RequestStatus(LocalizedText.Of(result.Error switch
+            {
+                ErrorCode.NoChange => "status.symbolNoChange",
+                ErrorCode.LayerLocked => "err.LayerLocked.insert",
+                ErrorCode.InvalidScale => "err.InvalidScale",
+                ErrorCode.DocumentReadOnly => "error.DocumentReadOnly",
+                _ => "prompt.error.editFailed",
+            }));
+            return false;
+        }
+
+        _d.Session.Selection.Set([target.Handle]);
+        _d.RequestStatus(LocalizedText.Of("status.symbolEdited"));
+        return true;
+    }
+
+    private bool FinishSymbol(Point2 at)
+    {
+        var draft = _symbolDraft!;
+        var cmd = new AddSymbolCommand(_d.Session, draft.Definition, at, draft.Scale, TextInputRules.NormalizeAngleRad(draft.AngleDegrees), draft.Layer);
+        var result = _d.Session.Stack.Execute(cmd);
+        if (!result.IsSuccess)
+        {
+            // 설정·단계는 유지한다(AC-290·AC-294): 같은 단계에서 다시 위치를 받는다.
+            return Fail(result.Error switch
+            {
+                ErrorCode.LayerLocked => "err.SymbolLayerLocked",
+                ErrorCode.InvalidScale => "err.InvalidScale",
+                ErrorCode.SymbolNameConflict => "err.SymbolNameConflict",
+                ErrorCode.InvalidArgument => "prompt.error.tooLarge",
+                ErrorCode.DocumentReadOnly => "error.DocumentReadOnly",
+                _ => "prompt.error.editFailed",
+            });
+        }
+
+        _lastInput = at;
+        ErrorText = null;
+        NotifyChanged();
+        _d.RequestStatus(LocalizedText.Of("status.symbolAdded"));
         return true;
     }
 
@@ -476,6 +641,8 @@ public sealed partial class EditController : ViewModelBase
                 return FinishArc(p);
             case EditStage.TextPosition:
                 return FinishText(p);
+            case EditStage.SymbolPosition:
+                return FinishSymbol(p);
             case EditStage.TargetPoint:
                 Finish(p - _base!.Value);
                 return true;
@@ -713,7 +880,7 @@ public sealed partial class EditController : ViewModelBase
     /// <summary>회전·원·호 도중 저장이 시작되었거나 읽기 전용이면 입력을 받지 않고 명령을 끝낸다(AC-130·AC-138·AC-146).</summary>
     private bool BlockedWhileSaving()
     {
-        if (Tool is not (EditTool.Rotate or EditTool.Circle or EditTool.Arc or EditTool.Text) || _d.IsEditAllowed)
+        if (Tool is not (EditTool.Rotate or EditTool.Circle or EditTool.Arc or EditTool.Text or EditTool.Symbol) || _d.IsEditAllowed)
         {
             return false;
         }
@@ -904,6 +1071,8 @@ public sealed partial class EditController : ViewModelBase
         _arcStart = null;
         _arcMid = null;
         _textDraft = null;
+        _symbolDraft = null;
+        _symbolTarget = null;
         ErrorText = null;
         WarningText = null;
         InputText = string.Empty;
@@ -919,6 +1088,7 @@ public sealed partial class EditController : ViewModelBase
         OnPropertyChanged(nameof(InputPlaceholder));
         OnPropertyChanged(nameof(PreviewLabel));
         OnPropertyChanged(nameof(PreviewText));
+        OnPropertyChanged(nameof(PreviewSymbol));
         Changed?.Invoke(this, EventArgs.Empty);
     }
 }

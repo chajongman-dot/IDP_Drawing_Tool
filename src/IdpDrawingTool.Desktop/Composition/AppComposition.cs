@@ -1,5 +1,6 @@
 using IdpDrawingTool.Core.Files;
 using IdpDrawingTool.Core.Settings;
+using IdpDrawingTool.Core.Symbols;
 using IdpDrawingTool.Desktop.Services;
 using IdpDrawingTool.Desktop.ViewModels;
 using IdpDrawingTool.Dwg;
@@ -42,6 +43,7 @@ public static class AppComposition
             sp.GetRequiredService<ISettingsStore>(), sp.GetRequiredService<StartupInfo>(), sp.GetRequiredService<UiCulture>().Culture, sp.GetRequiredService<ILogger>()));
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IRecentFilesStore>(sp => new RecentFilesStore(paths.RecentFile, sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<ISymbolLibraryStore>(sp => new JsonSymbolLibraryStore(paths.SymbolsFile, sp.GetRequiredService<ILogger>(), sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IDrawingFileService, AcadDrawingFileService>();
         services.AddSingleton<IFolderOpener, ShellFolderOpener>();
         services.AddSingleton<MainWindowAccessor>();

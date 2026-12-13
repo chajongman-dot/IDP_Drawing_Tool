@@ -1,8 +1,10 @@
 using IdpDrawingTool.Core.Editing;
 using IdpDrawingTool.Core.Files;
 using IdpDrawingTool.Core.Model;
+using IdpDrawingTool.Core.Symbols;
 using IdpDrawingTool.Dwg.Reading;
 using Cad = ACadSharp.Entities;
+using Tbl = ACadSharp.Tables;
 
 namespace IdpDrawingTool.Dwg.Writing;
 
@@ -52,10 +54,38 @@ internal static class ChangeApplier
         // 선종류는 도면에 정의된 것만 쓴다. 없으면 빈 정의를 조용히 등록하지 않고 거절한다(AC-153, architecture 5.3 (2)·5.4.1).
         ValidateLinetypes(cad, updates.Select(u => u.Core).Concat(creates));
         var pending = new HashSet<ulong>(doc.Edit.PendingSaveHandles.Where(h => !h.IsTemporary).Select(h => h.Value));
-        var ctx = new WriteContext(session.Originals, pending);
+        var newBlocks = PrepareBlocks(cad, doc, session, out var reusedBlocks);
+        var ctx = new WriteContext(session.Originals, pending, newBlocks.ToDictionary(b => b.Record.Name, b => b.Record, StringComparer.OrdinalIgnoreCase));
         var prepared = creates.Select(c => EntityWriter.Create(cad, c, ctx, FindCopySource(session, doc, c), doc.Edit.NewTexts.Contains(c.Handle))).ToList();
 
-        // 2) 기존 객체 맞추기
+        // 2) 기존 객체 맞추기. 새 블록 정의(심볼, F-43)는 새 INSERT가 가리키므로 객체를 더하기 전에 문서에 넣는다.
+        var createdBlocks = new List<BlockDefinition>();
+        foreach (var (record, contents, existing) in newBlocks)
+        {
+            if (existing)
+            {
+                // 파일에 같은 이름의 정의가 이미 있는데 내용이 다르다: 모델에 없는 이름이라 어떤 INSERT도 쓰지 않는 이 앱이 만든 고아 정의이므로 새 내용으로 바꾼다.
+                foreach (var old in record.Entities.ToList())
+                {
+                    record.Entities.Remove(old);
+                }
+            }
+            else
+            {
+                cad.BlockRecords.Add(record);
+            }
+
+            foreach (var shape in contents)
+            {
+                record.Entities.Add(shape);
+            }
+
+            createdBlocks.Add(ModelMapper.MapBlock(record));
+        }
+
+        // 파일에 이미 있고 내용이 같은 정의: 만들지 않고 파일의 실제 핸들만 모델에 돌려준다(임시 핸들이 남지 않게).
+        createdBlocks.AddRange(reusedBlocks);
+
         foreach (var (target, core) in updates)
         {
             EntityWriter.Update(cad, target, core, ctx);
@@ -103,6 +133,11 @@ internal static class ChangeApplier
         }
 
         var applied = map.Count;
+        if (createdBlocks.Count > 0)
+        {
+            doc.Edit.ApplyBlockDefinitions(createdBlocks);
+        }
+
         if (dimensionBlocks.Count > 0)
         {
             doc.Edit.ApplyDimensionBlocks(dimensionBlocks);
@@ -115,6 +150,52 @@ internal static class ChangeApplier
 
         session.StashedRemap.Clear();
         return applied;
+    }
+
+    /// <summary>
+    /// 문서를 건드리지 않고, 모델에 있고 <c>PendingBlocks</c>에 든 블록 정의 중 파일에 아직 없는 것을 BlockRecord와 안의 객체로 만들어 둔다(F-43).
+    /// 파일에 이미 있고 내용이 같으면 만들지 않고 파일 정의를 <paramref name="reused"/>로 돌려주며(여러 번 반영해도 같다, 모델에 실제 핸들을 매핑),
+    /// 내용이 다르면 Existing=true 로 표시해 새 내용으로 바꾼다. 안의 객체는 레이어 "0"·색·선종류 BYBLOCK이다.
+    /// </summary>
+    private static List<(Tbl.BlockRecord Record, List<Cad.Entity> Contents, bool Existing)> PrepareBlocks(
+        ACadSharp.CadDocument cad, DrawingDocument doc, AcadSession session, out List<BlockDefinition> reused)
+    {
+        reused = [];
+        var result = new List<(Tbl.BlockRecord, List<Cad.Entity>, bool)>();
+        foreach (var name in doc.Edit.PendingBlocks.Order(StringComparer.Ordinal))
+        {
+            if (!doc.Model.Blocks.TryGetValue(name, out var block))
+            {
+                continue;
+            }
+
+            Tbl.BlockRecord? existing = null;
+            if (cad.BlockRecords.TryGetValue(name, out var found))
+            {
+                var mapped = ModelMapper.MapBlock(found);
+                if (SymbolBlockResolver.SameContent(mapped.Entities, block.Entities))
+                {
+                    reused.Add(mapped);
+                    continue;
+                }
+
+                // 이 앱이 만든 정의(접두어 IDP_SYM_·IDP_USR_)만 교체한다. 그 밖의 이름은 사용자 블록일 수 있어 건드리지 않고 거절한다.
+                if (!name.StartsWith(SymbolDefinition.BuiltinPrefix, StringComparison.Ordinal)
+                    && !name.StartsWith(SymbolDefinition.UserPrefix, StringComparison.Ordinal))
+                {
+                    throw new ApplyException(ErrorCode.SaveFailed, "refusing to replace a block not created by this app");
+                }
+
+                existing = found;
+            }
+
+            ValidateLinetypes(cad, block.Entities);
+            var blockCtx = new WriteContext(session.Originals, new HashSet<ulong>());
+            var contents = block.Entities.Select(e => EntityWriter.Create(cad, e, blockCtx).Entity).ToList();
+            result.Add((existing ?? new Tbl.BlockRecord(name), contents, existing is not null));
+        }
+
+        return result;
     }
 
     /// <summary>보류 엔티티의 선종류 이름이 도면 <c>LineTypes</c>에 모두 있는지 훑는다(문서를 건드리지 않음). 없으면 <see cref="ApplyException"/>.</summary>

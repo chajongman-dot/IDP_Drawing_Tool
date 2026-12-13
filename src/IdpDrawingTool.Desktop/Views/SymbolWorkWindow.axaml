@@ -1,0 +1,75 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:IdpDrawingTool.Desktop.ViewModels"
+        xmlns:c="using:IdpDrawingTool.Desktop.Controls"
+        x:Class="IdpDrawingTool.Desktop.Views.SymbolWorkWindow"
+        x:DataType="vm:SymbolWorkViewModel"
+        Title="{Binding Title}"
+        Width="900" Height="640" MinWidth="720" MinHeight="480" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BrushBackground}"
+        AutomationProperties.AutomationId="S14.Work">
+  <DockPanel>
+    <!-- 편집 막대: 기존 도구에서 심볼 단추를 뺀 것(심볼 안 심볼 방지) -->
+    <Border DockPanel.Dock="Top" Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="0,0,0,1"
+            AutomationProperties.AutomationId="S14.Work.Bar" AutomationProperties.Name="{DynamicResource editbar.title}">
+      <StackPanel Orientation="Horizontal" Spacing="2" Margin="{DynamicResource Pad1}" KeyboardNavigation.TabNavigation="Once">
+        <Button Classes="editbar" Classes.active="{Binding IsLineActive}" Command="{Binding StartEditCommand}" CommandParameter="Line" ToolTip.Tip="{DynamicResource tool.line}" AutomationProperties.AutomationId="S14.Work.Line" AutomationProperties.Name="{DynamicResource tool.line}">
+          <Grid><Path Classes="icon" Data="{StaticResource IconLine}" /><Border Classes="mark" /></Grid>
+        </Button>
+        <Button Classes="editbar" Classes.active="{Binding IsCircleActive}" Command="{Binding StartEditCommand}" CommandParameter="Circle" ToolTip.Tip="{DynamicResource tool.circle}" AutomationProperties.AutomationId="S14.Work.Circle" AutomationProperties.Name="{DynamicResource tool.circle}">
+          <Grid><Path Classes="icon" Data="{StaticResource IconCircle}" /><Border Classes="mark" /></Grid>
+        </Button>
+        <Button Classes="editbar" Classes.active="{Binding IsArcActive}" Command="{Binding StartEditCommand}" CommandParameter="Arc" ToolTip.Tip="{DynamicResource tool.arc}" AutomationProperties.AutomationId="S14.Work.Arc" AutomationProperties.Name="{DynamicResource tool.arc}">
+          <Grid><Path Classes="icon" Data="{StaticResource IconArc}" /><Border Classes="mark" /></Grid>
+        </Button>
+        <Button Classes="editbar" Classes.active="{Binding IsTextActive}" Command="{Binding StartEditCommand}" CommandParameter="Text" ToolTip.Tip="{DynamicResource tool.text}" AutomationProperties.AutomationId="S14.Work.Text" AutomationProperties.Name="{DynamicResource tool.text}">
+          <Grid><Path Classes="icon" Data="{StaticResource IconAddText}" /><Border Classes="mark" /></Grid>
+        </Button>
+        <Border Width="1" Margin="4,0" Background="{DynamicResource BrushBorder}" />
+        <Button Classes="editbar" Classes.active="{Binding IsMoveActive}" Command="{Binding StartEditCommand}" CommandParameter="Move" ToolTip.Tip="{DynamicResource tool.move}" AutomationProperties.AutomationId="S14.Work.Move" AutomationProperties.Name="{DynamicResource tool.move}">
+          <Grid><Path Classes="icon" Data="{StaticResource IconMove}" /><Border Classes="mark" /></Grid>
+        </Button>
+        <Button Classes="editbar" Classes.active="{Binding IsCopyActive}" Command="{Binding StartEditCommand}" CommandParameter="Copy" ToolTip.Tip="{DynamicResource tool.copy}" AutomationProperties.AutomationId="S14.Work.Copy" AutomationProperties.Name="{DynamicResource tool.copy}">
+          <Grid><Path Classes="icon" Data="{StaticResource IconCopy}" /><Border Classes="mark" /></Grid>
+        </Button>
+        <Button Classes="editbar" Classes.active="{Binding IsRotateActive}" Command="{Binding StartEditCommand}" CommandParameter="Rotate" ToolTip.Tip="{DynamicResource tool.rotate}" AutomationProperties.AutomationId="S14.Work.Rotate" AutomationProperties.Name="{DynamicResource tool.rotate}">
+          <Grid><Path Classes="icon" Data="{StaticResource IconRotate}" /><Border Classes="mark" /></Grid>
+        </Button>
+        <Button Classes="editbar" Command="{Binding DeleteSelectedCommand}" IsEnabled="{Binding CanDelete}" ToolTip.Tip="{DynamicResource tool.delete}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S14.Work.Delete" AutomationProperties.Name="{DynamicResource tool.delete}">
+          <Grid><Path Classes="icon" Data="{StaticResource IconDelete}" /><Border Classes="mark" /></Grid>
+        </Button>
+        <Border Width="1" Margin="4,0" Background="{DynamicResource BrushBorder}" />
+        <Button Classes="editbar" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" ToolTip.Tip="{DynamicResource tool.undo}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S14.Work.Undo" AutomationProperties.Name="{DynamicResource tool.undo}">
+          <Grid><Path Classes="icon" Data="{StaticResource IconUndo}" /><Border Classes="mark" /></Grid>
+        </Button>
+        <Button Classes="editbar" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" ToolTip.Tip="{DynamicResource tool.redo}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S14.Work.Redo" AutomationProperties.Name="{DynamicResource tool.redo}">
+          <Grid><Path Classes="icon" Data="{StaticResource IconRedo}" /><Border Classes="mark" /></Grid>
+        </Button>
+      </StackPanel>
+    </Border>
+
+    <Border DockPanel.Dock="Bottom" MinHeight="40" Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="0,1,0,0">
+      <DockPanel Margin="8,4">
+        <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="{DynamicResource dlg.drawSymbol.close}" Click="OnClose" IsCancel="False" AutomationProperties.AutomationId="S14.Work.Close" />
+        <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="{DynamicResource dlg.drawSymbol.save}" Command="{Binding SaveAsSymbolCommand}" IsEnabled="{Binding CanSave}" AutomationProperties.AutomationId="S14.Work.Save" />
+        <TextBox Name="PointInput" DockPanel.Dock="Right" Width="200" MinHeight="24" Margin="8,0,0,0" VerticalAlignment="Center"
+                 IsVisible="{Binding Drawing.Edit.NeedsPoint}" Text="{Binding Drawing.Edit.InputText, Mode=TwoWay}" Watermark="{Binding Drawing.Edit.InputPlaceholder}"
+                 KeyDown="OnPointInputKeyDown" AutomationProperties.AutomationId="S14.Work.Input" />
+        <TextBlock DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource BrushDanger}"
+                   Text="{Binding Drawing.Edit.ErrorText}" IsVisible="{Binding Drawing.Edit.ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                   AutomationProperties.AutomationId="S14.Work.Error" AutomationProperties.LiveSetting="Assertive" />
+        <TextBlock DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource BrushDanger}"
+                   Text="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                   AutomationProperties.AutomationId="S14.Work.Status" AutomationProperties.LiveSetting="Assertive" />
+        <TextBlock VerticalAlignment="Center" Classes="muted" Text="{Binding Drawing.Prompt}" AutomationProperties.AutomationId="S14.Work.Prompt" />
+      </DockPanel>
+    </Border>
+
+    <Grid>
+      <c:DrawingCanvas Name="WorkCanvas" Drawing="{Binding Drawing}" AutomationProperties.AutomationId="S14.Work.Canvas" />
+      <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource BrushTextMuted}"
+                 Text="{DynamicResource dlg.drawSymbol.empty}" IsVisible="{Binding !HasContent}" AutomationProperties.AutomationId="S14.Work.Empty" />
+    </Grid>
+  </DockPanel>
+</Window>
