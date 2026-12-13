@@ -1,0 +1,37 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:IdpDrawingTool.Desktop.Tests"
+        x:Class="IdpDrawingTool.Desktop.Tests.ProtoWindow"
+        Title="{DynamicResource app.name}" Width="640" Height="420">
+  <!-- 제품 방식 그대로(DynamicResource, MultiBinding)의 시제품 -->
+  <DockPanel>
+    <ComboBox Name="Combo" DockPanel.Dock="Top" SelectedIndex="0">
+      <ComboBoxItem Content="{DynamicResource menu.file}" />
+      <ComboBoxItem Content="{DynamicResource menu.edit}" />
+    </ComboBox>
+    <ComboBox Name="ComboVm" DockPanel.Dock="Top" ItemsSource="{Binding Choices}" SelectedIndex="0">
+      <ComboBox.ItemTemplate>
+        <DataTemplate><TextBlock Text="{Binding Label}" /></DataTemplate>
+      </ComboBox.ItemTemplate>
+    </ComboBox>
+    <ListBox Name="Rows" ItemsSource="{Binding Rows}" SelectionMode="Single">
+      <ListBox.ItemTemplate>
+        <DataTemplate>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Name="DR" Text="{DynamicResource diff.kind.Added}" />
+            <TextBlock Name="MB">
+              <TextBlock.Text>
+                <MultiBinding Converter="{x:Static local:ProtoConv.Instance}">
+                  <Binding Path="Kind" />
+                  <Binding Source="{x:Static local:LangVersion.Instance}" Path="Version" />
+                </MultiBinding>
+              </TextBlock.Text>
+            </TextBlock>
+            <TextBlock Name="Stored" Text="{Binding StoredText}" />
+            <TextBlock Name="No" Text="{Binding No}" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</Window>
