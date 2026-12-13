@@ -10,12 +10,14 @@ public sealed class LocalizedText
     private readonly string? _key;
     private readonly string? _literal;
     private readonly (string Name, object? Value)[] _args;
+    private readonly LocalizedText[]? _parts;
 
-    private LocalizedText(string? key, string? literal, (string Name, object? Value)[] args)
+    private LocalizedText(string? key, string? literal, (string Name, object? Value)[] args, LocalizedText[]? parts = null)
     {
         _key = key;
         _literal = literal;
         _args = args;
+        _parts = parts;
     }
 
     /// <summary>키가 없는(이미 만들어진) 문자열이면 null.</summary>
@@ -26,8 +28,12 @@ public sealed class LocalizedText
     /// <summary>번역 대상이 아닌 이미 만들어진 문구(서버·도면 값 등). 언어를 바꿔도 그대로다.</summary>
     public static LocalizedText Literal(string text) => new(null, text, []);
 
+    /// <summary>여러 문구를 공백(또는 지정한 구분자)으로 이어 붙인 문구. 각 조각이 부를 때마다 현재 언어로 만들어진다.</summary>
+    public static LocalizedText Concat(string separator, params LocalizedText[] parts) => new(null, separator, [], parts);
+
     public static implicit operator LocalizedText(string text) => Literal(text);
 
     public override string ToString() =>
+        _parts is not null ? string.Join(_literal ?? string.Empty, _parts.Select(p => p.ToString())) :
         _key is null ? _literal ?? string.Empty : _args.Length == 0 ? Strings.Get(_key) : Strings.Format(_key, _args);
 }

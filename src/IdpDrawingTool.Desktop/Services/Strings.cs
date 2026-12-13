@@ -20,15 +20,57 @@ public static class Strings
         return Application.Current is { } app && app.TryGetResource(key, null, out var v) && v is string s ? s : key;
     }
 
+    /// <summary>
+    /// <c>{이름}</c> 자리표시자를 한 번에 바꾼다(한 번 훑기). 인자 값 안의 <c>{...}</c>는 다시 바꾸지 않는다(도면 값에 중괄호가 있어도 안전).
+    /// </summary>
     public static string Format(string key, params (string Name, object? Value)[] args)
     {
         var text = Get(key);
-        foreach (var (name, value) in args)
+        if (args.Length == 0 || text.IndexOf('{', StringComparison.Ordinal) < 0)
         {
-            text = text.Replace("{" + name + "}", Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty, StringComparison.Ordinal);
+            return text;
         }
 
-        return text;
+        var sb = new System.Text.StringBuilder(text.Length + 16);
+        var i = 0;
+        while (i < text.Length)
+        {
+            var open = text.IndexOf('{', i);
+            if (open < 0)
+            {
+                sb.Append(text, i, text.Length - i);
+                break;
+            }
+
+            var close = text.IndexOf('}', open + 1);
+            if (close < 0)
+            {
+                sb.Append(text, i, text.Length - i);
+                break;
+            }
+
+            var name = text.AsSpan(open + 1, close - open - 1);
+            var found = false;
+            foreach (var (argName, value) in args)
+            {
+                if (name.SequenceEqual(argName))
+                {
+                    sb.Append(text, i, open - i);
+                    sb.Append(Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty);
+                    found = true;
+                    break;
+                }
+            }
+
+            if (!found)
+            {
+                sb.Append(text, i, close + 1 - i);
+            }
+
+            i = close + 1;
+        }
+
+        return sb.ToString();
     }
 
     /// <summary>천 단위 쉼표가 있는 개수 표기(ui-guide 11절 {n}). 두 언어 같은 서식이다(architecture 5.10.3).</summary>

@@ -83,6 +83,9 @@ public sealed class LocalizationService
         // (a) 사전 교체 + (b) 조회표(캐시) 교체 — 둘 다 해야 `=>` 속성식과 코드로 쥔 문구가 맞는다.
         Apply(language);
 
+        // 가상화 목록 행(MultiBinding)이 새 조회표로 다시 문구를 만든다: 반드시 조회표 교체 뒤에 알린다.
+        LanguageVersion.Instance.Bump();
+
         // (c) 보는 쪽에 PropertyChanged("") 통지, (d) 창 제목은 MainWindowViewModel.OnLanguageChanged가 UpdateTitle() 호출.
         LanguageNotifier.Raise();
         LanguageChanged?.Invoke(this, EventArgs.Empty);
@@ -218,4 +221,25 @@ public static class LanguageIds
     public const string SettingsKo = "S8.Language.Ko";
     public const string SettingsEn = "S8.Language.En";
     public const string SettingsNote = "S8.Language.Note";
+}
+
+/// <summary>
+/// 언어가 바뀔 때마다 1 증가하는 정수를 알리는 단일 객체(architecture 5.10.2 "긴 목록"). 가상화 목록 행(<c>DiffRow</c> 등)이 이 값을
+/// 행 문구 변환기와 함께 <c>MultiBinding</c>으로 읽어, 행마다 구독하지 않고도 보이는 행만 새 언어로 다시 그려진다.
+/// </summary>
+public sealed class LanguageVersion : System.ComponentModel.INotifyPropertyChanged
+{
+    public static LanguageVersion Instance { get; } = new();
+
+    private int _version;
+
+    public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
+    public int Version => _version;
+
+    internal void Bump()
+    {
+        _version++;
+        PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(Version)));
+    }
 }

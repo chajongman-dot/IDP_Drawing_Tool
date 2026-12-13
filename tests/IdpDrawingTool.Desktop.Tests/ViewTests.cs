@@ -111,7 +111,7 @@ public class ViewTests
         using var h = await OpenedAsync(model: model);
         var d = h.Vm.Drawing!;
         string? status = null;
-        d.StatusRequested += (_, m) => status = m;
+        d.StatusRequested += (_, m) => status = m.ToString();
         d.Click(new Point2(5, 0), false);
         Assert.Empty(d.Session.Selection.Handles);
         Assert.Equal(Strings.Get("status.lockedPick"), status);

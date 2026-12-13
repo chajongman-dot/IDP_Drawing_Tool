@@ -697,20 +697,21 @@ public sealed partial class EditController : ViewModelBase
             return false;
         }
 
-        var status = Strings.Format("status.rotated", ("n", cmd.TouchedHandles.Count), ("angle", _d.FormatNumber(degrees)));
+        var parts = new List<LocalizedText> { LocalizedText.Of("status.rotated", ("n", cmd.TouchedHandles.Count), ("angle", _d.FormatNumber(degrees))) };
         if (cmd.SkippedLocked > 0)
         {
-            status += " " + Strings.Format("status.skippedLocked", ("n", cmd.SkippedLocked));
+            parts.Add(LocalizedText.Of("status.skippedLocked", ("n", cmd.SkippedLocked)));
         }
 
         if (cmd.SkippedUnsupported.Count > 0)
         {
-            status += " " + Strings.Format(
+            parts.Add(LocalizedText.Of(
                 "status.skippedUnsupported",
                 ("n", cmd.SkippedUnsupported.Values.Sum()),
-                ("kinds", string.Join(", ", cmd.SkippedUnsupported.Select(kv => kv.Key + " " + kv.Value))));
+                ("kinds", string.Join(", ", cmd.SkippedUnsupported.Select(kv => kv.Key + " " + kv.Value)))));
         }
 
+        var status = LocalizedText.Concat(" ", [.. parts]);
         Reset();
         NotifyChanged();
         _d.RequestStatus(status);
@@ -734,8 +735,8 @@ public sealed partial class EditController : ViewModelBase
         Reset();
         NotifyChanged();
         _d.RequestStatus(hidden
-            ? Strings.Format("status.drawnHidden", ("kind", Strings.Get("tool.circle")))
-            : Strings.Format("status.circleDrawn", ("r", _d.FormatNumber(radius))));
+            ? LocalizedText.Of("status.drawnHidden", ("kind", LocalizedText.Of("tool.circle")))
+            : LocalizedText.Of("status.circleDrawn", ("r", _d.FormatNumber(radius))));
         return true;
     }
 
@@ -754,8 +755,8 @@ public sealed partial class EditController : ViewModelBase
         Reset();
         NotifyChanged();
         _d.RequestStatus(hidden
-            ? Strings.Format("status.drawnHidden", ("kind", Strings.Get("tool.arc")))
-            : Strings.Format("status.arcDrawn", ("r", _d.FormatNumber(radius))));
+            ? LocalizedText.Of("status.drawnHidden", ("kind", LocalizedText.Of("tool.arc")))
+            : LocalizedText.Of("status.arcDrawn", ("r", _d.FormatNumber(radius))));
         return true;
     }
 

@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:IdpDrawingTool.Desktop.ViewModels"
         xmlns:c="using:IdpDrawingTool.Desktop.Controls"
+        xmlns:svc="using:IdpDrawingTool.Desktop.Services"
         x:Class="IdpDrawingTool.Desktop.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding WindowTitle}"
@@ -180,15 +181,15 @@
         <Button Classes="tool" Content="{DynamicResource btn.open}" Command="{Binding OpenCommand}" AutomationProperties.AutomationId="S4.Toolbar.Open" ToolTip.Tip="Ctrl+O" />
         <Button Classes="tool" Content="{DynamicResource btn.compare}" Command="{Binding StartCompareCommand}" AutomationProperties.AutomationId="S1.Toolbar.Compare" />
         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding IsCompareOpen}">
-          <Button Classes="tool" Content="{DynamicResource btn.compareSettings}" Command="{Binding StartCompareCommand}" AutomationProperties.AutomationId="S6.Toolbar.Setup" />
-          <Button Classes="tool" Content="{DynamicResource btn.recompare}" Command="{Binding RecompareCommand}" AutomationProperties.AutomationId="S6.Toolbar.Rerun" />
-          <Button Classes="tool" Content="{DynamicResource btn.prevDiff}" Command="{Binding PrevDiffCommand}" ToolTip.Tip="Shift+F8" AutomationProperties.AutomationId="S6.Toolbar.PrevDiff" />
-          <Button Classes="tool" Content="{DynamicResource btn.nextDiff}" Command="{Binding NextDiffCommand}" ToolTip.Tip="F8" AutomationProperties.AutomationId="S6.Toolbar.NextDiff" />
+          <Button Classes="tool" Content="{DynamicResource btn.compareSettings}" Command="{Binding StartCompareCommand}" ToolTip.Tip="{DynamicResource tip.toolbar.setup}" AutomationProperties.Name="{DynamicResource tip.toolbar.setup}" AutomationProperties.AutomationId="S6.Toolbar.Setup" />
+          <Button Classes="tool" Content="{DynamicResource btn.recompare}" Command="{Binding RecompareCommand}" ToolTip.Tip="{DynamicResource tip.toolbar.rerun}" AutomationProperties.Name="{DynamicResource tip.toolbar.rerun}" AutomationProperties.AutomationId="S6.Toolbar.Rerun" />
+          <Button Classes="tool" Content="{DynamicResource btn.prevDiff}" Command="{Binding PrevDiffCommand}" ToolTip.Tip="{DynamicResource tip.toolbar.prevDiff}" AutomationProperties.Name="{DynamicResource tip.toolbar.prevDiff}" AutomationProperties.AutomationId="S6.Toolbar.PrevDiff" />
+          <Button Classes="tool" Content="{DynamicResource btn.nextDiff}" Command="{Binding NextDiffCommand}" ToolTip.Tip="{DynamicResource tip.toolbar.nextDiff}" AutomationProperties.Name="{DynamicResource tip.toolbar.nextDiff}" AutomationProperties.AutomationId="S6.Toolbar.NextDiff" />
           <Button Classes="tool" Content="{DynamicResource tool.zoomExtents}" Command="{Binding ZoomExtentsCommand}" AutomationProperties.AutomationId="S6.Toolbar.ZoomExtents" />
           <ToggleButton Classes="tool" Content="{DynamicResource tool.zoomWindow}" IsChecked="{Binding IsZoomWindowActive, Mode=OneWay}" Command="{Binding StartZoomWindowCommand}" ToolTip.Tip="{Binding ZoomWindowTip}" AutomationProperties.AutomationId="S6.Toolbar.ZoomWindow" />
           <Button Classes="tool" Content="{DynamicResource tool.background}" Command="{Binding ToggleBackgroundCommand}" AutomationProperties.AutomationId="S6.Toolbar.Background" />
-          <Button Classes="tool" Content="{DynamicResource btn.exportCsv}" Command="{Binding ExportDiffCommand}" IsEnabled="{Binding CanExportDiff}" AutomationProperties.AutomationId="S6.Toolbar.Export" />
-          <Button Classes="tool" Content="{DynamicResource btn.closeCompare}" Command="{Binding CloseCompareCommand}" AutomationProperties.AutomationId="S6.Toolbar.Close" />
+          <Button Classes="tool" Content="{DynamicResource btn.exportCsv}" Command="{Binding ExportDiffCommand}" IsEnabled="{Binding CanExportDiff}" ToolTip.Tip="{DynamicResource tip.toolbar.export}" AutomationProperties.Name="{DynamicResource tip.toolbar.export}" AutomationProperties.AutomationId="S6.Toolbar.Export" />
+          <Button Classes="tool" Content="{DynamicResource btn.closeCompare}" Command="{Binding CloseCompareCommand}" ToolTip.Tip="{DynamicResource tip.toolbar.close}" AutomationProperties.Name="{DynamicResource tip.toolbar.close}" AutomationProperties.AutomationId="S6.Toolbar.Close" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding IsViewVisible}">
           <Button Classes="tool" Content="{DynamicResource btn.save}" Command="{Binding SaveCommand}" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Toolbar.Save" />
@@ -430,11 +431,32 @@
                         <DataTemplate x:DataType="vm:DiffRow">
                           <Grid ColumnDefinitions="36,56,80,*" AutomationProperties.Name="{Binding AutomationName}">
                             <TextBlock Classes="mono" Text="{Binding No}" />
-                            <TextBlock Grid.Column="1" Foreground="{Binding KindBrush}" FontWeight="SemiBold" Text="{Binding KindText}" />
-                            <TextBlock Grid.Column="2" Text="{Binding ObjectText}" />
+                            <TextBlock Grid.Column="1" Foreground="{Binding KindBrush}" FontWeight="SemiBold">
+                              <TextBlock.Text>
+                                <MultiBinding Converter="{x:Static c:RowTextConverter.Kind}">
+                                  <Binding />
+                                  <Binding Source="{x:Static svc:LanguageVersion.Instance}" Path="Version" />
+                                </MultiBinding>
+                              </TextBlock.Text>
+                            </TextBlock>
+                            <TextBlock Grid.Column="2">
+                              <TextBlock.Text>
+                                <MultiBinding Converter="{x:Static c:RowTextConverter.Object}">
+                                  <Binding />
+                                  <Binding Source="{x:Static svc:LanguageVersion.Instance}" Path="Version" />
+                                </MultiBinding>
+                              </TextBlock.Text>
+                            </TextBlock>
                             <StackPanel Grid.Column="3">
                               <TextBlock Classes="muted" Text="{Binding Layer}" />
-                              <TextBlock Text="{Binding Summary}" IsVisible="{Binding HasSummary}" TextTrimming="CharacterEllipsis" />
+                              <TextBlock IsVisible="{Binding HasSummary}" TextTrimming="CharacterEllipsis">
+                                <TextBlock.Text>
+                                <MultiBinding Converter="{x:Static c:RowTextConverter.Summary}">
+                                  <Binding />
+                                  <Binding Source="{x:Static svc:LanguageVersion.Instance}" Path="Version" />
+                                </MultiBinding>
+                              </TextBlock.Text>
+                              </TextBlock>
                             </StackPanel>
                           </Grid>
                         </DataTemplate>
@@ -449,10 +471,24 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:LayerDiffRow">
                           <Grid ColumnDefinitions="56,*">
-                            <TextBlock Foreground="{Binding KindBrush}" FontWeight="SemiBold" Text="{Binding KindText}" />
+                            <TextBlock Foreground="{Binding KindBrush}" FontWeight="SemiBold">
+                              <TextBlock.Text>
+                                <MultiBinding Converter="{x:Static c:RowTextConverter.Kind}">
+                                  <Binding />
+                                  <Binding Source="{x:Static svc:LanguageVersion.Instance}" Path="Version" />
+                                </MultiBinding>
+                              </TextBlock.Text>
+                            </TextBlock>
                             <StackPanel Grid.Column="1">
                               <TextBlock Text="{Binding Name}" />
-                              <TextBlock Classes="muted" Text="{Binding Summary}" TextWrapping="Wrap" />
+                              <TextBlock Classes="muted" TextWrapping="Wrap">
+                                <TextBlock.Text>
+                                <MultiBinding Converter="{x:Static c:RowTextConverter.Summary}">
+                                  <Binding />
+                                  <Binding Source="{x:Static svc:LanguageVersion.Instance}" Path="Version" />
+                                </MultiBinding>
+                              </TextBlock.Text>
+                              </TextBlock>
                             </StackPanel>
                           </Grid>
                         </DataTemplate>

@@ -314,7 +314,9 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        var suggested = Path.GetFileNameWithoutExtension(c.SideA.FileName) + "-" + Path.GetFileNameWithoutExtension(c.SideB.FileName) + "-diff.csv";
+        // 기본 이름 `<접두어>_<A>_<B>_<yyyyMMdd-HHmm>.csv`(ui-guide S-6). 접두어만 선택 언어를 따르고 파일 이름 부분은 번역하지 않는다.
+        var suggested = Strings.Get("compare.csvPrefix") + "_" + Path.GetFileNameWithoutExtension(c.SideA.FileName) + "_" + Path.GetFileNameWithoutExtension(c.SideB.FileName)
+            + "_" + DateTime.Now.ToString("yyyyMMdd-HHmm", System.Globalization.CultureInfo.InvariantCulture) + ".csv";
         var path = await _fileDialogs.PickSaveCsvAsync(suggested);
         if (string.IsNullOrWhiteSpace(path))
         {
@@ -329,7 +331,7 @@ public sealed partial class MainWindowViewModel
         try
         {
             await using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
-            DiffCsvWriter.Write(c.Result, stream);
+            DiffCsvWriter.Write(c.Result, stream, LocalizedDiffTextFormatter.Instance);
             SetStatus(LocalizedText.Of("status.exported"));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

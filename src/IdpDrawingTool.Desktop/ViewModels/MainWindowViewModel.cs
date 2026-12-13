@@ -280,7 +280,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         AddOpenNotices(drawing, report);
     }
 
-    private void OnDrawingStatus(object? sender, string message) => SetStatus(message);
+    private void OnDrawingStatus(object? sender, LocalizedText message) => SetStatus(message);
 
     private void AddOpenNotices(DrawingViewModel drawing, LoadReport report)
     {

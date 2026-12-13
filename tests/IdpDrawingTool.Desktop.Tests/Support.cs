@@ -325,7 +325,13 @@ internal sealed class FakeFileDialog : IFileDialogService
         return Task.FromResult(NextSave);
     }
 
-    public Task<string?> PickSaveCsvAsync(string suggestedFileName) => Task.FromResult(NextCsv);
+    public string? LastSuggestedCsv { get; private set; }
+
+    public Task<string?> PickSaveCsvAsync(string suggestedFileName)
+    {
+        LastSuggestedCsv = suggestedFileName;
+        return Task.FromResult(NextCsv);
+    }
 }
 
 internal sealed class FakeFolderOpener : IFolderOpener
