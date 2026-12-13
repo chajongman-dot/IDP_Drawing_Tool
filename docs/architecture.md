@@ -856,6 +856,15 @@ Collecting:
 - 제한: 읽기 전용·저장 불가·저장 중·배치 탭은 `Blocked`(안내만). 비교 화면(S-6)에는 이 경로가 없다.
 - 시험: `tests/IdpDrawingTool.Desktop.Tests/DragMoveTests.cs`(Headless). 성능과 화면 모양은 사람 확인(`docs/handoff.md` 8.6절 61~65번).
 
+### 5.13 손 도구 (F-42, AC-257~AC-282, 2026-12-14 추가, auto dev, 재승인 대상)
+- 구성: 켜짐 상태와 전환은 `ViewModels/DrawingViewModel.Hand.cs`(`IsHandMode`, `ToggleHand`, `EndHand`, 변경 알림). 편집 막대 단추는 `ViewModels/MainWindowViewModel.EditBar.cs`, 보기 메뉴·H 키는 `ViewModels/MainWindowViewModel.Zoom.cs`와 `Views/MainWindow.axaml`. 캔버스 입력은 `Controls/DrawingCanvas.cs`(켜짐 동안 끌기를 화면 이동으로만 처리), 비교 화면은 `Controls/CompareCanvas.cs`와 `ViewModels/CompareWorkspaceViewModel.cs`(한쪽 끌기로 두 패널 동기 이동).
+- 상태: 켜짐은 화면 상태일 뿐이다. 저장하지 않고 도면 교체·재시작 때 꺼진다. Core 명령을 만들지 않으므로 실행 취소 단계와 변경 표시(dirty)를 바꾸지 않는다(AC-270).
+- 이동: 뷰 변환(화면 좌표 평행 이동)만 바꾼다. 배율·도면 데이터·선택 집합은 그대로다. 켜짐 동안에는 선택·창 선택·끌어서 이동(F-41) 경로를 건너뛴다. 편집 명령이 진행 중이면 명령을 취소하고 켠다(AC-276). 명령이 시작되지 못하면 손 도구를 유지한다.
+- 끄기: Esc, 선택 단추, H, 다른 편집 명령 시작. 비교 화면 진입 때 도면 쪽은 끈다(AC-263).
+- 커서: Avalonia 기본 커서(켜짐 Hand, 끄는 중 SizeAll)로 대체한다. 열린·쥔 손 비트맵은 쓰지 않는다 `[가정]`.
+- 제한: 읽기 전용·저장 불가·저장 중·배치 탭에서도 동작한다. 시작 화면(S-1)에서는 단추·메뉴가 비활성이고 H는 무시한다(AC-259).
+- 시험: `tests/IdpDrawingTool.Desktop.Tests/HandToolTests.cs`(Headless). 태그 없는 AC 262·268·277·279·280은 `docs/test-plan.md` 1.10절에 따로 적었다.
+
 ## 6. 인증·권한
 - 앱 자체 로그인·권한 없음(요구 3절). 파일 접근은 Windows 계정의 파일 시스템 권한을 따른다. 쓰기 권한이 없으면 `SaveTargetReadOnly`로 알리고 다른 이름으로 저장을 권한다.
 - 토큰·비밀값 없음. 클라이언트가 하나뿐이고 서버가 없어 API 버전 호환·강제 업데이트 정책은 해당 없음.
@@ -1082,3 +1091,4 @@ scripts/                         # devops: .sh/.ps1 쌍
 | 2026-12-13 | **SP-11·SP-12 결과 반영, 구현 단위 ①~③ 범위 확정 (auto dev, 상태 `자동 진행(auto dev)` 유지, 재승인 대상).** (1) 5.10.4 정정: 열린 모달의 `DynamicResource` 문구도 즉시 바뀐다(S-8 실측), 혼재는 값으로 쥔 제목·콤보 라벨만. (2) 5.10.2: `Set` 4동작(사전·캐시 비움·`PropertyChanged("")`·`UpdateTitle()`), 영어 사전은 목록 끝에 추가, 교체는 `md[i]=`, 단일 사전 641키 덮어쓰기 기각(p95 941ms), 갱신 안 되는 지점 8곳 표(구현 지시). (3) 5.10.5 길이 예산을 절대 예산으로 교체(ui-guide 9.2와 동기화), 키 수 정리(한국어 641 + 신규 UI 5 + CSV 포매터 키는 ②에서 확정). (4) 5.10.6 실측 요약, 메모리 1MB는 Mac 판정 불가라 Windows 확인으로 이관. (5) 5.10.9 단위 재분해: ①에 `FontUi`·`UpdateTitle`·`RebuildRecentMenu`·캔버스 무효화·제목 갱신, ②에 영어 별칭 키·`ComboBoxItem`+`DynamicResource` 금지 시험, ③에 고정 폭·상태 줄 `TextTrimming`·글자 수 예산 시험·Windows 사람 확인 절차. | spikes/results-sp11-sp12.md | spike-plan(SP-11·SP-12 상태), ui-guide(11.7 B-2 별칭, 9.2는 이미 동기화), test-plan(5.10.8에 `ComboBoxItem` 시험·예산 시험·모달 신규 문구 시험 추가), frontend-dev(①~③ 범위), devops(handoff 8절 Windows 확인 항목) |
 | 2026-12-13 | **끌어서 이동(F-41) 설계 추가(5.12, auto dev, 재승인 대상, 상태 `자동 진행(auto dev)` 유지).** 캔버스 끌기 상태 흐름, 이동 명령 재사용, 미리보기 기준(1000개), 제한 상태 | 사람 요청(끌어서 이동) |
 | 2026-12-13 | **문자 추가(F-31) 설계 추가(auto dev, 재승인 대상, 상태는 `자동 진행(auto dev)` 유지).** (1) 5.11 신설: `AddTextCommand` 시그니처·검증 순서, `TextInputRules`(정제·256자·높이·각도 정규화)·`TextEntityFactory`, `ErrorCode` 4개(`TextEmpty`·`TextTooLong`·`InvalidHeight`·`TextStyleNotFound`), 문자 스타일 조회·현재 스타일·기본 선택·글꼴 종류·한글 미지원 안내, Dwg 쓰기(변경 거의 없음, 스타일 없음 방어), `AddTextTool` 상태 기계와 미리보기, 구현 단위 ①~③, 위험. (2) 5.1 `DrawingModel.CurrentTextStyleName`, 5.4 명령 목록, 5.2 오류 코드, 4절 추적표(F-31 AC-199~AC-232 연결, 빠진 요구 없음), 13절 시험, 14절 위험, 16절 제외 범위. (3) 스파이크 SP-13 직접 실행: 통과(66/66), 결과 `docs/spikes/results-sp13.md` | 사람 요청 F-31 되살림, requirements 2026-12-13 문자 추가 | ui-guide(막대 16번째 단추·입력 창·미리보기·문구·단축키 T·AutomationId), test-plan(AC-199~AC-232), requirements(`%%d` 표시 차이 확인), frontend-dev, devops(README·CHANGELOG·handoff 확인 항목 H5-1~H5-3), spike-plan(SP-13 추가). db-design 해당 없음 |
+| 2026-12-14 | **손 도구(F-42) 설계 추가(5.13, auto dev, 재승인 대상, 상태는 `자동 진행(auto dev)` 유지).** 켜짐 상태의 위치(화면 상태만, 저장 안 함), 입력 경로 분기(선택·창 선택·F-41 건너뜀), 끄기 규칙, Avalonia 기본 커서 대체 `[가정]` | 사람 요청(손 도구) | requirements F-42·AC-257~282, ui-guide(막대 16단추·S-6 보기 메뉴·H·문구), test-plan 1.10절, handoff 8.7절, user-guide, CHANGELOG 0.5.0, devops(README·PR 본문) |
