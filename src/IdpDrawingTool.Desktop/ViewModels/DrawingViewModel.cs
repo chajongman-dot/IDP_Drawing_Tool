@@ -528,12 +528,13 @@ public sealed partial class DrawingViewModel : ViewModelBase
             return false;
         }
 
-        EndHand(); // 다른 편집 명령 시작: 손 도구를 끄고 평소 규칙대로 진행(AC-265).
         var (targets, _) = EditController.SplitTargets(Model, Session.Selection.Handles);
         if (targets.Count == 0)
         {
-            return false;
+            return false; // 시작되지 못한 명령은 손 도구를 끄지 않는다.
         }
+
+        EndHand(); // 다른 편집 명령 시작: 손 도구를 끄고 평소 규칙대로 진행(AC-265).
 
         var result = Session.Stack.Execute(new DeleteCommand(targets));
         if (!result.IsSuccess)
@@ -633,12 +634,13 @@ public sealed partial class DrawingViewModel : ViewModelBase
             return false;
         }
 
-        EndHand(); // 다른 편집 명령 시작: 손 도구를 끄고 평소 규칙대로 진행(AC-265).
         var (targets, _) = EditController.SplitTargets(Model, Session.Selection.Handles);
         if (targets.Count == 0)
         {
-            return false;
+            return false; // 시작되지 못한 명령은 손 도구를 끄지 않는다.
         }
+
+        EndHand(); // 다른 편집 명령 시작: 손 도구를 끄고 평소 규칙대로 진행(AC-265).
 
         var result = Session.Stack.Execute(new ChangeLayerCommand(targets, layer));
         if (!result.IsSuccess)

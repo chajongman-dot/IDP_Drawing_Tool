@@ -122,12 +122,11 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        if (d.IsEditAllowed && d.Session.Selection.Count == 1)
+        if (d.RequestTextEdit())
         {
             d.EndHand(); // 문자 수정 창을 여는 시작 동작: 손 도구를 끈다(AC-263 (d)).
         }
-
-        if (!d.RequestTextEdit() && d.IsEditAllowed)
+        else if (d.IsEditAllowed)
         {
             SetStatus(LocalizedText.Of("status.selectOneText"));
         }

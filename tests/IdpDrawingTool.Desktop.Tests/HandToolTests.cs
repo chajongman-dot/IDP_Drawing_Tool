@@ -418,4 +418,120 @@ public class HandToolTests
         Harness.Pump(6);
         Assert.False(d.IsHandMode);
     }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-264")]
+    public async Task S4_AC264_ClickAndDoubleClick_KeepSelection_NoTextEditWindow()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        var textEdits = 0;
+        d.TextEditRequested += (_, _) => textEdits++;
+        d.Session.Selection.Set([Sample.H(1)]);
+        PressH(h);
+        var p = Win(h, new Point2(50, 0));
+        for (var i = 0; i < 2; i++)
+        {
+            h.Window.MouseMove(p);
+            h.Window.MouseDown(p, MouseButton.Left);
+            h.Window.MouseUp(p, MouseButton.Left);
+        }
+
+        Harness.Pump();
+        Assert.Equal([Sample.H(1)], d.Session.Selection.Handles.ToList());
+        Assert.Equal(0, textEdits);
+        Assert.True(d.IsHandMode);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-265")]
+    public async Task S4_AC265_ShiftClickAndWindowSelect_Blocked_WhileHandOn()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        d.Session.Selection.Set([Sample.H(1)]);
+        PressH(h);
+        var p = Win(h, new Point2(50, 50));
+        h.Window.MouseMove(p);
+        h.Window.MouseDown(p, MouseButton.Left, RawInputModifiers.Shift);
+        h.Window.MouseUp(p, MouseButton.Left, RawInputModifiers.Shift);
+        Harness.Pump();
+        Assert.Equal([Sample.H(1)], d.Session.Selection.Handles.ToList());
+        Drag(h, Off(p, -80, -80), Off(p, 80, 80));
+        Assert.Equal([Sample.H(1)], d.Session.Selection.Handles.ToList());
+        Assert.True(d.IsHandMode);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-266")]
+    public async Task S4_AC266_CaptureLostDuringDrag_KeepsHandOn()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        PressH(h);
+        var from = Win(h, new Point2(50, 0));
+        var to = Off(from, 30, 20);
+        Drag(h, from, to, release: false);
+        var canvas = Canvas(h);
+        canvas.RaiseEvent(new PointerCaptureLostEventArgs(canvas, new Pointer(0, PointerType.Mouse, true)));
+        Harness.Pump();
+        Assert.True(d.IsHandMode);
+        Assert.Equal(to.X, Win(h, new Point2(50, 0)).X, 0.5);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-270")]
+    public async Task S4_AC270_PanAndToggle_DoNotChangeUndoStepsOrDirty()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        PressH(h);
+        var from = Win(h, new Point2(50, 0));
+        Drag(h, from, Off(from, 40, 30));
+        PressH(h);
+        Assert.False(d.CanUndo);
+        Assert.False(d.CanRedo);
+        Assert.False(d.IsDirty);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-276")]
+    public async Task S4_AC276_HandCancelsRunningCommand_ThenTurnsOn()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        Key(h, Avalonia.Input.Key.L, PhysicalKey.L, "l");
+        Assert.True(d.Edit.IsActive);
+        PressH(h);
+        Assert.False(d.Edit.IsActive);
+        Assert.True(d.IsHandMode);
+        Assert.False(d.CanUndo);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-263")]
+    [Trait("AC", "AC-265")]
+    public async Task S4_AC263_CommandsThatCannotStart_KeepHandOn()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        PressH(h);
+        Assert.False(d.DeleteSelection()); // 선택 없음
+        Assert.True(d.IsHandMode);
+        Assert.False(d.MoveSelectionToLayer("0"));
+        Assert.True(d.IsHandMode);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-263")]
+    [Trait("AC", "AC-271")]
+    public async Task S6_AC263_ClosingCompareWithHandOn_LeavesNoHandPrompt()
+    {
+        using var h = await CompareAsync();
+        h.Vm.ToggleHandCommand.Execute(null);
+        Assert.Equal(Strings.Get("prompt.hand"), h.Vm.StatusMessage);
+        h.Vm.CloseCompareCommand.Execute(null);
+        Harness.Pump(4);
+        Assert.NotEqual(Strings.Get("prompt.hand"), h.Vm.StatusMessage);
+    }
 }

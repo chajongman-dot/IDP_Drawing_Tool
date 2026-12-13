@@ -94,6 +94,7 @@ public sealed partial class MainWindowViewModel
         {
             oldValue.ZoomTool.Changed -= OnZoomToolChanged;
             oldValue.ZoomTool.Cancel();
+            oldValue.EndHand(); // 비교를 닫을 때 손 도구 안내가 남지 않게(핸들러가 아직 연결돼 있어 안내를 거둔다).
             oldValue.HandModeChanged -= OnCompareHandChanged;
         }
 
