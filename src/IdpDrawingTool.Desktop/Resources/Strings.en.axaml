@@ -81,7 +81,7 @@
   <x:String x:Key="tip.editbar.format">{name} ({key})</x:String>
   <x:String x:Key="tip.editbar.zoomBusy">Available after you finish the editing command or cancel it with Esc.</x:String>
   <x:String x:Key="tip.editbar.needSelection">Select objects first.</x:String>
-  <x:String x:Key="tip.editbar.needTextSelection">Available when one text object is selected.</x:String>
+  <x:String x:Key="tip.editbar.needTextSelection">Select only one text object.</x:String>
   <x:String x:Key="tip.editbar.layoutBlocked">Cannot edit in a layout view. Switch to the Model tab.</x:String>
   <x:String x:Key="editbar.title">Edit Toolbar</x:String>
   <x:String x:Key="tip.readOnlyBadge">Show reason</x:String>
@@ -98,6 +98,8 @@
   <x:String x:Key="status.zoomLimitOut">Cannot zoom out any further.</x:String>
   <x:String x:Key="status.snapOn">Snap on (endpoint, midpoint)</x:String>
   <x:String x:Key="status.snapOff">Snap off</x:String>
+  <x:String x:Key="prompt.dragMove">Moving: ΔX {dx}, ΔY {dy} (Esc cancels)</x:String>
+  <x:String x:Key="status.dragMoveSkipped">Moved {m} objects; {n} skipped (locked layer, etc.).</x:String>
   <x:String x:Key="prompt.idle">Select objects</x:String>
   <x:String x:Key="prompt.measureDistance1">Distance · Specify the first point</x:String>
   <x:String x:Key="prompt.measureDistance2">Distance · Specify the second point</x:String>
@@ -135,7 +137,6 @@
   <x:String x:Key="tool.move">Move</x:String>
   <x:String x:Key="tool.copy">Copy</x:String>
   <x:String x:Key="tool.line">Line</x:String>
-  <x:String x:Key="tool.editText">Edit Text</x:String>
   <x:String x:Key="tool.changeLayer">Change Layer</x:String>
   <x:String x:Key="tool.undo">Undo</x:String>
   <x:String x:Key="tool.redo">Redo</x:String>
@@ -279,7 +280,6 @@
   <x:String x:Key="menu.edit.move">Move</x:String>
   <x:String x:Key="menu.edit.copy">Copy</x:String>
   <x:String x:Key="menu.edit.line">Line</x:String>
-  <x:String x:Key="menu.edit.editText">Edit Text</x:String>
   <x:String x:Key="menu.edit.changeLayer">Change Layer…</x:String>
   <x:String x:Key="menu.compare">_Compare</x:String>
   <x:String x:Key="menu.compare.setup">Compare…</x:String>
@@ -511,16 +511,6 @@
   <x:String x:Key="s8.snapEndpoint">Endpoint</x:String>
   <x:String x:Key="s8.snapMidpoint">Midpoint</x:String>
   <x:String x:Key="s8.recentCleared">Cleared the recent files list.</x:String>
-  <x:String x:Key="s10.title">Edit Text</x:String>
-  <x:String x:Key="s10.titleRaw">Edit Text (Raw)</x:String>
-  <x:String x:Key="s10.kindLine">Type {kind} · Layer {layer}</x:String>
-  <x:String x:Key="s10.note">Position, height, font, and layer are not changed.</x:String>
-  <x:String x:Key="s10.formatted">⚠ This is multiline text with formatting codes. The formatting codes are edited as they are. \P is a line break.</x:String>
-  <x:String x:Key="s10.errorEmpty">Enter the content.</x:String>
-  <x:String x:Key="s10.errorLen256">Enter no more than 256 characters.</x:String>
-  <x:String x:Key="s10.errorLen10000">Enter no more than 10,000 characters.</x:String>
-  <x:String x:Key="s10.kindText">Text (TEXT)</x:String>
-  <x:String x:Key="s10.kindMText">Multiline Text (MTEXT)</x:String>
   <x:String x:Key="s11.tab.limits">Display Limits</x:String>
   <x:String x:Key="s11.tab.shortcuts">Shortcuts</x:String>
   <x:String x:Key="s11.tab.about">About</x:String>
@@ -552,7 +542,7 @@
   <x:String x:Key="shortcut.17">Edit|Undo / Redo|Ctrl+Z / Ctrl+Y, Ctrl+Shift+Z|S-4</x:String>
   <x:String x:Key="shortcut.18">Edit|Delete|Delete|S-4</x:String>
   <x:String x:Key="shortcut.19">Edit|Move / Copy / Line|M / C / L|S-4</x:String>
-  <x:String x:Key="shortcut.20">Edit|Rotate / Circle / Arc|R / O / A|S-4</x:String>
+  <x:String x:Key="shortcut.20">Edit|Rotate / Circle / Arc / Add Text|R / O / A / T|S-4</x:String>
   <x:String x:Key="shortcut.21">Edit|Edit Text|F2, double-click text|S-4</x:String>
   <x:String x:Key="shortcut.22">Edit|Change Layer|Ctrl+L|S-4</x:String>
   <x:String x:Key="shortcut.23">Edit|Color &amp; Linetype (window)|Ctrl+Shift+L|S-4</x:String>
@@ -704,4 +694,38 @@
   <x:String x:Key="tip.toolbar.nextDiff">Next Difference (F8)</x:String>
   <x:String x:Key="tip.toolbar.export">Export to CSV… (Ctrl+E)</x:String>
   <x:String x:Key="tip.toolbar.close">Close Comparison (Ctrl+W)</x:String>
+  <!-- Add Text (F-31, S-13) -->
+  <x:String x:Key="tool.text">Add/Edit Text</x:String>
+  <x:String x:Key="menu.edit.text">Add/Edit Text…</x:String>
+  <x:String x:Key="prompt.textDialog">Add Text · Enter the text and options</x:String>
+  <x:String x:Key="prompt.textPosition">Add Text · Specify the insertion point</x:String>
+  <x:String x:Key="err.NoTextStyle">No text style is available in this drawing.</x:String>
+  <x:String x:Key="err.TextEmpty">Enter the text.</x:String>
+  <x:String x:Key="err.TextTooLong">Text can be up to 256 characters.</x:String>
+  <x:String x:Key="err.InvalidHeight">The text height is not valid. It must be greater than 0 and at most 1,000,000.</x:String>
+  <x:String x:Key="err.TextStyleNotFound">The selected text style is not in the drawing. Choose one from the list.</x:String>
+  <x:String x:Key="status.textAdded">Added text.</x:String>
+  <x:String x:Key="status.textNoChange">No changes. The text is unchanged.</x:String>
+  <x:String x:Key="status.textEdited">Edited the text.</x:String>
+  <x:String x:Key="err.LayerLocked.text">Text on a locked layer cannot be edited. Unlock the layer first.</x:String>
+  <x:String x:Key="dlg.editText.title">Edit Text</x:String>
+  <x:String x:Key="dlg.editText.ok">Apply</x:String>
+  <x:String x:Key="dlg.editText.layer">Layer: {layer}</x:String>
+  <x:String x:Key="dlg.editText.mtextNote">Multiline text allows content edits only.</x:String>
+  <x:String x:Key="dlg.editText.formatted">⚠ This is multiline text with formatting codes. The formatting codes are edited as they are. \P is a line break.</x:String>
+  <x:String x:Key="dlg.editText.errorLen10000">Enter no more than 10,000 characters.</x:String>
+  <x:String x:Key="dlg.addText.title">Add Text</x:String>
+  <x:String x:Key="dlg.addText.layer">Current layer: {layer}</x:String>
+  <x:String x:Key="dlg.addText.content">Text</x:String>
+  <x:String x:Key="dlg.addText.height">Text height</x:String>
+  <x:String x:Key="dlg.addText.style">Text style</x:String>
+  <x:String x:Key="dlg.addText.angle">Angle</x:String>
+  <x:String x:Key="dlg.addText.angle.horizontal">Horizontal</x:String>
+  <x:String x:Key="dlg.addText.angle.vertical">Vertical</x:String>
+  <x:String x:Key="dlg.addText.angle.number">Angle (deg)</x:String>
+  <x:String x:Key="dlg.addText.fontUnknown">No font set</x:String>
+  <x:String x:Key="dlg.addText.color.hint">Default is BYLAYER (256). Range 0-256 (0 = BYBLOCK)</x:String>
+  <x:String x:Key="dlg.addText.lineBreakNote">Line breaks were replaced with a space. Only one line of text can be created.</x:String>
+  <x:String x:Key="dlg.addText.substituteNote">This app shows this style's font with a substitute font. In ZWCAD it appears in the original font.</x:String>
+  <x:String x:Key="dlg.addText.hangulNote">This style's font may not contain Korean characters, so it may look different in ZWCAD.</x:String>
 </ResourceDictionary>

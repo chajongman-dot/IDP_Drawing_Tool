@@ -40,12 +40,6 @@ public sealed class DialogService(Func<Window?> owner, IFolderOpener folders, Ap
         return model.Action;
     }
 
-    public async Task<bool> ShowTextEditAsync(TextEditViewModel model)
-    {
-        await ShowModal(new TextEditDialog(model));
-        return model.Accepted;
-    }
-
     public async Task<bool> ShowSettingsAsync(SettingsViewModel model)
     {
         await ShowModal(new SettingsDialog(model, ShowMessageAsync));
@@ -62,6 +56,12 @@ public sealed class DialogService(Func<Window?> owner, IFolderOpener folders, Ap
     {
         await ShowModal(new StyleDialog(model));
         return model.Applied;
+    }
+
+    public async Task<bool> ShowAddTextAsync(AddTextViewModel model)
+    {
+        await ShowModal(new AddTextDialog(model));
+        return model.Accepted;
     }
 
     public Task ShowHelpAsync(HelpViewModel model) => ShowModal(new HelpDialog(model, () => folders.Open(paths.LogDirectory)));

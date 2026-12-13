@@ -75,7 +75,7 @@
   <x:String x:Key="tip.editbar.format">{name} ({key})</x:String>
   <x:String x:Key="tip.editbar.zoomBusy">편집 명령을 끝내거나 Esc로 취소하면 사용할 수 있습니다.</x:String>
   <x:String x:Key="tip.editbar.needSelection">먼저 객체를 선택하세요.</x:String>
-  <x:String x:Key="tip.editbar.needTextSelection">문자 1개를 선택하면 사용할 수 있습니다.</x:String>
+  <x:String x:Key="tip.editbar.needTextSelection">문자 하나만 선택하세요.</x:String>
   <x:String x:Key="tip.editbar.layoutBlocked">배치 보기에서는 편집할 수 없습니다. 모형 탭으로 이동하세요.</x:String>
   <x:String x:Key="editbar.title">편집 도구 막대</x:String>
   <x:String x:Key="tip.readOnlyBadge">이유 보기</x:String>
@@ -92,6 +92,8 @@
   <x:String x:Key="status.zoomLimitOut">더 이상 축소할 수 없습니다.</x:String>
   <x:String x:Key="status.snapOn">스냅 켜짐(끝점·중점)</x:String>
   <x:String x:Key="status.snapOff">스냅 꺼짐</x:String>
+  <x:String x:Key="prompt.dragMove">끌어서 이동: ΔX {dx}, ΔY {dy} (Esc 취소)</x:String>
+  <x:String x:Key="status.dragMoveSkipped">잠긴 레이어 등으로 {n}개를 제외하고 {m}개를 이동했습니다.</x:String>
   <x:String x:Key="prompt.idle">객체를 선택하세요</x:String>
   <x:String x:Key="prompt.measureDistance1">거리 · 첫 점을 지정하세요</x:String>
   <x:String x:Key="prompt.measureDistance2">거리 · 두 번째 점을 지정하세요</x:String>
@@ -129,7 +131,6 @@
   <x:String x:Key="tool.move">이동</x:String>
   <x:String x:Key="tool.copy">복사</x:String>
   <x:String x:Key="tool.line">선</x:String>
-  <x:String x:Key="tool.editText">문자 내용 수정</x:String>
   <x:String x:Key="tool.changeLayer">레이어 변경</x:String>
   <x:String x:Key="tool.undo">실행 취소</x:String>
   <x:String x:Key="tool.redo">다시 실행</x:String>
@@ -274,7 +275,6 @@
   <x:String x:Key="menu.edit.move">이동</x:String>
   <x:String x:Key="menu.edit.copy">복사</x:String>
   <x:String x:Key="menu.edit.line">선</x:String>
-  <x:String x:Key="menu.edit.editText">문자 내용 수정</x:String>
   <x:String x:Key="menu.edit.changeLayer">레이어 변경…</x:String>
   <x:String x:Key="menu.compare">비교(_C)</x:String>
   <x:String x:Key="menu.compare.setup">비교…</x:String>
@@ -517,16 +517,6 @@
   <x:String x:Key="s8.snapMidpoint">중점</x:String>
   <x:String x:Key="s8.recentCleared">최근 파일 목록을 지웠습니다.</x:String>
 
-  <x:String x:Key="s10.title">문자 내용 수정</x:String>
-  <x:String x:Key="s10.titleRaw">문자 내용 수정 (원문)</x:String>
-  <x:String x:Key="s10.kindLine">종류 {kind} · 레이어 {layer}</x:String>
-  <x:String x:Key="s10.note">위치·높이·글꼴·레이어는 바뀌지 않습니다.</x:String>
-  <x:String x:Key="s10.formatted">⚠ 서식 코드가 들어 있는 여러 줄 문자입니다. 서식 코드를 그대로 편집합니다. \P는 줄바꿈입니다.</x:String>
-  <x:String x:Key="s10.errorEmpty">내용을 입력하세요.</x:String>
-  <x:String x:Key="s10.errorLen256">256자까지 입력할 수 있습니다.</x:String>
-  <x:String x:Key="s10.errorLen10000">10,000자까지 입력할 수 있습니다.</x:String>
-  <x:String x:Key="s10.kindText">문자(TEXT)</x:String>
-  <x:String x:Key="s10.kindMText">여러 줄 문자(MTEXT)</x:String>
 
   <x:String x:Key="s11.tab.limits">표시 제한 안내</x:String>
   <x:String x:Key="s11.tab.shortcuts">단축키</x:String>
@@ -559,8 +549,8 @@
   <x:String x:Key="shortcut.17">편집|실행 취소 / 다시 실행|Ctrl+Z / Ctrl+Y, Ctrl+Shift+Z|S-4</x:String>
   <x:String x:Key="shortcut.18">편집|삭제|Delete|S-4</x:String>
   <x:String x:Key="shortcut.19">편집|이동 / 복사 / 선|M / C / L|S-4</x:String>
-  <x:String x:Key="shortcut.20">편집|회전 / 원 / 호|R / O / A|S-4</x:String>
-  <x:String x:Key="shortcut.21">편집|문자 내용 수정|F2, 문자 두 번 클릭|S-4</x:String>
+  <x:String x:Key="shortcut.20">편집|회전 / 원 / 호 / 문자 추가|R / O / A / T|S-4</x:String>
+  <x:String x:Key="shortcut.21">편집|문자 수정|F2, 문자 두 번 클릭|S-4</x:String>
   <x:String x:Key="shortcut.22">편집|레이어 변경|Ctrl+L|S-4</x:String>
   <x:String x:Key="shortcut.23">편집|색·선종류 (창)|Ctrl+Shift+L|S-4</x:String>
   <x:String x:Key="shortcut.24">편집|확인(선택 끝내기, 선 그리기 끝내기, 입력 확정)|Enter|S-4</x:String>
@@ -714,4 +704,38 @@
   <x:String x:Key="tip.toolbar.nextDiff">다음 차이 (F8)</x:String>
   <x:String x:Key="tip.toolbar.export">CSV로 내보내기… (Ctrl+E)</x:String>
   <x:String x:Key="tip.toolbar.close">비교 닫기 (Ctrl+W)</x:String>
+  <!-- 문자 추가(F-31, S-13, ui-guide 11.3c) -->
+  <x:String x:Key="tool.text">문자 추가·수정</x:String>
+  <x:String x:Key="menu.edit.text">문자 추가·수정…</x:String>
+  <x:String x:Key="prompt.textDialog">문자 추가 · 문자 내용과 설정을 입력하세요</x:String>
+  <x:String x:Key="prompt.textPosition">문자 추가 · 문자를 넣을 위치를 지정하세요</x:String>
+  <x:String x:Key="err.NoTextStyle">사용할 수 있는 문자 스타일이 없습니다.</x:String>
+  <x:String x:Key="err.TextEmpty">문자 내용을 입력하세요.</x:String>
+  <x:String x:Key="err.TextTooLong">문자는 256자까지 입력할 수 있습니다.</x:String>
+  <x:String x:Key="err.InvalidHeight">문자 크기가 올바르지 않습니다. 0보다 크고 1,000,000 이하여야 합니다.</x:String>
+  <x:String x:Key="err.TextStyleNotFound">선택한 문자 스타일이 도면에 없습니다. 목록에서 다시 고르세요.</x:String>
+  <x:String x:Key="status.textAdded">문자를 추가했습니다.</x:String>
+  <x:String x:Key="status.textNoChange">변경 없음. 문자는 그대로입니다.</x:String>
+  <x:String x:Key="status.textEdited">문자를 수정했습니다.</x:String>
+  <x:String x:Key="err.LayerLocked.text">잠긴 레이어의 문자는 수정할 수 없습니다. 레이어 잠금을 풀어 주세요.</x:String>
+  <x:String x:Key="dlg.editText.title">문자 수정</x:String>
+  <x:String x:Key="dlg.editText.ok">수정</x:String>
+  <x:String x:Key="dlg.editText.layer">레이어: {layer}</x:String>
+  <x:String x:Key="dlg.editText.mtextNote">여러 줄 문자는 내용만 수정할 수 있습니다.</x:String>
+  <x:String x:Key="dlg.editText.formatted">⚠ 서식 코드가 들어 있는 여러 줄 문자입니다. 서식 코드를 그대로 편집합니다. \P는 줄바꿈입니다.</x:String>
+  <x:String x:Key="dlg.editText.errorLen10000">10,000자까지 입력할 수 있습니다.</x:String>
+  <x:String x:Key="dlg.addText.title">문자 추가</x:String>
+  <x:String x:Key="dlg.addText.layer">현재 레이어: {layer}</x:String>
+  <x:String x:Key="dlg.addText.content">문자 내용</x:String>
+  <x:String x:Key="dlg.addText.height">문자 크기(높이)</x:String>
+  <x:String x:Key="dlg.addText.style">문자 스타일</x:String>
+  <x:String x:Key="dlg.addText.angle">각도</x:String>
+  <x:String x:Key="dlg.addText.angle.horizontal">수평</x:String>
+  <x:String x:Key="dlg.addText.angle.vertical">수직</x:String>
+  <x:String x:Key="dlg.addText.angle.number">각도(도)</x:String>
+  <x:String x:Key="dlg.addText.fontUnknown">글꼴 지정 없음</x:String>
+  <x:String x:Key="dlg.addText.color.hint">기본은 BYLAYER(256)입니다. 0~256 (0 = BYBLOCK)</x:String>
+  <x:String x:Key="dlg.addText.lineBreakNote">줄바꿈은 공백 하나로 바꿨습니다. 문자는 한 줄만 만들 수 있습니다.</x:String>
+  <x:String x:Key="dlg.addText.substituteNote">이 스타일의 글꼴은 이 앱에서 대체 글꼴로 표시됩니다. 저장하면 ZWCAD에서는 원래 글꼴로 보입니다.</x:String>
+  <x:String x:Key="dlg.addText.hangulNote">이 스타일의 글꼴은 한글을 담지 못할 수 있어 ZWCAD에서는 다르게 보일 수 있습니다.</x:String>
 </ResourceDictionary>

@@ -222,7 +222,7 @@ public class OpenFlowTests
         var notice = Assert.Single(h.Vm.Notices, n => n.AutomationId == "S4.Notice.ReadOnly");
         Assert.Equal(Strings.Get("notice.readOnly.HandleSeedInvalid"), notice.Text);
         Assert.NotNull(h.FindOrNull<Avalonia.Controls.Button>("S4.Notice.ReadOnly.Details"));
-        foreach (var id in new[] { "Save", "Delete", "Move", "Copy", "Line", "EditText", "ChangeLayer", "Undo", "Redo", "CurrentLayer" })
+        foreach (var id in new[] { "Save", "Delete", "Move", "Copy", "Line", "Text", "ChangeLayer", "Undo", "Redo", "CurrentLayer" })
         {
             var c = h.Find<Avalonia.Controls.Control>((id is "Save" or "CurrentLayer" ? "S4.Toolbar." : "S4.EditBar.") + id);
             Assert.False(c.IsEnabled, id);

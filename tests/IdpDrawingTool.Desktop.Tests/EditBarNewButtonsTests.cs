@@ -16,7 +16,7 @@ namespace IdpDrawingTool.Desktop.Tests;
 /// <summary>편집 도구 막대 15단추(S-4, AC-115·AC-173~AC-176): 신규 5단추(원·호·회전·색선종류·구역 확대)와 막대 스크롤. 가상 도면만 쓴다.</summary>
 public class EditBarNewButtonsTests
 {
-    private static readonly string[] Order = ["Select", "Line", "Circle", "Arc", "Move", "Copy", "Rotate", "Delete", "EditText", "ChangeLayer", "Style", "Undo", "Redo", "ZoomWindow", "Snap"];
+    private static readonly string[] Order = ["Select", "Line", "Circle", "Arc", "Text", "Move", "Copy", "Rotate", "Delete", "ChangeLayer", "Style", "Undo", "Redo", "ZoomWindow", "Snap"];
 
     private static async Task<Harness> OpenedAsync(ReadOnlyReason? readOnly = null, DwgVersion version = DwgVersion.AC1032)
     {
@@ -54,7 +54,7 @@ public class EditBarNewButtonsTests
         Assert.Equal(5, seps.Count);
         Assert.Equal(20, items.Count);
         Assert.Equal(2, ((StackPanel)panel).Spacing);
-        // 그룹 크기: 1 / 3 / 4 / 3 / 2 / 2
+        // 그룹 크기: 1 / 4 / 4 / 2 / 2 / 2 (문자 추가·수정 단추 하나, 15단추)
         var sizes = new List<int>();
         var run = 0;
         foreach (var it in items)
@@ -71,7 +71,7 @@ public class EditBarNewButtonsTests
         }
 
         sizes.Add(run);
-        Assert.Equal([1, 3, 4, 3, 2, 2], sizes);
+        Assert.Equal([1, 4, 4, 2, 2, 2], sizes);
         Assert.Equal(Order, items.OfType<Button>().Select(b => Avalonia.Automation.AutomationProperties.GetAutomationId(b)![("S4.EditBar.".Length)..]).ToList());
         Assert.All(Order, n => Assert.Equal(32, Btn(h, n).Bounds.Width));
     }
@@ -93,10 +93,18 @@ public class EditBarNewButtonsTests
         Assert.Equal(40, h.Find<Border>("S4.EditBar").Bounds.Width);
         Assert.All(Order, n => Assert.Equal(32, Btn(h, n).Bounds.Height));
 
-        // 알림 띠 없음: 필요 높이 571 <= 가용, 스크롤 없음.
+        // 15단추(문자 추가·수정 단일 단추): 필요 높이는 15단추 480 + 구분선 45 + 간격 38 + 여백 8 = 571. 1024×680 최소 창에서는 알림 띠 0줄이어도 스크롤이 생기지만
+        // 모든 단추가 스크롤로 닿는다(AC-200). 창이 충분히 크면 스크롤 없이 다 들어온다.
+        Assert.InRange(scroll.Extent.Height, 560, 585);
+        h.Window.Height = 800;
+        Harness.Pump();
         Assert.True(scroll.Extent.Height <= scroll.Viewport.Height + 0.5, $"{scroll.Extent.Height} vs {scroll.Viewport.Height}");
-        // 필요 높이는 ui-guide 계산 571 + StackPanel 간격이 구분선 앞뒤에 더 붙는 만큼(실측 584). 590 안에는 들어온다.
-        Assert.InRange(scroll.Extent.Height, 571, 590);
+        h.Window.Height = 680;
+        Harness.Pump();
+        scroll.ScrollToEnd();
+        Harness.Pump();
+        var last = Btn(h, "Snap");
+        Assert.InRange(last.TranslatePoint(new Point(0, last.Bounds.Height), scroll)!.Value.Y, 0, scroll.Viewport.Height + 0.5);
 
         // 알림 3줄: 막대가 잘리지 않고 스크롤로 마지막(스냅)까지 도달한다.
         Notices(h, 3);

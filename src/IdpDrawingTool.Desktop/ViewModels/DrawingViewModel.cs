@@ -139,6 +139,11 @@ public sealed partial class DrawingViewModel : ViewModelBase
     /// </summary>
     public bool StartZoomWindow()
     {
+        if (IsDragMoving)
+        {
+            return false; // 끌기 중에는 Esc만 받는다.
+        }
+
         if (ZoomTool.CanStart)
         {
             Measure.Cancel();
@@ -254,7 +259,7 @@ public sealed partial class DrawingViewModel : ViewModelBase
         set => _needsInitialFit = value;
     }
 
-    public string Prompt => Edit.IsActive ? Edit.PromptText : Strings.Get(ZoomTool.PromptKey ?? Measure.PromptKey);
+    public string Prompt => DragPrompt ?? (Edit.IsActive ? Edit.PromptText : Strings.Get(ZoomTool.PromptKey ?? Measure.PromptKey));
 
     public string SelectionText => Strings.Format("status.selectionCount", ("n", Session.Selection.Count));
 
@@ -324,6 +329,9 @@ public sealed partial class DrawingViewModel : ViewModelBase
         StaticInvalidated?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>객체 하나의 표시 목록(문자 추가 미리보기). 모델에 넣지 않는다.</summary>
+    public DisplayList BuildPreviewDisplay(Entity entity) => DisplayListBuilder.BuildSingle(Model, _fonts, _metrics, entity);
+
     public void ZoomExtents() => Viewport.ZoomExtents(Display.Extents);
 
     public void ShowAllLayers() => Visibility.ShowAll();
@@ -355,7 +363,7 @@ public sealed partial class DrawingViewModel : ViewModelBase
     {
         CursorWorld = world;
         SnapResult? snap = null;
-        if (world is { } w && (Measure.NeedsPoint || Edit.NeedsPoint) && SnapModes != SnapModes.None)
+        if (world is { } w && (Measure.NeedsPoint || Edit.NeedsPoint || IsDragMoving) && SnapModes != SnapModes.None)
         {
             snap = Snapper.Find(w, Viewport.ToWorldLength(10), SnapModes, DisplayFilter());
         }
@@ -462,6 +470,12 @@ public sealed partial class DrawingViewModel : ViewModelBase
     /// <summary>Esc: 측정 중이면 측정 취소, 아니면 선택 해제(AC-26).</summary>
     public void Escape()
     {
+        if (IsDragMoving)
+        {
+            CancelDragMove(); // 끌기 이동 중 Esc는 끌기만 취소한다(선택 유지, AC-248).
+            return;
+        }
+
         if (ZoomTool.IsActive)
         {
             ZoomTool.Cancel(); // 구역 확대 중 Esc는 구역 확대만 취소한다(선택 유지, AC-165). 저장 중에도 보기 기능이라 취소된다.
@@ -496,6 +510,11 @@ public sealed partial class DrawingViewModel : ViewModelBase
     /// <summary>선택 삭제(AC-89). 확인 대화상자 없음(실행 취소 가능).</summary>
     public bool DeleteSelection()
     {
+        if (IsDragMoving)
+        {
+            return false; // 끌기 중에는 Esc만 받는다.
+        }
+
         if (!IsEditAllowed)
         {
             NotifyEditBlocked();
@@ -521,6 +540,11 @@ public sealed partial class DrawingViewModel : ViewModelBase
 
     public bool Undo()
     {
+        if (IsDragMoving)
+        {
+            return false; // 끌기 중에는 Esc만 받는다.
+        }
+
         if (!IsEditAllowed)
         {
             NotifyEditBlocked();
@@ -533,6 +557,11 @@ public sealed partial class DrawingViewModel : ViewModelBase
 
     public bool Redo()
     {
+        if (IsDragMoving)
+        {
+            return false; // 끌기 중에는 Esc만 받는다.
+        }
+
         if (!IsEditAllowed)
         {
             NotifyEditBlocked();
@@ -637,6 +666,11 @@ public sealed partial class DrawingViewModel : ViewModelBase
     /// <summary>선택 한 개가 문자일 때만 수정 요청(F2).</summary>
     public bool RequestTextEdit()
     {
+        if (IsDragMoving)
+        {
+            return false; // 끌기 중에는 Esc만 받는다.
+        }
+
         if (!IsEditAllowed)
         {
             NotifyEditBlocked();

@@ -174,21 +174,62 @@ public class EditSaveTests
     }
 
     [Fact]
-    [Trait("AC", "AC-97")]
-    public async Task AC97_text_edit_including_korean_is_saved()
+    [Trait("AC", "AC-241")]
+    [Trait("AC", "AC-238")]
+    public async Task AC241_text_edit_including_korean_and_properties_is_saved()
     {
         using var c = await Ctx.Create(Fixtures.Basic());
         var text = Pick<TextEntity>(c, 1);
         var mtext = Pick<MTextEntity>(c, 1);
-        ExecOk(c, new EditTextCommand(text, "수정된 문자 Edited 123"));
+        var beforeText = (TextEntity)c.Model.Find(text)!;
+        ExecOk(c, new EditTextCommand(text, "수정된 문자 Edited 123", 7.5, null, 1, Math.PI / 3));
         ExecOk(c, new EditTextCommand(mtext, "수정된 여러 줄\\P둘째 줄 Edited"));
 
         var save = await c.Save();
 
         Assert.IsType<SaveResult.Success>(save);
         var reopened = await c.Reopen();
-        Assert.Equal("수정된 문자 Edited 123", ((TextEntity)reopened.Model.Find(text)!).Text);
+        var back = (TextEntity)reopened.Model.Find(text)!;
+        Assert.Equal("수정된 문자 Edited 123", back.Text);
+        Assert.Equal(7.5, back.Height, 6);
+        Assert.Equal(Math.PI / 3, back.Rotation, 6);
+        Assert.Equal(CadColor.FromAci(1), back.Color);
+        Assert.Equal((beforeText.Insert, beforeText.Layer, beforeText.Style), (back.Insert, back.Layer, back.Style));
         Assert.Equal("수정된 여러 줄\\P둘째 줄 Edited", ((MTextEntity)reopened.Model.Find(mtext)!).RawText);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-241")]
+    [Trait("AC", "AC-235")]
+    public async Task AC241_move_and_layer_change_of_existing_text_keep_height_and_non_standard_style()
+    {
+        var cad = Fixtures.Basic();
+        var style = new ACadSharp.Tables.TextStyle("ST_KR") { Filename = "malgun.ttf" };
+        cad.TextStyles.Add(style);
+        cad.Entities.Add(new ACadSharp.Entities.TextEntity
+        {
+            Value = "스타일 보존",
+            InsertPoint = new CSMath.XYZ(200, 200, 0),
+            Height = 13.25,
+            Style = style,
+        });
+        using var c = await Ctx.Create(cad);
+        var handle = c.Of<TextEntity>().Last().Handle;
+        var before = (TextEntity)c.Model.Find(handle)!;
+        Assert.Equal("ST_KR", before.Style);
+        Assert.Equal(13.25, before.Height, 9);
+
+        ExecOk(c, new MoveCommand([handle], new Vector2(5, -7)));
+        ExecOk(c, new ChangeLayerCommand([handle], Fixtures.LayerOutline));
+
+        Assert.IsType<SaveResult.Success>(await c.Save());
+        var reopened = await c.Reopen();
+        var back = (TextEntity)reopened.Model.Find(handle)!;
+        Assert.Equal("ST_KR", back.Style);
+        Assert.Equal(13.25, back.Height, 9);
+        Assert.Equal(Fixtures.LayerOutline, back.Layer);
+        Assert.Equal(new Point2(205, 193), back.Insert);
+        Assert.Equal("스타일 보존", back.Text);
     }
 
     [Fact]

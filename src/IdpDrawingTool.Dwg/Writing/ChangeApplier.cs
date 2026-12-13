@@ -53,7 +53,7 @@ internal static class ChangeApplier
         ValidateLinetypes(cad, updates.Select(u => u.Core).Concat(creates));
         var pending = new HashSet<ulong>(doc.Edit.PendingSaveHandles.Where(h => !h.IsTemporary).Select(h => h.Value));
         var ctx = new WriteContext(session.Originals, pending);
-        var prepared = creates.Select(c => EntityWriter.Create(cad, c, ctx, FindCopySource(session, doc, c))).ToList();
+        var prepared = creates.Select(c => EntityWriter.Create(cad, c, ctx, FindCopySource(session, doc, c), doc.Edit.NewTexts.Contains(c.Handle))).ToList();
 
         // 2) 기존 객체 맞추기
         foreach (var (target, core) in updates)

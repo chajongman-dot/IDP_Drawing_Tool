@@ -30,6 +30,8 @@ public sealed partial class MainWindowViewModel
 
     public bool IsBarArcActive => Drawing?.Edit.Tool == EditTool.Arc;
 
+    public bool IsBarTextActive => Drawing?.Edit.Tool == EditTool.Text;
+
     // ---- 활성 조건(공통 조건은 IsEditEnabled, 여기는 선택 조건만 더한다) ----
 
     public bool IsBarDeleteEnabled => IsEditEnabled && Drawing is { } d && d.Session.Selection.Count > 0;
@@ -37,7 +39,8 @@ public sealed partial class MainWindowViewModel
     /// <summary>색·선종류 단추·메뉴: 편집 가능하고 선택이 있을 때만(눌림 표시는 없다, 창이 모달).</summary>
     public bool IsBarStyleEnabled => IsEditEnabled && Drawing is { } d && d.Session.Selection.Count > 0;
 
-    public bool IsBarEditTextEnabled => IsEditEnabled && Drawing is { } d && IsSingleTextSelected(d);
+    /// <summary>문자 추가·수정 단추·메뉴: 선택 없음(추가 모드) 또는 문자 1개(수정 모드)일 때만 활성. 2개 이상·다른 종류는 비활성+이유(AC-237).</summary>
+    public bool IsBarTextEnabled => IsEditEnabled && Drawing is { } d && (d.Session.Selection.Count == 0 || IsSingleTextSelected(d));
 
     private static bool IsSingleTextSelected(DrawingViewModel d) =>
         d.Session.Selection.Count == 1 && d.Model.Find(d.Session.Selection.Handles.First()) is TextEntity or MTextEntity;
@@ -58,11 +61,11 @@ public sealed partial class MainWindowViewModel
 
     public string BarArcTip => Tip("tool.arc", "A", CommonReason());
 
+    public string BarTextTip => Tip("tool.text", "T", CommonReason() ?? (IsBarTextEnabled ? null : Strings.Get("tip.editbar.needTextSelection")));
+
     public string BarStyleTip => Tip("tool.style", "Ctrl+Shift+L", CommonReason() ?? (IsBarStyleEnabled ? null : Strings.Get("tip.editbar.needSelection")));
 
     public string BarDeleteTip => Tip("tool.delete", "Delete", CommonReason() ?? (IsBarDeleteEnabled ? null : Strings.Get("tip.editbar.needSelection")));
-
-    public string BarEditTextTip => Tip("tool.editText", "F2", CommonReason() ?? (IsBarEditTextEnabled ? null : Strings.Get("tip.editbar.needTextSelection")));
 
     public string BarChangeLayerTip => Tip("tool.changeLayer", "Ctrl+L", CommonReason());
 
@@ -98,19 +101,20 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(IsBarRotateActive));
         OnPropertyChanged(nameof(IsBarCircleActive));
         OnPropertyChanged(nameof(IsBarArcActive));
+        OnPropertyChanged(nameof(IsBarTextActive));
+        OnPropertyChanged(nameof(BarTextTip));
         OnPropertyChanged(nameof(IsBarStyleEnabled));
         OnPropertyChanged(nameof(BarRotateTip));
         OnPropertyChanged(nameof(BarCircleTip));
         OnPropertyChanged(nameof(BarArcTip));
         OnPropertyChanged(nameof(BarStyleTip));
         OnPropertyChanged(nameof(IsBarDeleteEnabled));
-        OnPropertyChanged(nameof(IsBarEditTextEnabled));
+        OnPropertyChanged(nameof(IsBarTextEnabled));
         OnPropertyChanged(nameof(BarSelectTip));
         OnPropertyChanged(nameof(BarLineTip));
         OnPropertyChanged(nameof(BarMoveTip));
         OnPropertyChanged(nameof(BarCopyTip));
         OnPropertyChanged(nameof(BarDeleteTip));
-        OnPropertyChanged(nameof(BarEditTextTip));
         OnPropertyChanged(nameof(BarChangeLayerTip));
         OnPropertyChanged(nameof(BarUndoTip));
         OnPropertyChanged(nameof(BarRedoTip));

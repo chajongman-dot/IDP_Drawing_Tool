@@ -222,10 +222,6 @@ internal sealed class FakeDialogs : IDialogService
 
     public Func<SaveVersionViewModel, SaveVersionAction> OnSaveVersion { get; set; } = m => m.IsOverwriteVariant ? SaveVersionAction.Overwrite : SaveVersionAction.Overwrite;
 
-    public List<TextEditViewModel> TextEdits { get; } = [];
-
-    public Func<TextEditViewModel, bool> OnTextEdit { get; set; } = _ => false;
-
     public List<LayerPickerViewModel> LayerPickers { get; } = [];
 
     public Func<LayerPickerViewModel, string?> OnPickLayer { get; set; } = _ => null;
@@ -257,14 +253,6 @@ internal sealed class FakeDialogs : IDialogService
         return Task.FromResult(a);
     }
 
-    public Task<bool> ShowTextEditAsync(TextEditViewModel model)
-    {
-        TextEdits.Add(model);
-        var ok = OnTextEdit(model);
-        model.Accepted = ok;
-        return Task.FromResult(ok);
-    }
-
     public Task<string?> PickLayerAsync(LayerPickerViewModel model)
     {
         LayerPickers.Add(model);
@@ -293,6 +281,17 @@ internal sealed class FakeDialogs : IDialogService
     {
         Styles.Add(model);
         return Task.FromResult(OnStyle(model));
+    }
+
+    public List<AddTextViewModel> AddTexts { get; } = [];
+
+    /// <summary>문자 추가 입력 창 시험 동작: 모델을 채우고 <c>TryConfirm()</c>을 부른다. 기본은 취소.</summary>
+    public Func<AddTextViewModel, bool> OnAddText { get; set; } = _ => false;
+
+    public Task<bool> ShowAddTextAsync(AddTextViewModel model)
+    {
+        AddTexts.Add(model);
+        return Task.FromResult(OnAddText(model));
     }
 
     public Task ShowHelpAsync(HelpViewModel model)

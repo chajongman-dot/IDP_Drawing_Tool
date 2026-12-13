@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Input;
 using IdpDrawingTool.Core.Editing;
+using IdpDrawingTool.Core.Files;
 using IdpDrawingTool.Core.Model;
 using IdpDrawingTool.Desktop.Services;
 
@@ -41,6 +42,7 @@ public sealed partial class MainWindowViewModel
         d.PropertyChanged += OnDrawingPropertyChanged;
         d.TextEditRequested += OnTextEditRequested;
         d.Edit.LayerPickRequested += OnLayerPickRequested;
+        d.Edit.TextInputRequested += OnTextInputRequested;
         d.CurrentLayerOffRequested += OnCurrentLayerOff;
         d.Edit.Changed += OnBarStateChanged;
         d.Measure.Changed += OnBarStateChanged;
@@ -55,6 +57,7 @@ public sealed partial class MainWindowViewModel
         d.PropertyChanged -= OnDrawingPropertyChanged;
         d.TextEditRequested -= OnTextEditRequested;
         d.Edit.LayerPickRequested -= OnLayerPickRequested;
+        d.Edit.TextInputRequested -= OnTextInputRequested;
         d.CurrentLayerOffRequested -= OnCurrentLayerOff;
         d.Edit.Changed -= OnBarStateChanged;
         d.Measure.Changed -= OnBarStateChanged;
@@ -102,10 +105,22 @@ public sealed partial class MainWindowViewModel
         _ = d.Edit.Start(t);
     }
 
+    /// <summary>문자 추가·수정 진입(막대 단추·메뉴·F2): 선택 없음 = 추가 모드, 문자 1개 = 수정 모드, 그 밖은 안내(AC-233·AC-237). 단축키 T는 이 명령이 아니라 항상 추가 모드(<see cref="StartEdit"/>).</summary>
     [RelayCommand]
     private void EditText()
     {
-        if (Drawing is { } d && !d.RequestTextEdit() && d.IsEditAllowed)
+        if (Drawing is not { } d)
+        {
+            return;
+        }
+
+        if (d.IsEditAllowed && d.Session.Selection.Count == 0)
+        {
+            _ = d.Edit.Start(EditTool.Text);
+            return;
+        }
+
+        if (!d.RequestTextEdit() && d.IsEditAllowed)
         {
             SetStatus(LocalizedText.Of("status.selectOneText"));
         }
@@ -157,6 +172,33 @@ public sealed partial class MainWindowViewModel
 
     private void OnLayerPickRequested(object? sender, EventArgs e) => _ = RunSafeAsync(PickLayerForSelectionAsync);
 
+    private void OnTextInputRequested(object? sender, EventArgs e) => _ = RunSafeAsync(RunAddTextInputAsync);
+
+    /// <summary>문자 추가(F-31) 입력 창을 띄운다. [확인]이면 위치 지정 단계로, 취소·닫기면 명령을 취소한다(도면 불변, AC-224).</summary>
+    public async Task RunAddTextInputAsync()
+    {
+        if (Drawing is not { } d || d.Edit.Stage != EditStage.TextDialog)
+        {
+            return;
+        }
+
+        var model = d.Edit.CreateTextDialogModel();
+        var accepted = await _dialogs.ShowAddTextAsync(model);
+        if (!ReferenceEquals(Drawing, d) || d.Edit.Stage != EditStage.TextDialog)
+        {
+            return; // 그 사이 다른 명령으로 바뀌었다.
+        }
+
+        if (accepted && model.Draft is { } draft)
+        {
+            _ = d.Edit.ConfirmTextDraft(draft);
+        }
+        else
+        {
+            d.Edit.Cancel();
+        }
+    }
+
     private async Task RunSafeAsync(Func<Task> work)
     {
         try
@@ -170,15 +212,10 @@ public sealed partial class MainWindowViewModel
         }
     }
 
+    /// <summary>문자 수정 모드(F-31): S-13을 선택한 문자의 현재 값으로 채워 연다. 바뀐 속성만 한 번의 실행 취소 단계로 적용한다(AC-235).</summary>
     public async Task EditTextAsync(Handle handle)
     {
         if (Drawing is not { } d || d.Model.Find(handle) is not ({ } e and (TextEntity or MTextEntity)))
-        {
-            return;
-        }
-
-        var model = new TextEditViewModel(e);
-        if (!await _dialogs.ShowTextEditAsync(model) || !model.IsChanged)
         {
             return;
         }
@@ -189,11 +226,50 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        var result = d.Session.Stack.Execute(new EditTextCommand(handle, model.Result));
+        if (d.Model.IsLayerLocked(e.Layer))
+        {
+            SetStatus(LocalizedText.Of("err.LayerLocked.text"));
+            return;
+        }
+
+        var model = new AddTextViewModel(d.Model, d.Fonts, e, d.Edit.HangulAdvised);
+        var accepted = await _dialogs.ShowAddTextAsync(model);
+        if (!accepted || model.Change is not { } change || !ReferenceEquals(Drawing, d))
+        {
+            return;
+        }
+
+        if (!change.HasChanges)
+        {
+            SetStatus(LocalizedText.Of("status.textNoChange"));
+            return;
+        }
+
+        if (!d.IsEditAllowed)
+        {
+            d.NotifyEditBlocked();
+            return;
+        }
+
+        var result = d.Session.Stack.Execute(new EditTextCommand(
+            handle, change.Content, change.Height, change.StyleName, change.ColorIndex,
+            change.AngleDegrees is { } a ? TextInputRules.NormalizeAngleRad(a) : null));
         if (!result.IsSuccess)
         {
-            SetStatus(LocalizedText.Of("error.Unexpected"));
+            SetStatus(LocalizedText.Of(result.Error switch
+            {
+                ErrorCode.NoChange => "status.textNoChange",
+                ErrorCode.EmptyTarget => "err.LayerLocked.text",
+                ErrorCode.TextEmpty => "err.TextEmpty",
+                ErrorCode.TextTooLong => "err.TextTooLong",
+                ErrorCode.InvalidHeight => "err.InvalidHeight",
+                _ => "error.Unexpected",
+            }));
+            return;
         }
+
+        d.Session.Selection.Set([handle]);
+        SetStatus(LocalizedText.Of("status.textEdited"));
     }
 
     public async Task PickLayerForSelectionAsync()

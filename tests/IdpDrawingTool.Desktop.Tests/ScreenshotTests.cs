@@ -2,6 +2,8 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using IdpDrawingTool.Core.Geometry;
 using IdpDrawingTool.Core.Model;
+using IdpDrawingTool.Desktop.Services;
+using IdpDrawingTool.Desktop.ViewModels;
 
 namespace IdpDrawingTool.Desktop.Tests;
 
@@ -67,5 +69,77 @@ public class ScreenshotTests
         d.UpdateCursor(new Point2(60.2, 12));
         await SaveAsync(h, "S-4-editing.png");
         Assert.True(d.Edit.IsActive);
+    }
+
+    private static DrawingModel TextCaptureModel()
+    {
+        var m = Sample.Model(
+            [Sample.Line(1, 0, 0, 80, 0), Sample.Line(2, 0, 0, 0, 50), Sample.Line(3, 80, 0, 80, 50), Sample.Line(4, 0, 50, 80, 50)],
+            styles:
+            [
+                new TextStyle("Standard", null, null, null, 1, 0),
+                new TextStyle("ST_KR", "malgun.ttf", null, "맑은 고딕", 1, 0),
+                new TextStyle("ST_SHX", "simplex.shx", "hanguldb.shx", null, 1, 0),
+            ]);
+        m.CurrentTextStyleName = "ST_KR";
+        return m;
+    }
+
+    [AvaloniaTheory]
+    [InlineData(AppLanguage.Ko, "S-13-add-text-ko.png")]
+    [InlineData(AppLanguage.En, "S-13-add-text-en.png")]
+    [Trait("AC", "AC-228")]
+    [Trait("AC", "AC-230")]
+    public async Task S13_Capture_AddTextWindow(AppLanguage lang, string file)
+    {
+        var h = Harness.Create();
+        using var host = h;
+        await h.Vm.OpenPathAsync(h.OpenFake("샘플-도면.dwg", Sample.Doc(TextCaptureModel())));
+        h.Localization.Set(lang);
+        var vm = h.Vm.Drawing!.Edit.CreateTextDialogModel();
+        vm.Content = "가상 도면 주석 ABC 123";
+        vm.HeightText = "3.5";
+        var window = new IdpDrawingTool.Desktop.Views.AddTextDialog(vm);
+        window.Show();
+        Harness.Pump();
+        var dir = Environment.GetEnvironmentVariable("IDP_CAPTURE_DIR");
+        for (var i = 0; i < 6; i++)
+        {
+            Harness.Pump();
+            window.CaptureRenderedFrame()?.Dispose();
+            await Task.Delay(20);
+        }
+
+        if (!string.IsNullOrEmpty(dir))
+        {
+            Directory.CreateDirectory(dir);
+            using var frame = window.CaptureRenderedFrame()!;
+            frame.Save(Path.Combine(dir, file));
+        }
+
+        Assert.True(window.Bounds.Height <= 620 && window.Bounds.Width <= 560, window.Bounds.ToString()); // 1024×680 창 안에 들어간다.
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-217")]
+    public async Task S4_Capture_AddTextPreview()
+    {
+        var h = Harness.Create();
+        using var host = h;
+        await h.Vm.OpenPathAsync(h.OpenFake("샘플-도면.dwg", Sample.Doc(TextCaptureModel())));
+        var d = h.Vm.Drawing!;
+        h.Dialogs.OnAddText = m =>
+        {
+            m.Content = "가상 도면 주석 ABC 123";
+            m.HeightText = "6";
+            m.AciText = "1";
+            m.AngleText = "20";
+            return m.TryConfirm();
+        };
+        h.Vm.StartEditCommand.Execute("Text");
+        d.UpdateCursor(new Point2(15, 20));
+        await SaveAsync(h, "S-4-add-text-preview.png");
+        Assert.Equal(EditStage.TextPosition, d.Edit.Stage);
     }
 }

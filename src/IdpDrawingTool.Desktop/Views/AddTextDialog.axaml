@@ -1,0 +1,162 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:IdpDrawingTool.Desktop.ViewModels"
+        x:Class="IdpDrawingTool.Desktop.Views.AddTextDialog"
+        x:DataType="vm:AddTextViewModel"
+        Title="{Binding Title}"
+        Width="560" SizeToContent="Height" MaxHeight="620" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BrushSurface}"
+        AutomationProperties.AutomationId="S13.AddText">
+  <Window.Resources>
+    <DataTemplate x:Key="PaletteCell" x:DataType="vm:PaletteItem">
+      <Button Width="14" Height="14" Padding="0" MinHeight="14" MinWidth="14" BorderThickness="0" Tag="{Binding Aci}" Click="OnPaletteClick"
+              ToolTip.Tip="{Binding Name}" AutomationProperties.Name="{Binding Name}" AutomationProperties.AutomationId="{Binding AutomationId}">
+        <Grid ColumnDefinitions="*,*" Width="14" Height="14">
+          <Rectangle Fill="{Binding Left}" />
+          <Rectangle Grid.Column="1" Fill="{Binding Right}" />
+        </Grid>
+      </Button>
+    </DataTemplate>
+  </Window.Resources>
+  <StackPanel Margin="{DynamicResource Pad4}" Spacing="{DynamicResource Space2}">
+    <TextBlock Classes="muted" Text="{Binding LayerLine}" AutomationProperties.AutomationId="S13.AddText.Layer" />
+
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding IsMText}">
+      <Path Classes="sicon info" />
+      <TextBlock Text="{Binding MTextNote}" TextWrapping="Wrap" MaxWidth="500"
+                 AutomationProperties.AutomationId="S13.AddText.MTextNote" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+    <TextBlock Text="{Binding FormattedWarning}" TextWrapping="Wrap" MaxWidth="500" IsVisible="{Binding IsRawMode}" Foreground="{DynamicResource BrushWarning}"
+               AutomationProperties.AutomationId="S13.AddText.FormattedWarning" />
+
+    <!-- 내용 -->
+    <TextBlock Text="{DynamicResource dlg.addText.content}" FontWeight="SemiBold" />
+    <TextBox Name="ContentBox" Text="{Binding Content, Mode=TwoWay}" AcceptsReturn="False" TextWrapping="NoWrap"
+             KeyDown="OnContentKeyDown"
+             AutomationProperties.Name="{DynamicResource dlg.addText.content}" AutomationProperties.AutomationId="S13.AddText.Content" />
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding ContentError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <Path Classes="sicon danger" />
+      <TextBlock Text="{Binding ContentError}" Foreground="{DynamicResource BrushDanger}" TextWrapping="Wrap" MaxWidth="500"
+                 AutomationProperties.AutomationId="S13.AddText.Content.Error" AutomationProperties.LiveSetting="Assertive" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding LineBreakNote}">
+      <Path Classes="sicon info" />
+      <TextBlock Text="{DynamicResource dlg.addText.lineBreakNote}" TextWrapping="Wrap" MaxWidth="500"
+                 AutomationProperties.AutomationId="S13.AddText.Content.Note" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+
+    <StackPanel Spacing="{DynamicResource Space2}" IsEnabled="{Binding AttributesEnabled}" AutomationProperties.AutomationId="S13.AddText.Attributes">
+    <!-- 높이 -->
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space2}">
+      <TextBlock Text="{DynamicResource dlg.addText.height}" FontWeight="SemiBold" VerticalAlignment="Center" />
+      <TextBox Width="96" FontFamily="{DynamicResource FontMono}" Text="{Binding HeightText, Mode=TwoWay}"
+               AutomationProperties.Name="{DynamicResource dlg.addText.height}" AutomationProperties.AutomationId="S13.AddText.Height" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding HeightError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <Path Classes="sicon danger" />
+      <TextBlock Text="{Binding HeightError}" Foreground="{DynamicResource BrushDanger}" TextWrapping="Wrap" MaxWidth="500"
+                 AutomationProperties.AutomationId="S13.AddText.Height.Error" AutomationProperties.LiveSetting="Assertive" />
+    </StackPanel>
+
+    <!-- 문자 스타일 -->
+    <TextBlock Text="{DynamicResource dlg.addText.style}" FontWeight="SemiBold" />
+    <ListBox Height="96" ItemsSource="{Binding Styles}" SelectedItem="{Binding SelectedStyle, Mode=TwoWay}" TextSearch.TextBinding="{ReflectionBinding Name}"
+             AutomationProperties.Name="{DynamicResource dlg.addText.style}" AutomationProperties.AutomationId="S13.AddText.Style">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:TextStyleItem">
+          <TextBlock Text="{Binding Display}" AutomationProperties.AutomationId="{Binding AutomationId}" AutomationProperties.Name="{Binding Display}" />
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding SubstituteNote}">
+      <Path Classes="sicon info" />
+      <TextBlock Text="{DynamicResource dlg.addText.substituteNote}" TextWrapping="Wrap" MaxWidth="500"
+                 AutomationProperties.AutomationId="S13.AddText.Style.Note" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding HangulNote}">
+      <Path Classes="sicon warning" />
+      <TextBlock Text="{DynamicResource dlg.addText.hangulNote}" TextWrapping="Wrap" MaxWidth="500"
+                 AutomationProperties.AutomationId="S13.AddText.Style.HangulNote" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+
+    <!-- 색 -->
+    <TextBlock Text="{DynamicResource dlg.style.section.color}" FontWeight="SemiBold" />
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space2}">
+      <TextBlock Text="{DynamicResource dlg.style.aci.label}" VerticalAlignment="Center" />
+      <TextBox Name="AciBox" Width="72" FontFamily="{DynamicResource FontMono}" Text="{Binding AciText, Mode=TwoWay}"
+               AutomationProperties.Name="{DynamicResource dlg.style.aci.label}" AutomationProperties.AutomationId="S13.AddText.Color.Aci" />
+      <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" VerticalAlignment="Center"
+                  AutomationProperties.AutomationId="S13.AddText.Color.Swatch" AutomationProperties.Name="{Binding SwatchName}">
+        <Border BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" Width="18" Height="18">
+          <Grid ColumnDefinitions="*,*">
+            <Rectangle Fill="{Binding SwatchLeft}" />
+            <Rectangle Grid.Column="1" Fill="{Binding SwatchRight}" />
+          </Grid>
+        </Border>
+        <TextBlock Text="{Binding SwatchName}" VerticalAlignment="Center" />
+      </StackPanel>
+      <Button Content="{DynamicResource dlg.style.byLayer}" Click="OnByLayer" AutomationProperties.AutomationId="S13.AddText.Color.ByLayer" />
+      <Button Content="{DynamicResource dlg.style.byBlock}" Click="OnByBlock" AutomationProperties.AutomationId="S13.AddText.Color.ByBlock" />
+      <Button Name="PaletteButton" Content="{DynamicResource dlg.style.palette}" Click="OnPaletteToggle" AutomationProperties.AutomationId="S13.AddText.Color.PaletteToggle" />
+      <Popup IsOpen="{Binding IsPaletteOpen, Mode=TwoWay}" PlacementTarget="{Binding #PaletteButton}" Placement="BottomEdgeAlignedLeft" IsLightDismissEnabled="True">
+        <Border Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" Padding="{DynamicResource Pad2}"
+                AutomationProperties.AutomationId="S13.AddText.Color.Palette" AutomationProperties.Name="{DynamicResource dlg.style.palette}">
+          <StackPanel Spacing="{DynamicResource Space1}">
+            <ItemsControl ItemsSource="{Binding PaletteTop}" ItemTemplate="{StaticResource PaletteCell}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+            </ItemsControl>
+            <ItemsControl ItemsSource="{Binding PaletteMain}" ItemTemplate="{StaticResource PaletteCell}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Columns="24" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+            </ItemsControl>
+            <ItemsControl ItemsSource="{Binding PaletteBottom}" ItemTemplate="{StaticResource PaletteCell}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </Popup>
+    </StackPanel>
+    <TextBlock Classes="muted" Text="{DynamicResource dlg.addText.color.hint}" TextWrapping="Wrap" />
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding ColorError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <Path Classes="sicon danger" />
+      <TextBlock Text="{Binding ColorError}" Foreground="{DynamicResource BrushDanger}" TextWrapping="Wrap" MaxWidth="500"
+                 AutomationProperties.AutomationId="S13.AddText.Color.Error" AutomationProperties.LiveSetting="Assertive" />
+    </StackPanel>
+
+    <!-- 각도 -->
+    <TextBlock Text="{DynamicResource dlg.addText.angle}" FontWeight="SemiBold" />
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space3}">
+      <RadioButton GroupName="textAngle" IsChecked="{Binding IsHorizontal, Mode=TwoWay}" Content="{DynamicResource dlg.addText.angle.horizontal}"
+                   AutomationProperties.AutomationId="S13.AddText.Angle.Horizontal" />
+      <RadioButton GroupName="textAngle" IsChecked="{Binding IsVertical, Mode=TwoWay}" Content="{DynamicResource dlg.addText.angle.vertical}"
+                   AutomationProperties.AutomationId="S13.AddText.Angle.Vertical" />
+      <TextBlock Text="{DynamicResource dlg.addText.angle.number}" VerticalAlignment="Center" />
+      <TextBox Width="96" FontFamily="{DynamicResource FontMono}" Text="{Binding AngleText, Mode=TwoWay}"
+               AutomationProperties.Name="{DynamicResource dlg.addText.angle.number}" AutomationProperties.AutomationId="S13.AddText.Angle" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding AngleError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <Path Classes="sicon danger" />
+      <TextBlock Text="{Binding AngleError}" Foreground="{DynamicResource BrushDanger}" TextWrapping="Wrap" MaxWidth="500"
+                 AutomationProperties.AutomationId="S13.AddText.Angle.Error" AutomationProperties.LiveSetting="Assertive" />
+    </StackPanel>
+
+    </StackPanel>
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Space2}" Margin="0,8,0,0">
+      <Button Content="{Binding ConfirmLabel}" IsDefault="True" Click="OnOk" AutomationProperties.AutomationId="S13.AddText.Ok" />
+      <Button Content="{DynamicResource btn.cancel}" IsCancel="True" Click="OnCancel" AutomationProperties.AutomationId="S13.AddText.Cancel" />
+    </StackPanel>
+  </StackPanel>
+</Window>
