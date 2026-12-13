@@ -39,6 +39,9 @@ internal sealed class AcadSession : IFormatSession
     /// <summary>
     /// 객체 핸들 → 처음 손대기 전 상태(해치 무늬·스플라인 접선·치수 *D 블록). 회전을 읽은 직후 상태에서 다시 계산해
     /// 같은 결과를 내기 위해 세션 동안 유지한다(<see cref="Writing.WriteContext"/>).
+    /// 항목을 개별로 지우지 않는다: 저장 성공 뒤에도 Undo 스택이 남아(AC-86) 되돌린 상태를 다시 저장할 때 필요하다.
+    /// 세션 객체와 함께 해제되므로 도면을 닫거나 다시 읽으면(새 세션) 비워진다(architecture 16절, 리뷰 r1 R3).
+    /// 복사본은 원본의 항목을 물려받는다(<c>EntityWriter.Created.InheritedOriginal</c>, 리뷰 r1 B1).
     /// </summary>
     public Dictionary<ulong, object> Originals { get; } = [];
 

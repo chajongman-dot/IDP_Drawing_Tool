@@ -149,6 +149,11 @@ internal static class ChangeApplier
         var real = new Handle(item.Entity.Handle);
         map[item.Core.Handle] = real;
         session.StashedRemap[item.Core.Handle] = real;
+        if (item.InheritedOriginal is not null)
+        {
+            session.Originals[real.Value] = item.InheritedOriginal;
+        }
+
         if (item.Core is InsertEntity ins && item.Entity is Cad.Insert insert)
         {
             var attrs = insert.Attributes.ToList();

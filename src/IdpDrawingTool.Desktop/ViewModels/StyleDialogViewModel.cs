@@ -357,11 +357,11 @@ public sealed partial class StyleDialogViewModel : ObservableObject
         return true;
     }
 
-    /// <summary>Core 거절 코드 → 인라인 오류 문구(ui-guide 11.3b 연결표). 선종류 없음은 저장 단계의 <c>SaveFailed</c>로도 올 수 있어 같은 문구로 처리한다.</summary>
+    /// <summary>Core 거절 코드 → 인라인 오류 문구(ui-guide 11.3b 연결표). 이 창은 Core 명령 결과만 받는다. 저장 단계의 <c>SaveFailed</c>(디스크·잠금·선종류 검증 등)는 저장 흐름의 오류 창이 "저장 실패"로 보이므로 여기서 "선종류가 없다"로 매핑하지 않는다(리뷰 r1 R2).</summary>
     internal static string ErrorMessage(ErrorCode? error) => Strings.Get(error switch
     {
         ErrorCode.NoChange => "err.NoChange.style",
-        ErrorCode.LinetypeNotFound or ErrorCode.SaveFailed => "err.LinetypeNotFound",
+        ErrorCode.LinetypeNotFound => "err.LinetypeNotFound",
         ErrorCode.InvalidArgument => "err.InvalidArgument.aci",
         ErrorCode.EmptyTarget => "err.EmptyTarget.locked.style",
         ErrorCode.InvalidTarget => "err.styleNoTarget",

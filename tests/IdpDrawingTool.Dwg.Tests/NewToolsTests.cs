@@ -653,6 +653,192 @@ public class NewToolsTests
         }
     }
 
+    /// <summary>
+    /// 회전한 해치·스플라인(제어점형·맞춤점형)의 복사본을 저장한 뒤 다시 편집해도 변환이 이중 적용되지 않는다(리뷰 r1 B1).
+    /// 기대값은 해석적: 원본에 θ 회전 → 복사 이동 d1 → (복사본에) 이동 d2 또는 회전 φ.
+    /// </summary>
+    [Theory]
+    [Trait("AC", "AC-129")]
+    [Trait("AC", "AC-90")]
+    [Trait("AC", "AC-91")]
+    [Trait("Plan", "N-D19")]
+    [Trait("Category", "Regression")]
+    [InlineData("move-after-save")]
+    [InlineData("rotate-after-save")]
+    [InlineData("move-then-undo-after-save")]
+    [InlineData("move-before-save")]
+    [InlineData("save-twice-after-move")]
+    public async Task AC129_N_D19_copy_of_a_rotated_hatch_or_spline_is_not_transformed_twice_when_edited_again(string scenario)
+    {
+        const double theta = 30;
+        var d1 = new Vector2(40, -15);
+        var d2 = new Vector2(7.5, 3.25);
+        using var dir = new TempDir();
+        var (open, path) = await OpenCopy(dir, NewFixtures.Rot);
+        var before = Fixtures.ReadBack(path);
+        var ed = open.Document.Edit;
+        var sources = open.Document.Model.ModelSpace.Where(e => e is HatchEntity or SplineEntity).Select(e => e.Handle).ToList();
+        Assert.True(sources.Count >= 4); // 해치 3 + 스플라인(제어점형·맞춤점형)
+        Rotate(open.Document, sources, theta);
+        var copy = new CopyCommand(ed, sources, d1);
+        Assert.True(ed.Stack.Execute(copy).IsSuccess);
+        Rig RotTheta() => Rig.Rotation(PivotX, PivotY, Rad(theta)); // Rig 는 변경 가능하므로 매번 새로 만든다
+        Rig expected;
+        switch (scenario)
+        {
+            case "move-before-save":
+                Assert.True(ed.Stack.Execute(new MoveCommand(copy.Copies.Select(c => c.Handle), d2)).IsSuccess);
+                expected = RotTheta().ThenMove(d1.X, d1.Y).ThenMove(d2.X, d2.Y);
+                await SaveOk(open.Document, path);
+                break;
+            case "move-after-save":
+            case "save-twice-after-move":
+                await SaveOk(open.Document, path);
+                Assert.True(ed.Stack.Execute(new MoveCommand(copy.Copies.Select(c => c.Handle), d2)).IsSuccess);
+                await SaveOk(open.Document, path);
+                if (scenario == "save-twice-after-move")
+                {
+                    await SaveOk(open.Document, path);
+                }
+
+                expected = RotTheta().ThenMove(d1.X, d1.Y).ThenMove(d2.X, d2.Y);
+                break;
+            case "rotate-after-save":
+                await SaveOk(open.Document, path);
+                Rotate(open.Document, copy.Copies.Select(c => c.Handle).ToList(), 50, 5, 9);
+                await SaveOk(open.Document, path);
+                expected = RotTheta().ThenMove(d1.X, d1.Y).ThenRotate(5, 9, Rad(50));
+                break;
+            default: // move-then-undo-after-save
+                await SaveOk(open.Document, path);
+                Assert.True(ed.Stack.Execute(new MoveCommand(copy.Copies.Select(c => c.Handle), d2)).IsSuccess);
+                Assert.True(ed.Stack.Undo().IsSuccess);
+                await SaveOk(open.Document, path);
+                expected = RotTheta().ThenMove(d1.X, d1.Y);
+                break;
+        }
+
+        var after = Fixtures.ReadBack(path);
+        var byHandle = ByHandle(after);
+        var byBefore = ByHandle(before);
+        var bad = new List<string>();
+        for (var i = 0; i < sources.Count; i++)
+        {
+            var src = byBefore[sources[i].Value];
+            var cp = byHandle[copy.Copies[i].Handle.Value];
+            if (Sig.Compare(Sig.Of(src), Sig.Of(cp), expected) is { } msg)
+            {
+                bad.Add($"{src.ObjectName} {src.Handle:X}: {msg}");
+            }
+
+            // 원본은 θ 회전만 되어 있다
+            if (Sig.Compare(Sig.Of(src), Sig.Of(byHandle[src.Handle]), RotTheta()) is { } msgSrc)
+            {
+                bad.Add($"source {src.ObjectName} {src.Handle:X}: {msgSrc}");
+            }
+        }
+
+        Assert.Empty(bad);
+    }
+
+    /// <summary>치수 복사본(BlockRotation 0 으로 초기화)도 같은 조합에서 이중 변환이 없다 — 해치·스플라인과의 일관성 확인(리뷰 r1 B1).</summary>
+    [Theory]
+    [Trait("AC", "AC-129")]
+    [Trait("AC", "AC-91")]
+    [Trait("Plan", "N-D19")]
+    [Trait("Category", "Regression")]
+    [InlineData("move-after-save")]
+    [InlineData("rotate-after-save")]
+    [InlineData("move-then-undo-after-save")]
+    public async Task AC129_N_D19_copy_of_a_rotated_dimension_is_not_transformed_twice_when_edited_again(string scenario)
+    {
+        var d1 = new Vector2(40, -15);
+        var d2 = new Vector2(7.5, 3.25);
+        using var dir = new TempDir();
+        var (open, path) = await OpenCopy(dir, NewFixtures.Rot);
+        var before = Fixtures.ReadBack(path);
+        var ed = open.Document.Edit;
+        var dims = open.Document.Model.ModelSpace.OfType<DimensionEntity>().Select(e => e.Handle).ToList();
+        Assert.True(dims.Count >= 5);
+        Rotate(open.Document, dims, 30);
+        var copy = new CopyCommand(ed, dims, d1);
+        Assert.True(ed.Stack.Execute(copy).IsSuccess);
+        await SaveOk(open.Document, path);
+        var copies = copy.Copies.Select(c => c.Handle).ToList();
+        Rig expected = Rig.Rotation(PivotX, PivotY, Rad(30)).ThenMove(d1.X, d1.Y);
+        switch (scenario)
+        {
+            case "move-after-save":
+                Assert.True(ed.Stack.Execute(new MoveCommand(copies, d2)).IsSuccess);
+                expected.ThenMove(d2.X, d2.Y);
+                break;
+            case "rotate-after-save":
+                Rotate(open.Document, copies, 50, 5, 9);
+                expected.ThenRotate(5, 9, Rad(50));
+                break;
+            default:
+                Assert.True(ed.Stack.Execute(new MoveCommand(copies, d2)).IsSuccess);
+                Assert.True(ed.Stack.Undo().IsSuccess);
+                break;
+        }
+
+        await SaveOk(open.Document, path);
+
+        var after = Fixtures.ReadBack(path);
+        var byHandle = ByHandle(after);
+        for (var i = 0; i < dims.Count; i++)
+        {
+            var src = (Cad.Dimension)before.Entities.Single(e => e.Handle == dims[i].Value);
+            var cp = (Cad.Dimension)byHandle[copies[i].Value];
+            Assert.Null(Sig.Compare(Sig.Of(src, includeBlock: false), Sig.Of(cp, includeBlock: false), expected));
+            foreach (var shape in src.Block!.Entities)
+            {
+                var exp = Sig.OfShape(shape);
+                Assert.Contains(cp.Block!.Entities, c => c.GetType() == shape.GetType() && Sig.Compare(exp, Sig.OfShape(c), expected) is null);
+            }
+        }
+    }
+
+    /// <summary>블록 없는 기존 치수를 이동하면 <c>UpdateBlock()</c>으로 도형이 만들어진다(EntityWriter.Transforms 의 <c>dim.Block is null</c> 분기, 리뷰 r1 R1).</summary>
+    [Fact]
+    [Trait("AC", "AC-90")]
+    [Trait("Plan", "N-D20")]
+    [Trait("Category", "Regression")]
+    public async Task AC90_N_D20_moving_an_existing_dimension_without_a_block_writes_a_reopenable_file()
+    {
+        var doc = new CadDocument();
+        doc.Header.Version = ACadVersion.AC1032;
+        Fixtures.AddLayers(doc);
+        var layer = doc.Layers[Fixtures.LayerOutline];
+        var dim = new Cad.DimensionLinear
+        {
+            FirstPoint = new Xyz(1000, 1000, 0),
+            SecondPoint = new Xyz(1060, 1000, 0),
+            DefinitionPoint = new Xyz(1060, 1012, 0),
+            Offset = 12,
+            Style = doc.DimensionStyles["Standard"],
+            Layer = layer,
+        };
+        doc.Entities.Add(dim); // UpdateBlock 을 부르지 않아 *D 블록이 없다
+        using var dir = new TempDir();
+        var path = dir.File("noblock.dwg");
+        Fixtures.Write(doc, path);
+        var open = await TestSupport.OpenOk(Service, path);
+        var h = open.Document.Model.ModelSpace.OfType<DimensionEntity>().Select(e => e.Handle).ToList();
+        Assert.Single(h);
+        Assert.True(open.Document.Edit.Stack.Execute(new MoveCommand(h, new Vector2(10, 5))).IsSuccess);
+
+        await SaveOk(open.Document, path);
+
+        var after = Fixtures.ReadBack(path);
+        var moved = after.Entities.OfType<Cad.DimensionLinear>().Single();
+        Assert.Equal(1010, moved.FirstPoint.X, 9);
+        Assert.Equal(1005, moved.FirstPoint.Y, 9);
+        Assert.Equal(1070, moved.DefinitionPoint.X, 9);
+        Assert.Equal(1017, moved.DefinitionPoint.Y, 9);
+        Assert.NotNull(moved.Block);
+    }
+
     private sealed class CountingAdder : IEntityAdder
     {
         public int Calls { get; private set; }

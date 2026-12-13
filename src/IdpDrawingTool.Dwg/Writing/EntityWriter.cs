@@ -18,7 +18,11 @@ internal static partial class EntityWriter
 {
     private const double MatchTolerance = 1e-9;
 
-    internal sealed record Created(Cad.Entity Entity, Entity Core, DimensionOriginal? DimensionSource = null)
+    /// <param name="InheritedOriginal">
+    /// 복사한 해치·스플라인이 물려받는 "회전 전 처음 상태"(<see cref="HatchOriginal"/>·<see cref="SplineOriginal"/>). 반영기가 새 실제 핸들 키로
+    /// <see cref="WriteContext.Originals"/>에 등록한다. 등록하지 않으면 복사본을 저장한 뒤 다시 편집할 때 이미 돈 상태를 처음 상태로 잡아 회전이 두 번 적용된다(리뷰 r1 B1).
+    /// </param>
+    internal sealed record Created(Cad.Entity Entity, Entity Core, DimensionOriginal? DimensionSource = null, object? InheritedOriginal = null)
     {
         /// <summary>치수는 <c>Add</c> 뒤 <c>UpdateBlock()</c>을 불러야 *D 블록이 만들어진다(SP-1 5단계).</summary>
         public bool NeedsBlockUpdate => Entity is Cad.Dimension;
@@ -47,7 +51,13 @@ internal static partial class EntityWriter
         }
 
         ApplyCommon(doc, entity, core);
-        return new Created(entity, core, dimensionSource);
+        object? inherited = null;
+        if (source is not null && core is HatchEntity or SplineEntity)
+        {
+            ctx.Originals.TryGetValue(source.Handle, out inherited);
+        }
+
+        return new Created(entity, core, dimensionSource, inherited);
     }
 
     private static Cad.Entity? TryClone(CadDocument doc, Entity core, Cad.Entity source, WriteContext ctx)

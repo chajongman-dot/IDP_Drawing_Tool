@@ -13,6 +13,8 @@ namespace IdpDrawingTool.Dwg.Writing;
 /// <summary>
 /// 해치·치수의 회전·이동 반영(architecture 5.4.1 표). <c>ApplyTransform</c>·<c>ApplyRotation</c>·<c>UpdateBlock()</c>은 쓰지 않는다:
 /// ACadSharp 가 각도 속성에 회전각을 반대 부호로 더하고(SP-7) 치수 도형을 엉뚱한 곳에 다시 만들기 때문이다.
+/// 예외 2곳(둘 다 *D 도형을 되돌릴 처음 상태가 없을 때): (1) <c>UpdateDimension</c>에서 기존 치수에 *D 블록이 아예 없을 때,
+/// (2) 반영기(<c>ChangeApplier</c>)가 새 치수를 <c>Add</c>한 직후 블록 레코드를 만들 때(이어서 <see cref="FinishDimensionBlock"/>이 도형을 덮어쓴다).
 /// 처음 상태(<see cref="WriteContext.Originals"/>)에 Core 가 계산한 강체 변환을 적용해 <b>같은 결과를 몇 번 써도 같게</b> 한다.
 /// </summary>
 internal static partial class EntityWriter

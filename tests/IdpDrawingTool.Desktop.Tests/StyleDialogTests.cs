@@ -422,7 +422,7 @@ public class StyleDialogTests
 
     [AvaloniaTheory]
     [InlineData(ErrorCode.LinetypeNotFound, "err.LinetypeNotFound")]
-    [InlineData(ErrorCode.SaveFailed, "err.LinetypeNotFound")]
+    [InlineData(ErrorCode.SaveFailed, "prompt.error.editFailed")] // R2: 저장 실패는 선종류 없음이 아니다
     [InlineData(ErrorCode.DocumentReadOnly, "error.DocumentReadOnly")]
     [InlineData(ErrorCode.InvalidArgument, "err.InvalidArgument.aci")]
     [InlineData(ErrorCode.InvalidTarget, "err.styleNoTarget")]

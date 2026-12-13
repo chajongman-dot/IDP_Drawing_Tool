@@ -8,12 +8,13 @@
 | 프로젝트 | 통과 | 실패 | 건너뜀 | 합계 |
 |---|---|---|---|---|
 | IdpDrawingTool.Core.Tests | 370 | 0 | 0 | 370 |
-| IdpDrawingTool.Dwg.Tests | 129 | 0 | 0 | 129 |
+| IdpDrawingTool.Dwg.Tests | 138 | 0 | 0 | 138 |
 | IdpDrawingTool.Desktop.Tests | 340 | 0 | 0 | 340 |
-| **합계** | **839** | **0** | **0** | **839** |
+| **합계** | **848** | **0** | **0** | **848** |
 
 - 이번 QA에서 시험 1개를 더했다(N-U18, Desktop). 실행 전(구현 ⑤ 커밋 시점)은 838개였다.
-- AC-121~AC-176 `Trait`이 붙은 시험: 메서드 127개(Theory 케이스 포함 실행 265건), 전부 통과. `Plan` 태그 메서드 125개 = 시험 ID 100개(자동 계획 100개 전부, 4절 참고).
+- 코드 리뷰 r1 처리(2026-12-13)에서 Dwg 시험 9개 실행을 더했다: N-D19 해치·스플라인 복사본 재편집 5건(`AC129_N_D19_copy_of_a_rotated_hatch_or_spline_…`)·치수 복사본 3건(`…_dimension_…`), N-D20 블록 없는 치수 이동 1건. 839 → **848**(Core 370·Dwg 138·Desktop 340, 실패 0). 새 시험은 수정 전 코드에서 4건(해치·스플라인, 저장 뒤 편집 시나리오)이 실패해 B1을 재현했고 수정 뒤 통과한다. S-12 `SaveFailed` 매핑 제거에 맞춰 기존 `S12_AC153_RejectionCodes_…`의 InlineData 기대값 1개를 바꿨다(개수 불변).
+- AC-121~AC-176 `Trait`이 붙은 시험: 메서드 129개(Theory 케이스 포함 실행 273건), 전부 통과. `Plan` 태그 메서드 127개 = 시험 ID 100개(+ 리뷰 r1에서 추가한 N-D19·N-D20 중 AC-121~176 태그가 있는 N-D19 메서드 2개)(자동 계획 100개 전부, 4절 참고).
 - 커버리지(줄 수)는 측정하지 않았다(coverlet 미도입, 기존 결정과 같음).
 
 ## 2. 집계 (AC 56개)
@@ -39,7 +40,7 @@
 | AC-126 | F-25 | 각도 경계(0·360 거부, 450=90, 비정상 값 거부) | N-C03, N-C04, N-C05, N-T04 | N-C04, N-C05, N-T04 | `NewEditCommandTests.AC126_Rotate_NoChangeBoundary`(6)<br>`NewEditCommandTests.AC126_Rotate_NonFinite_InvalidArgument`(5)<br>`InteractiveToolTests.S4_AC126_Rotate_ZeroAndFullTurn_NoChange_450Is90_BadTextRejected`<br>`InteractiveToolTests.S4_AC126_Rotate_MouseDirectionsGivingZeroAngle_NoChange_StaysAtEndStage` | 13/13 | 통과 | - |
 | AC-127 | F-25 | 잠긴 레이어 객체 제외·개수 안내, 전부 잠기면 거부 | N-C06, N-T05 | N-C06, N-T05 | `NewEditCommandTests.AC127_Rotate_LockedLayerObjects_Skipped_AllLockedEmptyTarget`<br>`InteractiveToolTests.S4_AC127_Rotate_SkipsLockedAndUnsupported_ReportsCounts_AllExcludedRefused` | 2/2 | 통과 | - |
 | AC-128 | F-25 | 미지원(UNSUPPORTED) 객체 제외·안내 | N-C07, N-T05 | N-C07, N-T05 | `NewEditCommandTests.AC128_Rotate_Unsupported_SkippedWithKindCounts_AllUnsupportedInvalidTarget`<br>`InteractiveToolTests.S4_AC127_Rotate_SkipsLockedAndUnsupported_ReportsCounts_AllExcludedRefused` | 2/2 | 통과 | - |
-| AC-129 | F-25 | 치수 *D·해치 패턴·속성 블록 함께 회전, 저장 뒤 유지 | N-C08, N-D01, N-D03, N-D04, N-D05 | N-C08, N-D01, N-D03, N-D04, N-D05 | `NewToolsTests.AC125_N_D01_every_kind_rotates_and_reopens_within_1e9`(8)<br>`NewToolsTests.AC129_N_D03_dimension_star_D_shapes_follow_the_definition_points`<br>`NewToolsTests.AC129_N_D04_hatch_pattern_rotates_and_association_is_cut_only_when_the_boundary_stays`<br>`NewToolsTests.AC129_N_D05_attribute_blocks_rotate_with_scale_and_definition_unchanged`<br>`NewEditCommandTests.AC129_Rotate_Dimension_BlockRotationOffsetAccumulate_MatchesRigid_HatchLoop_InsertAttribHandles` | 12/12 | 통과 | N-M02(H4-2), N-M03(H4-5) |
+| AC-129 | F-25 | 치수 *D·해치 패턴·속성 블록 함께 회전, 저장 뒤 유지 | N-C08, N-D01, N-D03, N-D04, N-D05, N-D19, N-M02, N-M03 | N-C08, N-D01, N-D03, N-D04, N-D05, N-D19 | `NewToolsTests.AC125_N_D01_every_kind_rotates_and_reopens_within_1e9`(8)<br>`NewToolsTests.AC129_N_D03_dimension_star_D_shapes_follow_the_definition_points`<br>`NewToolsTests.AC129_N_D04_hatch_pattern_rotates_and_association_is_cut_only_when_the_boundary_stays`<br>`NewToolsTests.AC129_N_D05_attribute_blocks_rotate_with_scale_and_definition_unchanged`<br>`NewEditCommandTests.AC129_Rotate_Dimension_BlockRotationOffsetAccumulate_MatchesRigid_HatchLoop_InsertAttribHandles`<br>`NewToolsTests.AC129_N_D19_copy_of_a_rotated_hatch_or_spline_is_not_transformed_twice_when_edited_again`(5)<br>`NewToolsTests.AC129_N_D19_copy_of_a_rotated_dimension_is_not_transformed_twice_when_edited_again`(3) | 20/20 | 통과 | N-M02(H4-2), N-M03(H4-5) |
 | AC-130 | F-25 | 읽기 전용·저장 불가·저장 중에는 회전 비활성 | N-C10, N-D18, N-T07, N-U04 | N-C10, N-D18, N-T07 | `NewToolsTests.AC130_N_D18_read_only_session_rejects_new_commands_and_never_touches_the_document`<br>`NewEditCommandTests.AC130_ReadOnlySession_AllNewCommands_DocumentReadOnly`<br>`InteractiveToolTests.S4_AC130_Rotate_ReadOnlyBlocked_SavingMidCommandIgnored` | 3/3 | 통과 | - |
 | AC-131 | F-25 | 회전 1회 = 실행 취소 1단계, 핸들 유지, 변경 표시 | N-C09, N-D01, N-D02, N-D09 | N-C09, N-D01, N-D02, N-D09 | `NewToolsTests.AC125_N_D01_every_kind_rotates_and_reopens_within_1e9`(8)<br>`NewToolsTests.AC125_N_D02_chained_rotations_moves_undo_and_repeated_saves_match_the_composed_transform`<br>`NewToolsTests.AC131_N_D09_handles_stay_and_handseed_stays_above_the_maximum`<br>`NewEditCommandTests.AC131_Rotate_UndoRedo_OneStep_BitExact_HandlesUnchanged` | 11/11 | 통과 | N-M02(H4-2) |
 | AC-132 | F-25 | 회전 중 Esc 취소 | N-T06 | N-T06 | `InteractiveToolTests.S4_AC132_EscAtAnyStage_CancelsCommand_KeepsSelectionAndStack`(3) | 3/3 | 통과 | - |
@@ -98,13 +99,13 @@
 | `EditBarTests`·`EditBarNewButtonsTests` | `tests/IdpDrawingTool.Desktop.Tests/` | 막대 15단추·구역 확대 단추·S-6(N-U01~N-U06, N-U18~N-U21) |
 
 ## 4. 계획(1.7절 110개)과 구현의 차이
-시험 ID 110개 = 자동 100(Core 30·Dwg 18·뷰 17·도구 14·막대 21) + 성능 2(N-P) + 수동 8(N-M).
+시험 ID 110개 = 자동 100(Core 30·Dwg 18(+N-D19·N-D20 추가 2)·뷰 17·도구 14·막대 21) + 성능 2(N-P) + 수동 8(N-M).
 
 | 항목 | 계획 | 실제(코드·실행) | 영향·조치 |
 |---|---|---|---|
 | 자동 시험 ID와 `Plan` 태그 | 100개 | 코드에 100개 전부 태그됨(Core 30·Dwg 18·뷰 17·도구 14·막대 21). **QA 실행 전에는 N-U07·N-U18이 없었다**: N-U07은 시험은 있었으나 `Plan` 태그만 빠져 있어 태그를 달았고(`InteractiveToolTests.S4_AC121_HotKeys_UsePhysicalKey_…`), N-U18은 시험이 없어 새로 만들었다(`EditBarNewButtonsTests.S4_AC158_ReadOnlyDocument_PropertyPanelHasNoEditableControls_ModelUntouched`) | 해결됨 |
-| N-D10이 1.7.9 추적표에 없음 | AC 표에는 N-D10이 없고 1.7.2·회귀 목록에만 있음 | 코드는 `AC90_N_D10_…`(AC-90 태그, `Regression`). AC-121~176 56개 중 어느 AC에도 묶이지 않음 | 추적표에 "기존 AC-90·91(결함 수정)" 행으로 보완 권장(이 문서는 4.1절 위험 확인으로 다룸) |
-| 추적표와 `AC` 태그의 어긋남 | 1.7.9의 AC↔시험 ID | **17개 AC**에서 계획의 시험 ID 일부가 해당 AC 태그가 아닌 다른 AC 태그로 달려 있다(표 4.1). 56개 AC 모두 최소 1개 시험이 직접 태그돼 있어 AC 단위 공백은 없다 | AC별 표는 **코드의 AC 태그**를 따랐다(요청대로 어긋나면 실제를 따름). 추적표 갱신 필요 |
+| N-D10이 1.7.9 추적표에 없음 | AC 표에는 N-D10이 없고 1.7.2·회귀 목록에만 있음 | 코드는 `AC90_N_D10_…`(AC-90 태그, `Regression`). AC-121~176 56개 중 어느 AC에도 묶이지 않음 | **해결(리뷰 r1 R5)**: test-plan 1.7.9에 "AC-90·AC-91(기존)" 행을 더해 N-D10을 묶음 |
+| 추적표와 `AC` 태그의 어긋남 | 1.7.9의 AC↔시험 ID | **17개 AC**에서 계획의 시험 ID 일부가 해당 AC 태그가 아닌 다른 AC 태그로 달려 있다(표 4.1). 56개 AC 모두 최소 1개 시험이 직접 태그돼 있어 AC 단위 공백은 없다 | AC별 표는 **코드의 AC 태그**를 따랐다. **해결(리뷰 r1 R5)**: test-plan 1.7.9를 코드 태그 기준으로 정정함(4.1절의 17개 AC) |
 | 시험 ID↔메서드 매핑 | 한 ID = 시험 1개 이상 | `Plan` 값이 없는 시험 4개가 AC-121~176 태그를 갖고 있다: `S4_AC169_NewDrawTools_CancelActiveZoomTool_ThenStart`, `S4_AC121_Menu_HasRotateCircleArc_WithGestures_AndSameStartCommand`, `AC162_ZoomToWindow_NegativeZero_CenterIsPlusZero`, `S4_AC175_StringDictionary_HasNoMissingKeys_…`(계획에 없는 추가 시험, 문구 키 누락 검사 등) | 통과함. 계획 ID가 없는 추가 시험이라 Plan 태그는 달지 않음 |
 | 배치(레이아웃) 탭 | N-V14·N-T07·N-T11·N-U04·N-U21 일부가 "배치 탭에서도 …"를 확인 | **앱에 배치 탭 UI가 아직 없다**(`src/IdpDrawingTool.Desktop/ViewModels/MainWindowViewModel.EditBar.cs` 75행 주석 "배치 탭은 아직 앱에 없어 해당 없음"). 시험은 읽기 전용·저장 불가·저장 중만 확인하고 배치 탭 부분은 **생략**(N-V14 일부 등) | AC-130·138·146·158·168·175·176의 "배치 탭" 조건은 **자동 시험으로 확인되지 않음**(6절). 배치 탭 기능이 생길 때 시험 추가 |
 | 회귀 세트 이름(1.7.6·5절) | `AC83_RoundTrip_AfterEachCommand`, `AC85_EachCommand_…`, `AC86_Undo50Steps_…`, `S4_AC115~120_…`, `AC112/113_…` | 이 이름의 메서드는 **코드에 없다**. 실제 이름은 `AC85_UndoThenRedo_…`·`AC86_Undo_AtLeast50Steps_…`(Core `UndoRedoTests`), `AC83_open_save_open_…`(Dwg `RoundTripTests`), 새 명령 쪽은 `AC83_N_D17_round_trip_after_each_new_command`, N-C09·N-C13·N-C20·N-C28이 새 명령의 Undo·Redo를 확인 | AC85·AC86의 "명령 목록"이 따로 있는 시험이 repo에 없으므로 "목록에 새 명령 4개를 더한다"는 계획 항목은 적용 대상이 없었다. 5절 회귀 목록은 실제 이름으로 갱신함 |
@@ -146,7 +147,7 @@
 | Windows 실제 창: 막대 스크롤·아이콘 대비·구역 사각형·커서 모양·실제 IME에서 R·O·A·Z·고DPI·S-12 팝업·실선 안내 문구 | AC-148, 152, 163, 175 | handoff 8.2 #10~#12 |
 | 기준 PC 성능 100ms: 구역 지정 후 그리기 포함 갱신, 새 편집 명령 응답(선택 1,000개) | AC-172, AC-174 | handoff 8.3 #16 |
 | 배치 탭에서의 비활성·구역 줌 동작(앱에 배치 탭이 없음) | AC-130, 138, 146, 158, 168, 175, 176 | 배치 탭 구현 후 자동 시험 추가 |
-| Windows에서 같은 자동 시험 839개 실행 | 전체 | handoff 8.4 #31(CI Windows 러너) |
+| Windows에서 같은 자동 시험 848개 실행 | 전체 | handoff 8.4 #31(CI Windows 러너) |
 
 AC-172·AC-174는 "사람 확인 필요"로 분류했다. 자동 시험이 확인한 범위: AC-172 = 구역 줌 한 번에 `SetView` 1회·계산 O(1)(`AC162_ZoomToWindow_ChangesViewExactlyOnce_AndIsConstantTime`), AC-174 = 새 명령 이름·오류에 좌표 없음·네트워크 참조 없음(`AC174_NewCommands_NoCoordinatesInNamesOrErrors_NoNetworkReference`). 100ms 응답 기준은 7절 Mac 참고 값만 있다.
 
