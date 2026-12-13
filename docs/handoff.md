@@ -1,11 +1,11 @@
 # 회사 PC 이어받기
 
-회사에서는 이 저장소를 Bitbucket으로 옮겨 계속 개발한다. 회사 CI는 Jenkins/Bamboo, 패키지는 사내 미러를 쓴다. (devops가 최신으로 유지. 최종 갱신 2026-12-13, 버전 0.1.0, devops 2차)
+회사에서는 이 저장소를 Bitbucket으로 옮겨 계속 개발한다. 회사 CI는 Jenkins/Bamboo, 패키지는 사내 미러를 쓴다. (devops가 최신으로 유지. 최종 갱신 2026-12-13, 버전 0.2.0, devops 2차, 브랜치 `feature/more-edit-tools`)
 
 이 앱은 **데스크톱 독립 앱**이다. 서버·DB·로그인·API가 없으므로 Docker, 마이그레이션, `/health`, 계약 테스트, E2E 단계가 없다. 사내 정보(회사 이름, URL, 계정, 사내 경로)는 이 저장소에 쓰지 않고 자리표시자 `<사내값>`으로 둔다.
 
 ## 0. 먼저 알아 둘 것 (정직한 현황)
-- 자동 시험 540개(Core 254, Dwg 101, Desktop 185)와 린트·빌드는 **Mac에서만** 실행했다.
+- 자동 시험 852개(Core 370, Dwg 138, Desktop 344; 0.1.0 때는 540개)와 린트·빌드는 **Mac에서만** 실행했다. 새 기능(0.2.0)의 AC별 결과는 `docs/test-results-more-edit-tools.md`.
 - **한 번도 실행되지 않은 것**: `scripts/*.ps1` 전부, `.github/workflows/ci.yml`(GitHub Actions), `ci/Jenkinsfile`. 문법·동작은 `.sh`와 같게 짠 것이고 실제 Windows·CI 서버에서 처음 돌릴 때 고칠 곳이 나올 수 있다.
 - **사람이 확인하지 못한 것**: ZWCAD 2024에서 이 앱이 저장한 DWG가 열리는지, ZWCAD 개정본에서 핸들이 유지되는지, Windows 실제 창 동작, 기준 PC 성능. 8절에 표로 모았다.
 - 코드 서명, 번들 한글 글꼴은 미정이다(9절).
@@ -17,7 +17,8 @@ cd <저장소>.git
 git push --mirror <Bitbucket 저장소 URL>
 ```
 - 이전 후: main 브랜치 보호, PR 기본 설명에 `docs/templates/pr-template.md` 내용 등록
-- 이후 PR은 Bitbucket 웹 화면에서 만든다. 팀장 지침의 `gh pr create`/`gh pr review`는 쓰지 못하므로, PR 본문은 `docs/templates/pr-template.md` 형식(이번 PR 초안: `docs/reviews/pr-body-feature-requirements.md`)을 붙여 넣고, 리뷰 기록은 `docs/reviews/<브랜치>-r<회차>.md`로 남긴다. 머지·승인은 사람이 한다.
+- 이후 PR은 Bitbucket 웹 화면에서 만든다. 팀장 지침의 `gh pr create`/`gh pr review`는 쓰지 못하므로, PR 본문은 `docs/templates/pr-template.md` 형식(PR 초안: 0.1.0 `docs/reviews/pr-body-feature-requirements.md`, 0.2.0 `docs/reviews/pr-body-feature-more-edit-tools.md`)을 붙여 넣고, 리뷰 기록은 `docs/reviews/<브랜치>-r<회차>.md`로 남긴다. 머지·승인은 사람이 한다.
+- **브랜치 머지 순서**: PR #1(`feature/requirements`, 0.1.0) → `feature/edit-toolbar`(편집 도구 막대) → `feature/more-edit-tools`(0.2.0). 뒤 브랜치는 앞 브랜치 위에 쌓여 있어, 앞이 머지되기 전에 `main` 기준으로 PR을 만들면 앞 변경이 함께 보인다. 쌓인 PR이면 기준 브랜치를 바로 앞 브랜치로 둔다.
 - `.claude/`(에이전트·스킬)는 git에서 제외되어 있어 이전되지 않는다. `AGENTS.md`가 안내하는 스택 규칙 파일(`.claude/skills/*/SKILL.md`)이 필요하면 팀 저장소(sw_agent_team)의 `.claude/skills/`를 회사 PC의 프로젝트 폴더에 직접 복사한다(커밋하지 않는다).
 
 ## 2. 개발 환경과 패키지 미러 (사내 주소는 저장소에 쓰지 않는다)
@@ -151,6 +152,7 @@ git push --mirror <Bitbucket 저장소 URL>
 - 이 앱이 만든 DWG를 ZWCAD가 여는지는 아직 사람이 확인하지 않았다. 배포 전 8.1의 1·2번이 선행 조건이다.
 
 ## 10. 수정할 때 알아둘 것
+- **0.2.0 인수 내용**: 실행·배포·CI 방법은 바뀌지 않았고 새 패키지 의존성도 없다(제품 `.csproj`·`Directory.Packages.props` 변경 없음, `THIRD-PARTY-NOTICES.md` 그대로). 새 시험 도면은 `tests/fixtures/newtools/`(6개), 스파이크 코드는 `spikes/SP-7-10-newtools/`(결과 `docs/spikes/SP-7-result.md`~`SP-10-result.md`), ZWCAD 확인용 파일은 `spikes/out/human/H4-new-tools/`(목록 `MANIFEST.md`, 절차 `docs/spikes/human-check-sp7-sp10.md`). 코드 리뷰 `docs/reviews/feature-more-edit-tools-r1.md`·`-r2.md`. 사람 확인 항목은 위 8.1절 9a~9d.
 - 설계 의도는 `docs/architecture.md`(16절 보류, 17절 변경 이력), 요구는 `docs/requirements.md`, 화면 규칙은 `docs/ui-guide.md`.
 - 코딩 규칙은 `AGENTS.md`, 명령은 `PROJECT.md` 5절. 의존성을 바꾸면 PR에 이유를 쓰고 `packages.lock.json`과 `THIRD-PARTY-NOTICES.md`도 갱신한다.
 - ACadSharp 버전을 올릴 때는 `Directory.Packages.props` 주석대로 호환성 세트·왕복 시험을 다시 돌린다(`.claude/skills/cad-acadsharp/SKILL.md`가 있으면 참고).

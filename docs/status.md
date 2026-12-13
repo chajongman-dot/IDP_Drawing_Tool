@@ -15,6 +15,15 @@
 | 마무리 (devops 2차) | 완료 (README, handoff, CHANGELOG, THIRD-PARTY-NOTICES, PR 본문 초안, 버전 0.1.0 유지) |
 | PR / 승인 ② | PR 대기 (본문 초안 `docs/reviews/pr-body-feature-requirements.md`). 머지·승인은 사람. 사람 확인 항목은 `docs/handoff.md` 8절 |
 
+### 새 편집 기능 브랜치 `feature/more-edit-tools` (버전 0.2.0)
+| 항목 | 상태 |
+|---|---|
+| 기능 | 회전·원·호·색선종류·구역 확대·편집 도구 막대 15단추 (F-25·27·28·33·38·39, AC-121~176) |
+| 구현·QA | 완료. 자동 시험 852개 통과(Core 370, Dwg 138, Desktop 344, 경고 0). AC 56개 중 통과 54, 사람 확인 2(AC-172·174 기준 PC 100ms). `docs/test-results-more-edit-tools.md` |
+| 리뷰 | r1 차단 B1 수정, r2 읽은 범위에서 차단 없음(`docs/reviews/feature-more-edit-tools-r1.md`·`-r2.md`) |
+| 마무리 (devops 2차) | 완료: 버전 0.2.0, CHANGELOG, README, 사용자 매뉴얼, handoff, PR 본문 초안 `docs/reviews/pr-body-feature-more-edit-tools.md` |
+| PR / 승인 ② | PR 대기. **머지 순서**: PR #1(`feature/requirements`) → `feature/edit-toolbar` → 이 브랜치. 사람 확인 항목은 `docs/handoff.md` 8절(9a~9d) |
+
 ## 결정 기록
 (결정 / 후보 / 근거 / 날짜)
 - 서비스 형태: 데스크톱 독립 앱 (ZWCAD 플러그인 아님) / 후보: ZWCAD .NET 플러그인 / ZWCAD 없이 DWG를 직접 다루는 도구를 원함 / 2026-12-12
@@ -31,9 +40,11 @@
 - 핵심 기능 범위: 도면 보기, 두 도면 비교, 간단한 2D 편집 (편집 상세는 사람이 나중에 정의) / 2026-12-12
 
 - 구현·QA·리뷰(2026-12-13): 구현 단위 1~5 완료, QA 시험 532개(+22), 리뷰 r1 차단 B1 수정 후 540개, r2 차단 0. 근거 `docs/auto-dev-log.md` / 2026-12-13
+- 새 편집 기능 마무리(devops 2차, 2026-12-13): 버전 0.1.0 → 0.2.0([가정] 호환되는 기능 추가라 minor), 새 패키지 없음, 시험 852개 / 2026-12-13
 - 마무리(devops 2차, 2026-12-13): 버전 0.1.0 유지(릴리스·태그는 사람 승인 후), 배포 zip에 THIRD-PARTY-NOTICES.md 복사 추가(`publish.*`), `.ps1`·GitHub Actions·Jenkins는 미실행 / 2026-12-13
 
 ## 남은 일
+0. (0.2.0) PR #1 → 편집 도구 막대 → 이 브랜치 순서로 검토·머지, 새 기능의 ZWCAD 확인·S-12 실화면·알려진 한계 P1(`docs/handoff.md` 8.1절 9a~9d), 머지 후 태그 `v0.2.0`은 사람 지시로만
 1. 사람: ZWCAD 2024 열림·핸들 유지 확인 → Windows 실제 창 → 기준 PC 성능 → 기타 결정 (`docs/handoff.md` 8절 번호 순)
 2. 사람: PR 검토·머지(승인 ②), 머지 후 태그 `v0.1.0` 지시
 3. CI: GitHub Actions·Windows `.ps1`·Jenkins 첫 실행 확인

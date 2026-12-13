@@ -9,11 +9,12 @@
 |---|---|---|---|---|
 | IdpDrawingTool.Core.Tests | 370 | 0 | 0 | 370 |
 | IdpDrawingTool.Dwg.Tests | 138 | 0 | 0 | 138 |
-| IdpDrawingTool.Desktop.Tests | 340 | 0 | 0 | 340 |
-| **합계** | **848** | **0** | **0** | **848** |
+| IdpDrawingTool.Desktop.Tests | 344 | 0 | 0 | 344 |
+| **합계** | **852** | **0** | **0** | **852** |
 
 - 이번 QA에서 시험 1개를 더했다(N-U18, Desktop). 실행 전(구현 ⑤ 커밋 시점)은 838개였다.
-- 코드 리뷰 r1 처리(2026-12-13)에서 Dwg 시험 9개 실행을 더했다: N-D19 해치·스플라인 복사본 재편집 5건(`AC129_N_D19_copy_of_a_rotated_hatch_or_spline_…`)·치수 복사본 3건(`…_dimension_…`), N-D20 블록 없는 치수 이동 1건. 839 → **848**(Core 370·Dwg 138·Desktop 340, 실패 0). 새 시험은 수정 전 코드에서 4건(해치·스플라인, 저장 뒤 편집 시나리오)이 실패해 B1을 재현했고 수정 뒤 통과한다. S-12 `SaveFailed` 매핑 제거에 맞춰 기존 `S12_AC153_RejectionCodes_…`의 InlineData 기대값 1개를 바꿨다(개수 불변).
+- 코드 리뷰 r2 반영(2026-12-13, 커밋 `f4ddddf`)에서 Desktop 시험 4건(회전각 `°`·1e12 경계 Theory)이 늘어 848 → **852**(Core 370·Dwg 138·Desktop 344, 팀장이 문서 갱신 뒤 직접 재실행해 확인). 아래 AC 표의 시험 이름은 r2 반영 전 기준이며 R8로 `AC162_…AndIsConstantTime`는 `AC162_ZoomToWindow_ChangesViewExactlyOnce`로 바뀌었다.
+- 코드 리뷰 r1 처리(2026-12-13)에서 Dwg 시험 9개 실행을 더했다: N-D19 해치·스플라인 복사본 재편집 5건(`AC129_N_D19_copy_of_a_rotated_hatch_or_spline_…`)·치수 복사본 3건(`…_dimension_…`), N-D20 블록 없는 치수 이동 1건. 839 → 848(Core 370·Dwg 138·Desktop 340, 실패 0). 새 시험은 수정 전 코드에서 4건(해치·스플라인, 저장 뒤 편집 시나리오)이 실패해 B1을 재현했고 수정 뒤 통과한다. S-12 `SaveFailed` 매핑 제거에 맞춰 기존 `S12_AC153_RejectionCodes_…`의 InlineData 기대값 1개를 바꿨다(개수 불변).
 - AC-121~AC-176 `Trait`이 붙은 시험: 메서드 129개(Theory 케이스 포함 실행 273건), 전부 통과. `Plan` 태그 메서드 127개 = 시험 ID 100개(+ 리뷰 r1에서 추가한 N-D19·N-D20 중 AC-121~176 태그가 있는 N-D19 메서드 2개)(자동 계획 100개 전부, 4절 참고).
 - 커버리지(줄 수)는 측정하지 않았다(coverlet 미도입, 기존 결정과 같음).
 
@@ -147,7 +148,7 @@
 | Windows 실제 창: 막대 스크롤·아이콘 대비·구역 사각형·커서 모양·실제 IME에서 R·O·A·Z·고DPI·S-12 팝업·실선 안내 문구 | AC-148, 152, 163, 175 | handoff 8.2 #10~#12 |
 | 기준 PC 성능 100ms: 구역 지정 후 그리기 포함 갱신, 새 편집 명령 응답(선택 1,000개) | AC-172, AC-174 | handoff 8.3 #16 |
 | 배치 탭에서의 비활성·구역 줌 동작(앱에 배치 탭이 없음) | AC-130, 138, 146, 158, 168, 175, 176 | 배치 탭 구현 후 자동 시험 추가 |
-| Windows에서 같은 자동 시험 848개 실행 | 전체 | handoff 8.4 #31(CI Windows 러너) |
+| Windows에서 같은 자동 시험 852개 실행 | 전체 | handoff 8.4 #31(CI Windows 러너) |
 
 AC-172·AC-174는 "사람 확인 필요"로 분류했다. 자동 시험이 확인한 범위: AC-172 = 구역 줌 한 번에 `SetView` 1회·계산 O(1)(`AC162_ZoomToWindow_ChangesViewExactlyOnce_AndIsConstantTime`), AC-174 = 새 명령 이름·오류에 좌표 없음·네트워크 참조 없음(`AC174_NewCommands_NoCoordinatesInNamesOrErrors_NoNetworkReference`). 100ms 응답 기준은 7절 Mac 참고 값만 있다.
 
