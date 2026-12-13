@@ -53,7 +53,10 @@ public static class ErrorPresenter
         "S3.ReadOnlyReason",
         EmphasisLine: ReadOnlyNotice(reason));
 
-    public static string ReadOnlyNotice(ReadOnlyReason? reason) => Strings.Get(reason switch
+    public static string ReadOnlyNotice(ReadOnlyReason? reason) => ReadOnlyNoticeText(reason).ToString();
+
+    /// <summary>알림 띠가 쥐는 값(언어를 바꾸면 새 언어로 다시 그려진다).</summary>
+    public static LocalizedText ReadOnlyNoticeText(ReadOnlyReason? reason) => LocalizedText.Of(reason switch
     {
         Core.Files.ReadOnlyReason.HandleSeedInvalid => "notice.readOnly.HandleSeedInvalid",
         Core.Files.ReadOnlyReason.HandleCheckFailed => "notice.readOnly.HandleCheckFailed",

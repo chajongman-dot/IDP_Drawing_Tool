@@ -66,7 +66,7 @@ public sealed partial class MainWindowViewModel
         }
 
         UpdateTitle();
-        SetStatus(Strings.Get("status.ready"));
+        SetStatus(LocalizedText.Of("status.ready"));
         OnPropertyChanged(nameof(IsPropertyPanelVisible));
         OnPropertyChanged(nameof(IsLayerPanelVisible));
     }
@@ -131,7 +131,7 @@ public sealed partial class MainWindowViewModel
                 outcome.ReturnsToView = Drawing is not null;
                 Compare = outcome;
                 outcome.StatusRequested += (_, m) => SetStatus(m);
-                SetStatus(Strings.Format("status.compareDone", ("n", Strings.Count(outcome.Result.Diffs.Count))));
+                SetStatus(LocalizedText.Of("status.compareDone", ("n", Strings.Count(outcome.Result.Diffs.Count))));
                 return;
             }
         }
@@ -220,7 +220,7 @@ public sealed partial class MainWindowViewModel
 
         if (outcome.Cancelled)
         {
-            SetStatus(Strings.Get("status.Cancelled.compare"));
+            SetStatus(LocalizedText.Of("status.Cancelled.compare"));
             return null;
         }
 
@@ -330,7 +330,7 @@ public sealed partial class MainWindowViewModel
         {
             await using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
             DiffCsvWriter.Write(c.Result, stream);
-            SetStatus(Strings.Get("status.exported"));
+            SetStatus(LocalizedText.Of("status.exported"));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

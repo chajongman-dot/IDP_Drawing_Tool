@@ -8,7 +8,7 @@ using IdpDrawingTool.Desktop.Services;
 namespace IdpDrawingTool.Desktop.ViewModels;
 
 /// <summary>속성 패널(읽기 전용, AC-28~AC-30). 값을 바꾸는 입력 컨트롤은 없다.</summary>
-public sealed partial class PropertyPanelViewModel : ObservableObject
+public sealed partial class PropertyPanelViewModel : ViewModelBase
 {
     private readonly DrawingModel _model;
 
@@ -26,8 +26,14 @@ public sealed partial class PropertyPanelViewModel : ObservableObject
     [ObservableProperty]
     private bool _isEmpty = true;
 
+    private IReadOnlySet<Handle> _last = new HashSet<Handle>();
+
+    /// <summary>선택 대상에서 만든 문구 목록이라 언어가 바뀌면 만드는 메서드를 다시 부른다(5.10.2 (b)).</summary>
+    protected override void OnLanguageChangedCore() => Refresh(_last);
+
     public void Refresh(IReadOnlySet<Handle> selection)
     {
+        _last = selection;
         Rows.Clear();
         var entities = selection.Select(_model.Find).OfType<Entity>().ToList();
         IsEmpty = entities.Count == 0;

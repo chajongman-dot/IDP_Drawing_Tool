@@ -47,7 +47,7 @@ public sealed partial class ProbeState : ObservableObject
 /// 경로가 다시 바뀌면 이전 결과는 버리고 마지막 경로 결과만 남긴다. <c>[비교]</c>는 A·B 모두 확인이 끝나고(성공 또는 크기 경고),
 /// 같은 파일이 아니며, 허용 오차·제외 레이어가 유효할 때만 활성이다.
 /// </summary>
-public sealed partial class CompareSetupViewModel : ObservableObject
+public sealed partial class CompareSetupViewModel : ViewModelBase
 {
     private static readonly char[] InvalidLayerChars = ['<', '>', '/', '\\', '"', ':', ';', '?', '*', '|', '=', '\''];
 

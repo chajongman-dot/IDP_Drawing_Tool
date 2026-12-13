@@ -16,6 +16,11 @@
     <FluentTheme />
     <Style Selector="Window">
       <Setter Property="FontSize" Value="{DynamicResource FontSm}" />
+      <Setter Property="FontFamily" Value="{DynamicResource FontUi}" />
+    </Style>
+    <!-- 창은 각각 루트라 대화상자·팝업까지 같은 글꼴을 쓰도록 전역으로 지정한다(10.1b) -->
+    <Style Selector="ToolTip, PopupRoot, ContextMenu, MenuItem">
+      <Setter Property="FontFamily" Value="{DynamicResource FontUi}" />
     </Style>
     <Style Selector="TextBlock.muted">
       <Setter Property="Foreground" Value="{DynamicResource BrushTextMuted}" />

@@ -178,7 +178,7 @@ public sealed record FilterChoice(string Label, object? Value);
 /// 비교 결과 작업 공간(S-6). 두 캔버스는 <see cref="SyncedViewport"/> 하나를 공유한다. 편집·선택 도구·스냅은 없고
 /// 차이 객체 클릭·목록 선택·F8/Shift+F8로 차이를 검토한다. 차이 목록 정렬은 Core 결과 그대로다.
 /// </summary>
-public sealed partial class CompareWorkspaceViewModel : ObservableObject
+public sealed partial class CompareWorkspaceViewModel : ViewModelBase
 {
     private readonly Dictionary<Handle, DiffRow> _byHandleA = [];
     private readonly Dictionary<Handle, DiffRow> _byHandleB = [];

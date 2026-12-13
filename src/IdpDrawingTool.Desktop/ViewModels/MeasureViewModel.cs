@@ -9,7 +9,7 @@ namespace IdpDrawingTool.Desktop.ViewModels;
 public enum MeasureMode { None, Distance, Angle, AngleByLines, Area }
 
 /// <summary>측정 도구 상태와 결과(AC-39~AC-41). 계산은 Core <see cref="Measure"/>, 여기는 단계 진행과 표시 문자열만 맡는다. 도면은 바꾸지 않는다.</summary>
-public sealed partial class MeasureViewModel : ObservableObject
+public sealed partial class MeasureViewModel : ViewModelBase
 {
     private readonly DrawingModel _model;
     private readonly List<Point2> _points = [];

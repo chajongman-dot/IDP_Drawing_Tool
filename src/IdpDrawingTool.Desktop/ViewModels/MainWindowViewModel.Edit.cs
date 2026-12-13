@@ -77,7 +77,7 @@ public sealed partial class MainWindowViewModel
     }
 
     private void OnCurrentLayerOff(object? sender, EventArgs e) =>
-        AddNotice(new NoticeViewModel(NoticeKind.Warning, Strings.Get("notice.currentLayerOff"), "S4.Notice.CurrentLayerOff"));
+        AddNotice(new NoticeViewModel(NoticeKind.Warning, LocalizedText.Of("notice.currentLayerOff"), "S4.Notice.CurrentLayerOff"));
 
     // ---- 도구 모음 명령 -------------------------------------------------------------
 
@@ -107,7 +107,7 @@ public sealed partial class MainWindowViewModel
     {
         if (Drawing is { } d && !d.RequestTextEdit() && d.IsEditAllowed)
         {
-            SetStatus(Strings.Get("status.selectOneText"));
+            SetStatus(LocalizedText.Of("status.selectOneText"));
         }
     }
 
@@ -166,7 +166,7 @@ public sealed partial class MainWindowViewModel
         catch (Exception ex)
         {
             _log.Error("Edit dialog failed {ExceptionType}", ex.GetType().Name);
-            SetStatus(Strings.Get("error.Unexpected"));
+            SetStatus(LocalizedText.Of("error.Unexpected"));
         }
     }
 
@@ -192,7 +192,7 @@ public sealed partial class MainWindowViewModel
         var result = d.Session.Stack.Execute(new EditTextCommand(handle, model.Result));
         if (!result.IsSuccess)
         {
-            SetStatus(Strings.Get("error.Unexpected"));
+            SetStatus(LocalizedText.Of("error.Unexpected"));
         }
     }
 
@@ -235,7 +235,7 @@ public sealed partial class MainWindowViewModel
 
         if (d.Session.Selection.Count == 0)
         {
-            SetStatus(Strings.Get("tip.editbar.needSelection"));
+            SetStatus(LocalizedText.Of("tip.editbar.needSelection"));
             return;
         }
 
@@ -256,7 +256,7 @@ public sealed partial class MainWindowViewModel
         catch (Exception ex)
         {
             _log.Error("Style dialog failed {ExceptionType}", ex.GetType().Name);
-            SetStatus(Strings.Get("error.Unexpected"));
+            SetStatus(LocalizedText.Of("error.Unexpected"));
         }
     }
 
@@ -307,7 +307,7 @@ public sealed partial class MainWindowViewModel
             {
                 _recent.Clear();
                 return Task.CompletedTask;
-            }, prefillFont);
+            }, prefillFont, _localization);
         if (!await _dialogs.ShowSettingsAsync(model) || !model.Accepted)
         {
             return;

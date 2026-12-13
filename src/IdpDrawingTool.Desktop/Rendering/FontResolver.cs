@@ -88,7 +88,7 @@ public sealed class FontResolver
     private ResolvedFont DefaultFont() => new(Concrete(_defaultSetting), FontSource.Default);
 
     private string Concrete(string family) =>
-        family == AppSettings.DefaultFontName || !_isInstalled(family) ? _bundledStandIn.Value : family;
+        AppSettings.IsBundledFont(family) || !_isInstalled(family) ? _bundledStandIn.Value : family;
 
     private string FindHangulFamily()
     {

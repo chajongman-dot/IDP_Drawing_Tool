@@ -656,4 +656,10 @@
   <x:String x:Key="dlg.style.dimNote">치수 {n}개는 치수 도형 전체에 같은 색·선종류가 적용되도록 내부 도형을 BYBLOCK으로 맞춰 저장합니다.</x:String>
   <x:String x:Key="dlg.style.dimExcluded">치수 {n}개는 색·선종류를 바꿀 수 없어 제외됩니다.</x:String>
   <x:String x:Key="btn.apply">적용</x:String>
+  <!-- 화면 언어(F-40, 5.10.9 ①): 신규 UI 키. 영어 값은 Strings.en.axaml(②에서 전체 번역). -->
+  <x:String x:Key="lang.control">화면 언어</x:String>
+  <x:String x:Key="lang.tip">화면 언어 (Alt+L)</x:String>
+  <x:String x:Key="dlg.settings.language">화면 언어</x:String>
+  <x:String x:Key="dlg.settings.languageNote">언어는 바로 적용되며 [취소]로 되돌려지지 않습니다.</x:String>
+  <x:String x:Key="compare.csvPrefix">비교</x:String>
 </ResourceDictionary>

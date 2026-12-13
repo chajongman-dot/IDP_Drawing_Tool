@@ -32,7 +32,7 @@ public sealed record PaletteItem(int Aci, IBrush Left, IBrush Right, string Name
 /// 색·선종류 창(S-12, F-33, AC-148~AC-160). 색·선종류를 각각 "변경 안 함/지정"으로 고르고, [적용]이면 명령 하나를 실행한다.
 /// 실행은 호스트가 준 <c>execute</c> 대리자가 한다(실패하면 창은 열린 채 <see cref="ErrorText"/>에 문구).
 /// </summary>
-public sealed partial class StyleDialogViewModel : ObservableObject
+public sealed partial class StyleDialogViewModel : ViewModelBase
 {
     private static readonly Regex Digits = new("^[0-9]{1,6}$", RegexOptions.CultureInvariant);
 

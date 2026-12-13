@@ -1,17 +1,21 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using IdpDrawingTool.Desktop.Services;
 
 namespace IdpDrawingTool.Desktop.ViewModels;
 
 public enum NoticeKind { Info, Warning }
 
-/// <summary>알림 띠 한 줄(S-3 c). 4px 왼쪽 막대 + 아이콘 + 문구 + 동작 링크 + 닫기.</summary>
-public sealed class NoticeViewModel(NoticeKind kind, string text, string automationId, string? actionText = null, Action? action = null)
+/// <summary>
+/// 알림 띠 한 줄(S-3 c). 4px 왼쪽 막대 + 아이콘 + 문구 + 동작 링크 + 닫기.
+/// 문구는 <see cref="LocalizedText"/>로 쥐어 언어를 바꾸면 새 언어로 다시 그려진다(AC-180).
+/// </summary>
+public sealed class NoticeViewModel(NoticeKind kind, LocalizedText text, string automationId, LocalizedText? actionText = null, Action? action = null) : ViewModelBase
 {
     public NoticeKind Kind { get; } = kind;
 
-    public string Text { get; } = text;
+    public string Text => text.ToString();
 
-    public string? ActionText { get; } = actionText;
+    public string? ActionText => actionText?.ToString();
 
     public string AutomationId { get; } = automationId;
 
@@ -19,7 +23,7 @@ public sealed class NoticeViewModel(NoticeKind kind, string text, string automat
 
     public string CloseAutomationId => AutomationId + ".Close";
 
-    public bool HasAction => ActionText is not null;
+    public bool HasAction => actionText is not null;
 
     public bool IsWarning => Kind == NoticeKind.Warning;
 

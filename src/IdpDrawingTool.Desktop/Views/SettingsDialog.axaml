@@ -55,6 +55,13 @@
       </DockPanel>
       <!-- 화면 -->
       <StackPanel Name="PanelDisplay" IsVisible="False" Spacing="{DynamicResource Space2}">
+        <!-- 화면 언어(F-40, AC-198): [확인]·[취소]와 무관하게 고르는 즉시 적용·저장. 상단 컨트롤과 한 상태를 본다 -->
+        <TextBlock Classes="section" Text="{DynamicResource dlg.settings.language}" FontWeight="SemiBold" />
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space3}" AutomationProperties.AutomationId="S8.Language">
+          <RadioButton GroupName="lang" Content="한국어" IsChecked="{Binding IsKorean, Mode=TwoWay}" AutomationProperties.AutomationId="S8.Language.Ko" AutomationProperties.Name="한국어" />
+          <RadioButton GroupName="lang" Content="English" IsChecked="{Binding IsEnglish, Mode=TwoWay}" AutomationProperties.AutomationId="S8.Language.En" AutomationProperties.Name="English" />
+        </StackPanel>
+        <TextBlock Classes="muted" Text="{DynamicResource dlg.settings.languageNote}" TextWrapping="Wrap" AutomationProperties.AutomationId="S8.Language.Note" />
         <TextBlock Classes="section" Text="{DynamicResource s8.background}" FontWeight="SemiBold" />
         <RadioButton GroupName="bg" Content="{DynamicResource s8.background.black}" IsChecked="{Binding IsBlack, Mode=TwoWay}" AutomationProperties.AutomationId="S8.Background.Black" />
         <RadioButton GroupName="bg" Content="{DynamicResource s8.background.white}" IsChecked="{Binding IsWhite, Mode=TwoWay}" AutomationProperties.AutomationId="S8.Background.White" />

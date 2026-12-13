@@ -38,6 +38,35 @@
     <KeyBinding Gesture="Ctrl+Shift+C" Command="{Binding StartCompareCommand}" />
   </Window.KeyBindings>
   <Window.Styles>
+    <!-- 화면 언어 컨트롤의 두 칸(4.0.2): 선택 칸은 primary 12% 바탕 + 굵게 + 앞에 ● -->
+    <Style Selector="RadioButton.langseg">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="Seg" Background="Transparent" BorderBrush="Transparent" BorderThickness="2">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4">
+              <TextBlock Name="Mark" Text="●" IsVisible="False" Foreground="{DynamicResource BrushPrimary}" VerticalAlignment="Center" />
+              <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="RadioButton.langseg:pointerover /template/ Border#Seg">
+      <Setter Property="Background" Value="{DynamicResource BrushBackground}" />
+    </Style>
+    <Style Selector="RadioButton.langseg:checked">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="RadioButton.langseg:checked /template/ Border#Seg">
+      <Setter Property="Background" Value="{DynamicResource BrushPrimarySoft}" />
+    </Style>
+    <Style Selector="RadioButton.langseg:checked /template/ TextBlock#Mark">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="RadioButton.langseg:focus-visible /template/ Border#Seg">
+      <Setter Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
+    </Style>
     <Style Selector="Border.notice">
       <Setter Property="BorderThickness" Value="4,0,0,0" />
       <Setter Property="BorderBrush" Value="{DynamicResource BrushInfo}" />
@@ -62,7 +91,20 @@
   </Window.Styles>
 
   <DockPanel>
-    <Menu DockPanel.Dock="Top">
+    <!-- 메뉴 줄(4.0.2): 메뉴는 왼쪽, 화면 언어 컨트롤은 오른쪽 끝에 고정(폭 132×높이 24, 고정 폭 예외 1곳) -->
+    <DockPanel DockPanel.Dock="Top">
+    <Border DockPanel.Dock="Right" Name="LanguageControl" Width="132" Height="24" Margin="0,0,8,0" VerticalAlignment="Center"
+            BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" CornerRadius="{DynamicResource RadiusSm}" ClipToBounds="True"
+            AutomationProperties.AutomationId="Main.Language" AutomationProperties.Name="{DynamicResource lang.control}"
+            ToolTip.Tip="{DynamicResource lang.tip}" KeyboardNavigation.TabNavigation="Once">
+      <Grid ColumnDefinitions="*,*">
+        <RadioButton Name="LanguageKo" Classes="langseg" GroupName="MainLanguage" Content="한국어" IsChecked="{Binding IsKorean, Mode=TwoWay}"
+                     AutomationProperties.AutomationId="Main.Language.Ko" AutomationProperties.Name="한국어" />
+        <RadioButton Name="LanguageEn" Grid.Column="1" Classes="langseg" GroupName="MainLanguage" Content="English" IsChecked="{Binding IsEnglish, Mode=TwoWay}"
+                     AutomationProperties.AutomationId="Main.Language.En" AutomationProperties.Name="English" />
+      </Grid>
+    </Border>
+    <Menu>
       <MenuItem Header="{DynamicResource menu.file}" AutomationProperties.AutomationId="S4.Menu.File">
         <MenuItem Header="{DynamicResource menu.file.open}" InputGesture="Ctrl+O" Command="{Binding OpenCommand}" AutomationProperties.AutomationId="S4.Menu.File.Open" />
         <MenuItem Name="RecentMenu" Header="{DynamicResource menu.file.recent}" AutomationProperties.AutomationId="S4.Menu.File.Recent" />
@@ -129,6 +171,7 @@
         <MenuItem Header="{DynamicResource menu.help.about}" Command="{Binding ShowAboutCommand}" AutomationProperties.AutomationId="S4.Menu.Help.About" />
       </MenuItem>
     </Menu>
+    </DockPanel>
 
     <!-- 도구 모음: 보기 도구만 동작하고 편집 도구는 자리만(다음 단위) -->
     <Border DockPanel.Dock="Top" Height="{DynamicResource ToolbarHeight}" Background="{DynamicResource BrushBackground}"
@@ -218,7 +261,7 @@
           </Button>
           <Button Background="Transparent" Padding="4,0" Content="{DynamicResource status.displayLimits}" Command="{Binding ShowHelpCommand}" AutomationProperties.AutomationId="S4.Status.DisplayLimits" />
         </StackPanel>
-        <TextBlock DockPanel.Dock="Right" Text="{Binding StatusMessage}" VerticalAlignment="Center" AutomationProperties.AutomationId="S4.Status.Message" AutomationProperties.LiveSetting="Polite" />
+        <TextBlock DockPanel.Dock="Right" Text="{Binding StatusMessage}" ToolTip.Tip="{Binding StatusMessage}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" AutomationProperties.AutomationId="S4.Status.Message" AutomationProperties.LiveSetting="Polite" />
       </DockPanel>
     </Border>
 

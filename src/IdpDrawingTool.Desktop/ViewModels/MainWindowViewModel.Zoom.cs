@@ -70,7 +70,7 @@ public sealed partial class MainWindowViewModel
         NotifyZoomState();
     }
 
-    private void OnZoomMessage(object? sender, ZoomMessage m) => SetStatus(m.Text, m.Seconds);
+    private void OnZoomMessage(object? sender, ZoomMessage m) => SetStatus(LocalizedText.Of(m.Key), m.Seconds);
 
     private void OnZoomToolChanged(object? sender, EventArgs e)
     {
@@ -79,7 +79,7 @@ public sealed partial class MainWindowViewModel
         if (key is not null)
         {
             // 지정 중 안내는 단계가 바뀔 때까지 사라지지 않는다(지속 표시).
-            ShowPersistentStatus(Strings.Get(key));
+            ShowPersistentStatus(LocalizedText.Of(key));
             _zoomPromptShown = key;
         }
         else if (_zoomPromptShown is not null)
@@ -87,7 +87,7 @@ public sealed partial class MainWindowViewModel
             // 끝났거나 취소됨: 안내가 아직 떠 있으면 기본 상태로(뒤이어 오는 일시 메시지가 있으면 그것이 덮는다).
             if (StatusMessage == Strings.Get(_zoomPromptShown))
             {
-                ShowPersistentStatus(Strings.Get("status.ready"));
+                ShowPersistentStatus(LocalizedText.Of("status.ready"));
             }
 
             _zoomPromptShown = null;
@@ -103,13 +103,13 @@ public sealed partial class MainWindowViewModel
     }
 
     /// <summary>시간이 지나도 사라지지 않는 상태 표시줄 문구(진행 중 안내).</summary>
-    private void ShowPersistentStatus(string message)
+    private void ShowPersistentStatus(LocalizedText message)
     {
         _statusCts?.Cancel();
-        StatusMessage = message;
+        SetStatusValue(message);
     }
 
     /// <summary>일시 메시지가 끝난 뒤 보일 문구: 구역 지정 중이면 그 안내, 아니면 기본 상태.</summary>
-    private string StatusAfterTransient() =>
-        (Compare?.ZoomTool ?? Drawing?.ZoomTool) is { PromptKey: { } key } ? Strings.Get(key) : Strings.Get("status.ready");
+    private LocalizedText StatusAfterTransient() =>
+        (Compare?.ZoomTool ?? Drawing?.ZoomTool) is { PromptKey: { } key } ? LocalizedText.Of(key) : LocalizedText.Of("status.ready");
 }

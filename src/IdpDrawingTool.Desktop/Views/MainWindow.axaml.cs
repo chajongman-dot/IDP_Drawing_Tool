@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
 using IdpDrawingTool.Core.Settings;
 using IdpDrawingTool.Desktop.ViewModels;
 
@@ -50,6 +51,9 @@ public partial class MainWindow : Window
         EditBar.AddHandler(GotFocusEvent, (_, e) => (e.Source as Control)?.BringIntoView());
         EditBar.AddHandler(PointerPressedEvent, OnEditBarPointerPressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         RecentMenu.SubmenuOpened += (_, _) => RebuildRecentMenu();
+        vm.LanguageChangedForView += OnLanguageChangedForView;
+        Closed += (_, _) => vm.LanguageChangedForView -= OnLanguageChangedForView;
+        ConfigureLanguageControl();
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
@@ -63,6 +67,39 @@ public partial class MainWindow : Window
     }
 
     private bool _closeApproved;
+
+    /// <summary>언어 컨트롤: Alt+L은 포커스만 옮기고(선택 불변), ←→는 칸 이동 = 선택 변경(4.0.2).</summary>
+    private void ConfigureLanguageControl()
+    {
+        KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.L, KeyModifiers.Alt), Command = new CommunityToolkit.Mvvm.Input.RelayCommand(FocusLanguageControl) });
+        LanguageControl.AddHandler(KeyDownEvent, OnLanguageKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+    }
+
+    private void FocusLanguageControl() => (LanguageKo.IsChecked == true ? LanguageKo : LanguageEn).Focus();
+
+    private void OnLanguageKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyModifiers != KeyModifiers.None || e.Key is not (Key.Left or Key.Right))
+        {
+            return;
+        }
+
+        e.Handled = true;
+        var target = e.Key == Key.Left ? LanguageKo : LanguageEn;
+        target.IsChecked = true;
+        target.Focus();
+    }
+
+    /// <summary>언어가 바뀐 직후: 코드로 만든 문구를 다시 만들고 캔버스에 직접 그린 문구(스냅 라벨)를 다시 그린다(지점 표 5·8).</summary>
+    private void OnLanguageChangedForView(object? sender, EventArgs e)
+    {
+        RebuildRecentMenu();
+        MainCanvas.InvalidateVisual();
+        foreach (var canvas in this.GetVisualDescendants().OfType<Controls.CompareCanvas>())
+        {
+            canvas.InvalidateVisual();
+        }
+    }
 
     /// <summary>선택 단추: 진행 중인 편집·측정 명령을 취소한다(Esc와 같지만 선택은 지우지 않는다). 대기 상태에서는 아무 일도 없다.</summary>
     private void OnEditBarSelect(object? sender, RoutedEventArgs e)

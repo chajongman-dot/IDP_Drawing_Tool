@@ -1,0 +1,32 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- 영어 덧씌움 사전(F-40, architecture 5.10.1). 같은 키 이름·같은 {자리표시자}. 여기에 없는 키는 한국어 원본이 나온다.
+       구현 단위 ①에서는 골격과 전환 확인용 일부 키만 둔다. 전체 번역(641키+신규 키)은 구현 단위 ②. -->
+  <x:String x:Key="app.name">Drawing Tool</x:String>
+  <x:String x:Key="menu.file">_File</x:String>
+  <x:String x:Key="menu.edit">_Edit</x:String>
+  <x:String x:Key="menu.view">_View</x:String>
+  <x:String x:Key="menu.compare">_Compare</x:String>
+  <x:String x:Key="menu.tools">_Tools</x:String>
+  <x:String x:Key="menu.help">_Help</x:String>
+  <x:String x:Key="btn.ok">OK</x:String>
+  <x:String x:Key="btn.cancel">Cancel</x:String>
+  <x:String x:Key="btn.details">Details</x:String>
+  <x:String x:Key="font.bundled">Bundled Korean font</x:String>
+  <x:String x:Key="status.ready">Ready</x:String>
+  <x:String x:Key="status.saving">Saving…</x:String>
+  <x:String x:Key="title.readOnlySuffix">[Read-only]</x:String>
+  <x:String x:Key="badge.readOnly">Read-only</x:String>
+  <x:String x:Key="tip.readOnlyBadge">Show reason</x:String>
+  <x:String x:Key="notice.readOnly.HandleSeedInvalid">Handle management data in this file is invalid, so it cannot be edited or saved. View and compare only.</x:String>
+  <x:String x:Key="status.saved">Saved.</x:String>
+  <x:String x:Key="status.snapOn">Snap on (endpoint, midpoint)</x:String>
+  <x:String x:Key="notice.nonDwgDrop">Only DWG files can be opened.</x:String>
+  <x:String x:Key="notice.multiDrop">Only one drawing can be opened at a time. Opening the first file.</x:String>
+  <x:String x:Key="s8.title">Settings</x:String>
+  <x:String x:Key="lang.control">Language</x:String>
+  <x:String x:Key="lang.tip">Display language (Alt+L)</x:String>
+  <x:String x:Key="dlg.settings.language">Display language</x:String>
+  <x:String x:Key="dlg.settings.languageNote">The language applies immediately and is not undone by Cancel.</x:String>
+  <x:String x:Key="compare.csvPrefix">compare</x:String>
+</ResourceDictionary>

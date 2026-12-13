@@ -18,7 +18,7 @@ namespace IdpDrawingTool.Desktop.ViewModels;
 /// 도면 세션(<see cref="EditSession"/>)의 수명은 이 객체가 아니라 <see cref="MainWindowViewModel"/>이 맡는다.
 /// 읽기 전용 판정은 <see cref="IsReadOnly"/> 한 곳이다(<c>EditSession.IsReadOnly</c>).
 /// </summary>
-public sealed partial class DrawingViewModel : ObservableObject
+public sealed partial class DrawingViewModel : ViewModelBase
 {
     private (SceneIndex Index, HitTester Hit, SnapService Snap)? _scene;
     private readonly FontResolver _fonts;

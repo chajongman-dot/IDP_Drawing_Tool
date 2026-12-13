@@ -12,7 +12,7 @@ public sealed record SaveVersionItem(DwgVersion Version, string Label, string Co
 /// 저장 형식 선택 창(S-7 b). 목록은 쓰기 가능한 형식(AC1021 이상)만 새 형식이 위로 보이고 AC1015·AC1018은 항목 자체가 없다(AC-78, AC-107).
 /// b-1은 Ctrl+S(덮어쓰기·다른 이름 선택), b-2는 다른 이름으로 저장(경로 선택 뒤).
 /// </summary>
-public sealed partial class SaveVersionViewModel : ObservableObject
+public sealed partial class SaveVersionViewModel : ViewModelBase
 {
     public SaveVersionViewModel(DwgVersion original, string fileName, bool isOverwriteVariant, bool showBackupNote, IReadOnlyList<DwgVersion> writable, DwgVersion defaultVersion)
     {

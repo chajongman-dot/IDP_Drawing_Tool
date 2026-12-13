@@ -9,7 +9,7 @@ using IdpDrawingTool.Desktop.Services;
 namespace IdpDrawingTool.Desktop.ViewModels;
 
 /// <summary>레이어 패널 한 행. 화면 표시 체크는 <see cref="ViewVisibility"/>만 바꾸고 도면 모델·파일은 바꾸지 않는다(AC-21, AC-22).</summary>
-public sealed partial class LayerItemViewModel : ObservableObject
+public sealed partial class LayerItemViewModel : ViewModelBase
 {
     private readonly ViewVisibility _view;
 

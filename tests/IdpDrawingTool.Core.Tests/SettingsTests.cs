@@ -150,6 +150,33 @@ public class SettingsTests
     public void Spec_Sanitize_DefaultFontPath_ReplacedByDefault() =>
         Assert.Equal(AppSettings.DefaultFontName, Sanitize(new AppSettings { DefaultFont = "../x.ttf" }).DefaultFont);
 
+    [Fact]
+    [Trait("Spec", "settings-and-window")]
+    public void Spec_Sanitize_LegacyBundledFontName_IsRecognized_AndSavedAsLanguageNeutralMarker()
+    {
+        var r = Sanitize(new AppSettings
+        {
+            DefaultFont = AppSettings.LegacyDefaultFontName,
+            FontMappings = [new FontMapping("a.shx", AppSettings.LegacyDefaultFontName)],
+        });
+        Assert.Equal("bundled", r.DefaultFont);
+        Assert.Equal([new FontMapping("a.shx", "bundled")], r.FontMappings);
+        Assert.True(AppSettings.IsBundledFont(AppSettings.LegacyDefaultFontName));
+        Assert.True(AppSettings.IsBundledFont("bundled"));
+        Assert.False(AppSettings.IsBundledFont("Sample Sans"));
+    }
+
+    [Theory]
+    [Trait("Spec", "settings-and-window")]
+    [InlineData("ko", "ko")]
+    [InlineData("en", "en")]
+    [InlineData("KO", null)]
+    [InlineData("fr", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void Spec_Sanitize_Language_OnlyKoOrEnIsKept(string? value, string? expected) =>
+        Assert.Equal(expected, Sanitize(new AppSettings { Language = value }).Language);
+
     [Theory]
     [InlineData(0, false)]
     [InlineData(-1, false)]
