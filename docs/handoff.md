@@ -1,6 +1,6 @@
 # 회사 PC 이어받기
 
-회사에서는 이 저장소를 Bitbucket으로 옮겨 계속 개발한다. 회사 CI는 Jenkins/Bamboo, 패키지는 사내 미러를 쓴다. (devops가 최신으로 유지. 최종 갱신 2026-12-13, 버전 0.3.0, devops 2차, 브랜치 `feature/i18n-language`)
+회사에서는 이 저장소를 Bitbucket으로 옮겨 계속 개발한다. 회사 CI는 Jenkins/Bamboo, 패키지는 사내 미러를 쓴다. (devops가 최신으로 유지. 최종 갱신 2026-12-13, 버전 0.4.0, devops 2차, 브랜치 `feature/add-text`)
 
 이 앱은 **데스크톱 독립 앱**이다. 서버·DB·로그인·API가 없으므로 Docker, 마이그레이션, `/health`, 계약 테스트, E2E 단계가 없다. 사내 정보(회사 이름, URL, 계정, 사내 경로)는 이 저장소에 쓰지 않고 자리표시자 `<사내값>`으로 둔다.
 
@@ -182,7 +182,7 @@ git push --mirror <Bitbucket 저장소 URL>
 | 50 | 영어 번역은 AI가 작성, 사용자 매뉴얼 영어판은 이번 범위 제외, 영어 앱 이름 임시 `Drawing Tool` | 38번과 같이 검토 |
 | 51 | S-6 도구 모음의 영어 단축 별칭(`Previous`/`Next`/`Close` 등)을 쓰는 것이 AC-173과 충돌하는지 | 스파이크 SP-12의 열린 질문(`docs/spikes/results-sp11-sp12.md`). 최종 채택 내용은 `docs/ui-guide.md` 11.7절을 따르며, 실제 Windows 화면에서 확인한 적은 없다 |
 
-### 8.6 문자 추가(F-31, 0.4.0) 사람 확인 — 이 절이 원본이다
+### 8.6 문자 추가·수정(F-31, 0.4.0) 사람 확인 — 이 절이 원본이다
 이 기능은 auto dev로 진행되어 아래가 전부 사람 확인 전이다. 근거는 `docs/auto-dev-log.md`(문자 추가 행), 설계 `docs/architecture.md` 5.11, 스파이크 `docs/spikes/results-sp13.md`. 확인은 가상 도면으로만 한다(위 공통 원칙). 번호는 8.5에 이어 50번부터.
 
 | # | 항목 | 절차·근거 | 실패하면 |
@@ -190,11 +190,14 @@ git push --mirror <Bitbucket 저장소 URL>
 | 50 | **H5-1** 앱이 추가한 TEXT(수평·90°·45°)의 ZWCAD 2024 표시: 위치·높이·각도·색·레이어 (AC-222) | 앱에서 세 방향 문자를 넣고 저장한 DWG를 ZWCAD 2024에서 연다 | 삽입점·회전 저장 방식 재검토(architecture 5.11.2·5.11.4) |
 | 51 | **H5-2** SHX 한글 스타일(`simplex.shx` + BigFont `hanguldb.shx`)로 넣은 한글이 ZWCAD에서 보이는지 | 한글 문자를 SHX 스타일로 넣어 ZWCAD에서 연다. SHX가 한글을 담는지는 파일로 알 수 없다 | 한글 안내 문구 강화, TrueType 스타일 권장 |
 | 52 | **H5-3** `%%d`·`%%c`·`%%p`가 ZWCAD 화면에서 °·Ø·±로 바뀌는지 | 파일에는 입력 그대로 저장된다(`results-sp13.md` 발견 1). 바뀌어 보이면 AC-203 문구 재확인 | AC-203 문구·도움말 수정, 해석 규칙 결정 |
-| 53 | Windows 실제 창: 문자 추가 입력 창(S-13) 모양, 한글 입력기로 내용 입력, 편집 도구 막대 16단추의 최소 창(1024×680) 스크롤 | 자동 시험은 Headless. 절차는 `docs/ui-guide.md` S-13·S-4 | 창 크기·배치 수정 |
+| 53 | Windows 실제 창: 문자 추가·수정 입력 창(S-13) 모양, 한글 입력기로 내용 입력, 편집 도구 막대 15단추의 최소 창(1024×680) 스크롤 | 자동 시험은 Headless. 절차는 `docs/ui-guide.md` S-13·S-4 | 창 크기·배치 수정 |
 | 54 | 영어 번역(문자 추가 관련 키 24쌍) 품질 | `src/IdpDrawingTool.Desktop/Resources/Strings.en.axaml`의 문자 추가 항목 | 번역 수정 |
 | 55 | AC-227 성능 측정(기준 PC 4코어·8GB): 문자 추가 명령 처리 시간 | 8.3절(16번)과 같은 방법. 미측정 | 성능 기준 재검토 |
 | 56 | Q-32 가정 확인: 높이 기본 2.5·상한 1e6, 256자, 단축키 T, 정렬 왼쪽 아래 고정, 입력 중 실행 취소·삭제 비활성, 글꼴은 도면 문자 스타일 중 선택 | `docs/auto-dev-log.md`, `docs/requirements.md` Q-32 | 값만 바꾸면 됨(코드 상수) |
 | 57 | 시험 공백: 현재 스타일 읽기 실패 경우(FX-BAD) 미수행, 리뷰 참고 N1·N2 | `docs/reviews/feature-add-text-r1.md` | 시험 추가 |
+| 58 | **수정 모드 화면**: 선택한 TEXT를 F2 또는 더블클릭으로 열었을 때 S-13이 현재 값(내용·높이·글꼴·색·각도)을 채운 채 열리는지, 확정 뒤 실행 취소 한 단계로 되돌아가는지, MTEXT는 내용만 바뀌는지. 스크린샷 미확인 | 자동 시험은 Headless 기준. 절차는 `docs/ui-guide.md` S-13 | 수정 모드 화면·문구 재작업 |
+| 59 | **F2 선택 없음 동작**: 선택한 문자가 없을 때 F2가 추가 모드(T와 같음)로 열리는지(AC-233 가정) | `docs/reviews/feature-add-text-r2.md` R1 | 동작 규칙 수정 |
+| 60 | **위치 변경 요구 여부**: 수정 창에서 위치를 바꾸도록 요구할지(현재는 위치·레이어를 창에서 바꾸지 않음) | 사람 결정 | 요구 변경 시 pm 재호출, 문서 재승인 |
 
 ## 9. 알려진 위험·미정
 - **재읽기 객체 수 비교 오탐 가능성**: 저장 검증이 모델 공간 엔티티 수를 비교한다. ACadSharp가 읽되 쓰지 못하는 객체가 든 도면의 정상 저장이 `SaveFailed`가 될 수 있다(원본 파일은 보존). 8.1의 7번으로 확인.
@@ -206,7 +209,7 @@ git push --mirror <Bitbucket 저장소 URL>
 - 이 앱이 만든 DWG를 ZWCAD가 여는지는 아직 사람이 확인하지 않았다. 배포 전 8.1의 1·2번이 선행 조건이다.
 
 ## 10. 수정할 때 알아둘 것
-- **0.4.0 인수 내용(문자 추가 F-31)**: 실행·배포·CI 방법은 바뀌지 않았고 새 패키지 의존성도 없다. 문자 추가 로직은 `src/IdpDrawingTool.Core/Editing/TextAdd.cs`, 입력 창은 `src/IdpDrawingTool.Desktop/Views/AddTextDialog.axaml`, 시험은 `tests/IdpDrawingTool.Dwg.Tests/AddTextTests.cs`와 Desktop 시험. 설계는 `docs/architecture.md` 5.11. 사람 확인은 8.6절.
+- **0.4.0 인수 내용(문자 추가·수정 F-31)**: 실행·배포·CI 방법은 바뀌지 않았고 새 패키지 의존성도 없다. 문자 추가 로직은 `src/IdpDrawingTool.Core/Editing/TextAdd.cs`, 입력 창은 `src/IdpDrawingTool.Desktop/Views/AddTextDialog.axaml`, 시험은 `tests/IdpDrawingTool.Dwg.Tests/AddTextTests.cs`와 Desktop 시험. 설계는 `docs/architecture.md` 5.11. 사람 확인은 8.6절.
 - **0.3.0 인수 내용(화면 언어)**: 실행·배포·CI 방법은 바뀌지 않았고 새 패키지 의존성도 없다(스파이크 프로젝트 `spikes/SP-11-i18n-switch/`만 추가). 영어 사전 `src/IdpDrawingTool.Desktop/Resources/Strings.en.axaml`(697키, 한국어 `Strings.axaml`과 같은 키 집합을 시험이 확인), 전환 인프라 `Services/LocalizationService.cs`. 사람 확인 항목은 위 8.5절, Windows 절차서 `docs/spikes/human-check-i18n.md`, 시험 결과 `docs/test-results-i18n-language.md`, 코드 리뷰 `docs/reviews/feature-i18n-language-r1.md`.
 - **0.2.0 인수 내용**: 실행·배포·CI 방법은 바뀌지 않았고 새 패키지 의존성도 없다(제품 `.csproj`·`Directory.Packages.props` 변경 없음, `THIRD-PARTY-NOTICES.md` 그대로). 새 시험 도면은 `tests/fixtures/newtools/`(6개), 스파이크 코드는 `spikes/SP-7-10-newtools/`(결과 `docs/spikes/SP-7-result.md`~`SP-10-result.md`), ZWCAD 확인용 파일은 `spikes/out/human/H4-new-tools/`(목록 `MANIFEST.md`, 절차 `docs/spikes/human-check-sp7-sp10.md`). 코드 리뷰 `docs/reviews/feature-more-edit-tools-r1.md`·`-r2.md`. 사람 확인 항목은 위 8.1절 9a~9d.
 - 설계 의도는 `docs/architecture.md`(16절 보류, 17절 변경 이력), 요구는 `docs/requirements.md`, 화면 규칙은 `docs/ui-guide.md`.
