@@ -27,12 +27,20 @@ public sealed class DrawingCanvas : Panel
     private Point? _pressAt;
     private bool _pressShift;
     private bool _space;
+    private bool _dragCandidate;
+    private bool _dragBlocked;
+    private bool _dragStarted;
+    private static readonly Cursor MoveCursor = new(StandardCursorType.SizeAll);
+    private static readonly Cursor CrossCursor = new(StandardCursorType.Cross);
+    // 손 도구 커서: Avalonia 기본 커서에는 열린 손/쥔 손이 없어 Hand(손)와 SizeAll(끄는 중)로 대체한다(사용자 지정 비트맵 자원을 늘리지 않기 위함, AC-262).
+    private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
+    private static readonly Cursor GrabCursor = new(StandardCursorType.SizeAll);
 
     public DrawingCanvas()
     {
         Focusable = true;
         ClipToBounds = true;
-        Cursor = new Cursor(StandardCursorType.Cross);
+        Cursor = CrossCursor;
         Children.Add(_static);
         Children.Add(_overlay);
         AutomationProperties.SetAutomationId(this, "Canvas.Main");
@@ -45,6 +53,15 @@ public sealed class DrawingCanvas : Panel
         get => GetValue(DrawingProperty);
         set => SetValue(DrawingProperty, value);
     }
+
+    /// <summary>이동 커서(선택된 객체 위, AC-254)를 보이는 중인가.</summary>
+    public bool ShowsMoveCursor => ReferenceEquals(Cursor, MoveCursor);
+
+    /// <summary>손 도구 커서(열린 손 대체)를 보이는 중인가.</summary>
+    public bool ShowsHandCursor => ReferenceEquals(Cursor, HandCursor);
+
+    /// <summary>손 도구 끄는 중 커서(쥔 손 대체)를 보이는 중인가.</summary>
+    public bool ShowsGrabCursor => ReferenceEquals(Cursor, GrabCursor);
 
     /// <summary>시험용 진단(마지막 프레임).</summary>
     public int DrawnItems => _static.DrawnItems;
@@ -63,18 +80,25 @@ public sealed class DrawingCanvas : Panel
 
         if (change.OldValue is DrawingViewModel old)
         {
+            old.CancelDragMove();
+            old.HandModeChanged -= OnHandChanged;
+            old.ZoomTool.Changed -= OnZoomToolChanged;
             old.StaticInvalidated -= OnStaticInvalidated;
             old.OverlayInvalidated -= OnOverlayInvalidated;
         }
 
         if (change.NewValue is DrawingViewModel vm)
         {
+            vm.ZoomTool.Changed += OnZoomToolChanged;
+            vm.HandModeChanged += OnHandChanged;
             vm.StaticInvalidated += OnStaticInvalidated;
             vm.OverlayInvalidated += OnOverlayInvalidated;
             vm.Viewport.SetSize(Bounds.Width, Bounds.Height);
             FitIfNeeded(vm);
         }
 
+        ResetDrag(); // 도면이 바뀌면 끌기 상태와 커서를 초기화한다.
+        _pressAt = null;
         _static.Drawing = _overlay.Drawing = change.NewValue as DrawingViewModel;
         _overlay.CursorScreen = null;
         _overlay.Rubber = null;
@@ -102,6 +126,22 @@ public sealed class DrawingCanvas : Panel
             vm.ZoomExtents();
         }
     }
+
+    private void OnZoomToolChanged(object? sender, EventArgs e)
+    {
+        _overlay.ZoomActive = Drawing?.ZoomTool.IsActive ?? false;
+        _overlay.InvalidateVisual();
+    }
+
+    private void OnHandChanged(object? sender, EventArgs e)
+    {
+        _panLast = null;
+        _pressAt = null;
+        _overlay.Rubber = null;
+        Cursor = HandOrCross();
+    }
+
+    private Cursor HandOrCross() => Drawing is { IsHandMode: true } ? (_panLast is null ? HandCursor : GrabCursor) : CrossCursor;
 
     private void OnStaticInvalidated(object? sender, EventArgs e) => _static.InvalidateVisual();
 
@@ -132,6 +172,25 @@ public sealed class DrawingCanvas : Panel
 
             e.Handled = true;
         }
+        else if (props.IsLeftButtonPressed && vm.IsHandMode)
+        {
+            // 손 도구: 선택·창 선택·끌어서 이동·두 번 클릭 문자 수정 없이 화면 이동만(AC-261·AC-264·AC-265).
+            if (e.ClickCount < 2)
+            {
+                _panLast = p;
+                Cursor = GrabCursor;
+                e.Pointer.Capture(this);
+            }
+
+            e.Handled = true;
+        }
+        else if (props.IsLeftButtonPressed && !_space && vm.ZoomTool.IsActive)
+        {
+            // 구역 확대는 선택·측정·편집 입력보다 먼저 포인터를 받아 소비한다(AC-164).
+            _ = vm.ZoomTool.PointerDown(p);
+            e.Pointer.Capture(this);
+            e.Handled = true;
+        }
         else if (props.IsLeftButtonPressed)
         {
             if (e.ClickCount >= 2 && !_space && !vm.Edit.NeedsPoint && !vm.Measure.IsActive)
@@ -149,6 +208,10 @@ public sealed class DrawingCanvas : Panel
             {
                 _pressAt = p;
                 _pressShift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
+                var start = _pressShift ? DrawingViewModel.DragStart.None : vm.CheckDragStart(vm.Viewport.ToWorld(p.X, p.Y));
+                _dragCandidate = start == DrawingViewModel.DragStart.Allowed;
+                _dragBlocked = start == DrawingViewModel.DragStart.Blocked;
+                _dragStarted = false;
             }
 
             e.Pointer.Capture(this);
@@ -171,13 +234,74 @@ public sealed class DrawingCanvas : Panel
             vm.Viewport.Pan(p.X - last.X, p.Y - last.Y);
             _panLast = p;
         }
+        else if (vm.ZoomTool.IsActive)
+        {
+            _ = vm.ZoomTool.PointerMove(p);
+        }
+        else if (_dragStarted)
+        {
+            vm.UpdateDragMove(vm.Viewport.ToWorld(p.X, p.Y));
+            Cursor = MoveCursor;
+            _overlay.InvalidateVisual();
+            return;
+        }
+        else if (_pressAt is { } dragFrom && (_dragCandidate || _dragBlocked) && !_overlay.Rubber.HasValue
+            && (Math.Abs(p.X - dragFrom.X) >= DragThreshold || Math.Abs(p.Y - dragFrom.Y) >= DragThreshold))
+        {
+            if (_dragCandidate && vm.BeginDragMove(vm.Viewport.ToWorld(dragFrom.X, dragFrom.Y)))
+            {
+                _dragStarted = true;
+                vm.UpdateDragMove(vm.Viewport.ToWorld(p.X, p.Y));
+                Cursor = MoveCursor;
+                _overlay.InvalidateVisual();
+                return;
+            }
+
+            if (_dragBlocked && !vm.IsEditAllowed)
+            {
+                vm.NotifyEditBlocked(); // 읽기 전용·저장 불가·저장 중: 안내만 하고 기존 선택 동작(AC-251)
+            }
+
+            _dragCandidate = _dragBlocked = false;
+            _overlay.Rubber = (dragFrom, p);
+        }
         else if (_pressAt is { } start && (Math.Abs(p.X - start.X) > DragThreshold || Math.Abs(p.Y - start.Y) > DragThreshold || _overlay.Rubber is not null) && !vm.Measure.IsActive)
         {
             _overlay.Rubber = (start, p);
         }
 
-        vm.UpdateCursor(vm.Viewport.ToWorld(p.X, p.Y));
+        var world = vm.Viewport.ToWorld(p.X, p.Y);
+        vm.UpdateCursor(world);
+        Cursor = vm.IsHandMode
+            ? (_panLast is null ? HandCursor : GrabCursor)
+            : _pressAt is null && !_space && vm.CheckDragStart(world) == DrawingViewModel.DragStart.Allowed ? MoveCursor : CrossCursor;
         _overlay.InvalidateVisual();
+    }
+
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        if (_panLast is not null && Drawing is { IsHandMode: true })
+        {
+            _panLast = null; // 캡처 상실: 이동한 채로 끌기만 끝내고 손 도구는 유지(AC-266).
+            Cursor = HandCursor;
+        }
+
+        if (_dragStarted)
+        {
+            // 마우스 캡처 상실(창 포커스 잃음 등)은 끌기 취소(AC-248). 놓기에서 직접 푸는 경우는 _dragStarted를 먼저 지운다.
+            Drawing?.CancelDragMove();
+            ResetDrag();
+            _pressAt = null;
+            _overlay.Rubber = null;
+            _overlay.InvalidateVisual();
+        }
+    }
+
+    private void ResetDrag()
+    {
+        _dragStarted = _dragCandidate = _dragBlocked = false;
+        Cursor = HandOrCross();
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
@@ -188,11 +312,25 @@ public sealed class DrawingCanvas : Panel
             return;
         }
 
-        e.Pointer.Capture(null);
         var p = e.GetPosition(this);
-        if (_panLast is not null)
+        if (_dragStarted)
+        {
+            _dragStarted = false;
+            if (vm.IsDragMoving)
+            {
+                vm.UpdateDragMove(vm.Viewport.ToWorld(p.X, p.Y));
+                vm.CommitDragMove();
+            }
+
+            _pressAt = null;
+        }
+        else if (_panLast is not null)
         {
             _panLast = null;
+        }
+        else if (vm.ZoomTool.IsActive)
+        {
+            _ = vm.ZoomTool.PointerUp(p);
         }
         else if (_pressAt is { } start)
         {
@@ -209,7 +347,9 @@ public sealed class DrawingCanvas : Panel
         }
 
         _pressAt = null;
+        ResetDrag();
         _overlay.Rubber = null;
+        e.Pointer.Capture(null);
         _overlay.InvalidateVisual();
     }
 
@@ -229,16 +369,22 @@ public sealed class DrawingCanvas : Panel
             return;
         }
 
+        if (vm.IsDragMoving)
+        {
+            e.Handled = true; // 끌기 중에는 휠을 무시한다(AC-249).
+            return;
+        }
+
         var step = CanvasPalette.For(vm.Background).ZoomStep;
         var p = e.GetPosition(this);
         var outcome = vm.Viewport.ZoomAt(p.X, p.Y, e.Delta.Y > 0 ? step : 1 / step);
         if (outcome == ZoomOutcome.LimitIn)
         {
-            vm.RequestStatus(Strings.Get("status.zoomLimitIn"));
+            vm.RequestStatus(LocalizedText.Of("status.zoomLimitIn"));
         }
         else if (outcome == ZoomOutcome.LimitOut)
         {
-            vm.RequestStatus(Strings.Get("status.zoomLimitOut"));
+            vm.RequestStatus(LocalizedText.Of("status.zoomLimitOut"));
         }
 
         vm.UpdateCursor(vm.Viewport.ToWorld(p.X, p.Y));
@@ -251,6 +397,24 @@ public sealed class DrawingCanvas : Panel
         if (e.Key == Key.Space)
         {
             _space = true;
+            e.Handled = true;
+        }
+        else if (IsHandKey(e) && Drawing is { } handVm)
+        {
+            // 한 글자 단축키 H(손 도구 켜기·끄기): Z와 같은 물리 키 규칙. 끌어서 이동 중에는 Esc만 받는다.
+            _ = handVm.ToggleHand();
+            e.Handled = true;
+        }
+        else if (IsZoomWindowKey(e) && Drawing is { } zoomVm)
+        {
+            // 한 글자 단축키 Z: 물리 키 기준(한글 입력 상태에서도), Ctrl·Alt·Cmd가 눌리면 무시, 텍스트 입력 중에는 가로채지 않는다.
+            _ = zoomVm.StartZoomWindow();
+            e.Handled = true;
+        }
+        else if (DrawToolOfKey(e) is { } drawTool && Drawing is { } drawVm && !drawVm.Edit.NeedsPoint)
+        {
+            // 한 글자 단축키 R·O·A: 물리 키 기준(한글 입력 상태에서도), Ctrl·Alt·Cmd가 눌리면 무시, 텍스트 입력 중에는 가로채지 않는다.
+            _ = drawVm.Edit.Start(drawTool);
             e.Handled = true;
         }
         else if (e.KeyModifiers == KeyModifiers.None && Drawing is { } hot && e.Key is Key.M or Key.C or Key.L && !hot.Edit.NeedsPoint)
@@ -271,11 +435,50 @@ public sealed class DrawingCanvas : Panel
         }
         else if (e.Key == Key.Escape && Drawing is { } vm)
         {
+            _panLast = null; // 끌기 중 Esc: 이동한 위치에서 끌기를 끝내고 손 도구도 끈다(AC-266).
             vm.Escape();
+            ResetDrag();
             _pressAt = null;
             _overlay.Rubber = null;
             e.Handled = true;
         }
+    }
+
+    /// <summary>손 도구 켜기·끄기 키(H)인가. 물리 키로 판정하고 Ctrl·Alt·Meta 조합과 텍스트 상자 입력은 제외한다.</summary>
+    internal static bool IsHandKey(KeyEventArgs e) =>
+        (e.PhysicalKey == PhysicalKey.H || e.Key == Key.H)
+        && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) == 0
+        && e.Source is not TextBox;
+
+    /// <summary>구역 확대 시작 키(Z)인가. 물리 키로 판정하고 Ctrl·Alt·Meta 조합과 텍스트 상자 입력은 제외한다.</summary>
+    internal static bool IsZoomWindowKey(KeyEventArgs e) =>
+        (e.PhysicalKey == PhysicalKey.Z || e.Key == Key.Z)
+        && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) == 0
+        && e.Source is not TextBox;
+
+    /// <summary>한 글자 편집 단축키(R 회전, O 원, A 호, T 문자 추가)인가. 물리 키로 판정하고 Ctrl·Alt·Meta 조합과 텍스트 상자 입력은 제외한다.</summary>
+    internal static EditTool? DrawToolOfKey(KeyEventArgs e)
+    {
+        if ((e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) != 0 || e.Source is TextBox)
+        {
+            return null;
+        }
+
+        return e.PhysicalKey switch
+        {
+            PhysicalKey.R => EditTool.Rotate,
+            PhysicalKey.O => EditTool.Circle,
+            PhysicalKey.A => EditTool.Arc,
+            PhysicalKey.T => EditTool.Text,
+            _ => e.Key switch
+            {
+                Key.R => EditTool.Rotate,
+                Key.O => EditTool.Circle,
+                Key.A => EditTool.Arc,
+                Key.T => EditTool.Text,
+                _ => null,
+            },
+        };
     }
 
     protected override void OnKeyUp(KeyEventArgs e)

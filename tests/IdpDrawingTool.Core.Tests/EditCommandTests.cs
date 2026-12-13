@@ -216,8 +216,9 @@ public class EditCommandTests
     }
 
     [Fact]
-    [Trait("AC", "AC-97")]
-    public void AC97_EditText_OnlyContentChanges_ForTextAndMText()
+    [Trait("AC", "AC-235")]
+    [Trait("AC", "AC-238")]
+    public void AC235_AC238_EditText_OnlyContentChanges_ForTextAndMText()
     {
         var (s, m) = Open(Text(1, "원본"), MText(2, "raw\\P"));
         s.Stack.Execute(new EditTextCommand(H(1), "한글 수정"));
@@ -231,8 +232,8 @@ public class EditCommandTests
     }
 
     [Fact]
-    [Trait("AC", "AC-97")]
-    public void AC97_EditText_Unchanged_NoChange_NotRecorded()
+    [Trait("AC", "AC-236")]
+    public void AC236_EditText_Unchanged_NoChange_NotRecorded()
     {
         var (s, _) = Open(Text(1, "same"));
         Assert.Equal(ErrorCode.NoChange, s.Stack.Execute(new EditTextCommand(H(1), "same")).Error);
@@ -240,14 +241,17 @@ public class EditCommandTests
     }
 
     [Fact]
-    [Trait("AC", "AC-97")]
-    public void AC97_EditText_NonTextOrMissing_Rejected_EmptyStringAllowed()
+    [Trait("AC", "AC-237")]
+    [Trait("AC", "AC-239")]
+    public void AC237_AC239_EditText_NonTextOrMissing_Rejected_EmptyTextRejected_EmptyMTextAllowed()
     {
-        var (s, m) = Open(Line(1), Text(2, "x"));
+        var (s, m) = Open(Line(1), Text(2, "x"), MText(3, "y"));
         Assert.Equal(ErrorCode.InvalidTarget, s.Stack.Execute(new EditTextCommand(H(1), "a")).Error);
         Assert.Equal(ErrorCode.EmptyTarget, s.Stack.Execute(new EditTextCommand(H(9), "a")).Error);
-        Assert.True(s.Stack.Execute(new EditTextCommand(H(2), string.Empty)).IsSuccess);
-        Assert.Equal(string.Empty, ((TextEntity)m.Find(H(2))!).Text);
+        Assert.Equal(ErrorCode.TextEmpty, s.Stack.Execute(new EditTextCommand(H(2), "  ")).Error);
+        Assert.Equal("x", ((TextEntity)m.Find(H(2))!).Text);
+        Assert.True(s.Stack.Execute(new EditTextCommand(H(3), string.Empty)).IsSuccess);
+        Assert.Equal(string.Empty, ((MTextEntity)m.Find(H(3))!).RawText);
     }
 
     [Fact]

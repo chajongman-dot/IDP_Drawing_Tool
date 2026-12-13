@@ -25,14 +25,20 @@
       </TabItem>
       <TabItem Header="{DynamicResource s11.tab.shortcuts}" AutomationProperties.AutomationId="S11.Tab.Shortcuts">
         <ScrollViewer>
-          <ItemsControl ItemsSource="{Binding Shortcuts}" AutomationProperties.AutomationId="S11.ShortcutList">
+          <ItemsControl ItemsSource="{Binding Shortcuts}" Grid.IsSharedSizeScope="True" AutomationProperties.AutomationId="S11.ShortcutList">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:ShortcutRow">
-                <Grid ColumnDefinitions="90,*,160,90" Height="{DynamicResource RowHeightDense}">
-                  <TextBlock Classes="muted" Text="{Binding Category}" />
-                  <TextBlock Grid.Column="1" Text="{Binding Action}" />
-                  <TextBlock Grid.Column="2" Classes="mono" Text="{Binding Keys}" />
-                  <TextBlock Grid.Column="3" Classes="muted" Text="{Binding Area}" />
+                <Grid MinHeight="{DynamicResource RowHeightDense}">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" MinWidth="90" SharedSizeGroup="ShCat" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" MinWidth="160" SharedSizeGroup="ShKeys" />
+                    <ColumnDefinition Width="Auto" MinWidth="90" SharedSizeGroup="ShArea" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Classes="muted" Text="{Binding Category}" TextWrapping="Wrap" />
+                  <TextBlock Grid.Column="1" Text="{Binding Action}" TextWrapping="Wrap" Margin="8,0" />
+                  <TextBlock Grid.Column="2" Classes="mono" Text="{Binding Keys}" TextWrapping="Wrap" />
+                  <TextBlock Grid.Column="3" Classes="muted" Text="{Binding Area}" TextWrapping="Wrap" Margin="8,0,0,0" />
                 </Grid>
               </DataTemplate>
             </ItemsControl.ItemTemplate>

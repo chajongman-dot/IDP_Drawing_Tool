@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:IdpDrawingTool.Desktop.ViewModels"
         xmlns:c="using:IdpDrawingTool.Desktop.Controls"
+        xmlns:svc="using:IdpDrawingTool.Desktop.Services"
         x:Class="IdpDrawingTool.Desktop.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding WindowTitle}"
@@ -24,6 +25,7 @@
     <KeyBinding Gesture="Ctrl+Y" Command="{Binding RedoCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+Z" Command="{Binding RedoCommand}" />
     <KeyBinding Gesture="Ctrl+L" Command="{Binding StartEditCommand}" CommandParameter="ChangeLayer" />
+    <KeyBinding Gesture="Ctrl+Shift+L" Command="{Binding ShowStyleCommand}" />
     <KeyBinding Gesture="F5" Command="{Binding RecompareCommand}" />
     <KeyBinding Gesture="Ctrl+E" Command="{Binding ExportDiffCommand}" />
     <KeyBinding Gesture="Ctrl+OemComma" Command="{Binding ShowSettingsCommand}" />
@@ -37,6 +39,35 @@
     <KeyBinding Gesture="Ctrl+Shift+C" Command="{Binding StartCompareCommand}" />
   </Window.KeyBindings>
   <Window.Styles>
+    <!-- 화면 언어 컨트롤의 두 칸(4.0.2): 선택 칸은 primary 12% 바탕 + 굵게 + 앞에 ● -->
+    <Style Selector="RadioButton.langseg">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="Seg" Background="Transparent" BorderBrush="Transparent" BorderThickness="2">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4">
+              <TextBlock Name="Mark" Text="●" IsVisible="False" Foreground="{DynamicResource BrushPrimary}" VerticalAlignment="Center" />
+              <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="RadioButton.langseg:pointerover /template/ Border#Seg">
+      <Setter Property="Background" Value="{DynamicResource BrushBackground}" />
+    </Style>
+    <Style Selector="RadioButton.langseg:checked">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="RadioButton.langseg:checked /template/ Border#Seg">
+      <Setter Property="Background" Value="{DynamicResource BrushPrimarySoft}" />
+    </Style>
+    <Style Selector="RadioButton.langseg:checked /template/ TextBlock#Mark">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="RadioButton.langseg:focus-visible /template/ Border#Seg">
+      <Setter Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
+    </Style>
     <Style Selector="Border.notice">
       <Setter Property="BorderThickness" Value="4,0,0,0" />
       <Setter Property="BorderBrush" Value="{DynamicResource BrushInfo}" />
@@ -61,7 +92,20 @@
   </Window.Styles>
 
   <DockPanel>
-    <Menu DockPanel.Dock="Top">
+    <!-- 메뉴 줄(4.0.2): 메뉴는 왼쪽, 화면 언어 컨트롤은 오른쪽 끝에 고정(폭 132×높이 24, 고정 폭 예외 1곳) -->
+    <DockPanel DockPanel.Dock="Top">
+    <Border DockPanel.Dock="Right" Name="LanguageControl" Width="132" Height="24" Margin="0,0,8,0" VerticalAlignment="Center"
+            BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" CornerRadius="{DynamicResource RadiusSm}" ClipToBounds="True"
+            AutomationProperties.AutomationId="Main.Language" AutomationProperties.Name="{DynamicResource lang.control}"
+            ToolTip.Tip="{DynamicResource lang.tip}" KeyboardNavigation.TabNavigation="Once">
+      <Grid ColumnDefinitions="*,*">
+        <RadioButton Name="LanguageKo" Classes="langseg" GroupName="MainLanguage" Content="한국어" IsChecked="{Binding IsKorean, Mode=TwoWay}"
+                     AutomationProperties.AutomationId="Main.Language.Ko" AutomationProperties.Name="한국어" />
+        <RadioButton Name="LanguageEn" Grid.Column="1" Classes="langseg" GroupName="MainLanguage" Content="English" IsChecked="{Binding IsEnglish, Mode=TwoWay}"
+                     AutomationProperties.AutomationId="Main.Language.En" AutomationProperties.Name="English" />
+      </Grid>
+    </Border>
+    <Menu>
       <MenuItem Header="{DynamicResource menu.file}" AutomationProperties.AutomationId="S4.Menu.File">
         <MenuItem Header="{DynamicResource menu.file.open}" InputGesture="Ctrl+O" Command="{Binding OpenCommand}" AutomationProperties.AutomationId="S4.Menu.File.Open" />
         <MenuItem Name="RecentMenu" Header="{DynamicResource menu.file.recent}" AutomationProperties.AutomationId="S4.Menu.File.Recent" />
@@ -84,11 +128,17 @@
         <MenuItem Header="{DynamicResource menu.edit.move}" InputGesture="M" Command="{Binding StartEditCommand}" CommandParameter="Move" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" />
         <MenuItem Header="{DynamicResource menu.edit.copy}" InputGesture="C" Command="{Binding StartEditCommand}" CommandParameter="Copy" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" />
         <MenuItem Header="{DynamicResource menu.edit.line}" InputGesture="L" Command="{Binding StartEditCommand}" CommandParameter="Line" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" />
-        <MenuItem Header="{DynamicResource menu.edit.editText}" InputGesture="F2" Command="{Binding EditTextCommand}" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" />
+        <MenuItem Header="{DynamicResource menu.edit.circle}" InputGesture="O" Command="{Binding StartEditCommand}" CommandParameter="Circle" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.Edit.Circle" />
+        <MenuItem Header="{DynamicResource menu.edit.arc}" InputGesture="A" Command="{Binding StartEditCommand}" CommandParameter="Arc" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.Edit.Arc" />
+        <MenuItem Header="{DynamicResource menu.edit.text}" InputGesture="T" Command="{Binding EditTextCommand}" IsEnabled="{Binding IsBarTextEnabled}" ToolTip.Tip="{Binding BarTextTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.Edit.Text" />
+        <MenuItem Header="{DynamicResource menu.edit.rotate}" InputGesture="R" Command="{Binding StartEditCommand}" CommandParameter="Rotate" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.Edit.Rotate" />
         <MenuItem Header="{DynamicResource menu.edit.changeLayer}" InputGesture="Ctrl+L" Command="{Binding StartEditCommand}" CommandParameter="ChangeLayer" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" />
+        <MenuItem Header="{DynamicResource menu.edit.style}" InputGesture="Ctrl+Shift+L" Command="{Binding ShowStyleCommand}" IsEnabled="{Binding IsBarStyleEnabled}" ToolTip.Tip="{Binding BarStyleTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.Edit.Style" />
       </MenuItem>
       <MenuItem Header="{DynamicResource menu.view}" AutomationProperties.AutomationId="S4.Menu.View">
         <MenuItem Header="{DynamicResource menu.view.zoomExtents}" InputGesture="Home" Command="{Binding ZoomExtentsCommand}" IsEnabled="{Binding HasDrawing}" />
+        <MenuItem Header="{DynamicResource menu.view.zoomWindow}" InputGesture="Z" Command="{Binding StartZoomWindowCommand}" IsEnabled="{Binding IsZoomWindowEnabled}" ToolTip.Tip="{Binding ZoomWindowTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.View.ZoomWindow" />
+        <MenuItem Header="{DynamicResource menu.view.hand}" InputGesture="H" ToggleType="CheckBox" IsChecked="{Binding IsHandActive, Mode=OneWay}" Command="{Binding ToggleHandCommand}" IsEnabled="{Binding IsHandEnabled}" ToolTip.Tip="{Binding BarHandTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.View.Hand" />
         <MenuItem Header="{DynamicResource menu.view.zoomIn}" InputGesture="Ctrl+OemPlus" Command="{Binding ZoomInCommand}" IsEnabled="{Binding HasDrawing}" />
         <MenuItem Header="{DynamicResource menu.view.zoomOut}" InputGesture="Ctrl+OemMinus" Command="{Binding ZoomOutCommand}" IsEnabled="{Binding HasDrawing}" />
         <MenuItem Header="{DynamicResource menu.view.background}" InputGesture="Ctrl+B" Command="{Binding ToggleBackgroundCommand}" AutomationProperties.AutomationId="S4.Menu.View.Background" />
@@ -123,6 +173,7 @@
         <MenuItem Header="{DynamicResource menu.help.about}" Command="{Binding ShowAboutCommand}" AutomationProperties.AutomationId="S4.Menu.Help.About" />
       </MenuItem>
     </Menu>
+    </DockPanel>
 
     <!-- 도구 모음: 보기 도구만 동작하고 편집 도구는 자리만(다음 단위) -->
     <Border DockPanel.Dock="Top" Height="{DynamicResource ToolbarHeight}" Background="{DynamicResource BrushBackground}"
@@ -131,25 +182,18 @@
         <Button Classes="tool" Content="{DynamicResource btn.open}" Command="{Binding OpenCommand}" AutomationProperties.AutomationId="S4.Toolbar.Open" ToolTip.Tip="Ctrl+O" />
         <Button Classes="tool" Content="{DynamicResource btn.compare}" Command="{Binding StartCompareCommand}" AutomationProperties.AutomationId="S1.Toolbar.Compare" />
         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding IsCompareOpen}">
-          <Button Classes="tool" Content="{DynamicResource btn.compareSettings}" Command="{Binding StartCompareCommand}" AutomationProperties.AutomationId="S6.Toolbar.Setup" />
-          <Button Classes="tool" Content="{DynamicResource btn.recompare}" Command="{Binding RecompareCommand}" AutomationProperties.AutomationId="S6.Toolbar.Rerun" />
-          <Button Classes="tool" Content="{DynamicResource btn.prevDiff}" Command="{Binding PrevDiffCommand}" ToolTip.Tip="Shift+F8" AutomationProperties.AutomationId="S6.Toolbar.PrevDiff" />
-          <Button Classes="tool" Content="{DynamicResource btn.nextDiff}" Command="{Binding NextDiffCommand}" ToolTip.Tip="F8" AutomationProperties.AutomationId="S6.Toolbar.NextDiff" />
+          <Button Classes="tool" Content="{DynamicResource btn.compareSettings}" Command="{Binding StartCompareCommand}" ToolTip.Tip="{DynamicResource tip.toolbar.setup}" AutomationProperties.Name="{DynamicResource tip.toolbar.setup}" AutomationProperties.AutomationId="S6.Toolbar.Setup" />
+          <Button Classes="tool" Content="{DynamicResource btn.recompare}" Command="{Binding RecompareCommand}" ToolTip.Tip="{DynamicResource tip.toolbar.rerun}" AutomationProperties.Name="{DynamicResource tip.toolbar.rerun}" AutomationProperties.AutomationId="S6.Toolbar.Rerun" />
+          <Button Classes="tool" Content="{DynamicResource btn.prevDiff}" Command="{Binding PrevDiffCommand}" ToolTip.Tip="{DynamicResource tip.toolbar.prevDiff}" AutomationProperties.Name="{DynamicResource tip.toolbar.prevDiff}" AutomationProperties.AutomationId="S6.Toolbar.PrevDiff" />
+          <Button Classes="tool" Content="{DynamicResource btn.nextDiff}" Command="{Binding NextDiffCommand}" ToolTip.Tip="{DynamicResource tip.toolbar.nextDiff}" AutomationProperties.Name="{DynamicResource tip.toolbar.nextDiff}" AutomationProperties.AutomationId="S6.Toolbar.NextDiff" />
           <Button Classes="tool" Content="{DynamicResource tool.zoomExtents}" Command="{Binding ZoomExtentsCommand}" AutomationProperties.AutomationId="S6.Toolbar.ZoomExtents" />
+          <ToggleButton Classes="tool" Content="{DynamicResource tool.zoomWindow}" IsChecked="{Binding IsZoomWindowActive, Mode=OneWay}" Command="{Binding StartZoomWindowCommand}" ToolTip.Tip="{Binding ZoomWindowTip}" AutomationProperties.AutomationId="S6.Toolbar.ZoomWindow" />
           <Button Classes="tool" Content="{DynamicResource tool.background}" Command="{Binding ToggleBackgroundCommand}" AutomationProperties.AutomationId="S6.Toolbar.Background" />
-          <Button Classes="tool" Content="{DynamicResource btn.exportCsv}" Command="{Binding ExportDiffCommand}" IsEnabled="{Binding CanExportDiff}" AutomationProperties.AutomationId="S6.Toolbar.Export" />
-          <Button Classes="tool" Content="{DynamicResource btn.closeCompare}" Command="{Binding CloseCompareCommand}" AutomationProperties.AutomationId="S6.Toolbar.Close" />
+          <Button Classes="tool" Content="{DynamicResource btn.exportCsv}" Command="{Binding ExportDiffCommand}" IsEnabled="{Binding CanExportDiff}" ToolTip.Tip="{DynamicResource tip.toolbar.export}" AutomationProperties.Name="{DynamicResource tip.toolbar.export}" AutomationProperties.AutomationId="S6.Toolbar.Export" />
+          <Button Classes="tool" Content="{DynamicResource btn.closeCompare}" Command="{Binding CloseCompareCommand}" ToolTip.Tip="{DynamicResource tip.toolbar.close}" AutomationProperties.Name="{DynamicResource tip.toolbar.close}" AutomationProperties.AutomationId="S6.Toolbar.Close" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding IsViewVisible}">
           <Button Classes="tool" Content="{DynamicResource btn.save}" Command="{Binding SaveCommand}" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Toolbar.Save" />
-          <Button Classes="tool" Content="{DynamicResource tool.undo}" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Toolbar.Undo" />
-          <Button Classes="tool" Content="{DynamicResource tool.redo}" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Toolbar.Redo" />
-          <Button Classes="tool" Content="{DynamicResource tool.delete}" Command="{Binding DeleteSelectedCommand}" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Toolbar.Delete" />
-          <Button Classes="tool" Content="{DynamicResource tool.move}" Command="{Binding StartEditCommand}" CommandParameter="Move" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Toolbar.Move" />
-          <Button Classes="tool" Content="{DynamicResource tool.copy}" Command="{Binding StartEditCommand}" CommandParameter="Copy" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Toolbar.Copy" />
-          <Button Classes="tool" Content="{DynamicResource tool.line}" Command="{Binding StartEditCommand}" CommandParameter="Line" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Toolbar.Line" />
-          <Button Classes="tool" Content="{DynamicResource tool.editText}" Command="{Binding EditTextCommand}" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Toolbar.EditText" />
-          <Button Classes="tool" Content="{DynamicResource tool.changeLayer}" Command="{Binding StartEditCommand}" CommandParameter="ChangeLayer" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Toolbar.ChangeLayer" />
           <ComboBox Width="160" ItemsSource="{Binding Drawing.Layers}" SelectedItem="{Binding Drawing.CurrentLayerItem, Mode=TwoWay}" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Toolbar.CurrentLayer">
             <ComboBox.ItemTemplate>
               <DataTemplate x:DataType="vm:LayerItemViewModel"><TextBlock Text="{Binding Name}" /></DataTemplate>
@@ -180,7 +224,7 @@
             <DockPanel Margin="{DynamicResource Pad2}">
               <Button DockPanel.Dock="Right" Content="✕" Padding="4,0" Background="Transparent" Click="OnNoticeClose" AutomationProperties.AutomationId="{Binding CloseAutomationId}" />
               <Button DockPanel.Dock="Right" Content="{Binding ActionText}" IsVisible="{Binding HasAction}" Padding="4,0" Click="OnNoticeAction" AutomationProperties.AutomationId="{Binding ActionAutomationId}" />
-              <TextBlock Text="{Binding Icon}" Margin="0,0,8,0" VerticalAlignment="Center" />
+              <Path Classes="sicon" Classes.warning="{Binding IsWarning}" Classes.info="{Binding !IsWarning}" Margin="0,0,8,0" />
               <TextBlock Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
             </DockPanel>
           </Border>
@@ -210,7 +254,7 @@
           <Button Background="Transparent" Padding="4,0" IsVisible="{Binding Drawing.IsReadOnly}" Command="{Binding ShowReadOnlyReasonCommand}"
                   ToolTip.Tip="{DynamicResource tip.readOnlyBadge}" AutomationProperties.AutomationId="S4.Status.ReadOnly">
             <StackPanel Orientation="Horizontal" Spacing="4">
-              <TextBlock Classes="badge" Text="🔒" />
+              <Path Classes="sicon lock" Stroke="{DynamicResource BrushText}" />
               <TextBlock Classes="badge" Text="{DynamicResource badge.readOnly}" />
             </StackPanel>
           </Button>
@@ -219,11 +263,11 @@
           </Button>
           <Button Background="Transparent" Padding="4,0" Content="{DynamicResource status.displayLimits}" Command="{Binding ShowHelpCommand}" AutomationProperties.AutomationId="S4.Status.DisplayLimits" />
         </StackPanel>
-        <TextBlock DockPanel.Dock="Right" Text="{Binding StatusMessage}" VerticalAlignment="Center" AutomationProperties.AutomationId="S4.Status.Message" AutomationProperties.LiveSetting="Polite" />
+        <TextBlock DockPanel.Dock="Right" Text="{Binding StatusMessage}" ToolTip.Tip="{Binding StatusMessage}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" AutomationProperties.AutomationId="S4.Status.Message" AutomationProperties.LiveSetting="Polite" />
       </DockPanel>
     </Border>
 
-    <Grid Name="Body" ColumnDefinitions="0,4,*,4,0">
+    <Grid Name="Body" ColumnDefinitions="0,4,*,Auto,4,0">
       <!-- 레이어 패널 -->
       <Border Classes="panel" IsVisible="{Binding IsLayerPanelVisible}" AutomationProperties.AutomationId="S4.Layers">
         <DockPanel>
@@ -245,7 +289,11 @@
                     <Rectangle Grid.Column="1" Fill="{Binding SwatchRight}" />
                   </Grid>
                   <TextBlock Grid.Column="2" Text="{Binding Name}" VerticalAlignment="Center" Classes.muted="{Binding IsNameMuted}" />
-                  <TextBlock Grid.Column="3" Text="{Binding StateText}" VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding StateText}" VerticalAlignment="Center" />
+                    <Path Classes="sicon frozen" IsVisible="{Binding IsFrozen}" ToolTip.Tip="{DynamicResource tip.layerFrozen}" />
+                    <Path Classes="sicon lock" IsVisible="{Binding IsLocked}" ToolTip.Tip="{DynamicResource tip.layerLocked}" />
+                  </StackPanel>
                 </Grid>
               </DataTemplate>
             </ListBox.ItemTemplate>
@@ -260,7 +308,7 @@
           <Border Name="DropZone" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="2" CornerRadius="{DynamicResource RadiusMd}"
                   Margin="{DynamicResource Pad4}" Background="{DynamicResource BrushSurface}" AutomationProperties.AutomationId="S1.DropZone">
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="{DynamicResource Space3}">
-              <TextBlock Text="{DynamicResource s1.dropHere}" FontSize="{DynamicResource FontLg}" HorizontalAlignment="Center" />
+              <TextBlock Text="{DynamicResource s1.dropHere}" FontSize="{DynamicResource FontLg}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" ToolTip.Tip="{DynamicResource s1.dropHere}" />
               <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="{DynamicResource btn.openDrawing}" Command="{Binding OpenCommand}" AutomationProperties.AutomationId="S1.Open" />
               <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="{DynamicResource btn.compareTwo}" Command="{Binding StartCompareCommand}" AutomationProperties.AutomationId="S1.Compare" />
             </StackPanel>
@@ -294,7 +342,7 @@
           <Border Grid.Row="1" MinHeight="32" Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="0,1,0,0">
             <DockPanel Margin="8,0">
               <TextBox Name="PointInput" DockPanel.Dock="Right" Width="200" MinHeight="24" Margin="8,2,0,2" VerticalAlignment="Center"
-                       IsVisible="{Binding Drawing.Edit.NeedsPoint}" Text="{Binding Drawing.Edit.InputText, Mode=TwoWay}" Watermark="{DynamicResource label.pointInput}"
+                       IsVisible="{Binding Drawing.Edit.NeedsPoint}" Text="{Binding Drawing.Edit.InputText, Mode=TwoWay}" Watermark="{Binding Drawing.Edit.InputPlaceholder}"
                        KeyDown="OnPointInputKeyDown" AutomationProperties.AutomationId="S4.Prompt.Input" />
               <TextBlock DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource BrushDanger}"
                          Text="{Binding Drawing.Edit.ErrorText}" IsVisible="{Binding Drawing.Edit.ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
@@ -383,17 +431,49 @@
                     </DockPanel>
                     <TextBlock DockPanel.Dock="Top" Margin="0,8" Classes="muted" Text="{Binding EntityEmptyText}" IsVisible="{Binding HasNoEntityDiffs}" />
                     <TextBlock DockPanel.Dock="Top" Margin="0,8" Classes="muted" Text="{Binding FilterEmptyText}" IsVisible="{Binding ShowFilterEmpty}" />
-                    <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}" AutomationProperties.AutomationId="S6.DiffList">
+                    <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}" Grid.IsSharedSizeScope="True" AutomationProperties.AutomationId="S6.DiffList">
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:DiffRow">
-                          <Grid ColumnDefinitions="36,56,80,*" AutomationProperties.Name="{Binding AutomationName}">
+                          <Grid AutomationProperties.Name="{Binding AutomationName}">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="36" />
+                              <ColumnDefinition Width="Auto" MinWidth="96" SharedSizeGroup="DiffKind" />
+                              <ColumnDefinition Width="Auto" MinWidth="110" SharedSizeGroup="DiffObject" />
+                              <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                              <RowDefinition Height="Auto" />
+                              <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
                             <TextBlock Classes="mono" Text="{Binding No}" />
-                            <TextBlock Grid.Column="1" Foreground="{Binding KindBrush}" FontWeight="SemiBold" Text="{Binding KindText}" />
-                            <TextBlock Grid.Column="2" Text="{Binding ObjectText}" />
-                            <StackPanel Grid.Column="3">
-                              <TextBlock Classes="muted" Text="{Binding Layer}" />
-                              <TextBlock Text="{Binding Summary}" IsVisible="{Binding HasSummary}" TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
+                            <TextBlock Grid.Column="1" Foreground="{Binding KindBrush}" FontWeight="SemiBold">
+                              <TextBlock.Text>
+                                <MultiBinding Converter="{x:Static c:RowTextConverter.Kind}">
+                                  <Binding />
+                                  <Binding Source="{x:Static svc:LanguageVersion.Instance}" Path="Version" />
+                                </MultiBinding>
+                              </TextBlock.Text>
+                            </TextBlock>
+                            <TextBlock Grid.Column="2">
+                              <TextBlock.Text>
+                                <MultiBinding Converter="{x:Static c:RowTextConverter.Object}">
+                                  <Binding />
+                                  <Binding Source="{x:Static svc:LanguageVersion.Instance}" Path="Version" />
+                                </MultiBinding>
+                              </TextBlock.Text>
+                            </TextBlock>
+                            <!-- 레이어·요약은 둘째 줄: 열 폭이 영어 기준으로 넓어져(96·110) 좁은 패널에서 한 줄에 두면 잘린다 -->
+                            <DockPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3">
+                              <TextBlock DockPanel.Dock="Left" Classes="muted" Margin="0,0,8,0" Text="{Binding Layer}" ToolTip.Tip="{Binding Layer}" />
+                              <TextBlock IsVisible="{Binding HasSummary}" TextTrimming="CharacterEllipsis">
+                                <TextBlock.Text>
+                                  <MultiBinding Converter="{x:Static c:RowTextConverter.Summary}">
+                                    <Binding />
+                                    <Binding Source="{x:Static svc:LanguageVersion.Instance}" Path="Version" />
+                                  </MultiBinding>
+                                </TextBlock.Text>
+                              </TextBlock>
+                            </DockPanel>
                           </Grid>
                         </DataTemplate>
                       </ListBox.ItemTemplate>
@@ -403,14 +483,32 @@
                 <TabItem Header="{Binding LayersTabText}" AutomationProperties.AutomationId="S6.Tab.Layers">
                   <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Margin="0,8" Classes="muted" Text="{Binding NoLayerDiffText}" IsVisible="{Binding HasNoLayerRows}" />
-                    <ListBox ItemsSource="{Binding LayerRows}" AutomationProperties.AutomationId="S6.LayerDiffList">
+                    <ListBox ItemsSource="{Binding LayerRows}" Grid.IsSharedSizeScope="True" AutomationProperties.AutomationId="S6.LayerDiffList">
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:LayerDiffRow">
-                          <Grid ColumnDefinitions="56,*">
-                            <TextBlock Foreground="{Binding KindBrush}" FontWeight="SemiBold" Text="{Binding KindText}" />
+                          <Grid>
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="Auto" MinWidth="96" SharedSizeGroup="LayerKind" />
+                              <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Foreground="{Binding KindBrush}" FontWeight="SemiBold">
+                              <TextBlock.Text>
+                                <MultiBinding Converter="{x:Static c:RowTextConverter.Kind}">
+                                  <Binding />
+                                  <Binding Source="{x:Static svc:LanguageVersion.Instance}" Path="Version" />
+                                </MultiBinding>
+                              </TextBlock.Text>
+                            </TextBlock>
                             <StackPanel Grid.Column="1">
                               <TextBlock Text="{Binding Name}" />
-                              <TextBlock Classes="muted" Text="{Binding Summary}" TextWrapping="Wrap" />
+                              <TextBlock Classes="muted" TextWrapping="Wrap">
+                                <TextBlock.Text>
+                                <MultiBinding Converter="{x:Static c:RowTextConverter.Summary}">
+                                  <Binding />
+                                  <Binding Source="{x:Static svc:LanguageVersion.Instance}" Path="Version" />
+                                </MultiBinding>
+                              </TextBlock.Text>
+                              </TextBlock>
                             </StackPanel>
                           </Grid>
                         </DataTemplate>
@@ -449,9 +547,71 @@
         </ContentControl>
       </Grid>
 
-      <GridSplitter Grid.Column="3" IsVisible="{Binding IsPropertyPanelVisible}" />
+      <!-- 편집 도구 막대(F-38): 캔버스와 속성 패널 사이. 도면이 열린 S-4에서만 보인다. 단추는 기존 Command에 바인딩한다. -->
+      <Border Name="EditBar" Grid.Column="3" Width="40" Background="{DynamicResource BrushBackground}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1,0,0,0"
+              IsVisible="{Binding IsEditBarVisible}" AutomationProperties.AutomationId="S4.EditBar" AutomationProperties.Name="{DynamicResource editbar.title}">
+        <ScrollViewer Name="EditBarScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AutomationProperties.AutomationId="S4.EditBar.Scroll">
+          <StackPanel Name="EditBarPanel" Spacing="2" Margin="{DynamicResource Pad1}" KeyboardNavigation.TabNavigation="Once" XYFocus.NavigationModes="Keyboard">
+            <Button Name="EditBarSelect" Classes="editbar" Classes.active="{Binding IsBarSelectActive}" ToolTip.Tip="{Binding BarSelectTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Select" AutomationProperties.Name="{DynamicResource tool.select}" Click="OnEditBarSelect">
+              <Grid><Path Classes="icon" Data="{StaticResource IconSelect}" /><Border Classes="mark" /></Grid>
+            </Button>
+            <Button Classes="editbar" Classes.active="{Binding IsHandActive}" Command="{Binding ToggleHandCommand}" IsEnabled="{Binding IsHandEnabled}" ToolTip.Tip="{Binding BarHandTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Hand" AutomationProperties.Name="{DynamicResource tool.hand}">
+              <Grid><Path Classes="icon" Data="{StaticResource IconHand}" /><Border Classes="mark" /></Grid>
+            </Button>
+            <Border Height="1" Margin="0,4" Background="{DynamicResource BrushBorder}" />
+            <Button Classes="editbar" Classes.active="{Binding IsBarLineActive}" Command="{Binding StartEditCommand}" CommandParameter="Line" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarLineTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Line" AutomationProperties.Name="{DynamicResource tool.line}">
+              <Grid><Path Classes="icon" Data="{StaticResource IconLine}" /><Border Classes="mark" /></Grid>
+            </Button>
+            <Button Classes="editbar" Classes.active="{Binding IsBarCircleActive}" Command="{Binding StartEditCommand}" CommandParameter="Circle" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarCircleTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Circle" AutomationProperties.Name="{DynamicResource tool.circle}">
+              <Grid><Path Classes="icon" Data="{StaticResource IconCircle}" /><Border Classes="mark" /></Grid>
+            </Button>
+            <Button Classes="editbar" Classes.active="{Binding IsBarArcActive}" Command="{Binding StartEditCommand}" CommandParameter="Arc" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarArcTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Arc" AutomationProperties.Name="{DynamicResource tool.arc}">
+              <Grid><Path Classes="icon" Data="{StaticResource IconArc}" /><Border Classes="mark" /></Grid>
+            </Button>
+            <Button Classes="editbar" Classes.active="{Binding IsBarTextActive}" Command="{Binding EditTextCommand}" IsEnabled="{Binding IsBarTextEnabled}" ToolTip.Tip="{Binding BarTextTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Text" AutomationProperties.Name="{DynamicResource tool.text}">
+              <Grid><Path Classes="icon" Data="{StaticResource IconAddText}" /><Border Classes="mark" /></Grid>
+            </Button>
+            <Border Height="1" Margin="0,4" Background="{DynamicResource BrushBorder}" />
+            <Button Classes="editbar" Classes.active="{Binding IsBarMoveActive}" Command="{Binding StartEditCommand}" CommandParameter="Move" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarMoveTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Move" AutomationProperties.Name="{DynamicResource tool.move}">
+              <Grid><Path Classes="icon" Data="{StaticResource IconMove}" /><Border Classes="mark" /></Grid>
+            </Button>
+            <Button Classes="editbar" Classes.active="{Binding IsBarCopyActive}" Command="{Binding StartEditCommand}" CommandParameter="Copy" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarCopyTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Copy" AutomationProperties.Name="{DynamicResource tool.copy}">
+              <Grid><Path Classes="icon" Data="{StaticResource IconCopy}" /><Border Classes="mark" /></Grid>
+            </Button>
+            <Button Classes="editbar" Classes.active="{Binding IsBarRotateActive}" Command="{Binding StartEditCommand}" CommandParameter="Rotate" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarRotateTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Rotate" AutomationProperties.Name="{DynamicResource tool.rotate}">
+              <Grid><Path Classes="icon" Data="{StaticResource IconRotate}" /><Border Classes="mark" /></Grid>
+            </Button>
+            <Button Classes="editbar" Command="{Binding DeleteSelectedCommand}" IsEnabled="{Binding IsBarDeleteEnabled}" ToolTip.Tip="{Binding BarDeleteTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Delete" AutomationProperties.Name="{DynamicResource tool.delete}">
+              <Grid><Path Classes="icon" Data="{StaticResource IconDelete}" /><Border Classes="mark" /></Grid>
+            </Button>
+            <Border Height="1" Margin="0,4" Background="{DynamicResource BrushBorder}" />
+            <Button Classes="editbar" Classes.active="{Binding IsBarChangeLayerActive}" Command="{Binding StartEditCommand}" CommandParameter="ChangeLayer" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarChangeLayerTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.ChangeLayer" AutomationProperties.Name="{DynamicResource tool.changeLayer}">
+              <Grid><Path Classes="icon" Data="{StaticResource IconChangeLayer}" /><Border Classes="mark" /></Grid>
+            </Button>
+            <Button Classes="editbar" Command="{Binding ShowStyleCommand}" IsEnabled="{Binding IsBarStyleEnabled}" ToolTip.Tip="{Binding BarStyleTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Style" AutomationProperties.Name="{DynamicResource tool.style}">
+              <Grid><Path Classes="icon" Data="{StaticResource IconStyle}" /><Border Classes="mark" /></Grid>
+            </Button>
+            <Border Height="1" Margin="0,4" Background="{DynamicResource BrushBorder}" />
+            <Button Classes="editbar" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" ToolTip.Tip="{Binding BarUndoTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Undo" AutomationProperties.Name="{DynamicResource tool.undo}">
+              <Grid><Path Classes="icon" Data="{StaticResource IconUndo}" /><Border Classes="mark" /></Grid>
+            </Button>
+            <Button Classes="editbar" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" ToolTip.Tip="{Binding BarRedoTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Redo" AutomationProperties.Name="{DynamicResource tool.redo}">
+              <Grid><Path Classes="icon" Data="{StaticResource IconRedo}" /><Border Classes="mark" /></Grid>
+            </Button>
+            <Border Height="1" Margin="0,4" Background="{DynamicResource BrushBorder}" />
+            <Button Classes="editbar" Classes.active="{Binding IsZoomWindowActive}" Command="{Binding StartZoomWindowCommand}" IsEnabled="{Binding IsZoomWindowEnabled}" ToolTip.Tip="{Binding ZoomWindowTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.ZoomWindow" AutomationProperties.Name="{DynamicResource tool.zoomWindow}">
+              <Grid><Path Classes="icon" Data="{StaticResource IconZoomWindow}" /><Border Classes="mark" /></Grid>
+            </Button>
+            <ToggleButton Classes="editbar" IsChecked="{Binding Drawing.IsSnapOn, Mode=OneWay}" Command="{Binding ToggleSnapCommand}" ToolTip.Tip="{Binding BarSnapTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Snap" AutomationProperties.Name="{DynamicResource menu.tools.snap}">
+              <Grid><Path Classes="icon" Data="{StaticResource IconSnap}" /><Border Classes="mark" /></Grid>
+            </ToggleButton>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+
+      <GridSplitter Grid.Column="4" IsVisible="{Binding IsPropertyPanelVisible}" />
       <!-- 속성 패널(읽기 전용) -->
-      <Border Grid.Column="4" Classes="panel" IsVisible="{Binding IsPropertyPanelVisible}" AutomationProperties.AutomationId="S4.Props">
+      <Border Grid.Column="5" Classes="panel" IsVisible="{Binding IsPropertyPanelVisible}" AutomationProperties.AutomationId="S4.Props">
         <ScrollViewer>
           <StackPanel Margin="{DynamicResource Pad2}" Spacing="{DynamicResource Space1}">
             <TextBlock Classes="section" Text="{DynamicResource panel.properties}" />

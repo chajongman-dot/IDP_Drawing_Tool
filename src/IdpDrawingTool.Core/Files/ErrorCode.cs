@@ -44,4 +44,22 @@ public enum ErrorCode
 
     /// <summary>바뀌는 것이 없음(예: 같은 문자 내용).</summary>
     NoChange,
+
+    /// <summary>기하가 성립하지 않음(호 3점이 한 직선·겹침·반지름 초과, architecture 5.4.1).</summary>
+    DegenerateGeometry,
+
+    /// <summary>도면에 없는 선종류 이름(<c>DrawingModel.AvailableLinetypes</c>에 없음, architecture 5.4.1).</summary>
+    LinetypeNotFound,
+
+    /// <summary>문자 내용이 비었거나 공백뿐(F-31, architecture 5.11).</summary>
+    TextEmpty,
+
+    /// <summary>문자 내용이 256자(UTF-16)를 넘음. 자르지 않는다.</summary>
+    TextTooLong,
+
+    /// <summary>문자 높이가 유한한 양수가 아니거나 상한(1,000,000)을 넘음.</summary>
+    InvalidHeight,
+
+    /// <summary>도면에 없는 문자 스타일 이름.</summary>
+    TextStyleNotFound,
 }

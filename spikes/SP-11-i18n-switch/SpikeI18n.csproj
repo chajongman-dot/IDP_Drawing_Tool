@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- SP-11·SP-12 시제품: 제품 MainWindow·VM을 읽기 전용으로 참조하는 Headless 시험. 제품 코드는 수정하지 않는다.
+       어셈블리 이름을 제품이 InternalsVisibleTo 로 열어 둔 이름과 같게 해 Harness(internal)를 그대로 쓴다. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>IdpDrawingTool.Desktop.Tests</AssemblyName>
+    <RootNamespace>IdpDrawingTool.Desktop.Tests</RootNamespace>
+    <NoWarn>$(NoWarn);CS8981;NU1901;NU1902;NU1903;NU1904</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../tests/IdpDrawingTool.Desktop.Tests/Support.cs" Link="Linked/Support.cs" />
+    <Compile Include="../../tests/IdpDrawingTool.Desktop.Tests/TestAppBuilder.cs" Link="Linked/TestAppBuilder.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/IdpDrawingTool.Desktop/IdpDrawingTool.Desktop.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
+    <PackageReference Include="Avalonia.Headless.XUnit" Version="11.3.23" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

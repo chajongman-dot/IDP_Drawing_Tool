@@ -20,6 +20,7 @@ namespace IdpDrawingTool.Desktop.ViewModels;
 public sealed partial class CompareSideViewModel : ObservableObject
 {
     private HitTester? _hit;
+    private bool _isHandMode;
 
     public CompareSideViewModel(bool isB, DrawingDocument document, string path, DisplayList display, Viewport viewport, IReadOnlyDictionary<Handle, DiffKind> status, Background background)
     {
@@ -33,6 +34,28 @@ public sealed partial class CompareSideViewModel : ObservableObject
     }
 
     public bool IsB { get; }
+
+    /// <summary>비교 작업 공간의 구역 확대 도구(양쪽 화면이 공유). 이 화면에서 지정 중일 때만 사각형을 그린다.</summary>
+    public Tools.ZoomWindowTool? ZoomTool { get; internal set; }
+
+    /// <summary>손 도구가 켜져 있는가(작업 공간이 양쪽에 같은 값을 넣는다, F-42). 켜져 있으면 캔버스는 클릭 선택 대신 화면 이동만 한다.</summary>
+    public bool IsHandMode
+    {
+        get => _isHandMode;
+        internal set
+        {
+            if (_isHandMode != value)
+            {
+                _isHandMode = value;
+                HandChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+    }
+
+    public event EventHandler? HandChanged;
+
+    /// <summary>이 화면이 속한 작업 공간(손 도구 상태·Esc 처리용).</summary>
+    public CompareWorkspaceViewModel? Owner { get; internal set; }
 
     public DrawingDocument Document { get; }
 
@@ -121,17 +144,16 @@ public sealed partial class CompareSideViewModel : ObservableObject
     partial void OnSyncCursorChanged(Point2? value) => InvalidateOverlay();
 }
 
-/// <summary>차이 목록 한 행(S-6). 기호(− + ~)+문자로 종류를 보이고, 글자색은 흰 배경용 차이 색(10.2).</summary>
+/// <summary>
+/// 차이 목록 한 행(S-6). 기호(− + ~)+문자로 종류를 보이고, 글자색은 흰 배경용 차이 색(10.2).
+/// 문구는 값으로 쥐지 않고 종류 enum에서 부를 때 현재 언어로 만든다. 가상화 목록 행은 XAML이 <see cref="LanguageVersion"/>과 함께
+/// 변환기(<c>DiffRowText</c>)로 읽으므로 언어를 바꾸면 보이는 행만 새 언어로 다시 그려진다(행 구독 없음, architecture 5.10.2).
+/// </summary>
 public sealed class DiffRow
 {
-    private static readonly KoreanDiffTextFormatter Formatter = new();
-
     public DiffRow(EntityDiff diff)
     {
         Diff = diff;
-        KindText = Strings.Get("diff.kind." + diff.Kind);
-        ObjectText = Strings.Get("label.entityKind." + diff.Type);
-        Summary = Formatter.Summarize(diff.Changes, full: false);
         KindBrush = CompareWorkspaceViewModel.ChromeBrush(diff.Kind);
     }
 
@@ -139,15 +161,15 @@ public sealed class DiffRow
 
     public int No => Diff.No;
 
-    public string KindText { get; }
+    public string KindText => Strings.Get("diff.kind." + Diff.Kind);
 
-    public string ObjectText { get; }
+    public string ObjectText => LocalizedDiffTextFormatter.Instance.EntityName(Diff.Type);
 
     public string Layer => Diff.Layer;
 
-    public string Summary { get; }
+    public string Summary => LocalizedDiffTextFormatter.Instance.Summarize(Diff.Changes, full: false);
 
-    public bool HasSummary => Summary.Length > 0;
+    public bool HasSummary => Diff.Changes.Count > 0;
 
     public IBrush KindBrush { get; }
 
@@ -158,24 +180,35 @@ public sealed record DetailRow(string Name, string A, string B);
 
 public sealed class LayerDiffRow(LayerDiff diff)
 {
-    private static readonly KoreanDiffTextFormatter Formatter = new();
+    public LayerDiff Diff { get; } = diff;
 
-    public string KindText { get; } = Strings.Get("diff.kind." + diff.Kind);
+    public string KindText => Strings.Get("diff.kind." + Diff.Kind);
 
-    public string Name { get; } = diff.Name;
+    public string Name => Diff.Name;
 
-    public string Summary { get; } = Formatter.Summarize(diff.Changes, full: true);
+    public string Summary => LocalizedDiffTextFormatter.Instance.Summarize(Diff.Changes, full: true);
 
     public IBrush KindBrush { get; } = CompareWorkspaceViewModel.ChromeBrush(diff.Kind);
 }
 
-public sealed record FilterChoice(string Label, object? Value);
+/// <summary>필터 콤보 항목. 문구는 <see cref="LocalizedText"/>(키+인자)로 쥐어 닫힌 선택 상자도 언어를 따라 바뀐다(지점 표 3).</summary>
+public sealed class FilterChoice(LocalizedText label, object? value) : ViewModelBase
+{
+    public FilterChoice(string label, object? value)
+        : this(LocalizedText.Literal(label), value)
+    {
+    }
+
+    public string Label => label.ToString();
+
+    public object? Value { get; } = value;
+}
 
 /// <summary>
 /// 비교 결과 작업 공간(S-6). 두 캔버스는 <see cref="SyncedViewport"/> 하나를 공유한다. 편집·선택 도구·스냅은 없고
 /// 차이 객체 클릭·목록 선택·F8/Shift+F8로 차이를 검토한다. 차이 목록 정렬은 Core 결과 그대로다.
 /// </summary>
-public sealed partial class CompareWorkspaceViewModel : ObservableObject
+public sealed partial class CompareWorkspaceViewModel : ViewModelBase
 {
     private readonly Dictionary<Handle, DiffRow> _byHandleA = [];
     private readonly Dictionary<Handle, DiffRow> _byHandleB = [];
@@ -192,6 +225,17 @@ public sealed partial class CompareWorkspaceViewModel : ObservableObject
         Synced = new SyncedViewport();
         SideA = new CompareSideViewModel(false, a, pathA, displayA, Synced.A, result.StatusA, background);
         SideB = new CompareSideViewModel(true, b, pathB, displayB, Synced.B, result.StatusB, background);
+        ZoomTool = new Tools.ZoomWindowTool(() => true, () => false);
+        SideA.ZoomTool = SideB.ZoomTool = ZoomTool;
+        SideA.Owner = SideB.Owner = this;
+        ZoomTool.Changed += (_, _) =>
+        {
+            SideA.InvalidateOverlay();
+            SideB.InvalidateOverlay();
+            OnPropertyChanged(nameof(IsZoomWindowActive));
+        };
+        ZoomTool.Message += (_, m) => StatusRequested?.Invoke(this, LocalizedText.Of(m.Key));
+        ZoomTool.Finished += (_, r) => OnZoomFinished(r);
         _all = [.. result.Diffs.Select(d => new DiffRow(d))];
         foreach (var r in _all)
         {
@@ -207,8 +251,8 @@ public sealed partial class CompareWorkspaceViewModel : ObservableObject
         }
 
         LayerRows = [.. result.LayerDiffs.Select(l => new LayerDiffRow(l))];
-        KindFilters = [new FilterChoice(Strings.Get("s6.filter.all"), null), .. new[] { DiffKind.Deleted, DiffKind.Added, DiffKind.Changed }.Select(k => new FilterChoice(Strings.Get("diff.kind." + k), k))];
-        LayerFilters = [new FilterChoice(Strings.Get("s6.filter.all"), null), .. result.Diffs.Select(d => d.Layer).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).Select(n => new FilterChoice(n, n))];
+        KindFilters = [new FilterChoice(LocalizedText.Of("s6.filter.all"), null), .. new[] { DiffKind.Deleted, DiffKind.Added, DiffKind.Changed }.Select(k => new FilterChoice(LocalizedText.Of("diff.kind." + k), k))];
+        LayerFilters = [new FilterChoice(LocalizedText.Of("s6.filter.all"), null), .. result.Diffs.Select(d => d.Layer).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).Select(n => new FilterChoice(n, n))];
         _selectedKindFilter = KindFilters[0];
         _selectedLayerFilter = LayerFilters[0];
         _background = background;
@@ -234,6 +278,79 @@ public sealed partial class CompareWorkspaceViewModel : ObservableObject
     public TimeSpan Elapsed { get; }
 
     public SyncedViewport Synced { get; }
+
+    /// <summary>구역 확대 도구(S-6, AC-170). A·B 어느 화면에서든 시작·지정하고, 지정한 쪽 <see cref="Viewport"/>에서 계산하면 <see cref="SyncedViewport"/>가 다른 쪽에 복사한다.</summary>
+    public Tools.ZoomWindowTool ZoomTool { get; }
+
+    public bool IsZoomWindowActive => ZoomTool.IsActive;
+
+    /// <summary>구역 확대 시작(도구 모음·메뉴·Z). 읽기 전용 개념이 없고 편집 명령도 없어 항상 시작된다.</summary>
+    public bool StartZoomWindow()
+    {
+        EndHand();
+        return ZoomTool.Start();
+    }
+
+    // ---- 손 도구(F-42, AC-271~AC-273): 켜진 동안 두 패널 어느 쪽을 끌어도 SyncedViewport가 다른 쪽을 따라가고 도면 영역 클릭 선택은 하지 않는다. ----
+
+    public bool IsHandMode { get; private set; }
+
+    public event EventHandler? HandModeChanged;
+
+    public void ToggleHand()
+    {
+        if (IsHandMode)
+        {
+            EndHand();
+            return;
+        }
+
+        ZoomTool.Cancel(byCommand: true);
+        SetHand(true);
+    }
+
+    public void EndHand() => SetHand(false);
+
+    /// <summary>Esc: 손 도구가 켜져 있으면 그것만 끄고, 아니면 구역 확대 취소(기존 규칙).</summary>
+    public bool Escape()
+    {
+        if (IsHandMode)
+        {
+            EndHand();
+            return true;
+        }
+
+        return ZoomTool.Escape();
+    }
+
+    private void SetHand(bool on)
+    {
+        if (IsHandMode == on)
+        {
+            return;
+        }
+
+        IsHandMode = on;
+        SideA.IsHandMode = SideB.IsHandMode = on;
+        OnPropertyChanged(nameof(IsHandMode));
+        HandModeChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>구역 확대가 끝났을 때 두 화면 크기가 1픽셀 넘게 다르면 작은 쪽에는 일부만 보인다는 안내(정상 동작, 오류 아님).</summary>
+    private void OnZoomFinished(ZoomWindowResult? result)
+    {
+        if (result is null)
+        {
+            return;
+        }
+
+        var a = Synced.A;
+        var b = Synced.B;
+        if (Math.Abs(a.Width - b.Width) > 1 || Math.Abs(a.Height - b.Height) > 1)
+        {
+            StatusRequested?.Invoke(this, LocalizedText.Of("zoom.syncPartial"));
+        }
+    }
 
     public CompareSideViewModel SideA { get; }
 
@@ -376,7 +493,7 @@ public sealed partial class CompareWorkspaceViewModel : ObservableObject
     private string _detailLocation = string.Empty;
 
     /// <summary>"처음 차이로 돌아왔습니다." 같은 상태 표시줄 메시지 요청.</summary>
-    public event EventHandler<string>? StatusRequested;
+    public event EventHandler<LocalizedText>? StatusRequested;
 
     /// <summary>흰 배경(UI 크롬) 위에서 읽히는 차이 색 붓(10.2: 글자·견본은 흰 배경 값).</summary>
     public static IBrush ChromeBrush(DiffKind kind) => ToBrush(CanvasPalette.For(Background.White).DiffColor(kind));
@@ -515,14 +632,7 @@ public sealed partial class CompareWorkspaceViewModel : ObservableObject
         DetailLocation = value is { } r ? Strings.Format("status.cursor", ("x", Measure.Format(r.Diff.Location.X, SideA.Model.Header.Units)), ("y", Measure.Format(r.Diff.Location.Y, SideA.Model.Header.Units))) : string.Empty;
         if (value is not null)
         {
-            foreach (var c in value.Diff.Changes)
-            {
-                Details.Add(new DetailRow(
-                    Strings.Get("diff.prop." + c.Key),
-                    c.Before ?? string.Empty,
-                    c.After ?? (c.Delta is { } d ? Strings.Get("measure.dx") + " " + d.X.ToString("F3", CultureInfo.InvariantCulture) + ", " + Strings.Get("measure.dy") + " " + d.Y.ToString("F3", CultureInfo.InvariantCulture) : string.Empty)));
-            }
-
+            FillDetails(value);
             var bounds = Union(value.Diff.BoundsA, value.Diff.BoundsB);
             if (bounds is { } b)
             {
@@ -531,6 +641,27 @@ public sealed partial class CompareWorkspaceViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(PositionText));
+    }
+
+    private void FillDetails(DiffRow row)
+    {
+        foreach (var c in row.Diff.Changes)
+        {
+            Details.Add(new DetailRow(
+                Strings.Get("diff.prop." + c.Key),
+                c.Before ?? string.Empty,
+                c.After ?? (c.Delta is { } d ? Strings.Get("measure.dx") + " " + d.X.ToString("F3", CultureInfo.InvariantCulture) + ", " + Strings.Get("measure.dy") + " " + d.Y.ToString("F3", CultureInfo.InvariantCulture) : string.Empty)));
+        }
+    }
+
+    /// <summary>언어가 바뀌면 값으로 쥔 "선택한 차이" 속성 이름을 새 언어로 다시 만든다(선택·스크롤·도면 위치는 건드리지 않는다).</summary>
+    protected override void OnLanguageChangedCore()
+    {
+        if (SelectedRow is { } row)
+        {
+            Details.Clear();
+            FillDetails(row);
+        }
     }
 
     private static Extents2? Union(Extents2? a, Extents2? b) => (a, b) switch
@@ -560,18 +691,18 @@ public sealed partial class CompareWorkspaceViewModel : ObservableObject
         if (next >= Rows.Count)
         {
             next = 0;
-            message = Strings.Get("status.wrapFirst");
+            message = "status.wrapFirst";
         }
         else if (next < 0)
         {
             next = Rows.Count - 1;
-            message = Strings.Get("status.wrapLast");
+            message = "status.wrapLast";
         }
 
         SelectedRow = Rows[next];
         if (message is not null)
         {
-            StatusRequested?.Invoke(this, message);
+            StatusRequested?.Invoke(this, LocalizedText.Of(message));
         }
     }
 

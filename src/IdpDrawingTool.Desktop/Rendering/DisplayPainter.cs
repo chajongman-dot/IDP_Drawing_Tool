@@ -116,4 +116,39 @@ internal static class DisplayPainter
         canvas.Restore();
         return (items, ops);
     }
+
+    /// <summary>미리보기: 표시 목록의 문자 도형만 현재 보기 위에 그린다(캔버스를 지우지 않는다, F-31 AC-217).</summary>
+    public static void PaintTextOverlay(SKCanvas canvas, DisplayList display, Viewport vp, Background background)
+    {
+        var ppu = vp.PixelsPerUnit;
+        var tx = ((display.LocalOrigin.X - vp.Center.X) * ppu) + (vp.Width / 2);
+        var ty = (vp.Height / 2) - ((display.LocalOrigin.Y - vp.Center.Y) * ppu);
+        using var textPaint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill };
+        canvas.Save();
+        var m = SKMatrix.Identity;
+        m.ScaleX = (float)ppu;
+        m.ScaleY = (float)-ppu;
+        m.TransX = (float)tx;
+        m.TransY = (float)ty;
+        canvas.Concat(ref m);
+        foreach (var op in display.Ops)
+        {
+            if (op.Kind != OpKind.Text)
+            {
+                continue;
+            }
+
+            textPaint.Color = op.Color.ToSkia(background);
+            textPaint.Typeface = TypefaceCache.Get(op.Family!);
+            textPaint.TextSize = op.Height;
+            canvas.Save();
+            var tm = op.TextMatrix;
+            canvas.Concat(ref tm);
+            canvas.Scale(1, -1);
+            canvas.DrawText(op.Text!, 0, 0, textPaint);
+            canvas.Restore();
+        }
+
+        canvas.Restore();
+    }
 }

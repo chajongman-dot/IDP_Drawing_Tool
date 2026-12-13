@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Input;
 using IdpDrawingTool.Core.Editing;
+using IdpDrawingTool.Core.Files;
 using IdpDrawingTool.Core.Model;
 using IdpDrawingTool.Desktop.Services;
 
@@ -28,6 +29,7 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(EditToolTip));
         OnPropertyChanged(nameof(IsReadOnly));
         OnPropertyChanged(nameof(IsDrawingDirty));
+        NotifyEditBar();
     }
 
     public bool IsDrawingDirty => Drawing?.IsDirty ?? false;
@@ -35,21 +37,33 @@ public sealed partial class MainWindowViewModel
     private void AttachDrawing(DrawingViewModel d)
     {
         d.StatusRequested += OnDrawingStatus;
+        AttachZoom(d);
         d.Dirtied += OnDrawingDirtied;
         d.PropertyChanged += OnDrawingPropertyChanged;
         d.TextEditRequested += OnTextEditRequested;
         d.Edit.LayerPickRequested += OnLayerPickRequested;
+        d.Edit.TextInputRequested += OnTextInputRequested;
         d.CurrentLayerOffRequested += OnCurrentLayerOff;
+        d.Edit.Changed += OnBarStateChanged;
+        d.Measure.Changed += OnBarStateChanged;
+        d.Session.Selection.Changed += OnBarStateChanged;
+        d.HandModeChanged += OnBarStateChanged;
     }
 
     private void DetachDrawing(DrawingViewModel d)
     {
         d.StatusRequested -= OnDrawingStatus;
+        DetachZoom(d);
         d.Dirtied -= OnDrawingDirtied;
         d.PropertyChanged -= OnDrawingPropertyChanged;
         d.TextEditRequested -= OnTextEditRequested;
         d.Edit.LayerPickRequested -= OnLayerPickRequested;
+        d.Edit.TextInputRequested -= OnTextInputRequested;
         d.CurrentLayerOffRequested -= OnCurrentLayerOff;
+        d.Edit.Changed -= OnBarStateChanged;
+        d.Measure.Changed -= OnBarStateChanged;
+        d.Session.Selection.Changed -= OnBarStateChanged;
+        d.HandModeChanged -= OnBarStateChanged;
     }
 
     private void OnDrawingDirtied(object? sender, EventArgs e)
@@ -68,7 +82,7 @@ public sealed partial class MainWindowViewModel
     }
 
     private void OnCurrentLayerOff(object? sender, EventArgs e) =>
-        AddNotice(new NoticeViewModel(NoticeKind.Warning, Strings.Get("notice.currentLayerOff"), "S4.Notice.CurrentLayerOff"));
+        AddNotice(new NoticeViewModel(NoticeKind.Warning, LocalizedText.Of("notice.currentLayerOff"), "S4.Notice.CurrentLayerOff"));
 
     // ---- 도구 모음 명령 -------------------------------------------------------------
 
@@ -93,12 +107,28 @@ public sealed partial class MainWindowViewModel
         _ = d.Edit.Start(t);
     }
 
+    /// <summary>문자 추가·수정 진입(막대 단추·메뉴·F2): 선택 없음 = 추가 모드, 문자 1개 = 수정 모드, 그 밖은 안내(AC-233·AC-237). 단축키 T는 이 명령이 아니라 항상 추가 모드(<see cref="StartEdit"/>).</summary>
     [RelayCommand]
     private void EditText()
     {
-        if (Drawing is { } d && !d.RequestTextEdit() && d.IsEditAllowed)
+        if (Drawing is not { } d)
         {
-            SetStatus(Strings.Get("status.selectOneText"));
+            return;
+        }
+
+        if (d.IsEditAllowed && d.Session.Selection.Count == 0)
+        {
+            _ = d.Edit.Start(EditTool.Text);
+            return;
+        }
+
+        if (d.RequestTextEdit())
+        {
+            d.EndHand(); // 문자 수정 창을 여는 시작 동작: 손 도구를 끈다(AC-263 (d)).
+        }
+        else if (d.IsEditAllowed)
+        {
+            SetStatus(LocalizedText.Of("status.selectOneText"));
         }
     }
 
@@ -148,6 +178,33 @@ public sealed partial class MainWindowViewModel
 
     private void OnLayerPickRequested(object? sender, EventArgs e) => _ = RunSafeAsync(PickLayerForSelectionAsync);
 
+    private void OnTextInputRequested(object? sender, EventArgs e) => _ = RunSafeAsync(RunAddTextInputAsync);
+
+    /// <summary>문자 추가(F-31) 입력 창을 띄운다. [확인]이면 위치 지정 단계로, 취소·닫기면 명령을 취소한다(도면 불변, AC-224).</summary>
+    public async Task RunAddTextInputAsync()
+    {
+        if (Drawing is not { } d || d.Edit.Stage != EditStage.TextDialog)
+        {
+            return;
+        }
+
+        var model = d.Edit.CreateTextDialogModel();
+        var accepted = await _dialogs.ShowAddTextAsync(model);
+        if (!ReferenceEquals(Drawing, d) || d.Edit.Stage != EditStage.TextDialog)
+        {
+            return; // 그 사이 다른 명령으로 바뀌었다.
+        }
+
+        if (accepted && model.Draft is { } draft)
+        {
+            _ = d.Edit.ConfirmTextDraft(draft);
+        }
+        else
+        {
+            d.Edit.Cancel();
+        }
+    }
+
     private async Task RunSafeAsync(Func<Task> work)
     {
         try
@@ -157,19 +214,14 @@ public sealed partial class MainWindowViewModel
         catch (Exception ex)
         {
             _log.Error("Edit dialog failed {ExceptionType}", ex.GetType().Name);
-            SetStatus(Strings.Get("error.Unexpected"));
+            SetStatus(LocalizedText.Of("error.Unexpected"));
         }
     }
 
+    /// <summary>문자 수정 모드(F-31): S-13을 선택한 문자의 현재 값으로 채워 연다. 바뀐 속성만 한 번의 실행 취소 단계로 적용한다(AC-235).</summary>
     public async Task EditTextAsync(Handle handle)
     {
         if (Drawing is not { } d || d.Model.Find(handle) is not ({ } e and (TextEntity or MTextEntity)))
-        {
-            return;
-        }
-
-        var model = new TextEditViewModel(e);
-        if (!await _dialogs.ShowTextEditAsync(model) || !model.IsChanged)
         {
             return;
         }
@@ -180,11 +232,50 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        var result = d.Session.Stack.Execute(new EditTextCommand(handle, model.Result));
+        if (d.Model.IsLayerLocked(e.Layer))
+        {
+            SetStatus(LocalizedText.Of("err.LayerLocked.text"));
+            return;
+        }
+
+        var model = new AddTextViewModel(d.Model, d.Fonts, e, d.Edit.HangulAdvised);
+        var accepted = await _dialogs.ShowAddTextAsync(model);
+        if (!accepted || model.Change is not { } change || !ReferenceEquals(Drawing, d))
+        {
+            return;
+        }
+
+        if (!change.HasChanges)
+        {
+            SetStatus(LocalizedText.Of("status.textNoChange"));
+            return;
+        }
+
+        if (!d.IsEditAllowed)
+        {
+            d.NotifyEditBlocked();
+            return;
+        }
+
+        var result = d.Session.Stack.Execute(new EditTextCommand(
+            handle, change.Content, change.Height, change.StyleName, change.ColorIndex,
+            change.AngleDegrees is { } a ? TextInputRules.NormalizeAngleRad(a) : null));
         if (!result.IsSuccess)
         {
-            SetStatus(Strings.Get("error.Unexpected"));
+            SetStatus(LocalizedText.Of(result.Error switch
+            {
+                ErrorCode.NoChange => "status.textNoChange",
+                ErrorCode.EmptyTarget => "err.LayerLocked.text",
+                ErrorCode.TextEmpty => "err.TextEmpty",
+                ErrorCode.TextTooLong => "err.TextTooLong",
+                ErrorCode.InvalidHeight => "err.InvalidHeight",
+                _ => "error.Unexpected",
+            }));
+            return;
         }
+
+        d.Session.Selection.Set([handle]);
+        SetStatus(LocalizedText.Of("status.textEdited"));
     }
 
     public async Task PickLayerForSelectionAsync()
@@ -201,6 +292,92 @@ public sealed partial class MainWindowViewModel
         }
     }
 
+    // ---- 색·선종류(S-12) ------------------------------------------------------------
+
+    /// <summary>
+    /// 색·선종류를 치수에도 적용할 수 있는가(architecture 5.4.1 설정 상수, 기본 true). 사람 확인 H4-6 결과가 나쁘면 false로 바꾼다:
+    /// 치수는 대상에서 빠지고 창이 <c>dlg.style.dimExcluded</c>를 보인다.
+    /// </summary>
+    public bool StyleSupportsDimension { get; set; } = true;
+
+    /// <summary>색·선종류 창 열기(막대·메뉴·Ctrl+Shift+L 공통). 선택이 없거나 편집이 막혔으면 열지 않고 상태 표시줄 안내만.</summary>
+    [RelayCommand]
+    private async Task ShowStyleAsync()
+    {
+        if (Drawing is not { } d)
+        {
+            return;
+        }
+
+        if (!d.IsEditAllowed)
+        {
+            d.NotifyEditBlocked();
+            return;
+        }
+
+        if (d.Session.Selection.Count == 0)
+        {
+            SetStatus(LocalizedText.Of("tip.editbar.needSelection"));
+            return;
+        }
+
+        d.EndHand();
+        d.ZoomTool.Cancel(byCommand: true);
+        d.Measure.Cancel();
+        d.Edit.Cancel();
+        var handles = d.Session.Selection.Handles.ToList();
+        var model = new StyleDialogViewModel(d.Model, handles, (color, linetype) => ExecuteStyle(d, handles, color, linetype), StyleSupportsDimension);
+        try
+        {
+            if (!await _dialogs.ShowStyleAsync(model) || !model.Applied || model.Result is not { } result)
+            {
+                return;
+            }
+
+            AnnounceStyleChange(model, result);
+        }
+        catch (Exception ex)
+        {
+            _log.Error("Style dialog failed {ExceptionType}", ex.GetType().Name);
+            SetStatus(LocalizedText.Of("error.Unexpected"));
+        }
+    }
+
+    private StyleApplyResult ExecuteStyle(DrawingViewModel d, IReadOnlyCollection<Handle> handles, int? color, string? linetype)
+    {
+        if (!d.IsEditAllowed)
+        {
+            return new StyleApplyResult(Core.Files.ErrorCode.DocumentReadOnly, 0, 0, new Dictionary<string, int>());
+        }
+
+        var cmd = new ChangeColorLinetypeCommand(handles, color, linetype) { StyleSupportsDimension = StyleSupportsDimension };
+        var result = d.Session.Stack.Execute(cmd);
+        return new StyleApplyResult(result.Error, result.Handles.Count, cmd.SkippedLocked, cmd.SkippedUnsupported);
+    }
+
+    /// <summary>적용 직후 상태 표시줄: 색만 5초, 선종류를 바꿨으면 8초(AC-152 실선 안내). 제외된 객체가 있으면 이어 붙인다.</summary>
+    private void AnnounceStyleChange(StyleDialogViewModel model, StyleApplyResult result)
+    {
+        var linetype = model.RequestedLinetype is not null;
+        var key = linetype ? (model.RequestedColor is not null ? "status.styleChanged.both" : "status.styleChanged.linetype") : "status.styleChanged.color";
+        // 문구 키 + 인자로 쥐어 표시 중 언어를 바꿔도 새 언어로 다시 그려진다(AC-180).
+        List<LocalizedText> parts = [LocalizedText.Of(key, ("n", result.Changed))];
+        if (result.SkippedLocked > 0)
+        {
+            parts.Add(LocalizedText.Of("status.skippedLocked", ("n", result.SkippedLocked)));
+        }
+
+        if (result.SkippedUnsupported.Count > 0)
+        {
+            parts.Add(LocalizedText.Of(
+                "status.skippedUnsupported",
+                ("n", result.SkippedUnsupported.Values.Sum()),
+                ("kinds", string.Join(", ", result.SkippedUnsupported.Select(kv => kv.Key + " " + kv.Value)))));
+        }
+
+        SetStatus(LocalizedText.Concat(" ", [.. parts]), linetype ? 8 : 5);
+    }
+
     // ---- 설정(S-8) ------------------------------------------------------------------
 
     [RelayCommand]
@@ -214,7 +391,7 @@ public sealed partial class MainWindowViewModel
             {
                 _recent.Clear();
                 return Task.CompletedTask;
-            }, prefillFont);
+            }, prefillFont, _localization);
         if (!await _dialogs.ShowSettingsAsync(model) || !model.Accepted)
         {
             return;

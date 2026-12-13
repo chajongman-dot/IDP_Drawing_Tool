@@ -64,6 +64,15 @@ public sealed class DisplayListBuilder
         return b.Finish(items);
     }
 
+    /// <summary>객체 하나만 표시 목록으로 만든다(문자 추가 미리보기, F-31 AC-217). 모델에 넣지 않는다.</summary>
+    public static DisplayList BuildSingle(DrawingModel model, FontResolver fonts, ITextMetrics metrics, Entity entity)
+    {
+        var b = new DisplayListBuilder(model, fonts, metrics);
+        var ops = new List<WOp>();
+        b.Emit(entity, Transform2.Identity, entity.Layer, null, 0, ops);
+        return ops.Count == 0 ? DisplayList.Empty : b.Finish([(entity, ops)]);
+    }
+
     private DisplayList Finish(List<(Entity E, List<WOp> Ops)> items)
     {
         var bounds = new List<Extents2>(items.Count);
@@ -229,7 +238,8 @@ public sealed class DisplayListBuilder
     {
         if (_model.Blocks.TryGetValue(d.BlockName, out var block))
         {
-            var bt = t.Compose(Transform2.Translation(d.BlockOffset.X - block.BasePoint.X, d.BlockOffset.Y - block.BasePoint.Y));
+            // *D 블록 점 p → R(BlockRotation)·(p − 기준점) + BlockOffset (회전한 치수도 맞게, architecture 5.4.1).
+            var bt = t.Compose(d.BlockTransform()).Compose(Transform2.Translation(-block.BasePoint.X, -block.BasePoint.Y));
             foreach (var child in block.Entities)
             {
                 Emit(child, bt, layer, color, depth + 1, sink);

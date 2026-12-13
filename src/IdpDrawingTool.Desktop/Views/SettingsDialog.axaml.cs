@@ -23,6 +23,14 @@ public partial class SettingsDialog : Window
         _confirm = confirm;
         DataContext = model;
         Title = Strings.Get("s8.title");
+        if (model.Localization is { } loc)
+        {
+            // 열린 채 언어가 바뀌는 대화상자는 S-8뿐이다. 제목은 값으로 쥐므로 다시 설정한다(지점 표 4).
+            void OnLanguageChanged(object? s, EventArgs e) => Title = Strings.Get("s8.title");
+            loc.LanguageChanged += OnLanguageChanged;
+            Closed += (_, _) => loc.LanguageChanged -= OnLanguageChanged;
+        }
+
         model.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(SettingsViewModel.SelectedCategory))

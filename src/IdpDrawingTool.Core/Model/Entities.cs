@@ -15,6 +15,15 @@ public abstract record Entity(Handle Handle, string Layer, CadColor Color, strin
     /// <summary>같은 속성으로 도면 좌표를 <paramref name="delta"/>만큼 옮긴 사본. 핸들은 그대로.</summary>
     public abstract Entity Translate(Vector2 delta);
 
+    /// <summary>
+    /// <paramref name="pivot"/> 기준으로 (cos, sin) 만큼 회전한 사본(반시계 +). 핸들·크기·내용은 그대로(architecture 5.4.1 표).
+    /// <c>-0.0</c>은 <c>+0.0</c>으로 만든다. 지원하지 않는 종류는 자기 자신을 돌려준다.
+    /// </summary>
+    public abstract Entity Rotate(Point2 pivot, double cos, double sin);
+
+    /// <summary>색·선종류만 바꾼 사본(<c>ChangeColorLinetypeCommand</c>). 핸들·좌표는 그대로.</summary>
+    public Entity WithStyle(CadColor color, string linetype) => this with { Color = color, Linetype = linetype };
+
     /// <summary>엔티티가 가진 모든 핸들(하위 속성 포함)을 <paramref name="map"/>으로 바꾼 사본.</summary>
     public virtual Entity WithHandles(Func<Handle, Handle> map) => this with { Handle = map(Handle) };
 
@@ -31,6 +40,9 @@ public sealed record LineEntity(Handle Handle, string Layer, CadColor Color, str
     public override EntityKind Kind => EntityKind.Line;
 
     public override Entity Translate(Vector2 delta) => this with { Start = Start + delta, End = End + delta };
+
+    public override Entity Rotate(Point2 pivot, double cos, double sin) =>
+        this with { Start = RotationMath.RotatePoint(Start, pivot, cos, sin), End = RotationMath.RotatePoint(End, pivot, cos, sin) };
 }
 
 public sealed record CircleEntity(Handle Handle, string Layer, CadColor Color, string Linetype, Point2 Center, double Radius)
@@ -39,6 +51,9 @@ public sealed record CircleEntity(Handle Handle, string Layer, CadColor Color, s
     public override EntityKind Kind => EntityKind.Circle;
 
     public override Entity Translate(Vector2 delta) => this with { Center = Center + delta };
+
+    public override Entity Rotate(Point2 pivot, double cos, double sin) =>
+        this with { Center = RotationMath.RotatePoint(Center, pivot, cos, sin) };
 }
 
 /// <summary>각도는 라디안, 반시계.</summary>
@@ -49,6 +64,17 @@ public sealed record ArcEntity(
     public override EntityKind Kind => EntityKind.Arc;
 
     public override Entity Translate(Vector2 delta) => this with { Center = Center + delta };
+
+    public override Entity Rotate(Point2 pivot, double cos, double sin)
+    {
+        var theta = RotationMath.AngleOf(cos, sin);
+        return this with
+        {
+            Center = RotationMath.RotatePoint(Center, pivot, cos, sin),
+            StartAngle = RotationMath.NormalizeAngle(StartAngle + theta),
+            EndAngle = RotationMath.NormalizeAngle(EndAngle + theta),
+        };
+    }
 }
 
 public readonly record struct PolylineVertex(Point2 Point, double Bulge);
@@ -64,6 +90,9 @@ public sealed record PolylineEntity(
 
     public override Entity Translate(Vector2 delta) =>
         this with { Vertices = Vertices.Select(v => v with { Point = v.Point + delta }).ToArray() };
+
+    public override Entity Rotate(Point2 pivot, double cos, double sin) =>
+        this with { Vertices = Vertices.Select(v => v with { Point = RotationMath.RotatePoint(v.Point, pivot, cos, sin) }).ToArray() };
 }
 
 public sealed record EllipseEntity(
@@ -74,12 +103,18 @@ public sealed record EllipseEntity(
     public override EntityKind Kind => EntityKind.Ellipse;
 
     public override Entity Translate(Vector2 delta) => this with { Center = Center + delta };
+
+    public override Entity Rotate(Point2 pivot, double cos, double sin) => this with
+    {
+        Center = RotationMath.RotatePoint(Center, pivot, cos, sin),
+        MajorAxis = RotationMath.RotateVector(MajorAxis, cos, sin),
+    };
 }
 
 public sealed record SplineEntity(
     Handle Handle, string Layer, CadColor Color, string Linetype,
     int Degree, IReadOnlyList<Point2> ControlPoints, IReadOnlyList<double> Knots,
-    IReadOnlyList<double>? Weights, IReadOnlyList<Point2>? FitPoints, bool IsClosed)
+    IReadOnlyList<double>? Weights, IReadOnlyList<Point2>? FitPoints, bool IsClosed, double Rotation = 0)
     : Entity(Handle, Layer, Color, Linetype)
 {
     public override EntityKind Kind => EntityKind.Spline;
@@ -88,6 +123,14 @@ public sealed record SplineEntity(
     {
         ControlPoints = ControlPoints.Select(p => p + delta).ToArray(),
         FitPoints = FitPoints?.Select(p => p + delta).ToArray(),
+    };
+
+    /// <summary>제어점·맞춤점을 회전하고 누적 회전각(<see cref="Rotation"/>)에 더한다. 시작·끝 접선은 어댑터가 이 각도로 돌린다.</summary>
+    public override Entity Rotate(Point2 pivot, double cos, double sin) => this with
+    {
+        ControlPoints = ControlPoints.Select(p => RotationMath.RotatePoint(p, pivot, cos, sin)).ToArray(),
+        FitPoints = FitPoints?.Select(p => RotationMath.RotatePoint(p, pivot, cos, sin)).ToArray(),
+        Rotation = RotationMath.NormalizeAngle(Rotation + RotationMath.AngleOf(cos, sin)),
     };
 }
 
@@ -101,6 +144,13 @@ public sealed record TextEntity(
 
     public override Entity Translate(Vector2 delta) =>
         this with { Insert = Insert + delta, AlignPoint = AlignPoint is { } a ? a + delta : null };
+
+    public override Entity Rotate(Point2 pivot, double cos, double sin) => this with
+    {
+        Insert = RotationMath.RotatePoint(Insert, pivot, cos, sin),
+        AlignPoint = AlignPoint is { } a ? RotationMath.RotatePoint(a, pivot, cos, sin) : null,
+        Rotation = RotationMath.NormalizeAngle(Rotation + RotationMath.AngleOf(cos, sin)),
+    };
 }
 
 public sealed record MTextEntity(
@@ -111,6 +161,12 @@ public sealed record MTextEntity(
     public override EntityKind Kind => EntityKind.MText;
 
     public override Entity Translate(Vector2 delta) => this with { Insert = Insert + delta };
+
+    public override Entity Rotate(Point2 pivot, double cos, double sin) => this with
+    {
+        Insert = RotationMath.RotatePoint(Insert, pivot, cos, sin),
+        Rotation = RotationMath.NormalizeAngle(Rotation + RotationMath.AngleOf(cos, sin)),
+    };
 }
 
 public sealed record AttributeRef(string Tag, string Value, TextEntity Shape);
@@ -128,6 +184,13 @@ public sealed record InsertEntity(
         Attributes = Attributes.Select(a => a with { Shape = (TextEntity)a.Shape.Translate(delta) }).ToArray(),
     };
 
+    public override Entity Rotate(Point2 pivot, double cos, double sin) => this with
+    {
+        Insert = RotationMath.RotatePoint(Insert, pivot, cos, sin),
+        Rotation = RotationMath.NormalizeAngle(Rotation + RotationMath.AngleOf(cos, sin)),
+        Attributes = Attributes.Select(a => a with { Shape = (TextEntity)a.Shape.Rotate(pivot, cos, sin) }).ToArray(),
+    };
+
     public override Entity WithHandles(Func<Handle, Handle> map) => this with
     {
         Handle = map(Handle),
@@ -139,7 +202,7 @@ public sealed record InsertEntity(
 
 public sealed record HatchEntity(
     Handle Handle, string Layer, CadColor Color, string Linetype,
-    string PatternName, bool IsSolid, IReadOnlyList<IReadOnlyList<Point2>> BoundaryLoops)
+    string PatternName, bool IsSolid, IReadOnlyList<IReadOnlyList<Point2>> BoundaryLoops, double Rotation = 0)
     : Entity(Handle, Layer, Color, Linetype)
 {
     public override EntityKind Kind => EntityKind.Hatch;
@@ -148,16 +211,28 @@ public sealed record HatchEntity(
     {
         BoundaryLoops = BoundaryLoops.Select(l => (IReadOnlyList<Point2>)l.Select(p => p + delta).ToArray()).ToArray(),
     };
+
+    /// <summary>
+    /// 경계 루프를 회전하고 누적 회전각(<see cref="Rotation"/>, 읽은 상태 기준)에 더한다. 무늬 각도·무늬 선·시드점은
+    /// Core가 표시하지 않으므로 어댑터가 이 각도로 저장 때 돌린다(architecture 5.4.1 표).
+    /// </summary>
+    public override Entity Rotate(Point2 pivot, double cos, double sin) => this with
+    {
+        BoundaryLoops = BoundaryLoops
+            .Select(l => (IReadOnlyList<Point2>)l.Select(p => RotationMath.RotatePoint(p, pivot, cos, sin)).ToArray()).ToArray(),
+        Rotation = RotationMath.NormalizeAngle(Rotation + RotationMath.AngleOf(cos, sin)),
+    };
 }
 
 /// <summary>
-/// 치수. <see cref="BlockOffset"/>은 익명 *D 블록 도형을 따라 움직이게 하는 누적 이동량이다
+/// 치수. 익명 *D 블록 점 p는 <c>R(BlockRotation)·p + BlockOffset</c>으로 도면에 놓인다
+/// (이동·회전의 누적 결과, architecture 5.4.1). 이동만 했다면 <see cref="BlockRotation"/>은 0이라 기존과 같다
 /// [가정: architecture 5.4 후보 (a), SP-6에서 확정].
 /// </summary>
 public sealed record DimensionEntity(
     Handle Handle, string Layer, CadColor Color, string Linetype,
     string DimKind, IReadOnlyList<Point2> DefinitionPoints, double Measurement, string? TextOverride,
-    string BlockName, Vector2 BlockOffset)
+    string BlockName, Vector2 BlockOffset, double BlockRotation = 0)
     : Entity(Handle, Layer, Color, Linetype)
 {
     public override EntityKind Kind => EntityKind.Dimension;
@@ -167,6 +242,28 @@ public sealed record DimensionEntity(
         DefinitionPoints = DefinitionPoints.Select(p => p + delta).ToArray(),
         BlockOffset = new Vector2(BlockOffset.X + delta.X, BlockOffset.Y + delta.Y),
     };
+
+    /// <summary>
+    /// 정의점 회전, <c>BlockRotation += θ</c>, <c>BlockOffset = R(θ)·(BlockOffset − pivot) + pivot</c>.
+    /// 도형(*D) 강체 변환·치수 속성은 Dwg 어댑터가 저장 때 반영한다.
+    /// </summary>
+    public override Entity Rotate(Point2 pivot, double cos, double sin)
+    {
+        var off = RotationMath.RotatePoint(new Point2(BlockOffset.X, BlockOffset.Y), pivot, cos, sin);
+        return this with
+        {
+            DefinitionPoints = DefinitionPoints.Select(p => RotationMath.RotatePoint(p, pivot, cos, sin)).ToArray(),
+            BlockOffset = new Vector2(off.X, off.Y),
+            BlockRotation = RotationMath.NormalizeAngle(BlockRotation + RotationMath.AngleOf(cos, sin)),
+        };
+    }
+
+    /// <summary>*D 블록 점을 도면 좌표로 옮기는 변환(회전 후 이동).</summary>
+    public Transform2 BlockTransform()
+    {
+        var (cos, sin) = RotationMath.CosSin(BlockRotation);
+        return new Transform2(cos, -sin, sin, cos, BlockOffset.X, BlockOffset.Y);
+    }
 }
 
 /// <summary>표시·편집하지 않는 객체(3D·래스터·OLE·프록시 등). 개수 집계·손실 경고용.</summary>
@@ -177,4 +274,6 @@ public sealed record UnsupportedEntity(
     public override EntityKind Kind => EntityKind.Unsupported;
 
     public override Entity Translate(Vector2 delta) => this with { Bounds = Bounds?.Translate(delta) };
+
+    public override Entity Rotate(Point2 pivot, double cos, double sin) => this;
 }

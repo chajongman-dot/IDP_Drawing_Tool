@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
 using IdpDrawingTool.Core.Settings;
 using IdpDrawingTool.Desktop.ViewModels;
 
@@ -46,7 +47,13 @@ public partial class MainWindow : Window
                 await clipboard.SetTextAsync(text);
             }
         };
+        EditBar.AddHandler(Button.ClickEvent, OnEditBarClick);
+        EditBar.AddHandler(GotFocusEvent, (_, e) => (e.Source as Control)?.BringIntoView());
+        EditBar.AddHandler(PointerPressedEvent, OnEditBarPointerPressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         RecentMenu.SubmenuOpened += (_, _) => RebuildRecentMenu();
+        vm.LanguageChangedForView += OnLanguageChangedForView;
+        Closed += (_, _) => vm.LanguageChangedForView -= OnLanguageChangedForView;
+        ConfigureLanguageControl();
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
@@ -60,6 +67,92 @@ public partial class MainWindow : Window
     }
 
     private bool _closeApproved;
+
+    /// <summary>언어 컨트롤: Alt+L은 포커스만 옮기고(선택 불변), ←→는 칸 이동 = 선택 변경(4.0.2).</summary>
+    private void ConfigureLanguageControl()
+    {
+        KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.L, KeyModifiers.Alt), Command = new CommunityToolkit.Mvvm.Input.RelayCommand(FocusLanguageControl) });
+        LanguageControl.AddHandler(KeyDownEvent, OnLanguageKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+    }
+
+    private void FocusLanguageControl() => (LanguageKo.IsChecked == true ? LanguageKo : LanguageEn).Focus();
+
+    private void OnLanguageKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyModifiers != KeyModifiers.None || e.Key is not (Key.Left or Key.Right))
+        {
+            return;
+        }
+
+        e.Handled = true;
+        var target = e.Key == Key.Left ? LanguageKo : LanguageEn;
+        target.IsChecked = true;
+        target.Focus();
+    }
+
+    /// <summary>언어가 바뀐 직후: 코드로 만든 문구를 다시 만들고 캔버스에 직접 그린 문구(스냅 라벨)를 다시 그린다(지점 표 5·8).</summary>
+    private void OnLanguageChangedForView(object? sender, EventArgs e)
+    {
+        RebuildRecentMenu();
+        MainCanvas.InvalidateVisual();
+        foreach (var canvas in this.GetVisualDescendants().OfType<Controls.CompareCanvas>())
+        {
+            canvas.InvalidateVisual();
+        }
+    }
+
+    /// <summary>선택 단추: 진행 중인 편집·측정 명령을 취소한다(Esc와 같지만 선택은 지우지 않는다). 대기 상태에서는 아무 일도 없다.</summary>
+    private void OnEditBarSelect(object? sender, RoutedEventArgs e)
+    {
+        if (_vm.Drawing is { } d)
+        {
+            d.EndHand(); // 선택 단추: 손 도구를 끄고 선택 모드로(AC-263 (b)).
+            if (d.Edit.IsActive)
+            {
+                d.Edit.Cancel();
+            }
+            else if (d.Measure.IsActive)
+            {
+                d.Measure.Cancel();
+            }
+        }
+    }
+
+    private bool _editBarPointerDown;
+    private Control? _focusBeforeEditBarPress;
+
+    private void OnEditBarPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        _editBarPointerDown = true;
+        _focusBeforeEditBarPress = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control;
+    }
+
+    /// <summary>
+    /// 막대 단추를 마우스로 누른 뒤에만 포커스를 돌려 점 입력·한 글자 단축키를 이어서 쓰게 한다.
+    /// 누르기 전 포커스가 텍스트 입력이었으면 그 입력으로, 아니면 캔버스로. 키보드(Space/Enter) 실행이면 막대에 둔다(AC-119).
+    /// </summary>
+    private void OnEditBarClick(object? sender, RoutedEventArgs e)
+    {
+        if (!_editBarPointerDown)
+        {
+            return;
+        }
+
+        var previous = _focusBeforeEditBarPress;
+        _editBarPointerDown = false;
+        _focusBeforeEditBarPress = null;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (previous is TextBox { IsEffectivelyVisible: true, IsEnabled: true })
+            {
+                previous.Focus();
+            }
+            else
+            {
+                MainCanvas.Focus();
+            }
+        });
+    }
 
     /// <summary>창 닫기(✕·Alt+F4·끝내기): 미저장 변경이 있으면 저장 확인을 먼저 한다(AC-77). 확인이 끝날 때까지 닫기를 미룬다.</summary>
     private void OnClosing(object? sender, WindowClosingEventArgs e)
@@ -93,7 +186,7 @@ public partial class MainWindow : Window
     /// <summary>시험용: 속성·레이어 패널이 차지하는 열 너비.</summary>
     internal double LayerColumnWidth => Body.ColumnDefinitions[0].ActualWidth > 0 ? Body.ColumnDefinitions[0].ActualWidth : Body.ColumnDefinitions[0].Width.Value;
 
-    internal double PropertyColumnWidth => Body.ColumnDefinitions[4].Width.Value;
+    internal double PropertyColumnWidth => Body.ColumnDefinitions[5].Width.Value;
 
     private void RestorePlacement()
     {
@@ -119,8 +212,8 @@ public partial class MainWindow : Window
         var w = _vm.Settings.Window;
         Body.ColumnDefinitions[0].Width = new GridLength(_vm.IsLayerPanelVisible ? w.LayerPanel.Width : 0);
         Body.ColumnDefinitions[1].Width = new GridLength(_vm.IsLayerPanelVisible ? 4 : 0);
-        Body.ColumnDefinitions[3].Width = new GridLength(_vm.IsPropertyPanelVisible ? 4 : 0);
-        Body.ColumnDefinitions[4].Width = new GridLength(_vm.IsPropertyPanelVisible ? w.PropertyPanel.Width : 0);
+        Body.ColumnDefinitions[4].Width = new GridLength(_vm.IsPropertyPanelVisible ? 4 : 0);
+        Body.ColumnDefinitions[5].Width = new GridLength(_vm.IsPropertyPanelVisible ? w.PropertyPanel.Width : 0);
     }
 
     private void TrackBounds()
@@ -135,7 +228,7 @@ public partial class MainWindow : Window
     private void SaveLayout()
     {
         var layerWidth = _vm.IsLayerPanelVisible ? Body.ColumnDefinitions[0].ActualWidth : 0;
-        var propWidth = _vm.IsPropertyPanelVisible ? Body.ColumnDefinitions[4].ActualWidth : 0;
+        var propWidth = _vm.IsPropertyPanelVisible ? Body.ColumnDefinitions[5].ActualWidth : 0;
         _vm.SaveWindowLayout(_normalBounds, WindowState == WindowState.Maximized, layerWidth, propWidth);
     }
 

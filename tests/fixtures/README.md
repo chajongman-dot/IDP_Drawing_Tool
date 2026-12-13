@@ -20,6 +20,18 @@
 | `sample/sample.dxf` | FX-SAMPLE | 사람(프로젝트 담당자)이 직접 만든 가상 도면. 저장소 루트 `dwg/`에서 이동(2026-12-12, qa-tester) | ezdxf (헤더 `$LASTSAVEDBY`=ezdxf) | 파일 일시 2026-12-12 | DXF R2018(`$ACADVER`=AC1032), `$DWGCODEPAGE`=ANSI_1252. 모형 공간 객체 7개: LINE 2(레이어 CENTER), LWPOLYLINE 1(닫힌 사각형 0,0~200,100, 레이어 OUTLINE), CIRCLE 1(중심 100,50 반지름 30), ARC 1(중심 200,100 반지름 25), ELLIPSE 1(중심 100,50), TEXT 1("Sample Drawing / 샘플 도면", 높이 8, 레이어 TEXT). 레이어: 0, Defpoints, OUTLINE, CENTER, TEXT | 가상 데이터, 테스트 사용 허용(팀장 확인, 2026-12-12 docs/status.md) | `4c085d08d253ba79d462749ce30db0854389a2e90040eda7f7cb3b9c8d130c4c` |
 | `generators/make-sample/Program.cs` | FX-SAMPLE 생성기 | 사람이 작성한 ACadSharp DWG 생성기 초안. 저장소 루트 `dwg/make-sample/`에서 이동(2026-12-12, qa-tester) | C# / ACadSharp (버전 미지정 — 실행 시 3.8.67로 고정할 것) | 파일 일시 2026-12-12 | **미실행·컴파일 미확인.** 코드상 생성 객체 5개: LWPOLYLINE 1(닫힌 사각형 0,0~200,100), CIRCLE 1(100,50 r30), ARC 1(200,100 r25, 180°~270°), LINE 2. 모두 레이어 0. TEXT·ELLIPSE 없음. 기본 출력 경로 `../sample.dwg`(실행 폴더 기준 상대 경로) | 가상 데이터, 테스트 사용 허용(팀장 확인) | `532895c65841054270dc22835649b243058d9ff686f6e2999f7a1156a22b16af` |
 
+### newtools/ (2026-12-13, 새 편집 도구 시험용 사본)
+`spikes/out/human/H4-new-tools/`의 가상 도면을 복사한 사본(시험은 이 사본만 읽는다, test-plan 6.1). 가상 데이터.
+
+| 경로 | FX ID | 출처 | 만든 도구 | 날짜 | 내용 | 라이선스·사용 허가 | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| `newtools/H4-1_arc-3point_AC1021.dwg` | FX-ARC3 (AC1021판) | 스파이크 H4 산출물 사본(`spikes/out/human/H4-new-tools/`) | ACadSharp 기반 스파이크 생성기 | 2026-12-13 | 3점 호 시험 입력(H4-1) | 가상 데이터, 테스트 사용 허용 | `caaded88360b6f4453ad5ec014de54430cd8d34482ac3b6233366bb9b7c6789c` |
+| `newtools/H4-1_arc-3point_AC1032.dwg` | FX-ARC3 (AC1032판) | 스파이크 H4 산출물 사본(`spikes/out/human/H4-new-tools/`) | ACadSharp 기반 스파이크 생성기 | 2026-12-13 | 3점 호 시험 입력(H4-1) | 가상 데이터, 테스트 사용 허용 | `69bc1a6de7b45f1b6bcd8754b292c81e417b26059bba38f54a245d9fd16133cd` |
+| `newtools/H4-2a_rotate-before_AC1032.dwg` | FX-ROT | 스파이크 H4 산출물 사본(`spikes/out/human/H4-new-tools/`) | ACadSharp 기반 스파이크 생성기 | 2026-12-13 | 회전 입력 객체 30개, 기준점 (50,-20) | 가상 데이터, 테스트 사용 허용 | `7fef3c8345eec67148353ccd792ff422f9cd87e9130ece77131df2c3ecbfc11b` |
+| `newtools/H4-4a_style-before_AC1032.dwg` | FX-STYLE | 스파이크 H4 산출물 사본(`spikes/out/human/H4-new-tools/`) | ACadSharp 기반 스파이크 생성기 | 2026-12-13 | 색·선종류 변경 전 도면(H4-4) | 가상 데이터, 테스트 사용 허용 | `1eb836516bf196f22b3853081136b6d64d2c8c161145067acccecf331a8c3966` |
+| `newtools/H4-6a_dim-color-default_AC1032.dwg` | FX-DIMCOLOR-A | 스파이크 H4 산출물 사본(`spikes/out/human/H4-new-tools/`) | ACadSharp 기반 스파이크 생성기 | 2026-12-13 | 치수 색 변경 기본(H4-6a) | 가상 데이터, 테스트 사용 허용 | `008c2138f97962d03ef8e3a869287a82670f764c4fa7c3d7ffb525ea7ccde075` |
+| `newtools/H4-6b_dim-color-forcebyblock_AC1032.dwg` | FX-DIMCOLOR-B | 스파이크 H4 산출물 사본(`spikes/out/human/H4-new-tools/`) | ACadSharp 기반 스파이크 생성기 | 2026-12-13 | 치수 내부 도형 ByBlock 강제(H4-6b) | 가상 데이터, 테스트 사용 허용 | `0a3e9f233878a90376aa5114fa155a94da5d0e390b351ae23f2aff94e7bcdd21` |
+
 ## 제작 필요 픽스처 (2026-12-12 추가: 요구 변경 AC-78·AC-107~AC-114, 스파이크 SP-1·SP-2 반영)
 지금은 만들지 않았다. 목록과 시험 연결은 `docs/test-plan.md` 6.1절.
 

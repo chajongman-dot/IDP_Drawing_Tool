@@ -145,7 +145,7 @@ public sealed class SnapService
                 break;
             case DimensionEntity d when d.BlockName.Length > 0 && _index.Model.Blocks.TryGetValue(d.BlockName, out var dimBlock)
                                         && stack.Count < EntityShapes.MaxBlockDepth:
-                CollectChildren(dimBlock.Entities, t.Compose(Transform2.Translation(d.BlockOffset.X, d.BlockOffset.Y)), effectiveLayer, filter, stack, sink);
+                CollectChildren(dimBlock.Entities, t.Compose(d.BlockTransform()), effectiveLayer, filter, stack, sink);
                 break;
             default:
                 break;

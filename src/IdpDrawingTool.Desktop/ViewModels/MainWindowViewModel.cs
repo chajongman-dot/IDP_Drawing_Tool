@@ -9,7 +9,7 @@ using Serilog;
 namespace IdpDrawingTool.Desktop.ViewModels;
 
 /// <summary>주 창(S-1·S-4)의 화면 상태. 열린 도면 세션의 수명(열기·닫기·교체)을 관리한다.</summary>
-public sealed partial class MainWindowViewModel : ObservableObject
+public sealed partial class MainWindowViewModel : ViewModelBase
 {
     private readonly IDrawingFileService _files;
     private readonly ISettingsStore _settingsStore;
@@ -22,6 +22,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly ILogger _log;
     private readonly DrawingOpener _opener;
     private readonly IMemoryBudget _budget;
+    private readonly LocalizationService _localization;
+    private LocalizedText _status = LocalizedText.Of("status.ready");
     private CancellationTokenSource? _statusCts;
     private bool _propertyPanelUserCollapsed;
     private bool _layerPanelUserCollapsed;
@@ -37,9 +39,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         AppPaths paths,
         ILogger log,
         StartupInfo startup,
-        IMemoryBudget budget)
+        IMemoryBudget budget,
+        LocalizationService localization)
     {
         _budget = budget;
+        _localization = localization;
         _files = files;
         _settingsStore = settingsStore;
         _recent = recent;
@@ -50,15 +54,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _paths = paths;
         _log = log;
         Settings = startup.Settings;
+        _localization.Settings = () => Settings;
+        _localization.SettingsApplied = s => Settings = s;
+        _localization.SaveFailed += OnLanguageSaveFailed;
         _propertyPanelUserCollapsed = Settings.Window.PropertyPanel.IsCollapsed;
         _layerPanelUserCollapsed = Settings.Window.LayerPanel.IsCollapsed;
         _opener = new DrawingOpener(files, dialogs, recent, time, log, (doc, report) => new DrawingViewModel(doc, report, Settings));
-        _statusMessage = Strings.Get("status.ready");
         _recent.Changed += (_, _) => RefreshRecent();
         RefreshRecent();
         if (startup.SettingsReset)
         {
-            AddNotice(new NoticeViewModel(NoticeKind.Warning, Strings.Get("notice.settingsReset"), "S1.Notice.SettingsReset"));
+            AddNotice(new NoticeViewModel(NoticeKind.Warning, LocalizedText.Of("notice.settingsReset"), "S1.Notice.SettingsReset"));
         }
 
         UpdateTitle();
@@ -82,8 +88,51 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private string _windowTitle = string.Empty;
 
-    [ObservableProperty]
-    private string _statusMessage;
+    /// <summary>상태 표시줄 안내. 키+인자(<see cref="LocalizedText"/>)로 쥐고 읽을 때 현재 언어로 만든다.</summary>
+    public string StatusMessage => _status.ToString();
+
+    /// <summary>화면 언어(F-40). 상단 언어 컨트롤과 S-8 항목이 같은 값을 보고 바꾼다.</summary>
+    public LocalizationService Localization => _localization;
+
+    public bool IsKorean
+    {
+        get => _localization.Current == AppLanguage.Ko;
+        set
+        {
+            if (value)
+            {
+                SelectLanguage(AppLanguage.Ko);
+            }
+        }
+    }
+
+    public bool IsEnglish
+    {
+        get => _localization.Current == AppLanguage.En;
+        set
+        {
+            if (value)
+            {
+                SelectLanguage(AppLanguage.En);
+            }
+        }
+    }
+
+    /// <summary>언어 선택: 즉시 적용·저장한다. 같은 언어를 다시 고르면 아무 일도 없다(AC-198).</summary>
+    public void SelectLanguage(AppLanguage language) => _localization.Set(language);
+
+    protected override void OnLanguageChangedCore()
+    {
+        // 값으로 저장하는 창 제목은 식이 아니라 직접 다시 만든다(SP-11). 선택 표시는 PropertyChanged("")가 다시 읽게 한다.
+        UpdateTitle();
+        LanguageChangedForView?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>창이 코드로 만든 문구(최근 파일 메뉴 항목 등)를 다시 만들 때 받는다.</summary>
+    public event EventHandler? LanguageChangedForView;
+
+    private void OnLanguageSaveFailed(object? sender, EventArgs e) =>
+        AddNotice(new NoticeViewModel(NoticeKind.Warning, LocalizedText.Of("error.settingsSaveFailed"), "S1.Notice.SettingsSaveFailed"));
 
     [ObservableProperty]
     private bool _isOpening;
@@ -204,7 +253,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                     ShowDrawing(outcome.Drawing!, outcome.Report!);
                     break;
                 case OpenStatus.Cancelled:
-                    SetStatus(Strings.Get("status.Cancelled.open"));
+                    SetStatus(LocalizedText.Of("status.Cancelled.open"));
                     break;
             }
         }
@@ -227,11 +276,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         UpdateTitle();
         OnPropertyChanged(nameof(IsPropertyPanelVisible));
         OnPropertyChanged(nameof(IsLayerPanelVisible));
-        SetStatus(Strings.Get("status.ready"));
+        SetStatus(LocalizedText.Of("status.ready"));
         AddOpenNotices(drawing, report);
     }
 
-    private void OnDrawingStatus(object? sender, string message) => SetStatus(message);
+    private void OnDrawingStatus(object? sender, LocalizedText message) => SetStatus(message);
 
     private void AddOpenNotices(DrawingViewModel drawing, LoadReport report)
     {
@@ -239,7 +288,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             // 읽기 전용 알림 띠는 그 도면을 연 직후 한 번만 띄운다(AC-111).
             AddNotice(new NoticeViewModel(
-                NoticeKind.Warning, ErrorPresenter.ReadOnlyNotice(reason), "S4.Notice.ReadOnly", Strings.Get("btn.details"), () => _ = ShowReadOnlyReasonAsync()));
+                NoticeKind.Warning, ErrorPresenter.ReadOnlyNoticeText(reason), "S4.Notice.ReadOnly", LocalizedText.Of("btn.details"), () => _ = ShowReadOnlyReasonAsync()));
         }
 
         var skipped = report.SkippedEntities.Where(kv => kv.Value > 0).OrderByDescending(kv => kv.Value).ToList();
@@ -248,28 +297,28 @@ public sealed partial class MainWindowViewModel : ObservableObject
             var total = skipped.Sum(kv => kv.Value);
             var kinds = string.Join(", ", skipped.Select(kv => kv.Key + " " + Strings.Count(kv.Value)));
             AddNotice(new NoticeViewModel(
-                NoticeKind.Info, Strings.Format("notice.skippedEntities", ("n", Strings.Count(total)), ("kinds", kinds)), "S4.Notice.Skipped",
-                Strings.Get("btn.details"), () => _ = ShowSkippedDetailsAsync(skipped)));
+                NoticeKind.Info, LocalizedText.Of("notice.skippedEntities", ("n", Strings.Count(total)), ("kinds", kinds)), "S4.Notice.Skipped",
+                LocalizedText.Of("btn.details"), () => _ = ShowSkippedDetailsAsync(skipped)));
         }
 
         if (report.ExternalReferences.Count > 0)
         {
-            var names = string.Join(", ", report.ExternalReferences.Take(2));
+            LocalizedText names = string.Join(", ", report.ExternalReferences.Take(2));
             if (report.ExternalReferences.Count > 2)
             {
-                names = Strings.Format("notice.xref.more", ("names", names), ("k", report.ExternalReferences.Count - 2));
+                names = LocalizedText.Of("notice.xref.more", ("names", names), ("k", report.ExternalReferences.Count - 2));
             }
 
             AddNotice(new NoticeViewModel(
-                NoticeKind.Info, Strings.Format("notice.xref", ("n", report.ExternalReferences.Count), ("names", names)), "S4.Notice.Xref"));
+                NoticeKind.Info, LocalizedText.Of("notice.xref", ("n", report.ExternalReferences.Count), ("names", names)), "S4.Notice.Xref"));
         }
 
         var fallback = drawing.FontReport().Count(r => r.Resolved.Source == Rendering.FontSource.Default);
         if (fallback > 0)
         {
             AddNotice(new NoticeViewModel(
-                NoticeKind.Warning, Strings.Format("notice.fontFallback", ("n", fallback)), "S4.Notice.FontFallback",
-                Strings.Get("btn.fontReport"), () => _ = ShowFontReportAsync()));
+                NoticeKind.Warning, LocalizedText.Of("notice.fontFallback", ("n", fallback)), "S4.Notice.FontFallback",
+                LocalizedText.Of("btn.fontReport"), () => _ = ShowFontReportAsync()));
         }
     }
 
@@ -319,7 +368,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var dwg = paths.Where(p => string.Equals(Path.GetExtension(p), ".dwg", StringComparison.OrdinalIgnoreCase)).ToList();
         if (dwg.Count == 0)
         {
-            AddNotice(new NoticeViewModel(NoticeKind.Info, Strings.Get("notice.nonDwgDrop"), "S1.Notice.NonDwg"));
+            AddNotice(new NoticeViewModel(NoticeKind.Info, LocalizedText.Of("notice.nonDwgDrop"), "S1.Notice.NonDwg"));
             return;
         }
 
@@ -328,7 +377,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         // 새 도면을 열면 이전 알림이 지워지므로, 안내는 열기가 끝난 뒤에 붙인다.
         if (paths.Count > 1)
         {
-            AddNotice(new NoticeViewModel(NoticeKind.Info, Strings.Get("notice.multiDrop"), "S1.Notice.MultiDrop"));
+            AddNotice(new NoticeViewModel(NoticeKind.Info, LocalizedText.Of("notice.multiDrop"), "S1.Notice.MultiDrop"));
         }
     }
 
@@ -407,11 +456,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
             var o = d.Viewport.ZoomCenter(factor);
             if (o == Rendering.ZoomOutcome.LimitIn)
             {
-                SetStatus(Strings.Get("status.zoomLimitIn"));
+                SetStatus(LocalizedText.Of("status.zoomLimitIn"));
             }
             else if (o == Rendering.ZoomOutcome.LimitOut)
             {
-                SetStatus(Strings.Get("status.zoomLimitOut"));
+                SetStatus(LocalizedText.Of("status.zoomLimitOut"));
             }
         }
     }
@@ -439,7 +488,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             var on = d.SnapModes == Core.Snapping.SnapModes.None;
             d.SetSnapEnabled(on, Settings);
-            SetStatus(Strings.Get(on ? "status.snapOn" : "status.snapOff"));
+            SetStatus(LocalizedText.Of(on ? "status.snapOn" : "status.snapOff"));
         }
     }
 
@@ -448,6 +497,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         if (Drawing is { } d && Enum.TryParse<MeasureMode>(mode, out var m))
         {
+            d.EndHand();
             d.Measure.Start(m);
         }
     }
@@ -475,7 +525,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private void SelectAll() => Drawing?.SelectAll();
 
     [RelayCommand]
-    private void Escape() => Drawing?.Escape();
+    private void Escape()
+    {
+        if (Compare is { } c)
+        {
+            _ = c.Escape();
+            return;
+        }
+
+        Drawing?.Escape();
+    }
 
     [RelayCommand]
     private void ShowAllLayers() => Drawing?.ShowAllLayers();
@@ -518,21 +577,29 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>상태 표시줄 일시 메시지: 5초 뒤 기본 상태로(ui-guide S-3 d).</summary>
-    public void SetStatus(string message)
+    public void SetStatus(string message, int seconds = 5) => SetStatus(LocalizedText.Literal(message), seconds);
+
+    public void SetStatus(LocalizedText message, int seconds = 5)
     {
-        StatusMessage = message;
+        SetStatusValue(message);
         _statusCts?.Cancel();
         _statusCts = new CancellationTokenSource();
         var token = _statusCts.Token;
-        _ = Task.Delay(TimeSpan.FromSeconds(5), _time, token).ContinueWith(
+        _ = Task.Delay(TimeSpan.FromSeconds(seconds), _time, token).ContinueWith(
             t =>
             {
                 if (!t.IsCanceled)
                 {
-                    Avalonia.Threading.Dispatcher.UIThread.Post(() => StatusMessage = Strings.Get("status.ready"));
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => SetStatusValue(StatusAfterTransient()));
                 }
             },
             TaskScheduler.Default);
+    }
+
+    private void SetStatusValue(LocalizedText message)
+    {
+        _status = message;
+        OnPropertyChanged(nameof(StatusMessage));
     }
 
     private void UpdateTitle()
@@ -545,7 +612,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
               + (Drawing.IsSaveBlocked ? " " + Strings.Get("title.saveBlockedSuffix") : string.Empty) + " — " + app;
     }
 
-    partial void OnDrawingChanged(DrawingViewModel? value) => UpdateTitle();
+    partial void OnDrawingChanged(DrawingViewModel? value)
+    {
+        UpdateTitle();
+        NotifyEditBar();
+    }
 }
 
 /// <summary>시작할 때 읽은 설정과 손상 여부(알림 띠 notice.settingsReset).</summary>

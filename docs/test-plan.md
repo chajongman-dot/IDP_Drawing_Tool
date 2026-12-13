@@ -4,6 +4,8 @@
 
 > 기본 모드로 작성했다. 입력: `docs/requirements.md`(승인됨), `docs/architecture.md`(승인됨, 2026-12-12 승인 후 보완 커밋 41203fb 반영), `docs/spikes/spike-plan.md`(승인됨, 6cecf11 반영), `docs/ui-guide.md`(승인됨, 승인 후 보완 커밋 fbf65e6 반영: `confirm.closeViewForCompare*`, `inline.*`), 스킬 `cad-acadsharp`, `stack-avalonia`.
 > 2026-12-12 갱신: 요구 변경 2건(저장 버전 AC1021 이상 제한 / HANDSEED 비정상 파일 읽기 전용)과 `docs/spikes/SP-1-result.md`·`SP-2-result.md`의 확인된 사실을 반영했다(변경 이력 11절). architecture는 3.3 임시 ID·핸들 정책, 3.4 읽기 전용, 5.2 `ErrorCode`, 5.3 `SaveVersionPolicy`, 13절 시험 행, ui-guide는 S-3 c-1, S-4 읽기 전용 상태, S-7 b·e·f, 12절 AutomationId 기준이다. 두 문서 상태는 재승인 대상이다.
+> 2026-12-13 추가(auto dev): 새 편집 기능(회전·원·호·색선종류, F-25·27·28·33)·구역 줌(F-39)·막대 15단추 확장(AC-121~AC-176) 시험 계획을 **1.7절**에 추가했다(계획만, 시험 코드·실행 결과 없음). 0.1절의 AC 개수·1.6절 커버리지 수치는 AC-1~AC-120 기준 그대로다.
+> 2026-12-13 추가(auto dev): 화면 언어 선택(F-40, AC-177~AC-198) 시험 계획을 **1.8절**에 추가했다(계획만, 시험 코드·실행 결과 없음, 자동 51개·사람 8개). 한국어 문구를 단정하는 기존 AC는 한국어 고정으로 시험한다(1.8.5). 0.1절의 AC 개수·1.6절 커버리지는 AC-1~AC-120 기준 그대로다.
 > 서비스 유형이 **데스크톱 독립 앱**이라 `docs/api/openapi.yaml`, `docs/db-design.md`가 없다. API 계약 테스트 대신 **Core 계약·아키텍처 테스트**(3절), DB 방언 위험 대신 **플랫폼·라이브러리 위험**(7절)을 둔다.
 > 판단이 필요한 기대값은 `[가정]`과 근거를 적었고, 12절에 열린 질문으로 모았다. `[스파이크 의존]`은 SP-n 결과에 따라 기대값이 바뀔 수 있는 테스트다.
 
@@ -11,6 +13,8 @@
 
 ### 0.1 대상 인수 조건
 - 유효 AC **104개**: AC-1~AC-91, AC-93, AC-97, AC-99, AC-105~AC-114. (AC-78은 2026-12-12 수정, AC-107~AC-114는 같은 날 추가. 이전 96개 + 8개)
+- **2026-12-13 추가 유효 AC 56개**: AC-121~AC-176(위 104개와 별도, 시험은 1.7절. AC-115~AC-120 줄은 위 개수에 이미 포함). 폐기였던 AC-92·94·95·100은 AC-121~AC-160으로 대체되어 1.7절에 매핑된다.
+- **2026-12-13 추가 유효 AC 22개**: AC-177~AC-198(F-40 화면 언어, 시험은 1.8절, 위 개수와 별도).
 - 폐기 AC는 매핑하지 않는다: AC-92, AC-94~AC-96, AC-98, AC-100~AC-104(1차 제외, 다음 단계 후보).
 
 ### 0.2 테스트 종류와 프로젝트 (architecture 11·13절)
@@ -157,7 +161,7 @@
 | AC-109 | - | `AC109_RoundTrip_KoreanAc1015Ac1018_To_Ac1021Plus_TextEqualsSource` (Theory: 원본 AC1015·AC1018 × 저장 AC1021·1024·1027·1032, TEXT·MTEXT·문자 스타일·레이어 이름·블록 이름의 한글, 입력 FX-KOREAN-LEGACY)<br>`AC109_Save_NoQuestionMarkSubstitution_AllStringFields` (저장 파일 전체 문자열에 `?` 없음, 원본에 `?`가 없을 때)<br>`AC109_Overwrite_BakKeepsOriginalKoreanBytes`<br>`S4_AC109_Ac1015Korean_SaveReopen_DisplayedTextEqualsBefore` | 왕복, UI | Dwg, Desktop | M-10 | 부분 통과(자동 1개: Dwg; 구형 한글 왕복은 ACadSharp가 AC1015·AC1018에 한글을 쓰지 못해 자동 불가, M-10) / 수동 대기 `[스파이크 의존 SP-4: 열 때 한글 정상 디코딩]`, 입력 파일 제작 필요 |
 | AC-110 | S-1, S-4 | `AC110_Open_HandleSeedBelowMax_Succeeds_IsReadOnly_ReasonHandleSeedInvalid` (FX-HANDSEED-BAD 변형: 낮춤 / 최대와 같음 / 비그래픽 객체가 최대)<br>`AC110_HandleSeedCheck_Boundary_SeedEqualsMax_Invalid_SeedMaxPlus1_Valid` (메모리 문서, Theory)<br>`AC110_HandleSeedCheck_MaxHandleCoversNonGraphicalObjectsAndTables`<br>`AC110_HandleSeedCheck_Throws_ReasonHandleCheckFailed_OpensReadOnly` `[가정]`<br>`AC110_Open_NormalFixtures_NotReadOnly` (호환성 세트 전부. 오탐 0, ZWCAD 제작 파일은 출처별로 따로 보고)<br>`AC110_ViewTools_ReadOnlyDoc_SameResultsAsNormalCopy` (표시 목록 항목 수·확대·레이어 켜고 끄기·선택·속성·측정 값이 HANDSEED만 고친 같은 도면과 같음)<br>`AC110_OpenForCompare_RetainForSaveFalse_NoHandleCheck`<br>`S4_AC110_OpenReadOnly_NoErrorDialog_ViewToolsEnabled` | 통합, 단위, UI | Dwg, Core, Desktop | M-11 | 통과(자동 7개: Core/Desktop/Dwg) / 수동 대기 `[스파이크 의존 SP-3: 점검 시간]` |
 | AC-111 | S-3, S-4 | `S4_AC111_TitleHasReadOnlySuffix_NoAsterisk` (`Shell.Window`, `title.readOnlySuffix`)<br>`S4_AC111_StatusBadge_ReadOnly_SymbolAndText` (`S4.Status.ReadOnly`, 글자 + 🔒)<br>`S3_AC111_NoticeBar_OnceAfterOpen_TextPerReason` (`S4.Notice.ReadOnly`, `HandleSeedInvalid`·`HandleCheckFailed`·generic 문구가 사전과 같음)<br>`S3_AC111_NoticeClosed_BadgeRemains_NoticeNotReshown`<br>`S3_AC111_BadgeClickOrEnter_OpensReasonDialog` (`S3.ReadOnlyReason`, `.Ok` 하나)<br>`S3_AC111_NoticeDetails_OpensSameReasonDialog`<br>`S3_AC111_CompareRoundTrip_NoticeNotReshown`<br>`S3_AC111_CloseAndReopenSameFile_NoticeShownAgain` `[가정]`<br>`S3_AC111_ReasonDialog_NoFullPathNoExceptionText` `[Security]` | UI | Desktop | M-9 | 통과(자동 3개: Desktop) / 수동 대기 |
-| AC-112 | S-4, S-10 | `AC112_CommandStack_Execute_ReadOnly_RejectedDocumentReadOnly` (Theory: 삭제·이동·복사·선·문자 수정·레이어 변경 + `SetCurrentLayer`. 모델·`PendingSaveHandles`·스택 불변)<br>`AC112_UndoRedo_ReadOnly_NoOp_CanUndoFalse`<br>`S4_AC112_EditToolbarMenuAndCurrentLayer_Disabled` (`S4.Toolbar.Delete`·`.Move`·`.Copy`·`.Line`·`.EditText`·`.ChangeLayer`·`.Undo`·`.Redo`·`.CurrentLayer`, 메뉴, 레이어 우클릭 `S4.Layers.Menu.SetCurrent`·`.MoveSelection`)<br>`S4_AC112_DisabledControls_HaveTooltipTipReadOnly` (`ToolTip.ShowOnDisabled`)<br>`S4_AC112_Shortcuts_Delete_M_C_L_F2_CtrlL_CtrlZ_ShowReadOnlyBlockedStatus_ModelUnchanged`<br>`S4_AC112_LayerDoubleClick_ShowsBlockedStatus_CurrentLayerUnchanged`<br>`S4_AC112_PropertyPanel_HasNoEditControls`<br>`S10_AC112_DoubleClickText_F2_EditorNotOpened`<br>`S4_AC112_LayerVisibilityToggle_StillWorks_NotDirty` (보기 상태는 허용)<br>`S3_AC112_UiBypass_CoreReturnsDocumentReadOnly_ShowsErrorDialog` (`S3.Error.DocumentReadOnly`) | 단위, UI | Core, Desktop | M-9 | 통과(자동 8개: Core/Desktop/Dwg) / 수동 대기 |
+| AC-112 | S-4, S-10 | `AC112_CommandStack_Execute_ReadOnly_RejectedDocumentReadOnly` (Theory: 삭제·이동·복사·선·문자 수정·레이어 변경 + `SetCurrentLayer`. 모델·`PendingSaveHandles`·스택 불변)<br>`AC112_UndoRedo_ReadOnly_NoOp_CanUndoFalse`<br>`S4_AC112_EditToolbarMenuAndCurrentLayer_Disabled` (`S4.EditBar.Delete`·`.Move`·`.Copy`·`.Line`·`.EditText`·`.ChangeLayer`·`.Undo`·`.Redo`와 `S4.Toolbar.CurrentLayer`, 메뉴, 레이어 우클릭 `S4.Layers.Menu.SetCurrent`·`.MoveSelection`)<br>`S4_AC112_DisabledControls_HaveTooltipTipReadOnly` (`ToolTip.ShowOnDisabled`)<br>`S4_AC112_Shortcuts_Delete_M_C_L_F2_CtrlL_CtrlZ_ShowReadOnlyBlockedStatus_ModelUnchanged`<br>`S4_AC112_LayerDoubleClick_ShowsBlockedStatus_CurrentLayerUnchanged`<br>`S4_AC112_PropertyPanel_HasNoEditControls`<br>`S10_AC112_DoubleClickText_F2_EditorNotOpened`<br>`S4_AC112_LayerVisibilityToggle_StillWorks_NotDirty` (보기 상태는 허용)<br>`S3_AC112_UiBypass_CoreReturnsDocumentReadOnly_ShowsErrorDialog` (`S3.Error.DocumentReadOnly`) | 단위, UI | Core, Desktop | M-9 | 통과(자동 8개: Core/Desktop/Dwg) / 수동 대기 |
 | AC-113 | S-4, S-7 | `AC113_SaveAsync_ReadOnly_FailureDocumentReadOnly_NoTempFile` (원본 SHA-256·수정 일시·폴더 파일 목록 불변)<br>`AC113_FormatSessionApplyChanges_ReadOnly_Throws`<br>`AC113_ReadOnlySession_EditAndSaveAttempts_CadDocumentUnchanged` (아래 1.5절 e)<br>`AC113_IsDirty_AlwaysFalse_ReadOnly`<br>`S4_AC113_SaveAndSaveAs_Disabled_ToolbarMenuAndCtrlS` (`S4.Toolbar.Save`, `S4.Menu.File.Save`·`.SaveAs`, 단축키 → `status.readOnlySaveBlocked`)<br>`S7_AC113_Close_OpenAnother_NoSaveConfirm_ReadOnlyDoc` (`S7.Unsaved.*` 안 뜸) | 단위, 통합, UI | Core, Dwg, Desktop | M-9 | 통과(자동 5개: Core/Desktop/Dwg) / 수동 대기 |
 | AC-114 | S-5, S-6 | `S5_AC114_ReadOnlyDoc_AsA_AsB_SelectableWithoutNotice_CompareEnabled`<br>`AC114_Compare_HandleSeedBadVsFixedPair_ResultEqualsExpected` (HANDSEED만 다른 쌍 → 차이 0, FX-HANDSEED-BAD 쌍)<br>`AC114_CompareAsync_ReadOnlyFile_OpensWithRetainForSaveFalse`<br>`AC114_Compare_ReadOnlySources_Sha256AndLastWriteUnchanged` (AC-53)<br>`S6_AC114_ResultScreen_NoReadOnlyBadge`<br>`S6_AC114_CloseCompare_BackToS4_StillReadOnly_NoticeNotReshown`<br>`S4_AC114_ReadOnlyViewDrawing_PrefillsA_OpensS5` | 통합, UI | Dwg, Desktop | - | 통과(자동 2개: Desktop/Dwg) |
 
@@ -293,6 +297,19 @@ AC별 자동 시험 수:
 | AC-113 | 2 | 1 | 2 | 5 |
 | AC-114 | 0 | 1 | 1 | 2 |
 
+
+### 1.4-2 편집 도구 막대 (F-38, AC-115~AC-120, 2026-12-13 추가)
+Desktop Headless 자동 시험(`EditBarTests`, 17개). 실제 창 확인은 수동 대기.
+
+| AC | 화면 | 시험 | 유형 | 대상 | 상태 |
+|---|---|---|---|---|---|
+| AC-115 | S-4 | `S4_AC115_Bar_IsBetweenCanvasAndPropertyPanel_Width40_ButtonsInDesignOrder`<br>`S4_AC115_Bar_HiddenOnStartScreen_AndInCompareS6_ShownAgainAfterClose`<br>`S4_AC115_Bar_StaysWhenWidthBelow1280_PropertyPanelAutoCollapses` | UI | Desktop | 통과(자동 3개) / 수동 대기 |
+| AC-116 | S-4 | `S4_AC116_Buttons_ShareTheSameCommandObjectsAsMenuAndShortcuts`<br>`S4_AC116_MouseClick_Move_StartsSameCommandAsShortcut_AndFocusReturnsToCanvas`<br>`S4_AC116_MouseClick_Delete_UndoRedo_RunOnce_ThenSnapMatchesState`<br>`S4_AC116_EditText_OpensDialogOnce_ForSingleTextSelection` | UI | Desktop | 통과(자동 4개) / 수동 대기 |
+| AC-117 | S-4 | `S4_AC117_SelectionConditions_DeleteAndEditText_WithReasonTooltips`<br>`S4_AC117_ReadOnly_DisablesEditButtons_KeepsSelectAndSnap_TooltipShowsReason`<br>`S4_AC117_SaveBlocked_And_Saving_DisableEditButtons_WithMatchingReason`<br>`S4_AC117_UndoRedo_FollowStack_NoReasonLineWhenEmpty` (배치 탭 비활성은 배치 탭 편집 불가 구조가 앱에 없어 미시험) | UI | Desktop | 통과(자동 4개) / 수동 대기 |
+| AC-118 | S-4 | `S4_AC118_Pressed_SelectWhenIdle_FollowsActiveCommand_AndEscReleases`<br>`S4_AC118_SelectButton_CancelsCommand_KeepsSelection_IdleClickDoesNothing`<br>`S4_AC118_Snap_PressedMirrorsSnapState_IndependentOfCommand` | UI | Desktop | 통과(자동 3개) / 수동 대기 |
+| AC-119 | S-4 | `S4_AC119_Tooltips_NameWithShortcut_AutomationNamesAndIds`<br>`S4_AC119_Keyboard_TabEntersBarOnce_AllButtonsFocusable` (위·아래 방향키 이동 포함, 실제 창 확인은 수동) | UI | Desktop | 통과(자동 2개) / 수동 대기 |
+| AC-120 | S-4 | `S4_AC120_TopToolbar_HasNoEditButtons_KeepsOthers_MenuAndShortcutsStillWork` (+ 기존 AC-85·AC-90·AC-112 시험이 새 ID로 정정되어 계속 통과) | UI | Desktop | 통과(자동 1개) / 수동 대기 |
+
 ### 1.5 AC 밖 설계 항목 시험 (architecture 승인 후 보완, 2026-12-12)
 AC에 직접 없지만 architecture 5.2·5.8·9.1이 정한 동작이다. 관련 AC를 이름에 붙인다.
 
@@ -399,6 +416,442 @@ AC에 직접 없지만 architecture 5.2·5.8·9.1이 정한 동작이다. 관련
 | `S7_SessionCorrupted_KeepViewing_BadgeSaveBlocked_TitleSuffix_AsteriskKept_EditsDisabled` | UI | `S7.SessionCorrupted.KeepViewing`(기본 버튼) → `S4.Status.SaveBlocked`, 제목 `[저장 불가]`와 `*` 유지, 읽기 전용과 같은 비활성 |
 | `S7_SessionCorrupted_CloseAndReopen_ReopensSamePath_NoSaveConfirm` | UI | `.CloseAndReopen` → 확인 없이 닫고 같은 경로 다시 열기, 열기 실패 시 S-3 후 S-1 |
 | `S7_DiscardCorrupted_CloseOpenCompare_ConfirmWithoutSaveButton` | UI | 저장 불가 도면을 닫기·열기·비교 시작 하면 `S7.DiscardCorrupted`(`.Discard`·`.Cancel`, 저장 버튼 없음) |
+
+### 1.7 새 편집 기능·구역 줌 시험 계획 (F-25·F-27·F-28·F-33·F-39, F-38 막대 확장, AC-121~AC-176, 2026-12-13 추가, auto dev)
+상태: **시험 작성·실행 완료(Mac 자동 시험 100개 전부 통과, 전체 839개). AC별 결과는 `docs/test-results-more-edit-tools.md`**(수동 N-M 8개·성능 N-P 2개는 기준 PC·ZWCAD·Windows 대기). 아래 표의 계획 내용은 그대로 두고 어긋난 점은 그 문서 4절에 적었다. 기존 AC-1~AC-120 시험·표는 건드리지 않는다. 입력: requirements 6.4(AC-121~AC-176), architecture 5.4.1·5.7.1·15.1, ui-guide S-4 막대·S-4 구역 확대·S-12·9.1·11.3b·12절, 스파이크 `docs/spikes/SP-7~SP-10-result.md`.
+- **시험 ID 체계**(이 절 한정): `N-C`(Core 단위) / `N-D`(Dwg 어댑터) / `N-V`(뷰 줌) / `N-T`(대화형 도구) / `N-U`(막대·창) / `N-P`(성능) / `N-M`(수동 링크). 실제 메서드 이름은 0.3절 규칙 `AC{n}_…`(화면은 `S4_AC{n}_…`, S-12는 `S12_AC{n}_…`)과 `[Trait("AC","AC-n")]`을 쓰고, 이 ID는 `[Trait("Plan","N-C01")]`로 단다 `[가정]`(근거: 한 시험이 여러 AC를 덮고, 기존 이름 규칙·`--filter "AC=AC-n"`은 그대로 쓰면서 이 표와 코드를 잇는다).
+- **계층별 위치**: Core 단위 = `Core.Tests`, Dwg 어댑터 = `Dwg.Tests`(`Category=RoundTrip`·`Compat` 포함), Desktop 헤드리스 = `Desktop.Tests`(Avalonia.Headless). 새 시험은 모두 Mac·CI Mac/Windows에서 실행된다. 수동은 10.1절·`docs/spikes/human-check-sp7-sp10.md`.
+- **Category**: 기본 시험은 `Regression` 아님(5절 회귀 세트에는 아래 "1.7.6 회귀 추가"만 올림). 읽기 전용 거절은 `ReadOnly`, 새 명령 로그·네트워크 시험(N-C30)은 `Security`, 성능은 `Perf`, 어댑터 시험은 `RoundTrip`.
+- **허용 오차**: 좌표·각도 비교는 AC-58(0.001)이 아니라 스파이크 실측에 근거한 **1e-9**(회전 왕복 실측 ≤ 2.3e-13), 큰 좌표(1e6·1e9)는 `max(1e-9·r, 4·ulp(좌표))`(architecture 5.4.1 시험 기준 6, SP-8). `[가정]`
+
+#### 1.7.1 Core 단위 (단위 ①, 30개)
+| 시험 ID | 대상 AC | 단위 | 입력 → 기대 결과 | 자동화 |
+|---|---|---|---|---|
+| N-C01 | AC-122 | ① | `RotateCommand`: LINE 끝점 (10,0)을 원점 기준 +90° → (0,10) 정확히(cos·sin을 0·1로 둠), −90° → (0,−10). 소수 각도(12.5°)도 허용. 선 길이·레이어·색 등 다른 속성 불변(허용 오차 AC-58) | 자동 |
+| N-C02 | AC-125 | ① | 종류별 모델 회전 규칙 Theory(12종): LINE·LWPOLYLINE·POLYLINE·SPLINE 점 회전(벌지·닫힘·매듭 불변), CIRCLE 중심만(반지름 불변), ARC 중심 + 시작각·끝각 += θ 후 [0,2π) 정규화(호 길이 불변), ELLIPSE 중심·`MajorAxis` 회전(비율·시작/끝 파라미터 불변), TEXT·MTEXT 삽입점 + `Rotation += θ`(높이·내용 불변), INSERT 삽입점·`Rotation`·속성 형상 회전(축척·블록 이름 불변) | 자동 |
+| N-C03 | AC-122, AC-125, AC-126 | ① | 각도 4종 × 종류 Theory: +90°, +30°, −45°, 450°. 450° 결과 = 90° 결과(좌표 차 ≤ 1e-12). 90°의 배수는 cos·sin이 정확한 0·±1. **`-0.0` 정규화**: 회전 결과 좌표·ARC 시작각·끝각에 `-0.0`이 없다(`double.IsNegative(x)`로 확인) | 자동 |
+| N-C04 | AC-126 | ① | NoChange 경계: 각도 0, 2π, −2π, 4π(1e-9 이내 오차 포함, 예 2π+1e-10) → `NoChange`, 도면·`CommandStack` 단계·`IsDirty` 불변. 2π+2e-9는 적용(`[가정]` 1e-9 임계, architecture 5.4.1) | 자동 |
+| N-C05 | AC-126 | ① | 비유한 각도 NaN·+∞·−∞, 기준점 NaN·∞ → `InvalidArgument`, 도면 불변. (UI의 "숫자 아님" 거부는 N-T04) | 자동 |
+| N-C06 | AC-127 | ① | 잠긴 레이어 객체가 섞인 선택: 잠기지 않은 것만 회전, 명령의 `SkippedLocked`가 제외 개수. 전부 잠김 → `EmptyTarget`, 도면 불변. 배치 공간 객체는 대상에서 제외 | 자동 |
+| N-C07 | AC-128 | ① | UNSUPPORTED(3D·프록시) 혼합: 제외되고 `SkippedUnsupported`에 종류별 개수. 선택이 전부 UNSUPPORTED → `InvalidTarget`("회전할 수 없는 객체입니다"). **회전에서 제외되는 종류는 UNSUPPORTED뿐**(SP-7 확정, `IsRotatable` 시험) | 자동 |
+| N-C08 | AC-129 | ① | DIMENSION 모델: `BlockRotation += θ`, `BlockOffset = R(θ)·(BlockOffset − pivot) + pivot`. 이동·회전 4단계 누적 뒤 강체 변환과 차 ≤ 1e-12. HATCH 경계 루프 회전, 속성 INSERT는 `AllHandles`(속성 핸들 포함)가 `TouchedHandles`에 들어감 | 자동 |
+| N-C09 | AC-131 | ① | 회전 Undo/Redo: 여러 객체 회전이 `CommandStack` 한 단계. Ctrl+Z → 전 객체가 회전 전 레코드 그대로(비트 단위 동일, 누적 오차 없음), Redo → 회전 후. 핸들 불변(`RemapHandles`는 이동과 같음). 회전 직후 `IsDirty`, 저장 전 새 객체(임시 핸들)를 회전해도 같은 임시 핸들 | 자동 |
+| N-C10 | AC-130, AC-138, AC-146, AC-158 | ① | 읽기 전용 세션에서 `RotateCommand`·`AddCircleCommand`·`AddArcCommand`·`ChangeColorLinetypeCommand` 실행 → `DocumentReadOnly`, 도면 불변, 스택 단계 0(`CommandStack` 거절, AC-112와 같은 방식). `Category=ReadOnly`, 회귀 포함 | 자동 |
+| N-C11 | AC-133, AC-137 | ① | `AddCircleCommand`: 중심 (5,5), 반지름 10 → CIRCLE 1개, 중심·반지름 입력값과 같음, 현재 레이어, 색·선종류 `ByLayer`, `Handle.IsTemporary`. 현재 레이어 잠김 → `LayerLocked`, 레이어 없음 → `LayerNotFound`, 현재 레이어가 꺼짐·동결이어도 생성됨 | 자동 |
+| N-C12 | AC-136 | ① | 원 반지름 경계: 0, −1, NaN, ±∞ → `InvalidArgument`, 도면 불변. 1e9 → 성공(상한 포함), 1e9 + 1 → `InvalidArgument`. 가장 작은 양수(1e-9)는 성공 | 자동 |
+| N-C13 | AC-139 | ① | 원 Undo/Redo: Undo → 원 제거, Redo → 같은 핸들·좌표로 복원. 연속 2개 그리기는 단계 2개 | 자동 |
+| N-C14 | AC-140 | ① | `ArcGeometry.FromThreePoints`: (10,0), (0,10), (−10,0) → 중심 (0,0), r=10, 시작각 0, 끝각 π. 세 점이 중심에서 거리 r ± max(1e-9·r, 4·ulp), B가 호 안 | 자동 |
+| N-C15 | AC-141 | ① | 시계 방향 입력 (−10,0), (0,10), (10,0) → 위와 같은 호(시작 0, 끝 π). 같은 세 점의 입력 순서를 뒤집어도 같은 호(중심·반지름·각도 쌍 동일) | 자동 |
+| N-C16 | AC-142 | ① | 큰 호: (10,0), (0,−10), (0,10) → 중심 (0,0), r=10, 시작 π/2, 끝 0(=2π), 호 길이 r·3π/2 ± 1e-9·r, B가 호 안. 350° 호도 안정(acos 미사용) | 자동 |
+| N-C17 | AC-143 | ① | `ArcGeometry` 경계값: (a) C와 직선 AB의 거리 0.001 → null, 0.0011 → 성공 (b) 두 점 거리 0.001 → null, 0.0011 → 성공(A=B, B=C, A=C 각각) (c) 외접 반지름 1e9 → 성공, 1e9 초과 → null (d) 완전 일직선 → null. null은 `DegenerateGeometry`로 번역되고 도면 불변, 반지름 0 호는 생기지 않음 | 자동 |
+| N-C18 | AC-140, AC-143 | ① | **큰 좌표**: 같은 세 점을 (1e6, 1e6), (1e9, 1e9)만큼 평행이동. 중심 평행이동 일치(상대 오차 ≤ 1e-6), 세 점에서 중심까지 거리 = r ± `max(1e-9·r, 4·ulp(좌표))`(좌표 1e9의 double 간격 1.19e-7, SP-8), 시계·반시계 입력 동일 호, 각도 불변 | 자동 |
+| N-C19 | AC-136, AC-143 | ① | NaN·±Infinity 모서리: `ArcGeometry` 입력 각 성분이 NaN/∞ → `AddArcCommand`가 `InvalidArgument`(퇴화 아님), `-0.0` 좌표 입력도 정상 처리 | 자동 |
+| N-C20 | AC-145, AC-147 | ① | `AddArcCommand`: 임시 핸들, 현재 레이어, 잠김 → `LayerLocked`. Undo → 제거, Redo → 같은 핸들·같은 각도. 연속 2개는 단계 2개 | 자동 |
+| N-C21 | AC-149, AC-150 | ① | `ChangeColorLinetypeCommand` 색: 0(BYBLOCK), 1, 255, 256(BYLAYER) 성공. **−1, 257 → `InvalidArgument`**(어댑터에는 방어선이 없음, SP-9), 둘 다 null → `InvalidArgument`, 소수·NaN은 UI 단계에서 걸러짐(N-U10). `CadColor.FromIndex(0..256)`·`ToIndex`(트루컬러 → null) 왕복. 다른 속성(레이어·선종류) 불변 | 자동 |
+| N-C22 | AC-151 | ① | `DrawingModel.AvailableLinetypes()`: 정의가 Continuous뿐인 도면·새 문서에서도 `ByLayer`, `ByBlock`, `Continuous` 3개가 항상 있음. 도면 정의(`Linetypes`)와 대소문자 무시 중복 없이 합쳐짐, 새 선종류는 만들어지지 않음 | 자동 |
+| N-C23 | AC-152, AC-153 | ① | **선종류 이름이 목록에 없음 → `LinetypeNotFound`**, 모델·스택·`IsDirty` 불변(원본 보존). 대소문자만 다른 이름(`dashed`)은 허용되고 저장 표기는 도면 정의 표기(`DASHED`) | 자동 |
+| N-C24 | AC-154 | ① | 여러 객체 일괄 적용 한 단계. Undo → 객체마다 다른 이전 값으로 복원, Redo → 다시 적용. 색만(선종류 null) / 선종류만(색 null) 적용 시 안 바꾼 쪽 그대로 | 자동 |
+| N-C25 | AC-155 | ① | 잠긴 레이어 객체 제외(`SkippedLocked`), 전부 잠김 → `EmptyTarget`, 도면 불변 | 자동 |
+| N-C26 | AC-156 | ① | 모든 대상의 현재 값과 같음 → `NoChange`(스택·`IsDirty` 불변). 일부만 같음 → 다른 객체만 바뀌고 같은 객체는 `TouchedHandles`·Undo 보관에서 제외 | 자동 |
+| N-C27 | AC-157 | ① | INSERT는 참조 자신만 바뀌고 블록 정의·속성 형상 불변. 트루컬러 객체에 ACI 적용 → ACI. 12종 모두 `WithStyle` 대상(UNSUPPORTED 제외) | 자동 |
+| N-C28 | AC-159 | ① | 색·선종류 Undo/Redo 한 단계, 핸들 불변, 화면용 색 조회가 Undo 즉시 이전 값을 반환 | 자동 |
+| N-C29 | AC-160 | ① | `CompareEngine`: 색만 바꾼 쌍 → `Changed`, `PropertyKey.Color`가 요약에 기록. 선종류만 바꾼 쌍 → `Linetype`. `GeometryOnly` → `Unchanged`(AC-75). 비교 엔진 변경 없이 통과해야 함 | 자동 |
+| N-C30 | AC-174 | ① | 새 4개 명령 실행 시 로그에 좌표·문자 값 없음(`Log_NoCoordinates` 확장), 네트워크 API 참조 없음(`Arch_*` 규칙 재사용). `Category=Security` | 자동 |
+
+#### 1.7.2 Dwg 어댑터 (단위 ②, 18개)
+| 시험 ID | 대상 AC | 단위 | 입력 → 기대 결과 | 자동화 |
+|---|---|---|---|---|
+| N-D01 | AC-125, AC-129, AC-131 | ② | **종류 × 각도 4종 회전 왕복**(AC1032·AC1021): LINE, CIRCLE, ARC, LWPOLYLINE, POLYLINE(2D), ELLIPSE(전체·호), SPLINE(제어점형·맞춤점형), TEXT, MTEXT, INSERT(속성 포함), HATCH(SOLID·패턴·연관), DIMENSION(선형·정렬·반지름·지름·각도 2선) × (+90°, +30°, −45°, 450°). 저장 → 다시 열기 → 기대 좌표·각도와 차 ≤ 1e-9(`[가정]`, 스파이크 실측 ≤ 1.4e-13). 회전에는 `ApplyTransform`·`UpdateBlock()` 미사용 | 자동 |
+| N-D02 | AC-125, AC-131 | ② | **연속·이동 조합**: +30° 다음 +60°(= +90°와 같음), 회전 → 이동 → 회전, 이동 → 회전, 회전 → Undo → 다른 각도 회전. 저장 뒤 오차 ≤ 1e-9(스파이크 실측 ≤ 2.3e-13). 입력은 `H4-2f` 재사용 가능 | 자동 |
+| N-D03 | AC-129 | ② | DIMENSION 회전: `*D` 블록 내부 도형(LINE·SOLID·MTEXT·POINT·ARC·TEXT)이 정의점과 같은 강체 변환을 받음(문자 위치·방향 포함), 측정값 변화 ≤ 1e-13, 선형 치수 `Rotation += θ` | 자동 |
+| N-D04 | AC-129 | ② | HATCH 회전: 경계(폴리선·선·호 에지), 무늬 선, `PatternAngle`, `SeedPoints`가 함께 회전(`PatternAngle` 세터를 먼저 호출하고 무늬 선 값을 덮어씀). **연관 해치만 회전**(경계 객체 미선택) → `IsAssociative=false`·`Paths[].Entities` 비움. 경계도 함께 회전하면 연관 유지 | 자동 |
+| N-D05 | AC-129 | ② | 속성 블록 회전: 삽입점·`Rotation`·ATTRIB의 `InsertPoint`·`AlignmentPoint`·`Rotation`이 함께 회전. X 반전(음수 축척) 블록도 배율·블록 정의 불변 | 자동 |
+| N-D06 | AC-125 | ② | SPLINE 맞춤점형은 맞춤점 + `StartTangent`·`EndTangent`도 회전. MTEXT는 `InsertPoint`와 방향 벡터(`AlignmentPoint`) 회전. ELLIPSE는 `MajorAxisEndPoint` 회전 | 자동 |
+| N-D07 | AC-125 | ② | ARC 회전 후 끝각 < 시작각인 저장도 ACadSharp가 그대로 저장·재읽음(SP-8). 재읽은 각도의 `-0.0` 없음 | 자동 |
+| N-D08 | AC-122, AC-125 | ② | **큰 좌표 회전**: 도면 좌표 1e9 부근에서 기준점·각도를 어댑터에 직접 전달해도 평행이동 오차 ≤ 1e-6(점 쌍 복원 방식은 0.44, SP-7 — 이 시험이 그 회귀를 막음) | 자동 |
+| N-D09 | AC-131 | ② | 회전 저장 뒤 핸들 집합이 회전 전과 같음, HANDSEED > 최대 핸들, 저장 뒤 다시 열어 회전된 상태. `.bak`·원본 보존은 기존 AC-79·AC-80 회귀 그대로 | 자동 |
+| N-D10 | AC-90, AC-91 | ② | **치수 이동·복사 기존 결함 수정 검증**(SP-7 발견): 반지름 치수·각도(2선) 치수·선형·정렬·지름 치수를 (dx,dy)만큼 이동 → 저장 → 다시 열기. `*D` 내부 도형(문자·지시선·화살촉)이 정의점과 같은 (dx,dy)만큼 이동(차 ≤ 1e-9, 문자가 엉뚱한 위치로 재생성되지 않음, 각도 치수 `*D`가 따라옴). 복사: 복사본 `*D`가 이동량만큼 이동, **원본 `*D` 불변**, 원본·복사본 핸들 충돌 0. 관련 AC는 기존 AC-90·AC-91(+AC-83 왕복) | 자동 |
+| N-D11 | AC-135, AC-145 | ② | 원·호 저장 왕복(AC1021·AC1032): 중심·반지름·(시작각·끝각)·레이어가 허용 오차 AC-58 안에서 같고 임시 핸들 → 실제 핸들(`HandleRemap`). 270° 호, 시계 방향 입력 호 포함. 저장 파일의 새 객체 수 = 추가한 수 | 자동 |
+| N-D12 | AC-153 | ② | **저장 뒤 `LineTypes` 개수 불변**: 선종류를 바꿔 저장해도 `CadDocument.LineTypes` 항목 수가 저장 전과 같고 새 `LineType` 객체(빈 정의)가 없음. 변경 객체가 가리키는 선종류는 문서 소유 객체(`TryGetValue` 결과) | 자동 |
+| N-D13 | AC-153 | ② | **없는 선종류 이름**(Core 검증을 우회해 `Entity`에 직접 주입): 저장 준비 단계에서 `ApplyException` → `Failure(SaveFailed)`, `CadDocument`·`LineTypes` 개수·원본 파일(SHA-256) 불변(AC-79와 같은 보장) | 자동 |
+| N-D14 | AC-149, AC-153, AC-154 | ② | 색 값 0·1·255·256이 AC1021·AC1024·AC1027·AC1032 저장·재열기에서 ByBlock·Aci(1)·Aci(255)·ByLayer로 왕복. 트루컬러에 ACI 적용 → 재열기 값이 ACI이고 RGB 잔여 없음(`BookColor=null`). 이미 있던(Update) 객체에도 색·선종류가 쓰임(`ApplyStyle`을 `Update`에서도 호출) | 자동 |
+| N-D15 | AC-157 | ② | INSERT는 참조만 변경·블록 정의 내부·ATTRIB 자체 색 불변. DIMENSION은 `*D` 내부 도형 10개가 모두 ByBlock으로 저장·재열기. HATCH는 해치 객체만 바뀌고 연관 경계 폴리선은 그대로 | 자동 |
+| N-D16 | AC-153, AC-160 | ② | 색 또는 선종류만 바꿔 저장한 도면을 원본과 비교(앱 내 `CompareEngine`): 그 객체 `Changed`, 색·선종류 요약, `GeometryOnly`면 `Unchanged` | 자동 |
+| N-D17 | AC-83, AC-125, AC-133, AC-140, AC-148 | ② | `AC83_RoundTrip_AfterEachCommand` 확장: 회전·원·호·색·선종류 각 명령 뒤 저장·재열기가 `Compat` 세트(객체 수·종류·핵심 좌표)를 통과. `Category=RoundTrip, Compat` | 자동 |
+| N-D18 | AC-130, AC-138, AC-146, AC-158 | ② | 읽기 전용 세션에서 새 명령 시도 후 반영기 가짜의 `Update`·`Add` 호출 0회, `CadDocument` 객체 수·핸들·HANDSEED 불변(AC-113 확장) | 자동 |
+| N-D19 | AC-129, AC-90, AC-91 | ② | `[2026-12-13 리뷰 r1 B1]` 회전한 해치·스플라인(제어점·맞춤점)·치수를 복사 → 저장 → 복사본 이동·회전·이동 뒤 Undo → 저장 → 다시 열어 좌표·무늬선·시드점·접선이 해석적 기대값(θ 회전 + d1 + d2)과 같음(이중 변환 없음) | 자동 |
+| N-D20 | AC-90 | ② | `[r1 R1]` *D 블록이 없는 기존 치수 이동 뒤 저장·다시 열기에서 정의점 이동값과 블록 생성 | 자동 |
+
+#### 1.7.3 Desktop 헤드리스: 뷰 줌 (단위 ③, 17개)
+| 시험 ID | 대상 AC | 단위 | 입력 → 기대 결과 | 자동화 |
+|---|---|---|---|---|
+| N-V01 | AC-162 | ③ | `Viewport.ZoomToWindow`: 두 모서리 순서 4가지(좌상→우하, 우하→좌상, 좌하→우상, 우상→좌하)가 같은 중심·배율. 구역이 캔버스에 완전히 들어가고 더 빡빡한 쪽이 캔버스 폭·높이에 맞닿음(오차 ≤ 1픽셀). 종횡비 유지 | 자동 |
+| N-V02 | AC-166 | ③ | 경계: 화면 거리 **3.999px → `TooSmall`, 4.0px → `Applied`**(폭·높이 각각), 같은 점 → `TooSmall`, 뷰 불변. 극단 종횡비(1000:1) 구역도 오류 없이 구역 전체가 보임. 객체 없는 구역·도면 범위 밖 구역도 이동 | 자동 |
+| N-V03 | AC-166 | ③ | **가드 ①**: `Width ≤ 0` 또는 `Height ≤ 0`(창 최소화) → `TooSmall`, 뷰 불변(배율이 `MinScale`로 붕괴하지 않음) | 자동 |
+| N-V04 | AC-166 | ③ | **가드 ② NaN/Infinity 모서리**: 한 모서리·두 모서리, x·y 각 성분이 NaN·+∞·−∞ → `TooSmall`, `Center`·`PixelsPerUnit`에 NaN이 들어가지 않음. `pNew`가 비유한이 되는 입력도 같음 | 자동 |
+| N-V05 | AC-167 | ③ | **가드 ③**: 구역이 너무 커서 `pNew < MinScale`(예 폭 2e9 단위) → `MinScale`로 적용하고 `AppliedAtLimit`, 오류 없음 | 자동 |
+| N-V06 | AC-167 | ③ | **한계 도달(AppliedAtLimit)**: `pNew > MaxScale(1e6)` → 구역 중심 유지·`MaxScale`까지만 확대, `AppliedAtLimit`. 이미 한계 배율에서 구역 줌해도 `AppliedAtLimit`(변화 없음 무시되어도 결과 반환), 휠 확대와 같은 `Clamp` | 자동 |
+| N-V07 | AC-162, AC-167 | ③ | **큰 좌표 허용 오차**: 구역 중심이 1e6·1e9일 때 줌 뒤 구역 모서리의 화면 위치 오차 ≤ 0.01픽셀(`[가정]`, 스파이크 실측 ≤ 1e-13), 좌표 1e9·배율 1e6에서 프레임 간 떨림 < 0.5픽셀. 표시 목록 `LocalOrigin`·로컬 좌표는 바뀌지 않음 | 자동 |
+| N-V08 | AC-162, AC-172 | ③ | `SetView`는 줌 한 번에 정확히 1회 호출(`Changed` 이벤트 1회 = 다시 그리기 1회). 계산 시간은 O(1)로 1ms 미만(참고, 판정은 N-P02) | 자동 |
+| N-V09 | AC-164, AC-165 | ③ | `ZoomWindowTool` 상태기계: Idle → WaitFirstCorner → WaitSecondCorner → Idle. 끌기(4px 이상 끌고 놓음)와 두 번 클릭(4px 미만 클릭 후 둘째 클릭) 둘 다. `TooSmall` 결과는 `WaitFirstCorner`로 되돌려 상태 유지(안내 `zoom.tooSmall` 후 `zoom.first`). 성공·`AppliedAtLimit`은 Idle로 복귀(연속 줌 없음), 이후 끌기는 창·교차 선택 | 자동 |
+| N-V10 | AC-164 | ③ | 구역 줌 중 클릭·끌기는 객체를 선택하지 않고 `SelectionSet` 줌 전후 동일(포인터 이벤트를 선택 도구보다 먼저 소비) | 자동 |
+| N-V11 | AC-165 | ③ | Esc: 첫 모서리 지정 전, 끌기 중, 두 번 클릭의 첫 클릭 뒤 각각 → Idle, `Center`·`PixelsPerUnit` 시작 전과 같고 선택은 해제되지 않음 | 자동 |
+| N-V12 | AC-162, AC-164 | ③ | 첫 모서리는 도면 좌표로 보관: 대기 중 휠 확대·이동을 해도 사각형이 도면에 붙어 있고 확정 결과가 도면 기준 구역과 일치 | 자동 |
+| N-V13 | AC-161, AC-169 | ③ | `CanStart`: 도면 없음 → false, 도면 있음 → true, 편집 도구(이동·복사·회전·선·원·호·문자·레이어·색선종류 창) 활성 → false(편집 중 Z는 무반응, `zoom.busy` 3초, 휠 확대·이동은 가능). 구역 줌 중 편집 단추·키(M·C·L·R·O·A·Ctrl+L·Ctrl+Shift+L) → `Cancel()` 후 그 명령 시작, `zoom.cancelledByCommand` | 자동 |
+| N-V14 | AC-168 | ③ | **읽기 전용·저장 불가·저장 중·배치 탭에서도 구역 줌 동작**: `CanStart` true, 실행 후 `IsDirty` false(변경 표시 `*` 없음), `CommandStack` 단계 0, `DrawingModel`·저장 파일 바이트(SHA-256) 불변. 저장 중(가짜 저장 서비스 지연)에도 동작 | 자동 |
+| N-V15 | AC-170 | ③ | `SyncedViewport`: A·B 어느 쪽에서 지정해도 두 화면의 중심·배율이 같고 표시 범위 차이 ≤ 1픽셀(두 화면 크기 같음). **두 화면 크기가 다를 때**(1000×700 지정, 600×400 반대편): 지정한 화면 기준으로 맞추고 배율·중심은 같음, 작은 쪽은 구역 일부만 보임, 상태 표시줄 `zoom.syncPartial`. 사각형은 지정 화면에만. 줌 뒤 커서 동기(AC-106)·차이 선택·강조(AC-66) 유지 | 자동 |
+| N-V16 | AC-171 | ③ | 구역 줌 뒤 전체 보기(`ZoomExtents`)로 모든 객체가 화면에 맞춰짐. 직전 보기 복귀 명령은 없음(범위 밖 확인) | 자동 |
+| N-V17 | AC-163 | ③ | 미리보기 사각형 모양 값: 선 2px, 점선 8/4, 채우기 없음, 모서리 표식 6×6, 색 토큰이 창 선택(1px 실선 + 파랑 채움)·교차 선택(1px 점선 + 초록 채움)과 다름. 지정 중에도 커서 좌표 표시(AC-18) 갱신. 실제 모양 눈 확인은 수동 | 자동(값) / 수동(모양) |
+
+#### 1.7.4 Desktop 헤드리스: 대화형 도구 (단위 ④, 14개)
+| 시험 ID | 대상 AC | 단위 | 입력 → 기대 결과 | 자동화 |
+|---|---|---|---|---|
+| N-T01 | AC-121 | ④ | 회전 흐름: 선택이 있으면 객체 선택 단계를 건너뛰고 기준점부터, 없으면 객체 선택부터. 각 단계의 상태 표시줄 안내 문구(`rotate.*` 키) 확인 | 자동 |
+| N-T02 | AC-122, AC-123 | ④ | 각도 지정: 숫자 입력(도, 반시계 +, 음수 시계, 소수)이 즉시 확정. 마우스: 기준점 (0,0), 시작 방향 (10,0), 끝 방향 (0,10) → +90°(끝각 − 시작각, atan2). 끝 방향 전 커서 이동 시 미리보기(`Entity.Rotate` 임시 적용, **모델은 바뀌지 않음**). 숫자 입력이 마우스 지정을 대체 | 자동 |
+| N-T03 | AC-124 | ④ | 방향 점이 기준점과 거리 ≤ 0.001 → "방향을 정할 수 없습니다", 도면 불변, 그 단계 재요청, 명령은 취소되지 않음. 경계 0.001 → 거부, 0.0011 → 통과(시작·끝 방향 각각) | 자동 |
+| N-T04 | AC-126 | ④ | 각도 0·360 입력 → "회전각이 0입니다", 스택·`*` 불변. 450 입력 = 90° 결과. 문자·NaN·∞ 입력 → 거부 안내(`err.InvalidArgument.angle`), 입력 단계 유지 | 자동 |
+| N-T05 | AC-127, AC-128 | ④ | 제외 안내: 잠김 혼합 → `status.skippedLocked`, UNSUPPORTED 혼합 → `status.skippedUnsupported`(종류·개수), 전부 제외 → 도면 불변 + 거부 안내 | 자동 |
+| N-T06 | AC-132 | ④ | Esc: 객체 선택·기준점·시작 방향·끝 방향 어느 단계에서든 명령 취소, 도면·선택·스택 단계 명령 전과 같음 | 자동 |
+| N-T07 | AC-130 | ④ | 읽기 전용·저장 불가·저장 중·배치 탭에서 R 키·메뉴 비활성(읽기 전용이면 사유 안내), 저장 중(가짜 저장 지연)에 입력한 회전은 도면에 반영되지 않음 | 자동 |
+| N-T08 | AC-133, AC-134 | ④ | 원 도구: 중심 클릭 → 반지름 점 클릭(스냅 적용) → 반지름 = 거리. 반지름 점 전 커서 이동 시 원 미리보기. 숫자 입력(중심 (5,5), 반지름 10)도 같은 CIRCLE | 자동 |
+| N-T09 | AC-136 | ④ | 반지름 점 = 중심, 반지름 0·음수·문자·NaN·∞·1e9 초과 → "반지름이 올바르지 않습니다", 도면 불변, 반지름 단계 재요청 | 자동 |
+| N-T10 | AC-137 | ④ | 현재 레이어 잠김 → "잠긴 레이어에는 그릴 수 없습니다"(원·호 모두). 현재 레이어가 꺼짐·동결 → 생성되고 화면에 안 보이며(AC-11) 그 사실 안내 | 자동 |
+| N-T11 | AC-138, AC-146 | ④ | 읽기 전용·저장 불가·저장 중·배치 탭에서 O·A 키·메뉴 비활성, 도면 불변 | 자동 |
+| N-T12 | AC-139, AC-147 | ④ | 원·호 한 번 그린 뒤 선택 모드로 복귀, 진행 중 Esc는 취소하고 도면 불변. Ctrl+Z → 사라짐, Ctrl+Y → 같은 핸들·좌표 | 자동 |
+| N-T13 | AC-140, AC-141, AC-142, AC-144 | ④ | 호 도구: 시작 → 경유 → 끝(클릭·스냅·좌표 입력). 경유점 뒤 커서 이동 시 임시 직선, 끝점 후보마다 `ArcGeometry` 호출해 호 미리보기. 결과: (10,0),(0,10),(−10,0) 반원, 시계 방향 입력도 같은 호, 270° 호 | 자동 |
+| N-T14 | AC-143, AC-144 | ④ | 한 직선·점 겹침·반지름 초과 위치: 미리보기 숨김 + "호를 만들 수 없습니다". 그 위치를 확정해도 도면 불변·마지막 점 재요청·명령 유지 | 자동 |
+
+#### 1.7.5 Desktop 헤드리스: 막대·창·단축키·도움말 (단위 ⑤, 21개)
+| 시험 ID | 대상 AC | 단위 | 입력 → 기대 결과 | 자동화 |
+|---|---|---|---|---|
+| N-U01 | AC-115, AC-173, AC-175 | ⑤ | 막대 AutomationId 15개가 위→아래 순서대로 존재: `S4.EditBar.Select`, `.Line`, `.Circle`, `.Arc`, `.Move`, `.Copy`, `.Rotate`, `.Delete`, `.EditText`, `.ChangeLayer`, `.Style`, `.Undo`, `.Redo`, `.ZoomWindow`, `.Snap`. **신규 5개 = Circle·Arc·Rotate·Style·ZoomWindow**. 그룹 6개, 구분선 5개. (기존 `S4_AC115_…ButtonsInDesignOrder`는 10단추 기준이라 15단추로 갱신 필요) | 자동 |
+| N-U02 | AC-115, AC-173 | ⑤ | **막대 높이**: 창 1024×680, 알림 띠 3줄(작업 공간 가용 높이 494)에서 막대(필요 571)가 `ScrollViewer`(세로만)로 감싸지고 단추가 잘려 사라지지 않음 — 마지막 단추(스냅)가 스크롤 또는 Tab 포커스(`BringIntoView`)로 접근 가능. 알림 띠 0줄(가용 590)은 스크롤 없음, 1줄(558)은 스크롤 생김, 폭 1024에서도 막대 폭 40·단추 32×32 | 자동 |
+| N-U03 | AC-173, AC-121, AC-133, AC-140, AC-148, AC-161 | ⑤ | 새 5단추를 눌러 시작: 회전 → 객체 선택 또는 기준점 단계, 원 → 중심 단계, 호 → 시작점 단계, 색·선종류 → S-12 열림(선택 있을 때), 구역 확대 → `zoom.first`. 막대·메뉴(`S4.Menu.Edit.Rotate/.Circle/.Arc/.Style`, `S4.Menu.View.ZoomWindow`)·단축키가 **같은 Command 객체**(`ReferenceEquals`) | 자동 |
+| N-U04 | AC-175, AC-176, AC-130, AC-138, AC-146, AC-158 | ⑤ | 비활성 조건 표 시험: 읽기 전용·저장 불가·저장 중·배치 탭에서 회전·원·호·색·선종류 단추 비활성 + 이유 툴팁. 색·선종류는 선택 없음일 때도 비활성(`tip.editbar.needSelection`). 회전은 선택 없어도 활성. **구역 확대는 위 4가지 상태에서 모두 활성**, 편집 명령 진행 중에만 비활성(`tip.editbar.zoomBusy`), 도면 없으면 막대 숨김 | 자동 |
+| N-U05 | AC-175 | ⑤ | 눌림 표시: 회전·원·호는 명령 진행 중 눌림, 완료·Esc에 해제. 구역 확대는 구역 지정 중(첫·둘째 모서리 대기) 눌림. 색·선종류는 눌림 없음. 선택 단추는 대기 상태에서만 눌림, 구역 확대 지정 중 선택 단추 클릭 → 구역 줌 취소 | 자동 |
+| N-U06 | AC-175 | ⑤ | 새 5단추: 툴팁 "이름 (단축키)"(회전 (R), 원 (O), 호 (A), 색·선종류 (Ctrl+Shift+L), 구역 확대 (Z)), `AutomationProperties.Name`(`tool.*`), Tab으로 막대 진입, Enter·Space로 키보드 실행(구역 확대는 시작만, 지정은 마우스, 키보드 대안은 휠·Home) | 자동 |
+| N-U07 | AC-121, AC-133, AC-140, AC-148, AC-161 | ⑤ | **새 단축키 R·O·A·Z·Ctrl+Shift+L 연결**: (가) 한 글자 키는 한글 입력 상태(IME 한글 모드, 문자 키 `ㄱ`·`ㅐ`·`ㅁ`·`ㅋ`로 들어오는 이벤트)에서도 `PhysicalKey`로 판정되어 동작 (나) Ctrl·Alt가 함께 눌리면 한 글자 단축키로 보지 않음(Ctrl+Z는 실행 취소이지 구역 확대가 아님, Ctrl+C 복사 충돌 없음, Ctrl+R·Alt+O 무반응) (다) 텍스트 입력 상자(좌표·각도 입력, S-10, S-12)에 포커스가 있으면 무반응 (라) Ctrl+Shift+L은 Ctrl+L(레이어 변경)과 구분, 선택 없으면 `tip.editbar.needSelection`, 읽기 전용이면 `status.readOnlyBlocked`, 저장 중이면 `status.saving` | 자동 |
+| N-U08 | AC-121, AC-161, AC-133, AC-140, AC-148 | ⑤ | 도움말 S-11 단축키 탭이 **`shortcut.01`~`shortcut.31` 31행**: 새 행 10(보기 구역 확대 Z, S-4·S-6), 20(편집 회전/원/호 R/O/A), 23(편집 색·선종류 Ctrl+Shift+L). 행 순서·내용이 ui-guide 9.1 표와 같고 번호 누락·중복 없음, 기존 28행은 번호만 밀림 | 자동 |
+| N-U09 | AC-148 | ⑤ | S-12 열기: 막대·메뉴 편집 ▸ 색·선종류…·Ctrl+Shift+L. 선택 없으면 열리지 않음. 요약 `S12.Style.Selection` "선택한 객체 12개 (선 7 · 원 4 · 치수 1)". 현재 값(`.Color.Current`·`.Linetype.Current`): 모두 같으면 그 값, 다르면 "여러 값"과 값별 개수(많은 순 3개, 나머지 "외 k종"), 입력란은 채우지 않음 | 자동 |
+| N-U10 | AC-149, AC-150 | ⑤ | 색 입력: ACI 번호 입력 시 견본·이름 즉시 갱신, `[BYLAYER]`→256, `[BYBLOCK]`→0, 팔레트 칸 선택 → 번호 채움·팝업 닫힘(Esc는 팝업만 닫음), 7은 반 흰색·반 검정 견본. **오류**(인라인, 창 유지, `S12.Style.Color.Error`): 비어 있음 → `err.aciRequired`, −1·257·소수(1.5)·문자 → "색 번호는 0~256이어야 합니다". 0·1·255·256은 허용. 적용 뒤 속성 패널 색 항목·화면 색(ACI→RGB) 즉시 갱신 | 자동 |
+| N-U11 | AC-154, AC-156 | ⑤ | "변경 안 함"/"지정": 기본 둘 다 변경 안 함, 이때 `S12.Style.Apply` 비활성 + `tip.style.needChange`. 입력·단추·목록을 건드리면 자동으로 "지정"으로 바뀜. "변경 안 함"으로 되돌리면 입력값이 남아 있어도 적용되지 않음. 색만·선종류만 적용 가능 | 자동 |
+| N-U12 | AC-151 | ⑤ | 선종류 목록 `S12.Style.Linetype.List`: 맨 위 BYLAYER·BYBLOCK·Continuous(정의가 Continuous뿐인 도면에서도), 그 아래 도면 정의 이름 자연 정렬. 직접 입력 불가, type-ahead 이동. 저장되는 이름은 Core 표기(`ByLayer`·`ByBlock`). "지정"만 누르고 선택 안 함 → `err.linetypeRequired` | 자동 |
+| N-U13 | AC-152 | ⑤ | **선종류 실선 안내**: `S12.Style.Linetype.Note`(`dlg.style.linetypeNote`)가 창이 열려 있는 동안 항상 보임(선종류 "변경 안 함"이어도). 선종류를 바꾼 직후 상태 표시줄 `status.styleChanged.linetype`/`.both` 한 번 8초, 색만 바꾸면 `.color` 5초. 화면 모양은 계속 실선 | 자동 |
+| N-U14 | AC-157 | ⑤ | 트루컬러 객체가 선택에 있으면 현재 값에 "트루컬러", `S12.Style.Color.TrueColorNote` 항상 표시(색 "지정"이면 강조), 없으면 숨김. 치수 포함 시 `S12.Style.DimNote` 표시, 없으면 숨김. `StyleSupportsDimension=false`면 `dlg.style.dimExcluded`로 바뀌고 치수만 선택 시 [적용] 비활성(`err.styleNoTarget`) | 자동 |
+| N-U15 | AC-155, AC-156, AC-153 | ⑤ | 적용 오류는 창이 열린 채 `S12.Style.Error`: `NoChange` → "이미 같은 값입니다."(스택·`*` 없음), 모두 잠김 → `err.EmptyTarget.locked`, `LinetypeNotFound`(가짜 서비스 주입) → `err.LinetypeNotFound`, `DocumentReadOnly` → `error.DocumentReadOnly`. 값을 바꾸면 오류 줄이 지워짐. 잠긴 레이어 제외는 `status.skippedLocked` 이어 붙임 | 자동 |
+| N-U16 | AC-159 | ⑤ | [취소]·Esc: 도면 불변·창 닫힘·포커스가 캔버스로(팔레트 팝업이 열려 있으면 Esc는 팝업만). 적용 뒤 Ctrl+Z → 이전 색·선종류, 화면 색 즉시 복귀, 속성 패널 갱신, Ctrl+Y → 재적용 | 자동 |
+| N-U17 | AC-148, AC-175 | ⑤ | **S-12 초점 순서·접근성**: 열릴 때 포커스 = ACI 번호 입력(`S12.Style.Color.Aci`), Tab 순서 = 색 라디오 → ACI → BYLAYER → BYBLOCK → 팔레트 ▾ → 선종류 라디오 → 목록 → [적용] → [취소], Enter = 적용(목록·팝업 안에서는 항목 선택 후 한 번 더). **AutomationId `S12.Style.*` 전수 존재**(창·Selection·Color.Current/NoChange/Set/Aci/Swatch/ByLayer/ByBlock/PaletteToggle/Palette/Palette.Item.<번호>/TrueColorNote/Error·Linetype.Current/NoChange/Set/List/Item.<이름>/Note/Error·DimNote·Error·Apply·Cancel). 오류·"이미 같은 값입니다."는 LiveRegion assertive, 현재 값 줄은 polite. 색 견본·팔레트 칸 `Name`("ACI 38") | 자동 |
+| N-U18 | AC-158 | ⑤ | 읽기 전용 도면에서 속성 패널의 색·선종류 값을 직접 고쳐도 도면 불변(AC-30). 단추·메뉴 비활성 + 사유 안내 | 자동 |
+| N-U19 | AC-161, AC-163, AC-166, AC-167 | ⑤ | 구역 줌 화면 문구·상태: 시작 시 `zoom.first`가 상태 표시줄 메시지 영역(지속)과 명령 안내줄에, 둘째 모서리 대기 `zoom.second`, 너무 작음 `zoom.tooSmall`(5초) 뒤 `zoom.first` 재표시, 한계 `status.zoomLimitIn`, 커서 모양 전환(값 확인). 좌표 입력 상자는 쓰지 않음. 메뉴 `S4.Menu.View.ZoomWindow`는 도면 없음에서 비활성 | 자동 |
+| N-U20 | AC-170 | ⑤ | S-6: `S6.Toolbar.ZoomWindow`(전체 보기 오른쪽), 메뉴 보기 ▸ 구역 확대, 단축키 Z. 비교 결과 화면에서 눌림 규칙 동일, 편집 도구 막대는 없음(S-6에서 숨김 유지) | 자동 |
+| N-U21 | AC-173 | ⑤ | 막대 새 단추가 늘어도 AC-115 표시 조건 유지: S-1·S-6에서 열(너비) 숨김, 창 폭 1280 미만이라 속성 패널이 접혀도 막대 남음, 배치 탭에서 막대 보임 | 자동 |
+
+#### 1.7.6 성능·수동
+성능은 판정을 기준 PC에서만 한다(8.1절, Mac 값은 참고). 수동 항목은 **링크만 둔다**. 절차·기록표 원본은 `docs/spikes/human-check-sp7-sp10.md`(체크 H4-1~H4-6)이고, 사람이 할 일 목록 원본은 `docs/handoff.md` 8절이다(중복 작성 금지, 10.2절 참고).
+
+| 시험 ID | 대상 AC | 단위 | 입력 → 기대 결과 | 자동화 |
+|---|---|---|---|---|
+| N-P01 | AC-174 | (참고) | 새 편집 명령(회전·원·호·색선종류)을 선택 1,000개·FX-PERF 부분 집합에서 실행 → 화면 갱신까지 p95 ≤ 100ms. `PerfTests`에 시나리오 추가, Mac 값은 참고, 판정은 기준 PC(M-5) | 수동(M-5), 자동 시나리오는 참고 값 |
+| N-P02 | AC-172 | (참고) | 구역 지정 완료 → 화면 갱신(그리기 포함) p95 ≤ 100ms: FX-PERF(10만 객체)·R-tree 컬링, SP-3 방식. 계산+`SetView`+`Follow`는 0.2µs(N-V08)이나 그리기 포함은 **미측정, M-5 항목** | 수동(M-5) |
+
+| 시험 ID | 대상 AC | 단위 | 입력 → 기대 결과 | 자동화 |
+|---|---|---|---|---|
+| N-M01 | AC-145, AC-141, AC-142 | - | ZWCAD 2024 구간 A, 체크 **H4-1**: 3점 호 5개가 세 십자를 모두 지나고, 3/4 원(case 3)이 경유점 쪽, `LIST` 시작각 90°·끝각 0°, AC1021도 같음. 원본 절차는 `docs/spikes/human-check-sp7-sp10.md` | 수동 대기 |
+| N-M02 | AC-125, AC-129, AC-131 | - | 구간 B, 체크 **H4-2**: 회전 +30·+90·−45·AC1021·연속 +30→+60이 ZWCAD에서 같은 모양, 치수 문자·선, 속성 블록, 해치 무늬 | 수동 대기 |
+| N-M03 | AC-129 | - | 구간 C, 체크 **H4-5**: 연관 해치만 회전할 때 연관을 끊는 방식(5b)이 경고 없이 열리는지(5a와 비교) | 수동 대기 |
+| N-M04 | AC-153, AC-149, AC-152, AC-157 | - | 구간 D, 체크 **H4-4**: 변경 후 색·선종류(점선·일점쇄선·은선)가 ZWCAD에서 보이고 `LINETYPE` 목록에 GHOST 같은 새 정의가 없음 | 수동 대기 |
+| N-M05 | AC-157 | - | 체크 **H4-6**: 치수 색 바꾸기, 6b(`*D` 전부 ByBlock)에서 치수 전체가 새 색. 결과가 나쁘면 `StyleSupportsDimension=false`로 전환(N-U14) | 수동 대기 |
+| N-M06 | AC-135, AC-133 | - | 원 그리기 후 저장한 도면이 ZWCAD 2024에서 열림: 기존 M-1 "편집 반영본"에 원 1개를 추가해 확인(전용 H4 파일 없음) | 수동 대기 |
+| N-M07 | AC-172, AC-174 | - | 기준 PC 성능(기존 M-5): N-P01·N-P02. 8.1절 표에 행 추가 | 수동 대기 |
+| N-M08 | AC-163, AC-175, AC-148, AC-152 | - | Windows 실제 창(기존 M-4·M-9 확장): 막대 스크롤 모양, 새 아이콘 대비, 구역 사각형·커서(돋보기) 실제 모양, 실제 IME에서 R·O·A·Z, 고DPI 125~200%, S-12 팔레트 팝업, 실선 안내 문구 눈 확인 | 수동 대기 |
+
+**회귀 추가(5절에도 반영)**: 새 기능이 닿는 기존 기능을 지키는 최소 세트. `Category=Regression`으로 매번 실행한다: N-C10(읽기 전용 거절), N-C23(선종류 없음 원본 보존), N-D10(치수 이동·복사, 기존 결함 수정), N-D12·N-D13(저장 뒤 `LineTypes` 개수 불변·없는 선종류 방어), N-D17(왕복), N-V03·N-V04(구역 줌 가드), N-V14(읽기 전용에서도 구역 줌, 문서 불변), N-U01·N-U02(막대 15단추·높이). 기존 세트에서는 `AC83_RoundTrip_AfterEachCommand`, `AC85_EachCommand_…`, `AC86_Undo50Steps_…`, `AC112/113_…`, `S4_AC115~120_…`, `AC90/91 …`을 새 명령 추가 후에도 반드시 다시 돌린다.
+
+**기존 시험 갱신 필요(구현 단위에서 고칠 것)**: ① `S4_AC115_Bar_…ButtonsInDesignOrder`·`S4_AC119_…AutomationNamesAndIds`·`S4_AC119_Keyboard_TabEntersBarOnce…`는 10단추 기준이라 15단추로 갱신(N-U01·N-U06이 대체). ② `AC85_EachCommand_…`·`AC86_Undo50Steps_…`는 새 명령 4개를 목록에 추가(N-C09·N-C13·N-C20·N-C28). ③ S-11 도움말 28행 시험은 31행으로 갱신(N-U08). ④ 기존 치수 이동 시험(AC-90)은 `UpdateBlock()` 이동 방식 의존이면 `*D` 직접 변환 기준으로 갱신(N-D10).
+
+#### 1.7.7 구현 단위별 시험 배치
+"통과해야 한다" = 그 단위가 끝났다고 보기 전에 자동 시험이 초록이어야 하는 것(앞 단위 시험은 계속 통과 유지). `[가정]` 단위 번호는 팀장 지시(①Core 명령, ②Dwg 반영, ③뷰 줌, ④대화형 도구, ⑤막대·창)를 따른다.
+
+| 단위 | 범위 | 이 단위에서 통과해야 하는 시험 | 선행·참고 |
+|---|---|---|---|
+| ① Core 명령 | `RotateCommand`·`AddCircleCommand`·`AddArcCommand`·`ChangeColorLinetypeCommand`, `ArcGeometry`, `DegenerateGeometry`·`LinetypeNotFound`, `CadColor.FromIndex`, `DrawingModel.Linetypes`·`AvailableLinetypes`, `Entity.Rotate`·`WithStyle` | N-C01~N-C30 | `Core.Tests`만. 기존 Core 253개 유지 |
+| ② Dwg 반영 | `EntityWriter.Update` 회전 직접 쓰기(종류별), 치수 이동·복사 `*D` 직접 변환(기존 결함 수정), `ApplyStyle`을 `Update`에도 호출, 선종류 준비 단계 검증, 새 객체 원·호 추가 | N-D01~N-D18. **N-D10은 회전과 무관하게 먼저 통과해야 함**(기존 AC-90·91 결함) | ①의 모델 필요. 어댑터는 `Core` 시험 대역으로 `DrawingModelBuilder` 사용. 기존 Dwg 97개 유지 |
+| ③ 뷰 줌 | `Viewport.ZoomToWindow`, `ZoomWindowTool`, `SyncedViewport` 연동 | N-V01~N-V17(N-V17 값 부분) | ①②와 독립(Desktop만). N-V13·N-V14는 편집 도구 호스트 상태 필요 → ④ 시작 전 임시 가짜로 먼저 통과 |
+| ④ 대화형 도구 | 회전·원·호 도구(상태기계·미리보기·안내), 도구 호스트의 "새 도구 시작 전 활성 보기 도구 취소" | N-T01~N-T14, 그리고 N-V13의 "편집 단추 → 줌 취소 후 명령 시작" 실제 연결 | ①③ 필요. 기존 Desktop 182개 유지 |
+| ⑤ 막대·창 | 막대 15단추·`ScrollViewer`, 메뉴·단축키, 도움말 31행, S-12 창, S-6 줌 단추, 상태 표시줄 문구 | N-U01~N-U21, N-V17 화면 모양 값, N-V15의 S-6 연결 | ①~④ 필요. 마지막에 전체 `./scripts/test.sh`(Perf·Fuzz 제외) + 회귀 세트 |
+| 전체 완료 후 | - | 수동 N-M01~N-M08(Mac 밖), 성능 N-P01·N-P02(기준 PC) | 결과는 9절·10절에 기록(실행하지 않은 것을 통과로 쓰지 않음) |
+
+#### 1.7.8 새 픽스처 (`tests/fixtures/` 규칙, 가상 도면만)
+위치: 새 폴더 `tests/fixtures/newtools/`(출처·SHA-256은 `tests/fixtures/README.md` 파일 목록에 한 줄씩). 읽기만 하고 저장 시험은 테스트마다 임시 폴더로 복사한다(6절 규칙). 사내 도면·ZWCAD로 만든 실제 파일은 쓰지 않는다.
+
+| FX ID | 내용 | 쓰는 시험 | 만드는 방법 |
+|---|---|---|---|
+| FX-ROT | 회전 입력: LINE·CIRCLE·ARC 2·LWPOLYLINE·POLYLINE·ELLIPSE 2·SPLINE 2(제어점형·맞춤점형)·TEXT 2·MTEXT·속성 INSERT 2·치수 5종·해치 3종, 객체 30개, 기준점 PIVOT(50,−20) | N-D01~N-D07, N-D09, N-U 다수의 모델 입력 | **재사용**: `spikes/out/human/H4-new-tools/H4-2a_rotate-before_AC1032.dwg`를 복사(SHA-256 기록). 같은 내용 AC1021 판은 FixtureGen이 생성 |
+| FX-ROT-EXPECT | 위 입력의 각도별 기대 모양(+90, +30, −45, 450, +30→+60) 참고 파일 | N-D01·N-D02 대조(좌표 비교는 해석 계산이 1차, 파일은 보조) | **재사용**: `H4-2b/2c/2d/2e/2f`. 참고용이며 판정은 코드로 계산한 기대값 |
+| FX-DIMMOVE | 반지름·각도(2선)·선형·정렬·지름 치수를 좌표 1000 부근에 배치(SP-7이 `*D` 오배치를 재현한 조건) + 각각의 `*D` 내부 도형 목록 JSON | N-D10 | **FixtureGen 새 생성기**(ACadSharp, 시드 고정) |
+| FX-STYLE | 색·선종류 입력: 선 5개(BYBLOCK·ACI 1·ACI 255·BYLAYER·트루컬러), 트루컬러 원, 속성 블록, 선형 치수, 연관 해치, TEXT·MTEXT, 선종류 DASHED·CENTER·HIDDEN 정의 | N-D12~N-D16, N-C21~N-C27 | **재사용**: `H4-4a_style-before_AC1032.dwg`(+ 기대 `H4-4b`는 참고) |
+| FX-STYLE-DIM | 치수 색 비교 입력 | N-D15, N-M05 | **재사용**: `H4-6a`·`H4-6b` |
+| FX-LT | 선종류 변형: (a) 정의가 Continuous뿐인 도면 (b) 선종류 정의가 없는 새 문서 (c) 이름 대소문자만 다른 요청용 도면 (d) 없는 이름을 가진 `Entity`를 주입할 입력 | N-C22, N-C23, N-D12, N-D13 | **FixtureGen**(ACadSharp) 또는 코드 빌더(Core는 파일 없음) |
+| FX-ARC | 3점 호 사례 5종(반원, 시계 방향, 3/4 원, 거의 한 바퀴, 소형 r=0.5) + 같은 세 점의 (1e6,1e6)·(1e9,1e9) 평행이동판 | N-D11, N-D17, N-C18 | Core는 코드 빌더(파일 없음). 어댑터 왕복 입력은 **재사용** `H4-1_arc-3point_AC1021/AC1032.dwg`(객체 41개) |
+| FX-FAR-ROT | 좌표 1e9 부근 짧은 선·원·호·치수(길이 0.01~10) | N-D08, N-V07 | **FixtureGen**(기존 FX-FAR 생성기 확장) |
+| FX-LOCK-UNSUP | 잠긴 레이어 객체 + UNSUPPORTED(3D 솔리드·프록시) 혼합 | N-C06, N-C07, N-C25, N-T05 | Core는 코드 빌더. 파일 판은 기존 FX-UNSUP(사람 ZWCAD 가상 제작)을 재사용, 없으면 "미검증" |
+| FX-CMP-STYLE | 색만 바꾼 쌍·선종류만 바꾼 쌍 + 정답 JSON | N-C29, N-D16 | **FixtureGen** `PairBuilder`(기존 FX-CMP-GOLD 확장) |
+| FX-PERF 재사용 | 선택 1,000개 부분 집합 시나리오 | N-P01, N-P02 | 기존 FX-PERF(커밋 안 함, 생성) |
+| (파일 없음) 구역 줌 | `Viewport`·`ZoomWindowTool` 입력은 숫자(좌표·크기)와 가짜 시계·가짜 저장 서비스 | N-V01~N-V17 | 테스트 코드 |
+
+`spikes/out/human/H4-new-tools/`의 14개 파일은 사람이 ZWCAD에서 여는 용도이고 SHA-256이 `MANIFEST.md`에 있으므로, **자동 시험은 원본 폴더를 직접 읽지 않고 `tests/fixtures/newtools/`로 복사한 사본을 읽는다**(스파이크 폴더가 바뀌어도 시험이 깨지지 않게, 복사 때 SHA-256 일치 확인) `[가정]`.
+
+#### 1.7.9 AC → 시험 ID 추적표 (AC-121~AC-176, 56개 전부 매핑 + 기존 AC-90·91 보완, 코드의 AC 태그 기준으로 정정 2026-12-13)
+| 인수 조건 | 시험 ID |
+|---|---|
+| AC-121 | N-T01, N-U03, N-U07, N-U08 |
+| AC-122 | N-C01, N-C03, N-D08, N-T02 |
+| AC-123 | N-T02 |
+| AC-124 | N-T03 |
+| AC-125 | N-C02, N-D01, N-D02, N-D06, N-D07, N-D08, N-M02 |
+| AC-126 | N-C04, N-C05, N-T04 |
+| AC-127 | N-C06, N-T05 |
+| AC-128 | N-C07, N-T05 |
+| AC-129 | N-C08, N-D01, N-D03, N-D04, N-D05, N-M02, N-D19, N-M03 |
+| AC-130 | N-C10, N-D18, N-T07 |
+| AC-131 | N-C09, N-D01, N-D02, N-D09, N-M02 |
+| AC-132 | N-T06 |
+| AC-133 | N-C11, N-T08, N-M06 |
+| AC-134 | N-T08 |
+| AC-135 | N-D11, N-M06 |
+| AC-136 | N-C12, N-C19, N-T09 |
+| AC-137 | N-C11, N-T10 |
+| AC-138 | N-C10, N-D18, N-T11 |
+| AC-139 | N-C13, N-T12 |
+| AC-140 | N-C14, N-C18, N-T13 |
+| AC-141 | N-C15, N-T13, N-M01 |
+| AC-142 | N-C16, N-T13, N-M01 |
+| AC-143 | N-C17, N-C18, N-C19, N-T14 |
+| AC-144 | N-T13, N-T14 |
+| AC-145 | N-C20, N-D11, N-M01 |
+| AC-146 | N-C10, N-D18, N-T11 |
+| AC-147 | N-C20, N-T12 |
+| AC-148 | N-U08, N-U09, N-U17, N-M08 |
+| AC-149 | N-C21, N-D14, N-U10, N-M04 |
+| AC-150 | N-C21, N-U10 |
+| AC-151 | N-C22, N-U12 |
+| AC-152 | N-C23, N-U13, N-M04, N-M08 |
+| AC-153 | N-C23, N-D12, N-D13, N-D16, N-U15, N-M04 |
+| AC-154 | N-C24, N-D14, N-U11 |
+| AC-155 | N-C25, N-U15 |
+| AC-156 | N-C26, N-U15 |
+| AC-157 | N-C27, N-D15, N-U14, N-M04, N-M05 |
+| AC-158 | N-C10, N-D18, N-U18, N-U09, N-U15 |
+| AC-159 | N-C28, N-U16 |
+| AC-160 | N-C29, N-D16 |
+| AC-161 | N-V13, N-U19 |
+| AC-162 | N-V01, N-V07, N-V08, N-V12 |
+| AC-163 | N-V17, N-M08 |
+| AC-164 | N-V09, N-V10, N-V12 |
+| AC-165 | N-V11 |
+| AC-166 | N-V02, N-V03, N-V04, N-V09 |
+| AC-167 | N-V05, N-V06, N-V07 |
+| AC-168 | N-V14 |
+| AC-169 | N-V13 |
+| AC-170 | N-V15, N-U20 |
+| AC-171 | N-V16 |
+| AC-172 | N-V08, N-P02, N-M07 |
+| AC-173 | N-U01, N-U02, N-U03, N-U21 |
+| AC-174 | N-C30, N-P01, N-M07 |
+| AC-175 | N-U04, N-U05, N-U06, N-U17, N-M08, N-U03 |
+| AC-176 | N-U04 |
+| AC-90·AC-91 (기존, 치수·해치·속성 블록 이동·복사 결함 수정) | N-D10, N-D19, N-D20 |
+
+누락 확인: 위 표에서 시험 ID 칸이 빈 AC는 **없다**(AC-121~AC-176 56개 모두 1개 이상, 스크립트로 확인). 시험 ID 합계: Core 30, Dwg 18, Desktop 헤드리스 52(뷰 17·도구 14·막대·창 21), 성능 2(참고), 수동 8 = **110개**(자동 계획 100개 + 성능·수동 10개). 폐기 AC(AC-92·94·95·100)는 AC-121~160으로 대체됐고 기존 시험이 없어 "폐기" 처리할 항목이 없다.
+
+#### 1.7.10 이 절의 `[가정]`과 요구·설계와 어긋나는 점
+- `[가정]` 허용 오차 1e-9(스파이크 실측 ≤ 2.3e-13의 여유), 구역 줌 큰 좌표 위치 오차 ≤ 0.01픽셀(실측 ≤ 1e-13, 프레임 떨림 0.5픽셀 기준은 SP-10).
+- `[가정]` 시험 코드는 `tests/fixtures/newtools/`의 사본을 읽는다(스파이크 폴더 직접 참조 금지).
+- `[가정]` AC-150의 "색 번호는 0~256이어야 합니다"와 ui-guide `err.InvalidArgument.aci`는 같은 문구이므로 시험은 문구가 아니라 `ErrorCode`·`ErrorKey`로 1차 판정하고 문구는 1건만 확인한다.
+- **어긋남 ① AC-128·AC-129**: 요구는 "SP 결과로 회전 대상에서 빠진 종류"를 가정하지만 architecture 5.4.1은 **제외 종류가 없다**(UNSUPPORTED만 제외)고 확정했다. 시험은 architecture를 따른다(N-C07). 치수·해치·속성 블록 "거부" 시험은 두지 않는다.
+- **어긋남 ② AC-170**: 요구는 "두 화면의 표시 범위 차이 1픽셀 이하"인데 architecture·ui-guide는 **두 화면 크기가 다르면 작은 쪽이 구역 일부만 보이는 것이 정상**(`zoom.syncPartial`)이라고 한다. 시험은 크기가 같으면 ≤ 1픽셀(AC-67 경로), 다르면 중심·배율 동일 + `zoom.syncPartial`로 나눠 확인한다(N-V15). 요구 문구에 "두 화면 크기가 같을 때" 단서를 붙이는 것을 pm에 제안한다.
+- **어긋남 ③ AC-115**: requirements AC-115는 15단추로 갱신됐지만 기존 구현·시험은 10단추다. 구현 단위 ⑤에서 갱신해야 하며 기존 시험이 일시적으로 실패하는 것은 정상이다(위 "기존 시험 갱신 필요").
+- **어긋남 ④ AC-136·AC-143 상한 표기**: AC는 "1,000,000,000 도면 단위"(상한 포함 여부 불명), architecture는 `radius > 1e9` 거절이다. 시험은 1e9 = 성공, 1e9 초과 = 거절로 쓴다(N-C12·N-C17).
+- **확인 요청 ⑤ 수동 체크 H4-3 없음**: `human-check-sp7-sp10.md`는 H4-1·2·4·5·6만 있고 H4-3이 없다(번호 건너뜀). 시험 계획은 존재하는 번호만 링크한다. 또 `docs/handoff.md` 8절에는 아직 H4 항목이 없어(8.1은 SP-1·SP-2) 사람이 할 일 목록 원본에 H4-1·2·4·5·6을 더해야 한다(팀장, 이 절은 링크만 둠).
+- **확인 요청 ⑥ 원 ZWCAD 확인(AC-135)**: H4 파일 세트에 원 그리기 확인 파일이 없다. N-M06은 기존 M-1 편집 반영본에 원 1개를 추가하는 방식으로 대체했다(새 H4 파일이 필요하면 스파이크 코드 재실행).
+
+### 1.8 화면 언어 선택 시험 계획 (F-40, AC-177~AC-198, 2026-12-13 추가, auto dev)
+상태: **계획만(시험 코드·실행 결과 없음). 상태 `자동 진행(auto dev)`.** 입력: requirements F-40·AC-177~AC-198·Q-31, architecture 5.10(5.10.2 지점 표 8곳, 5.10.5 길이 예산, 5.10.8 시험 설계, 5.10.9 구현 단위 ①②③), ui-guide 4.0.2·9.2·11.7·12절(`Main.Language`), `docs/spikes/results-sp11-sp12.md`. 기존 AC-1~AC-176 시험·표는 건드리지 않는다.
+- **시험 ID 체계**(이 절 한정): `L-U`(단위, 창 없이) / `L-H`(Avalonia.Headless 화면) / `L-M`(사람 확인). 실제 메서드 이름은 0.3절 규칙(`AC{n}_…`, 화면은 `S4_AC{n}_…`) + `[Trait("AC","AC-n")]` + `[Trait("Plan","L-U01")]`(1.7절과 같은 방식). 새 Category `I18n`을 추가한다. 위치: 전부 `tests/IdpDrawingTool.Desktop.Tests`(문구 사전·`LocalizationService`가 Desktop 소속). Core·Dwg에는 새 시험을 두지 않는다(Core는 `Strings`를 참조하지 않는 것을 L-U21이 지킨다). 전부 Mac·CI Mac/Windows에서 실행된다(수동 L-M 제외).
+- **구현 단위**(architecture 5.10.9): ① 전환 인프라·컨트롤·설정, ② 영어 사전·화면 이관, ③ 시험·레이아웃 보정. 아래 "단위" 열은 그 시험이 **처음 통과해야 하는 단위**다(앞 단위 시험은 이후에도 계속 통과). ①의 영어 사전은 골격+시험용 일부 키이므로 ① 시점에는 "영어에 있는 키만 영어, 없으면 한국어"를 확인하고, 전체 영어 시험(L-U01~L-U06 등)은 ② 끝에 통과해야 한다.
+
+#### 1.8.1 AC → 시험 항목 (AC-177~AC-198, 22개 전부 매핑)
+종류: 단위 = L-U, Headless = L-H, 사람 = L-M. 상세는 1.8.2~1.8.4.
+| AC | 핵심 | 시험 ID (종류) | 단위 |
+|---|---|---|---|
+| AC-177 | 상단 오른쪽 컨트롤, 모든 화면, 1024×680 | L-H01 (Headless), L-H22 (Headless), L-M04 (사람) | ①, ③ |
+| AC-178 | 즉시 전환, 1초, 10왕복 | L-H03·L-H04·L-H05 (Headless), L-M01·L-M02·L-M05 (사람) | ①, ③ |
+| AC-179 | 대화상자 전부 선택 언어 | L-H06·L-H07 (Headless) | ①, ② |
+| AC-180 | 표시 중 안내 즉시 갱신 | L-H08·L-H05 (Headless), L-U20·L-U08 (단위) | ①, ② |
+| AC-181 | 설정 저장·복원·잘못된 값·쓰기 실패 | L-U12 (단위), L-H19 (Headless) | ① |
+| AC-182 | 첫 실행 OS 언어 규칙 | L-U11 (단위), L-H19 (Headless), L-M07 (사람) | ① |
+| AC-183 | 번역 범위, 도면 데이터 불변 | L-H07·L-H16 (Headless), L-U20 (단위), L-M06 (사람) | ② |
+| AC-184 | 비교 결과 용어 언어 추종, 판정 불변 | L-U15·L-U16·L-U17 (단위), L-H15 (Headless) | ② |
+| AC-185 | 작업·모달 중 전환, 상태 무영향 | L-H11·L-H12·L-H13·L-H18 (Headless) | ① |
+| AC-186 | 상태·창·열린 파일 유지 | L-H11·L-H04 (Headless) | ① |
+| AC-187 | 키 누락 0, 대체 동작, 자리표시자 | L-U01·L-U02·L-U03·L-U04·L-U09 (단위), L-M06 (사람) | ② |
+| AC-188 | 코드·XAML 키 전부 존재, 키 이름 비노출 | L-U05·L-U06·L-U10 (단위) | ② |
+| AC-189 | 접근성 이름·툴팁·키보드·`Alt+L` | L-H02 (Headless), L-U19·L-U23 (단위) | ① |
+| AC-190 | AutomationName 변경·AutomationId 불변 | L-H09·L-H10·L-H27 (Headless) | ①, ② |
+| AC-191 | 글꼴·글리프·줄 높이 | L-H23·L-H25 (Headless), L-M03 (사람) | ①, ③ |
+| AC-192 | 1024×680 영어 레이아웃, 길이 예산 | L-H22·L-H24·L-H25 (Headless), L-U18 (단위), L-M04 (사람) | ②, ③ |
+| AC-193 | 소수점 `.`, 날짜 형식, 문화권 불변 | L-U14 (단위), L-H20 (Headless) | ① |
+| AC-194 | CSV 구조 불변, 머리글·종류 이름 선택 언어 | L-U15 (단위), L-H21 (Headless), L-M08 (사람) | ② |
+| AC-195 | ErrorCode·로그·설정 키 불변, S-3 상세 원문 | L-U22 (단위), L-H26 (Headless) | ①, ② |
+| AC-196 | 오프라인, 새 파일·도면 변경 없음 | L-U21 (단위), L-H17 (Headless) | ① |
+| AC-197 | 읽기 전용·저장 불가·배치·S-6·S-1에서도 전환 | L-H14 (Headless) | ① |
+| AC-198 | S-8 ↔ 상단 동기화, 같은 값 무동작 | L-U13 (단위), L-H18 (Headless) | ① |
+매핑되지 않은 AC: 0개. 시험 수: 단위 23 + Headless 28 = **자동 51개**, 사람 확인 8개(L-M01~L-M08). 합계 59.
+
+#### 1.8.2 단위 시험 (L-U, 창 없음, 23개)
+| ID | 시험 | 기대 | AC | 단위 |
+|---|---|---|---|---|
+| L-U01 | 한국어·영어 사전 키 집합 일치(양방향: 한→영 누락, 영→한 고아) | 차이 0. 신규 키 5개(`lang.control`·`lang.tip`·`dlg.settings.language`·`dlg.settings.languageNote`·`compare.csvPrefix`)와 CSV 포매터 키(`csv.header.*`·`entity.kind.*`·`diff.summary.*`)도 포함 | 187 | ② |
+| L-U02 | 영어 값이 비어 있지 않음(공백만 있는 값 포함) | 0개 | 187 | ② |
+| L-U03 | `{name}` 자리표시자 이름 집합·개수가 두 언어에서 같음(순서는 달라도 됨) | 키마다 일치, 불일치 목록을 실패 메시지에 출력 | 187 | ② |
+| L-U04 | 영어 값 = 한국어 값(복사 의심) 항목을 **목록으로 출력**(실패 아님) | 출력만. 허용 목록(번역하지 않는 고정 표기: `English`, 기호만 있는 문구, `DWG`·`CSV` 등)은 시험 파일에 주석과 함께 둔다 | 187 | ② |
+| L-U05 | 소스의 `Strings.Get/Format/Count` 문자열 리터럴 키와 XAML `{DynamicResource …}` 키(문구 계열)가 모두 사전에 존재 | 누락 0(5.10.8 (4)). 정규식 추출 | 188 | ② |
+| L-U06 | 문자열 연결로 만드는 키를 enum 전체·범위로 순회: `version.{v}`, `dlg.style.aciName.{0..256 해당 범위}`, `err.InvalidArgument.aci`, 모든 `ErrorCode`의 오류 문구, 차이 종류·객체 종류 enum의 `diff.kind.*`·`entity.kind.*` | 두 사전 모두 키 존재. 새 `ErrorCode`가 추가되면 시험이 실패해 번역을 요구 | 188, 183 | ② |
+| L-U07 | XAML이 문구 키를 `StaticResource`로 참조하지 않음(색 토큰·아이콘 `StaticResource`는 제외) | 위반 0(5.10.8 (7)) | 188 | ② |
+| L-U08 | XAML에 `ComboBoxItem` + `Content/Header={DynamicResource …}` 조합 금지(닫힌 선택 상자가 안 바뀜, 5.10.2 지점 7) | 위반 0 | 180 | ② |
+| L-U09 | 대체 동작: 영어 사전에서 키를 하나 빼면 한국어 문구가 반환되고 예외 없음. 한국어·영어 모두에 없는 키는 키 이름을 돌려주되 L-U10이 실제 키에서는 일어나지 않음을 보장 | 한국어 문구 반환, 앱 계속 동작 | 187 | ① |
+| L-U10 | 사전의 모든 키에 대해 `Strings.Get`이 키 이름 자체나 빈 문자열을 돌려주지 않음(두 언어) | 0건 | 188 | ② |
+| L-U11 | `LocalizationService.Resolve(AppSettings, CultureInfo)`: 저장값 없음 + `ko`/`ko-KR` → Ko, `en-US`·`ja-JP`·`de-DE`·빈 문화권(Invariant) → En, 저장값 `ko`/`en`은 OS 문화권과 무관하게 우선 | 표 전체 일치(문화권을 인자로 주입하므로 프로세스 문화권을 바꾸지 않음) | 182 | ① |
+| L-U12 | `AppSettings.Language`: 저장→복원(`ko`/`en`), 필드 없음·`null`·`"fr"`·`""`·대소문자 변형(`"KO"`는 인식 못 하는 값으로 취급 `[가정]`) → 오류 없이 OS 규칙, 다른 설정 필드는 보존, `SchemaVersion` 1 유지, 고르기 전에는 저장하지 않음, 설정 폴더가 읽기 전용이면 선택은 유지되고 `error.settingsSaveFailed` 알림 | 표 전체 일치 | 181, 182 | ① |
+| L-U13 | `Set(같은 언어)`는 `LanguageChanged`·설정 저장·사전 교체를 일으키지 않음(호출 카운터) | 0회 | 198 | ① |
+| L-U14 | 서식 고정: 두 언어에서 `Strings.Count`(천 단위 `,`), 좌표·길이·각도·배율 서식(소수점 `.`), 날짜 `yyyy-MM-dd HH:mm`이 같은 결과. `CurrentCulture`·`CurrentUICulture`를 `de-DE`·`tr-TR`·`ar-SA`로 바꾼 상태에서도 같은 결과(문화권 불변). `Set`이 두 문화권 값을 바꾸지 않음. 입력 파싱은 `.`을 소수점으로 받음(쉼표 규칙은 기존 AC 유지) | 전부 일치 | 193 | ① |
+| L-U15 | CSV: 같은 비교 결과를 한국어·영어로 내보내 비교 — 열 수·순서·UTF-8 BOM·핸들·위치 값 동일, 머리글·차이 종류·객체 종류가 각 언어 문구(기본 선택 언어가 **영어일 때**와 **한국어일 때** 각각), 레이어 이름 등 도면 데이터는 원본 그대로 | 구조 동일, 문구는 사전 값 | 184, 194 | ② |
+| L-U16 | 한국어 `LocalizedDiffTextFormatter` 출력 = Core `KoreanDiffTextFormatter` 출력(모든 종류·요약 문장) | 완전 일치(두 곳 어긋남 방지) | 184, 194 | ② |
+| L-U17 | 같은 도면 쌍을 한국어·영어에서 비교: 차이 핸들 집합·좌표·개수·정렬 순서 동일 | 동일 | 184 | ② |
+| L-U18 | 길이 예산(글자 수): 상단 도구 모음 단추 영어 ≤ 12자(별칭 키 포함), S-6 텍스트 단추 합계 ≤ 95자, S-4 합계 ≤ 80자, 최상위 메뉴 ≤ 10자, 상태 표시줄 안내 키 ≤ 44자(알림 띠·대화상자·툴팁 키는 제외하는 **대상 키 목록**을 시험 파일에 두고 ui-guide 11.7의 분류를 따름) | 위반 0. 위반하면 실패하고 키·글자 수 목록 출력 `[가정]`(근거: 5.10.9 ③은 "목록 출력"이고 번역 규칙이므로 ② 끝 기준으로 삼아 실패 처리. 사람이 목록 출력만 원하면 `Skip`이 아니라 경고 출력으로 바꾼다) | 192 | ② |
+| L-U19 | 액세스 키: 같은 메뉴·단계 안에서 `_X` 중복 0(두 언어), 최상위 메뉴 영어 액세스 키 = 한국어와 같은 알파벳(`F E V C T H`), `L`은 어느 메뉴에도 없음, 예외 목록(사전 주석)에 없는 불일치 0 | 일치 | 189 | ② |
+| L-U20 | `LocalizedText`(키+인자): `ToString()`이 현재 언어, 언어 변경 후 같은 객체가 새 언어를 돌려줌, 인자(레이어·파일 이름)는 번역되지 않음, 알림·상태 안내를 만드는 VM 경로가 문자열이 아니라 `LocalizedText`를 보관 | 일치 | 180, 183 | ① |
+| L-U21 | 아키텍처: Core·Dwg 어셈블리가 `Strings`·`LocalizationService`를 참조하지 않음, Core에 영어 문구 하드코딩 없음, 언어 전환 경로(`LocalizationService`)에 네트워크 API(`HttpClient`·`Socket`)·`File.Create` 계열 사용 없음(설정 저장기 경유만) | 위반 0(기존 `SecurityArchTests`에 추가) | 196 | ① |
+| L-U22 | `ErrorCode.ToString()`·로그 메시지 템플릿·설정 파일 키 이름이 두 언어에서 같음, 시작 로그에 언어 코드(`ko`/`en`) 한 필드만 있고 전환 중 도면 내용·문구가 로그에 없음 | 일치 | 195 | ① |
+| L-U23 | 언어 컨트롤 칸 글자 `한국어`/`English`는 문구 사전 키가 아닌 상수이고 두 언어에서 같음, 신규 UI 키 5개 존재, 컨트롤의 `AutomationId` 상수 `Main.Language(.Ko/.En)`·`S8.Language(.Ko/.En/.Note)` | 일치 | 189 | ① |
+
+#### 1.8.3 Headless 시험 (L-H, 28개)
+공통: `Harness`에 언어 지정을 더한다(1.8.5). 전환은 컨트롤 조작(칸 클릭·키보드)과 `LocalizationService.Set` 두 경로를 모두 쓰되 AC 확인은 컨트롤 경로로 한다. 글자 비교는 literal이 아니라 `Strings.Get(키)`를 해당 언어로 읽어 비교한다(번역 문구 수정에 시험이 깨지지 않게). 예외로 AC-177·AC-189의 고정 표기 `한국어`/`English`는 literal.
+| ID | 시험 | 기대 | AC | 단위 |
+|---|---|---|---|---|
+| L-H01 | S-1·S-4(도면 열림)·비교 설정·S-6에서 `Main.Language` 컨트롤의 위치(메뉴 줄 오른쪽 끝)·`Bounds`가 창 안·다른 컨트롤과 겹침 없음, 대화상자가 열린 상태에서도 주 창에 보임. 최소 창 1024×680 | 모든 화면에서 같은 위치·폭 132×24, 잘림·겹침 0 | 177 | ① |
+| L-H02 | 컨트롤 접근성·키보드: `AutomationId` `Main.Language`·`.Ko`·`.En`, 접근성 이름 `lang.control`(두 언어), 툴팁 `lang.tip`, 선택 칸 `IsChecked`·선택 표시(`●`), Tab으로 진입, ←→·Space·Enter로 변경, `Alt+L`은 **포커스만** 이동(선택 불변), 캔버스에 포커스가 있어도 `Alt+L` 동작, 기존 메뉴 액세스 키(`Alt+F` 등) 동작 불변, 전환 후 포커스 유지 | 일치 | 189 | ① |
+| L-H03 | 전환 범위: 한→영 후 메뉴 `Header`, 도구 모음, 편집 도구 막대 툴팁, 상태 표시줄, 안내줄, 알림 띠, 창 제목, 도움말 단축키 표(S-11), 정보 화면이 모두 영어(`Strings` 영어 값과 같음), 한국어 잔존 0(도면 데이터·파일 이름·고정 표기 제외). 전환 완료까지 시간(`Dispatcher` 처리 후 프레임) 기록, Mac 기준 p95 ≤ 1,000ms 판정 `[가정]`(실측 20~106ms라 여유 큼, Windows 값은 L-M01) | 일치, 시간 기록 | 178, 190 | ③ |
+| L-H04 | 한↔영 10회 왕복: 오류·예외 없음, 마지막 화면이 첫 전환과 같은 문구, 창·`MainViewModel` 인스턴스 동일, 같은 줄 `Bounds.Height` 일정. 메모리는 Mac에서 판정하지 않고 증가 추세만 기록(`GC` 후 `GetTotalMemory`, 잡음 ±2~4MB라 1MB 판정 불가 — L-M02로 이관) | 오류 0, 결과 동일 | 178, 186 | ③ |
+| L-H05 | 열린 상태 갱신(SP-11): 메뉴를 연 채·툴팁을 띄운 채·컨텍스트 메뉴를 연 채 전환 → 항목 `Header`·툴팁 본문이 새 언어. 닫힌 컨텍스트 메뉴는 열 때 새 언어 | 갱신됨(Headless에서 컨트롤을 직접 프로그램으로 열어 확인) | 178, 180 | ① |
+| L-H06 | S-8을 연 채 전환: 본문 문구·**제목**(지점 표 4)·콤보 라벨(지점 표 3)이 새 언어, `[취소]`를 눌러도 언어는 되돌아가지 않음, 즉시 저장됨 | 일치 | 179, 198 | ① |
+| L-H07 | **영어 상태에서 새로 여는 모든 대화상자** 문구 확인(지점 표 6 `MessageDialogModel` 포함): 열기 진행, 오류 S-3, 저장 버전 선택 S-7, 설정 S-8, 도움말·정보 S-11, 확인·경고(`confirm.*`·닫기·덮어쓰기), 이동·복사·회전·원·호 값 입력, 색·선종류 S-12, 글꼴 대체 현황, 비교 설정·내보내기. 제목·본문·단추·레이블·오류·안내가 영어 값, 한국어 잔존 0 | 일치. 같은 시험을 한국어로도 실행(영어 문구가 한국어 상태에 새지 않음) | 179, 183 | ② |
+| L-H08 | 이미 표시 중인 알림 띠·상태 안내·오류 안내(`LocalizedText`)가 전환 즉시 새 언어로 다시 표시됨. **일회성 허용 목록**(handoff 8절에 적힐 "다음 표시부터 새 언어" 항목)만 예외이고, 예외도 "안내가 사라지거나 다음 안내가 뜨면 새 언어"를 확인. 한 화면에 두 언어가 사용자 조작 없이 영구히 섞이는 상태 0 | 일치 | 180 | ① |
+| L-H09 | `AutomationId` 집합: 한국어 상태와 영어 상태에서 같음(창 전체 시각 트리 순회). **기준 98개**(SP-11 실측)는 하한이다 — 시험은 "한국어 집합 = 영어 집합"과 "98개 목록(스냅샷 파일)이 모두 포함됨"을 둘 다 확인하고, 구현에서 ID가 늘면 스냅샷은 늘어나는 방향만 허용 `[가정]` | 집합 동일, 98개 포함, `Main.Language*`·`S8.Language*` 포함 | 190 | ① |
+| L-H10 | `AutomationProperties.Name`·툴팁은 언어에 따라 달라짐(`Strings` 키 기반 컨트롤에서 한↔영 값이 다름, 언어 컨트롤 칸 `한국어`·`English`와 도면 데이터 이름은 제외), 편집 도구 막대 15단추 `S4.EditBar.<이름>`의 이름·툴팁 `이름 (단축키)` 영어 | 일치 | 190 | ② |
+| L-H11 | 상태 불변: 도면 연 상태(선택 3개, 레이어 패널 꺼짐·정렬·선택, 속성 패널 대상, 배율·중심, `*` 없음/있음 두 경우, Undo 5단계·Redo 1단계)에서 한→영→한 후 전부 동일. 창 위치·크기 동일, 열린 파일을 다시 읽지 않음(어댑터 읽기 호출 카운트 불변), 비교 결과의 선택된 차이·스크롤 위치(S-6) 유지, **진행 중 편집 명령의 단계 유지**(이동 명령 두 번째 점 대기 중 전환 → 같은 단계, 안내줄만 새 언어, 이어서 완료 가능) | 전부 동일 | 185, 186 | ① |
+| L-H12 | 비모달 작업 중 전환: 저장 중(저장기에 지연 가짜 삽입), 열기·비교 진행 중, 편집 명령 점 지정 대기 중에도 컨트롤 활성이고 전환 가능, 작업의 진행·결과·저장된 도면·선택·Undo 기록이 전환 없는 경우와 같음, 결과 메시지가 **끝난 뒤 현재 언어**로 표시(작업 시작 때 문구를 쥐지 않음) | 일치 | 185 | ① |
+| L-H13 | 모달(오류·확인·값 입력 대화상자) 중에는 주 창 컨트롤 입력이 막히고(활성 아님) 닫은 뒤 다시 활성, 닫은 직후의 후속 안내는 선택 언어. 모달 중 전환이 불가능해도 도면·상태 변화 없음 | 일치 | 185 | ① |
+| L-H14 | 읽기 전용 도면(FX-HANDSEED-BAD 시뮬레이션), 저장 불가(세션 오염 시뮬레이션), 배치 탭, S-6, S-1에서 전환 가능하고, 읽기 전용 사유·저장 불가 사유 안내·`🔒` 배지 툴팁·알림 띠가 새 언어. 읽기 전용 상태 자체는 불변 | 일치 | 197 | ① |
+| L-H15 | S-6: 차이 종류(추가·삭제·변경·동일)·객체 종류·변경 요약·건수 요약·범례·레이어 차이 목록·필터 콤보(닫힌 선택 상자 포함, 선택 유지)·글꼴 라벨이 전환 후 새 언어, 차이 1,000건 목록에서 보이는 행·스크롤로 새로 만든 행 모두 새 언어, 선택된 행·스크롤 위치 유지, 차이 개수·정렬 순서 불변(AC-184) | 일치 | 184, 186 | ② |
+| L-H16 | 도면 안 데이터 불변: 한글 레이어 이름·문자 내용·블록 이름·선종류 이름·글꼴 이름·텍스트 스타일 이름이 한↔영 전환 전후 화면 값과 저장 파일에서 동일(한글 도면·영어 도면 두 가지), 파일 이름·경로 표시 불변 | 동일 | 183 | ② |
+| L-H17 | 전환이 도면 파일(원본·저장본·`.bak`)을 바꾸지 않음(SHA-256 전후 동일), 설정 파일 외 새 파일을 만들지 않음(임시 폴더 파일 목록 스냅샷), 네트워크 연결을 만들지 않음(제품 코드는 사용 안 함, L-U21과 함께) | 동일 | 196 | ① |
+| L-H18 | 상단 컨트롤 ↔ S-8 항목(`S8.Language`·`.Ko`·`.En`) 양방향 동기화: 한쪽을 바꾸면 다른 쪽 `IsChecked`가 즉시 같음, 같은 값 재선택은 무변화·저장 오류 없음, **S-8 모달이 열린 동안 바꾼 언어가 즉시 설정 파일에 저장**(파일을 읽어 확인, `[취소]` 후에도 유지), `dlg.settings.languageNote` 한 줄 표시 | 일치 | 185, 198 | ① |
+| L-H19 | 저장·복원·첫 실행: (가) `en` 선택 → 같은 설정 폴더로 새 `Harness`(앱 재시작 시뮬레이션) → English로 시작, (나) 설정 없음 + UI 문화권 `ko-KR`/`en-US` 주입 → 각각 Ko/En로 시작하고 **고르기 전에는 설정 파일에 언어가 쓰이지 않음**, (다) 사용자가 고른 뒤 OS 문화권을 바꿔 재시작해도 선택 유지, (라) 설정 폴더 쓰기 불가 → 선택은 그 실행에서 유지·`error.settingsSaveFailed` 알림 띠 | 일치 | 181, 182 | ① |
+| L-H20 | 화면 서식: 상태 표시줄 좌표 `X, Y`·속성 패널 길이/각도/배율·측정 결과·허용 오차 입력이 두 언어에서 소수점 `.`, 입력 `.` 소수점을 받음, 날짜(최근 파일·정보 화면의 시각 표시가 있으면) `yyyy-MM-dd HH:mm`. 프로세스 문화권을 `de-DE`로 둔 채로도 같음 | 일치 | 193 | ① |
+| L-H21 | S-6 CSV 내보내기 화면 경로: 영어 선택 상태에서 내보낸 파일(UTF-8 BOM 바이트 확인, 열 구조 동일, 머리글·종류 열이 영어, 레이어 이름 한글 유지, 인코딩 깨짐 없음)과 한국어 상태에서 내보낸 파일의 비교. 기본 언어가 영어인 첫 실행(OS 영어)과 한국어인 첫 실행 각각에서 내보낸 머리글 확인 | 구조 동일, 머리글 언어 일치 | 194, 184 | ② |
+| L-H22 | 레이아웃(스파이크 SP-12 `Audit` 방식 이식): 두 언어 × S-1, S-4(두 상태), S-5, S-6, S-8(4범주), S-3, S-11(3탭), S-7, S-12, S-10, S-9 × 1024×680에서 (가) 텍스트 자연 폭 > 할당 폭, (나) 조상 클립, (다) 컨트롤 겹침, (라) 가로·세로 스크롤, (마) 창 밖 → **영어에서 새로 생긴 위반 0**(한국어 기준선 위반은 기준선 파일에 고정: 편집 도구 막대 세로 스크롤 571>514~549, S-11 한국어 4건 등 5.10.9 표 마지막 줄·SP-12 결과). 도구 모음 자연 폭 합계 ≤ 가용 폭(S-6 단추 합 ≤ 95자·S-4 ≤ 80자 대응 폭), **상태 표시줄 안내 칸 `TextTrimming`+툴팁 존재**, ui-guide 9.2 13번 고정 폭(S-6 열 `36,56,80,*`, S-11 `90,*,160,90`, S-8 콤보 `Width`, S-1 드롭 안내)이 `MinWidth`/`Auto`로 바뀜, 텍스트 컨트롤 `Width` 금지 정적 검사(예외 `Main.Language`·아이콘 32×32 단추) | 새 위반 0, 위반은 항목 목록 출력 | 177, 192 | ③ |
+| L-H23 | 줄 높이 일정(`FontUi`): 같은 `TextBlock`(메뉴 줄, 상태 표시줄, 속성 패널 행)의 `Bounds.Height`가 한↔영 전환 전후 같음(3px 점프 0). 영어 문구만·한글 포함 문구 모두 | 동일(Mac 대체 글꼴에서도 `FontUi` 목록 지정 시 일정) | 191 | ① |
+| L-H24 | 스크린샷 생성(통과/실패 아님): 두 언어 × 화면 12종 × 1024×680을 `artifacts/i18n-screenshots/`에 PNG로 저장(가상 도면만, 기존 `ScreenshotTests`와 같은 방식) → 사람 확인 L-M04·L-M06이 눈으로 훑음 | 생성 성공(파일 24+개) | 191, 192 | ③ |
+| L-H25 | 글꼴·막대: `FontUi` 토큰이 존재하고 목록 순서가 `Segoe UI`·`Malgun Gothic`·`Apple SD Gothic Neo`·`Noto Sans KR`(ui-guide 10.1b)이며 전역 스타일로 적용됨, 사전에 쓰인 비ASCII 기호 24종 중 아이콘화 대상(`→ ↔ ①~⑥ ⓘ ◆ ○ ◌ ⚠ ⛔ ✓ ❄ 🔒`, 10.1b 처리 규칙)이 기호 문자 대신 아이콘 자원으로 바뀜(남은 문자는 `° × … −` 등 지원 확인된 것뿐), 영어에서 편집 도구 막대 15단추 모두 보이거나 접근 가능(AC-115·173, 세로 스크롤은 기준선) | 일치 | 191, 192 | ③ |
+| L-H26 | 오류 화면 S-3: 사용자 문구는 선택 언어, 기술 상세·`ErrorCode`·파일 경로는 원문 그대로(두 언어에서 같음). 시작 로그 한 필드(`ko`/`en`), 전환 후 로그에 도면 내용·영어 문구 없음 | 일치 | 195 | ② |
+| L-H27 | 도구 모음 단추 별칭(11.7 B-2: `Setup…`·`Recompare`·`Previous`·`Next`·`Export CSV…`·`Close`): 영어에서 단추 글자는 별칭이고 **툴팁·접근성 이름은 정식 용어**(`Previous Difference (Shift+F8)` 등), 메뉴·오류는 정식 용어, AutomationId 불변 | 일치 | 190, 192 | ② |
+| L-H28 | **한국어 회귀**: 언어를 한국어로 고정한 상태에서 기존 Desktop 시험 전체(1.8.5 방침)가 통과. 새 시험이 아니라 "기존 시험을 새 `Harness`로 그대로 실행" — 실행 결과 표에 별도 행으로 기록 | 기존 852개(Core 253·Dwg 97·Desktop 182 + 새 편집 시험 포함 전체) 전부 통과 | 177~198 전반(회귀) | ①②③ 매 단위 |
+
+#### 1.8.4 사람 확인 (L-M, 8개) — 원본은 `docs/handoff.md` 8절
+> **원본은 `docs/handoff.md` 8절**(CLAUDE.md 토큰 절약 규칙 7). 8절은 devops가 갱신하므로 이 작업에서 handoff.md는 수정하지 않았다. 여기에는 요약과 시험 연결만 둔다. 절차서는 architecture 5.10.9 ③이 만들 `docs/spikes/human-check-*` 형식 문서(Windows 5항목, 결과 기록은 사람).
+| ID | 요약 | AC | 위치 |
+|---|---|---|---|
+| L-M01 | Windows에서 언어 전환 p95 ≤ 1초(S-4 선 2만 개, S-6 차이 1,000건) — Mac 실측 20~106ms는 참고 | 178 | Windows PC(기준 PC 있으면 더 좋음) |
+| L-M02 | 10왕복 메모리 증가 ≤ 1MB(dotMemory 등 — Mac `GC` 잡음 ±2~4MB로 판정 불가) | 178 | Windows PC |
+| L-M03 | 실제 글꼴(Segoe UI·맑은 고딕)에서 사전의 비ASCII 기호 24종 두부 글자·□·? 0, 한↔영 줄 높이 점프 없음 | 191 | Windows PC |
+| L-M04 | 배율 100·150·200%와 최소 창 1024×680에서 두 언어의 모든 화면 잘림·겹침·스크롤 확인(L-H24 스크린샷과 대조) | 177, 192 | Windows PC |
+| L-M05 | 열린 메뉴·툴팁 팝업의 전환 깜빡임·체감, 전환 직후 화면 읽기 프로그램(내레이터)의 이름 재낭독 정도 | 178, 180, 190 | Windows PC |
+| L-M06 | 영어 번역 품질 훑기(용어표 11.7 일치·어색한 문구)와 영어 사용자 시나리오 1회(열기→편집→비교→CSV) | 183, 187 | 사람(영어 가능자) |
+| L-M07 | OS 표시 언어가 한국어/영어인 Windows에서 첫 실행 언어 확인(설정 파일 삭제 후) | 182 | Windows PC 2대 또는 표시 언어 변경 |
+| L-M08 | 영어로 내보낸 CSV를 엑셀에서 열어 한글 레이어 이름·머리글이 깨지지 않음(UTF-8 BOM) | 194 | Windows PC(엑셀) |
+- 1.8.3·1.8.2의 자동 시험으로 못 닫는 사유: Windows 실제 글꼴·배율·팝업·메모리 분해능·엑셀·OS 언어 설정은 Mac Headless 밖이다. **실행하지 않은 것을 통과로 쓰지 않는다**(9절에는 "미검증"으로 기록).
+
+#### 1.8.5 한국어 문구 단정 AC 영향 목록과 처리 방침
+- **영향 범위**: requirements 6절에서 따옴표 안에 한글 문구가 들어 있는 AC가 **48개**이다(AC-6, 32, 37, 41, 43, 45, 49, 50, 55, 56, 60, 61, 68, 69, 72, 73, 75, 77, 81, 95·96·102(폐기), 105, 107, 110, 111, 113, 115, 119, 121, 124, 126, 128, 136, 137, 143, 144, 148, 150, 152, 156, 157, 160, 161, 166, 167, 175, 177 — 요구 문서에서 자동 추출, 폐기 AC 3개 포함). requirements 11절·변경 이력이 이미 "따옴표 안 문구는 원본(기본 한국어) 기준"이라고 정했다. 지금 시험은 이 문구를 `Strings.Get(키)`(약 189곳) 또는 한글 literal(Desktop.Tests 17개 파일, 한글 literal 줄 약 172)로 단정하므로 **현재 언어에 의존하게 된다**.
+- **대표 항목**(사용자가 지목한 것과 대표): AC-18(상태 표시줄 좌표 숫자 서식 — 문구 단정 아님, 소수점은 AC-193이 규정해 영향 낮음), AC-115·AC-175(막대 단추 툴팁 "이름 (단축키)" → 한국어 이름은 한국어 상태 기준, 영어는 L-H10), AC-156("이미 같은 값입니다"), AC-161("확대할 구역의 첫 모서리를 지정하세요"), AC-166("구역이 너무 작습니다. 다시 지정하세요"), AC-167("더 이상 확대할 수 없습니다"), AC-107~AC-113(읽기 전용·저장 형식 안내), AC-121~AC-160(새 편집 명령 안내·오류), AC-177(`한국어`/`English` 고정 표기 — 언어와 무관). 나머지는 위 목록 전체가 같은 처리다.
+- **처리 방침**: ① **한국어가 기준 언어**다. 기존 AC-1~AC-176 시험은 **한국어 상태로 고정**해 실행한다(기대 문구는 지금처럼 한국어). ② `Harness`(Desktop.Tests `Support.cs`)에 `AppLanguage language = AppLanguage.Ko`(기본값 한국어) 인자를 더하고, 생성 시 `LocalizationService`를 통해 그 언어로 시작(설정 폴더는 시험별 `TempDirectory`, OS 문화권 인자는 `ko-KR` 주입, 영어 사전은 로드하지 않음)하며 `Dispose`에서 한국어로 되돌려 정적 상태가 다음 시험에 새지 않게 한다. 이렇게 하면 기존 시험 코드는 그대로 두고 OS가 영어인 CI 러너에서도 통과한다(AC-182 첫 실행 규칙이 시험 환경을 영어로 만들지 않음). ③ 새 I18n 시험은 `Harness(language: AppLanguage.En)` 또는 시험 안에서 `Set`으로 영어를 쓰고, **영어 기대값은 literal이 아니라 영어 사전의 키 값**으로 읽는다(번역 다듬기에 시험이 깨지지 않게). ④ AC별 영어 문구 단정 시험은 새로 만들지 않는다 — 문구 일치는 L-U01~L-U10(키·자리표시자·대체)과 L-H07·L-H10(영어 상태 화면)로 덮고 번역 품질은 L-M06. ⑤ **정적 상태 격리** `[가정]`: `Strings`·`LocalizationService`는 프로세스 전역 상태이므로 언어를 바꾸는 시험(`L-H*`, `L-U09`·`L-U12`·`L-U13`·`L-U20`)은 xUnit `[Collection("Language")]`(병렬 금지)에 두고 끝에서 한국어로 복원한다. Avalonia.Headless.XUnit은 시험을 UI 스레드에서 직렬로 돌리므로 영향이 작다고 보지만, 순서 의존이 보이면 `StringTable` 재설정 API를 요청한다(4-1절 요청). ⑥ 기존 시험이 영어 상태에서 실패해도 **정상**이다(한국어 기준 시험이므로). 단 새 언어 시험이 한국어 상태를 요구하는 기존 시험을 깨뜨리면 격리 결함이다.
+- Core·Dwg 시험은 `KoreanDiffTextFormatter`(Core, 한국어 고정)·`Strings`와 무관해 영향이 없다(L-U21이 경계를 지킨다).
+
+#### 1.8.6 시험 데이터와 스파이크 코드 재사용
+- **데이터**: 새 픽스처 파일은 만들지 않는다. 기존 `DrawingModelBuilder`·`PairBuilder`(코드 빌더), FX-BASIC·FX-KOREAN 사본, `compare/` 쌍, FX-HANDSEED-BAD 시뮬레이션을 쓴다. **한글 레이어·문자가 있는 도면 1개와 영문만 있는 도면 1개**를 빌더로 만들어 L-H16·L-U15 등에 쓴다. 차이 1,000건 쌍은 `PairBuilder`로 생성(5만 건은 Perf 범주 `L-P`가 필요하면 후속). 가상 데이터만, 설정·로그 폴더는 시험별 `TempDirectory`.
+- **언어 지정**: `Harness(language, uiCulture, settingsDir)`; OS 규칙 시험은 `LocalizationService.Resolve(settings, new CultureInfo("en-US"))`처럼 **문화권을 인자로 주입**한다(프로세스 문화권은 L-U14에서만 바꾸고 `finally`로 복원).
+- **스파이크 재사용 `[가정]`**: `spikes/SP-11-i18n-switch/`는 폐기 대상 스파이크이므로 **프로젝트 참조 금지**(1.7.10과 같은 규칙: 사본). 로직만 정리해 `tests/IdpDrawingTool.Desktop.Tests/I18n/`에 이식한다 — `Audit.cs`(자연 폭·클립·겹침·스크롤 판정 → L-H22), `Pseudo.cs`(의사 영어: 영어 사전이 비어 있는 ① 단계에서 전환 시험을 먼저 돌리는 용도로만, ② 이후 삭제), `Sp11a~h.cs`의 `AutomationId` 집합 수집·전환 시간 측정·열린 메뉴/툴팁 확인 루틴(→ L-H03·L-H05·L-H09). `RealEn.cs`의 임시 번역 119키는 **재사용하지 않는다**(정식 `Strings.en.axaml`을 쓴다). 스파이크의 `StringTable` 리플렉션 캐시 비우기는 제품 `LocalizationService`가 대체하므로 쓰지 않는다. 기준선 위반 목록(한국어에서도 있는 잘림)은 SP-12 결과 `spikes/reports/sp12-layout.md`에서 시험의 기준선 파일로 옮긴다.
+- **회귀 세트 추가**(5절): L-U01·L-U03·L-U05·L-U08·L-U11·L-U14·L-H04·L-H09·L-H11·L-H28 — 번역 누락·`ComboBoxItem` 퇴행·상태 유실·AutomationId 변동은 언어가 늘수록 되돌리기 어렵다.
+
+#### 1.8.7 구현 단위별 시험 배분
+| 단위 | 통과해야 하는 시험 | 개수 | 비고 |
+|---|---|---|---|
+| ① 전환 인프라·컨트롤·설정 | L-U09·L-U11~L-U14·L-U20~L-U23, L-H01·L-H02·L-H05·L-H06·L-H08·L-H09·L-H11~L-H14·L-H17~L-H20·L-H23, L-H28 | 단위 9 + Headless 15 + 회귀 1 = 25 | 영어 사전은 골격이므로 문구 비교는 "영어에 있는 키만 영어, 없으면 한국어"(L-U09) + 의사 영어로 확인. 기존 한국어 시험 전부 통과(L-H28) |
+| ② 영어 사전·화면 이관 | L-U01~L-U08·L-U10·L-U15~L-U19, L-H07·L-H10·L-H15·L-H16·L-H21·L-H26·L-H27, L-H28 | 단위 14 + Headless 7 + 회귀 1 = 22 | **영어 키 누락 0·자리표시자 일치·문구 키 노출 0·`ComboBoxItem` 금지·영어 새 모달**이 끝난 기준(5.10.9 ②) |
+| ③ 시험·레이아웃 보정 | L-H03·L-H04(10왕복 최종), L-H22·L-H24·L-H25, L-H28, 사람 L-M01~L-M05(절차서·handoff 8절 정리까지) | Headless 5 + 사람 5 | 길이 예산 시험(L-U18)은 ②에서 통과, ③은 폭 기준 L-H22에서 재확인. L-M06~L-M08은 ③ 이후 사람이 수행 |
+| 전체 완료 후 | L-M01~L-M08 | 사람 8 | 결과는 9절·10절에 "미검증"으로 시작해 사람이 갱신 |
+- 합계 확인: 단위 23(① 9 + ② 14), Headless 28(① 15 + ② 7 + ③ 5 + L-H28 1; L-H28은 ①②③에 반복 실행되는 같은 시험이라 한 번만 센다), 사람 8.
+
+#### 1.8.8 테스트 ID 요청 (frontend-dev)
+ui-guide 12절 기존 ID에 더해 아래가 필요하다(없으면 시각 트리·`Name`으로 대체하지 않고 ID를 요청한다). 최종 값은 ui-guide 12절이 우선.
+| 요소 | 요청 ID | 용도 |
+|---|---|---|
+| 언어 컨트롤·칸 | `Main.Language`, `Main.Language.Ko`, `Main.Language.En` (ui-guide 12절 확정) | L-H01·L-H02·L-H18 |
+| S-8 언어 항목 | `S8.Language`, `.Ko`, `.En`, `S8.Language.Note` (확정) | L-H06·L-H18 |
+| 상태 표시줄 안내 칸 | 안내 칸 `TextBlock`의 AutomationId(기존 값 있으면 그대로, 없으면 `Status.Message` `[가정]`) | L-H08·L-H22 |
+| 알림 띠 본문 | 기존 `S4.Notice.*` 값 확인 | L-H08·L-H14 |
+| 시험 이음새 | `LocalizationService` 생성자에 **설정 저장기·UI 문화권 주입**, 시험용 `Strings` 상태 초기화(`StringTable.ResetForTests` 같은 `internal`, `InternalsVisibleTo`), 어댑터 읽기 호출 카운터(가짜 `IDrawingReader`가 있으면 그것으로) | L-U11~L-U13·L-H11·L-H19 (제품 동작은 변하지 않음) |
+
+### 1.9 끌어서 이동 시험 추적 (F-41, AC-243~AC-256, 14개 AC, auto dev)
+- 자동 시험 파일: `tests/IdpDrawingTool.Desktop.Tests/DragMoveTests.cs` (Headless, 시험 메서드 22개). 시험 이름·주석에 AC 번호가 있으며 AC-243~256 14개 전부 태그가 있다.
+- 리뷰 r3 권장 1~3(두 번 클릭 문자 수정 단정, 1000개 초과 상자와 100ms 단정, AC-251 비교 화면·저장 중 문구·AC-252 전부 잠김)은 반영했다(`docs/reviews/feature-add-text-r3.md`).
+- 자동 시험이 덮지 못한 것(사람 확인, `docs/handoff.md` 8.6절 61~65번): 끌기 미리보기 화면과 커서 모양, Windows 마우스·고배율 화면, 성능(AC-255 10,000개 1초·미리보기 100ms, 미측정), 대형 도면 끌기 지연, Q-33 방식 결정.
+- 자동 시험 합계는 `docs/status.md`와 README에 있다(1109개, Desktop 500).
+
+### 1.10 손 도구 시험 추적 (F-42, AC-257~AC-282, 26개 AC, auto dev, 2026-12-14)
+시험 파일 `tests/IdpDrawingTool.Desktop.Tests/HandToolTests.cs`(Headless 18개 시험 메서드, 마우스는 창 좌표로 시뮬레이션). 자동 태그(`[Trait("AC", ...)]`)가 붙은 AC는 21개다. 태그 없는 5개는 아래에서 "미시험" 또는 "사람 확인"으로 적었다. 사람 확인의 원본은 `docs/handoff.md` 8.7절.
+
+| AC | 내용 요약 | 근거 시험(메서드 이름 앞부분) | 상태 |
+|---|---|---|---|
+| 257 | 진입점 단추·보기 메뉴·H가 같은 상태 | S4_AC257_BarButtonMenuAndHKey_ToggleSameState | 자동 |
+| 258 | 막대 단추 수 15→16 | S4_AC257 (같은 시험에 태그) | 자동 |
+| 259 | 읽기 전용·저장 중 활성, 시작 화면 비활성 | S4_AC259_EnabledWhenReadOnly… | 자동 |
+| 260 | 켜짐 표시(눌림·체크·안내) | S4_AC260_On_PressedMark… | 자동 |
+| 261 | 끌기로 화면 이동(커서 따라옴, 빈 영역 시작) | S4_AC261_Drag_PansFollowingCursor… | 자동 |
+| 262 | 커서 모양(열린 손·쥔 손, 끌 때 SizeAll) | 태그 없음 | 사람 확인(커서 모양, handoff 8.7) |
+| 263 | 끄는 방법(Esc·선택·H·다른 명령), 명령 불가 시 유지 | S4_AC263_EscSelectButtonCommandAndDelete…, S4_AC263_CommandsThatCannotStart…, S6_AC263_ClosingCompare… | 자동 |
+| 264 | 클릭·두 번 클릭은 선택·문자 수정 창을 열지 않음 | S4_AC264_ClickAndDoubleClick… | 자동 |
+| 265 | Shift 클릭·창 선택 차단(켜짐 동안) | S4_AC265_ShiftClickAndWindowSelect… | 자동 |
+| 266 | 끌기 중 Esc·캡처 상실 처리 | S4_AC266_EscDuringDrag…, S4_AC266_CaptureLostDuringDrag… | 자동(캡처 상실 경로는 Headless 재현 한계로 일부만) |
+| 267 | 휠 확대·휠 버튼 끌기·두 번 클릭 전체 보기 유지 | S4_AC267_WheelZoom… | 자동 |
+| 268 | 배율 한계(영역 밖 무한 이동 방지) | 태그 없음 | 미시험 |
+| 269 | 이동 중 선택·도면 불변 | S4_AC261_Drag… (같은 시험에 태그) | 자동 |
+| 270 | 이동·켜고 끄기가 실행 취소 단계·변경 표시를 바꾸지 않음 | S4_AC270_PanAndToggle… | 자동 |
+| 271 | 비교 화면에서 한쪽 끌기로 두 도면 함께 이동, 점 선택 없음 | S6_AC271_HandInCompare… | 자동 |
+| 272·273 | 비교 화면 이동 세부(Esc·닫기 시 끔 포함) | S6_AC271_HandInCompare… (같은 시험에 태그) | 자동 |
+| 274 | 언어 전환 중에도 켜짐 상태 유지, 문구만 바뀜 | S4_AC274_LanguageSwitch… | 자동 |
+| 275 | Tab 포커스 뒤 Enter로도 켜짐 | S4_AC257 (같은 시험에 태그, 90행 주석) | 자동 |
+| 276 | 명령 진행 중 H는 명령을 취소하고 켬 | S4_AC276_HandCancelsRunningCommand… | 자동 |
+| 277 | 성능(5만 객체 끌기 지연 100ms) | 태그 없음 | 미측정(handoff 8.7) |
+| 278 | 끈 뒤 선택 모드 복귀, 창 선택처럼 보여도 선택 안 바뀜 | S4_AC261_Drag…, S4_AC263_EscSelect… (태그) | 자동 |
+| 279 | 이동한 화면 위치가 선택·명령 진행 중에도 유지 | 태그 없음(AC-282 시험이 끈 뒤 동작을 확인하나 위치 유지는 직접 단정하지 않음) | 미시험(확인 필요) |
+| 280 | 다른 창 갔다 돌아오거나 대화상자 열었다 닫은 뒤 켜짐 유지 | 태그 없음 | 미시험 |
+| 281 | 휠 줌 등 보기 조작 후에도 손 도구 상태 일관 | S4_AC267_WheelZoom… (태그) | 자동 |
+| 282 | 끈 뒤 끌기 이동·창 선택이 기존과 같음 | S4_AC282_AfterToggle_DragMoveAndWindowSelection… | 자동 |
+
+- 미시험 3개(268·279·280)와 사람 확인 2개(262·277)는 `docs/handoff.md` 8.7절과 CHANGELOG `[0.5.0]` 한계에 적었다. 자동 시험을 추가할지는 사람 판단(팀장 경유).
+- 스크린샷으로 확인한 화면은 없다. 편집 막대 16단추의 최소 창(1024×680) 스크롤은 Windows에서 확인하지 않았다.
 
 ## 2. 실패 경로·경계값
 (입력 검증 규칙은 ui-guide 6절, 권한 차이는 ui-guide 7절에서 옮겼다)
@@ -518,7 +971,8 @@ AC에 직접 없지만 architecture 5.2·5.8·9.1이 정한 동작이다. 관련
 | S-2 | 대화상자, 단계(판별·읽기·변환·표시 준비·차이 판정), 막대, 경과 시간, 취소 | `S2.Dialog`, `S2.Stage.Probe`, `S2.Stage.Read`, `S2.Stage.Convert`, `S2.Stage.Prepare`, `S2.Stage.Diff`, `S2.Progress`, `S2.Elapsed`, `S2.Cancel` | Windows |
 | S-3 | 오류 대화상자 제목·본문·파일 이름·로그 폴더·확인 | `S3.Error.Title`, `S3.Error.Message`, `S3.Error.FileName`, `S3.Error.OpenLogFolder`, `S3.Error.Ok` | Windows |
 | S-3 | 큰 파일 확인: 계속 열기·취소 | `S3.LargeFile.Continue`, `S3.LargeFile.Cancel` | Windows |
-| S-4 | 도구 모음 | `S4.Toolbar.Open`, `.Save`, `.Undo`, `.Redo`, `.Delete`, `.Move`, `.Copy`, `.Line`, `.EditText`, `.ChangeLayer`, `.CurrentLayer`, `.Snap`, `.SnapModes`, `.SnapModes.Endpoint`, `.SnapModes.Midpoint`, `.Measure`, `.ZoomExtents`, `.Background` (모두 `S4.Toolbar.` 접두) | Windows |
+| S-4 | 도구 모음 | `S4.Toolbar.Open`, `.Save`, `.CurrentLayer`, `.Snap`, `.SnapModes`, `.SnapModes.Endpoint`, `.SnapModes.Midpoint`, `.Measure`, `.ZoomExtents`, `.Background` (모두 `S4.Toolbar.` 접두) | Windows |
+| S-4 | 편집 도구 막대(2026-12-13, F-38) | `S4.EditBar`, `S4.EditBar.Select`, `.Line`, `.Move`, `.Copy`, `.Delete`, `.EditText`, `.ChangeLayer`, `.Undo`, `.Redo`, `.Snap` (기존 `S4.Toolbar.Delete/Move/Copy/Line/EditText/ChangeLayer/Undo/Redo`는 이 ID로 대체됨) | Windows |
 | S-4 | 캔버스 | `Canvas.Main` (ui-guide 8절 지정값) | Windows |
 | S-4 | 레이어 패널, 검색, 목록, 행 안 화면 표시 체크 상자, 접기 | `S4.LayerPanel`, `S4.LayerPanel.Search`, `S4.LayerPanel.List`, `S4.LayerPanel.Visible`, `S4.LayerPanel.Collapse` | Windows |
 | S-4 | 모형/배치 탭, 배치 안내 | `S4.LayoutTabs`, `S4.LayoutTabs.Notice` | Windows |
@@ -550,6 +1004,16 @@ AC에 직접 없지만 architecture 5.2·5.8·9.1이 정한 동작이다. 관련
 | S-10 | 내용, 서식 경고, 오류, 확인·취소 | `S10.Text`, `S10.FormattedWarning`, `S10.Error`, `S10.Ok`, `S10.Cancel` | Windows |
 | S-11 | 탭, 버전, 로그 폴더 | `S11.Tab.Limits`, `S11.Tab.Shortcuts`, `S11.Tab.About`, `S11.Version`, `S11.OpenLogFolder` | Windows |
 
+**새 기능 테스트 ID 요청(2026-12-13, frontend-dev, ui-guide 12절 이름을 그대로)**
+| 화면 ID | 요소 | 테스트 ID |
+|---|---|---|
+| S-4 | 막대 신규 5단추 | `S4.EditBar.Circle`, `S4.EditBar.Arc`, `S4.EditBar.Rotate`, `S4.EditBar.Style`, `S4.EditBar.ZoomWindow` (막대 `S4.EditBar` 안 15개 모두, 순서 시험 N-U01) |
+| S-4 | 막대 스크롤 영역(`ScrollViewer`) | `S4.EditBar.Scroll` `[요청]` (ui-guide 12절에 없음. 막대 높이 시험 N-U02가 스크롤 여부를 읽기 위해 필요) |
+| S-4·S-6 | 메뉴 | `S4.Menu.Edit.Rotate`, `.Circle`, `.Arc`, `.Style`, `S4.Menu.View.ZoomWindow`, `S6.Toolbar.ZoomWindow` |
+| S-12 | 색·선종류 창 | `S12.Style`, `.Selection`, `.Color.Current/NoChange/Set/Aci/Swatch/ByLayer/ByBlock/PaletteToggle/Palette/Palette.Item.<번호>/TrueColorNote/Error`, `.Linetype.Current/NoChange/Set/List/Item.<이름>/Note/Error`, `.DimNote`, `.Error`, `.Apply`, `.Cancel` |
+| S-11 | 단축키 탭 행 | 목록 컨테이너 `S11.Shortcuts.List` `[요청]`(행 31개 개수·순서 시험 N-U08, 행은 `Name`으로 찾음) |
+| 공통 | 구역 줌 사각형·커서 | 캔버스가 현재 구역 줌 미리보기 사각형(`Rect?`)·커서 종류를 노출 `[요청]`(픽셀 비교 없이 N-V09·N-V17 판정) |
+
 **테스트 가능성 요청(ID 외, frontend-dev)**
 1. Headless 앱 구성에서 서비스 교체가 가능해야 한다: `IDrawingFileService`(가짜: 지연·멈춤·실패 주입), 파일 대화상자 서비스(경로를 돌려주는 가짜), 로그 폴더 열기, `MemoryBudget`(작업 집합·`k` 주입), 화면 작업 영역 목록(설정 복원 테스트용), 시계(S-2 300ms 표시 지연·500ms 최소 표시).
 2. 설정·최근 파일·로그 폴더 경로를 테스트에서 임시 폴더로 바꿀 수 있어야 한다(실제 `%APPDATA%`를 건드리지 않음).
@@ -576,6 +1040,9 @@ AC에 직접 없지만 architecture 5.2·5.8·9.1이 정한 동작이다. 관련
 | 핸들 대응표 (F-19, F-20) | `ApplyHandleRemap_UpdatesModelEntities_UndoStack_…`, `Map_ArcBeforeCircle_…` | 핸들 정책(SP-2)·매핑 순서 회귀 |
 | 아키텍처 경계·보안 | `Arch_*`, `Log_NoFullPath…` | 설계 규칙 회귀 |
 | 핵심 화면 흐름 | E-1, E-2, E-3 | 화면 연결 회귀 |
+| 새 편집·구역 줌 (F-25·27·28·33·39, 2026-12-13) | 1.7절 "회귀 추가" 목록: N-C10, N-C23, N-D10, N-D12, N-D13, N-D17, N-V03, N-V04, N-V14, N-U01, N-U02 | 치수 이동 결함 수정·`LineTypes` 불변·줌 가드·읽기 전용 불변은 되돌리기 어렵거나 재발하기 쉬움 |
+| 화면 언어 (F-40, 2026-12-13) | 1.8.6절 목록: L-U01, L-U03, L-U05, L-U08, L-U11, L-U14, L-H04, L-H09, L-H11, L-H28(한국어 고정 기존 시험 전체) | 번역 누락·`ComboBoxItem` 퇴행·상태 유실·AutomationId 변동 방지 |
+| 기존 회귀 이름 정정(2026-12-13 QA) | 실제 코드 이름: `AC83_open_save_open_…`·`AC83_N_D17_round_trip_after_each_new_command`(왕복), `AC85_UndoThenRedo_…`·`AC86_Undo_AtLeast50Steps_…`(Core `UndoRedoTests`), 새 명령 Undo는 N-C09·N-C13·N-C20·N-C28 | 위 표의 `AC83_RoundTrip_AfterEachCommand`·`AC85_EachCommand_…`·`AC86_Undo50Steps_…` 이름은 코드에 없다(`docs/test-results-more-edit-tools.md` 4절) |
 
 - ACadSharp·Avalonia 판을 올릴 때는 회귀 세트 + `Compat` + `RoundTrip` 전체 + M-1 일부(FX-BASIC 1개 판)를 다시 한다(cad-acadsharp 스킬).
 
@@ -640,6 +1107,12 @@ AC에 직접 없지만 architecture 5.2·5.8·9.1이 정한 동작이다. 관련
 | **[확인됨 2026-12-12, 단위 2]** ACadSharp 쓰기는 HANDSEED를 항상 최대 핸들보다 크게 다시 계산한다. 따라서 FixtureGen으로 HANDSEED가 낮은 파일을 **만들 수 없다**. | 6.1 FX-HANDSEED-BAD | 파일 수준 시험은 `DwgReaderOptions.AfterRead`로 읽은 직후 `Header.HandleSeed`를 낮추는 **시뮬레이션**으로 대체했다(`SafetyTests.AC110_*`, 경계 최대−5·같음·+1 포함). 실제 파일(ZWCAD 등이 만든 비정상 HANDSEED)은 사람 확인(M-11). `AC110_ACadSharp_writer_always_stores_a_seed_above_the_maximum_handle…` 시험이 이 사실이 바뀌면(ACadSharp 업그레이드) 실패해 알려 준다 |
 | 열 때 점검이 ACadSharp가 읽지 않고 버린 객체(`KeepUnknown*=false`)의 핸들을 세지 못하면 오탐(정상 판정) → 저장 때 `Add` 예외 가능 | architecture 3.4, SP-1 `KeepUnknownEntities` | 점검 누락을 안전장치(`SessionCorrupted`, 1.5절 g)가 받는지 시험. 점검 범위 질문 T-22 |
 | `Add` 예외 주입을 리플렉션에 의존하면 ACadSharp 판 올림 때 깨질 수 있음 | 1.5절 g | 반영기 가짜 시임(테스트 가능성 요청 #6)을 우선, 리플렉션은 보조 |
+| **[2026-12-13 새 기능]** ACadSharp `ApplyTransform`·`ApplyRotation`이 각도 속성에 반대 부호를 더함(SP-7) → 어댑터가 종류별 직접 쓰기를 해야 하는데 회귀하기 쉬움 | architecture 5.4.1 | N-D01·N-D02(종류×각도 4종×연속·이동), N-D08(큰 좌표) |
+| **[2026-12-13]** 치수 `*D` 도형이 이동에서도 틀어지는 기존 결함(반지름·각도 치수) | SP-7 | N-D10(이동·복사), 회귀 세트 |
+| **[2026-12-13]** ACadSharp가 `new LineType(name)` 대입·`Entities.Add`만으로 빈 정의를 도면에 등록, `new Color(257)`을 예외 없이 만듦 | SP-9 | N-D12·N-D13(`LineTypes` 개수 불변, 없는 이름), N-C21(−1·257 거부) |
+| **[2026-12-13]** 좌표 1e9에서 double 간격 1.19e-7이라 "거리 r±1e-9·r"을 문자대로 요구할 수 없음 | SP-8 | 시험 허용 오차 `max(1e-9·r, 4·ulp)`(N-C18, N-V07) |
+| **[2026-12-13]** 구역 줌 그리기 포함 100ms는 Mac·Headless에서 측정 불가, 가드 3가지 없으면 NaN·배율 붕괴 | SP-10 | N-V03~N-V05 가드 시험, N-P02는 M-5 |
+| **[2026-12-13]** ZWCAD가 회전한 치수 문자 방향·연관 해치·치수 색을 어떻게 보이는지는 사람만 확인 | SP-7·SP-9 | N-M01~N-M05(H4 체크), 결과 전까지 해당 부분 "미검증" |
 | 비활성 컨트롤 툴팁·실제 배지 색은 Headless에서 눈으로 확인 불가 | ui-guide S-4 읽기 전용 | 속성·텍스트는 자동, 실제 표시는 M-9 |
 
 ## 8. 실행 방법
@@ -665,12 +1138,15 @@ devops가 만든 `scripts/test.sh`·`test.ps1`(솔루션의 xUnit 프로젝트 �
 | 메모리(보기) | ≤ 1.5GB | FX-PERF | 열기 후 확대·이동 시나리오까지 최대 작업 집합(원본 문서 보관 포함) | 5회 최댓값 | 기준 PC |
 | 메모리(비교) | ≤ 1.5GB | FX-PERF-CMP | 비교 단독 최대 작업 집합 | 5회 최댓값 | 기준 PC |
 | 메모리(보기+비교) | 정보 기록 | FX-PERF + FX-PERF-CMP | architecture 9.1 / SP-3 (c) | 판정하지 않음 | 기준 PC |
+| 새 편집 명령 (AC-174) | p95 ≤ 100ms | FX-PERF 부분 집합(선택 1,000개) | 회전·원·호·색선종류 명령 실행 → 화면 갱신 완료(1.7절 N-P01) | 명령별 20회 p50·p95·최대 | 기준 PC (M-5) |
+| 구역 줌 (AC-172) | p95 ≤ 100ms | FX-PERF | 구역 지정 완료 → 그리기 완료(N-P02, SP-3 방식) | 20회 | 기준 PC (M-5) |
 | 상한 | 200MB 경고, 120초 중단 | FX-BIG, 시간 주입 | 기능 테스트(AC-34, AC-35) | 자동 | Mac·CI |
 - 기준 PC: Windows 10/11 64비트, 4코어, 8GB, 내장 그래픽(요구 9.2). 측정 기록에 CPU·RAM·그래픽·OS·앱 버전·ACadSharp 버전을 함께 적는다. Mac 측정값은 "참고"로만 적는다.
 
 ## 9. 최근 실행 결과
 | 일시 | 종류 | 명령 | 통과 | 실패 | 건너뜀 | 비고 |
 |---|---|---|---|---|---|---|
+| **2026-12-14 (손 도구 F-42, 0.5.0)** | 합계 | `./scripts/lint.sh` · `./scripts/build.sh` · `./scripts/test.sh` (Mac) | **1127** (Core 461 · Dwg 148 · Desktop 518) | 0 | 0 | 린트 종료 0, 빌드 경고 0·오류 0. 환경: Mac, Avalonia Headless. Windows·ZWCAD·기준 PC 성능은 미실행 |
 | 2026-12-12 | - | (실행 없음) | - | - | - | 개발 전 계획 단계. 테스트 코드·테스트 프로젝트 없음. 픽스처 이동만 함(SHA-256 이동 전후 동일 확인) |
 | 2026-12-13 (기준 실행) | 단위 Core | `./scripts/test.sh` (Release, Mac) | 250 | 0 | 0 | 실행 전 기준값 |
 | 2026-12-13 (기준 실행) | 통합·왕복 Dwg | 같음 | 97 | 0 | 0 | |
@@ -679,6 +1155,7 @@ devops가 만든 `scripts/test.sh`·`test.ps1`(솔루션의 xUnit 프로젝트 �
 | 2026-12-13 | 통합·왕복 Dwg | 같음 | **97** | 0 | 0 | 변경 없음(AC 라벨 1건 정정) |
 | 2026-12-13 | UI Headless Desktop | 같음 | **182** | 0 | 0 | +19: AC-16·18·28·29 시험 16, 보안·아키텍처 3. 잘못 붙은 AC 라벨 약 50건 정정(9.2절) |
 | 2026-12-13 | **합계** | | **532** | **0** | **0** | 환경: Mac mini(Darwin 25.6), Avalonia Headless. Windows 실제 창·ZWCAD·기준 PC 성능은 실행하지 못함(10절). PerfTests는 콘솔 앱이라 이 명령에서 제외 |
+| 2026-12-13 (새 기능 QA) | Core·Dwg·Desktop | `LOCKED_MODE=1 ./scripts/lint.sh && ./scripts/build.sh && ./scripts/test.sh` | **370 / 129 / 340 = 839** | 0 | 0 | 새 편집 기능·구역 줌·막대 15단추 포함(AC-121~176). AC별 결과·계획과의 차이·N-D10 수정 전 코드 실패 확인·성능 참고 값은 `docs/test-results-more-edit-tools.md`. 위 합계 532는 이 기능 이전 값 |
 | 2026-12-13 | 커버리지 | (측정 못 함) | - | - | - | `coverlet`이 `Directory.Packages.props`·시험 프로젝트에 없고 `src/`·빌드 파일 소유 밖이라 추가하지 않았다. 측정하려면 `coverlet.collector` 패키지(+lock) 추가가 필요하다(팀장 결정) |
 
 ### 9.1 발견한 결함
@@ -725,6 +1202,9 @@ devops가 만든 `scripts/test.sh`·`test.ps1`(솔루션의 xUnit 프로젝트 �
 | M-11 | 비정상 HANDSEED 실제 사례와 ZWCAD 재저장 효과 | AC-110, AC-111, ui-guide Q-23 해결 힌트, SP-2 남은 위험 | ① 회사 PC에서 평소 쓰는 도면 형식 몇 종을 앱으로 열어 읽기 전용으로 열린 건수(사유 코드별)만 기록(M-8과 같은 방식, 파일·이름 반출 금지) ② FX-HANDSEED-BAD(a)를 ZWCAD 2024에서 열고 `AUDIT` → 다른 이름으로 저장 → 앱으로 다시 열어 읽기 전용이 풀리는지 ③ 반대로 정상 가상 도면이 읽기 전용으로 잘못 열리지 않는지(오탐) | 오탐 0. ②의 결과를 기록해 사유 대화상자의 해결 힌트 문구를 유지·삭제할지 팀장이 결정 | 회사 PC, 사람 |
 
 ### 10.2 사람이 할 일 요약 (2026-12-13 최신)
+
+> **원본은 `docs/handoff.md` 8절.** 이 문서에는 요약과 링크만 둔다(토큰 절약·중복 방지, CLAUDE.md '토큰 절약 규칙' 7).
+
 | 순서 | 할 일 | 목록 | 위치 |
 |---|---|---|---|
 | 1 | ZWCAD 2024에서 SP-1·SP-2 구간 A~B(필수): 앱이 저장한 DWG가 열리는지, 개정본 핸들이 유지되는지. 실패하면 설계 일부(기본 저장 AC1032, 핸들 대응) 재결정 | M-1, M-2 | 회사 PC |
@@ -733,11 +1213,17 @@ devops가 만든 `scripts/test.sh`·`test.ps1`(솔루션의 xUnit 프로젝트 �
 | 4 | Windows exe 실제 창 확인(10절 실제 창 목록: 배율·IME·끌어다 놓기·저장 대화상자·읽기 전용 표시) | M-4, M-9 | Windows PC |
 | 5 | 기준 PC(4코어·8GB·내장 그래픽)에서 성능 측정: AC-19(p95 100ms), AC-54(30초), 열기 10초, 메모리 1.5GB. **기준 PC 필요, Mac 값은 참고만** | M-5 | 기준 사양 Windows PC |
 | 6 | CI Windows 러너에서 test.ps1 실행(WindowsOnly 포함) | - | CI |
+| 6-2 | 새 편집 도구 ZWCAD 2024 확인(체크 H4-1·H4-2·H4-4·H4-5·H4-6, 호·회전·색선종류·치수 색): 절차·기록표 `docs/spikes/human-check-sp7-sp10.md`. 시험 연결 N-M01~N-M06(1.7.6절). 원본 목록 `docs/handoff.md` 8절(H4 항목 추가 필요 `[요청]`) | N-M01~N-M06 | 회사 PC |
+| 6-3 | 화면 언어(F-40) Windows 확인 5항목(전환 p95·메모리·글리프·배율·팝업)과 영어 번역 훑기·첫 실행 OS 언어·엑셀 CSV. 시험 연결 L-M01~L-M08(1.8.4절). 원본 목록 `docs/handoff.md` 8절(devops가 갱신) | L-M01~L-M08 | Windows PC |
 | 7 | auto-dev-log의 가정 ①~⑧과 비교 결정(색·선종류만 바뀐 객체를 변경으로 볼지 등) 검토 | - | 사람 |
 
 ## 11. 변경 이력
 | 날짜 | 변경 내용 | 사유 |
 |---|---|---|
+| 2026-12-14 | **손 도구 시험 추적 추가(1.10절, auto dev, devops 2차).** AC-257~282 26개를 `HandToolTests.cs`(Headless 18개 메서드)에 매핑. 자동 태그 21개, 미시험 3개(268·279·280), 사람 확인 2개(262 커서·277 성능). 시험 코드 변경 없음 | devops 2차(F-42) |
+| 2026-12-13 | **끌어서 이동 시험 추적 추가(1.9절, 마무리 문서 동기화).** AC-243~256 14개를 `DragMoveTests.cs`(Headless 22개)에 매핑, 사람 확인 항목을 handoff 8.6절 61~65번으로 연결. 시험 코드 변경 없음 | devops 2차(F-41) |
+| 2026-12-13 | **화면 언어 선택 시험 계획 추가(auto dev, 계획만).** 1.8절 신설: AC-177~AC-198 22개 전부 매핑(자동 51개: 단위 23·Headless 28, 사람 확인 8개 L-M01~L-M08), 한국어 문구 단정 AC 48개 영향 목록과 한국어 고정 방침(1.8.5), 시험 데이터·`Harness` 언어 지정·스파이크 `SP-11` 코드 이식 방침(1.8.6), 구현 단위 ①②③ 배분(1.8.7), 테스트 ID 요청(1.8.8). 5절 회귀 행·0.1절·10.2절 요약 추가. AC-1~176 시험·결과 변경 없음 | 팀장 지시(auto dev), requirements F-40·Q-31, architecture 5.10, ui-guide 4.0.2·9.2·11.7·12 |
+| 2026-12-13 | **새 편집 기능·구역 줌 시험 계획 추가(auto dev, 계획만).** 1.7절 신설: AC-121~AC-176 56개 전부 매핑(시험 110개: Core 30·Dwg 18·Desktop 52·성능 2·수동 8), 구현 단위별 배치표, 새 픽스처(FX-ROT 등, H4 파일 재사용 구분), AC 추적표, `[가정]`·어긋남. 0.1·5·4-1·7·8.1·10.2절에 한 줄씩 추가. AC-1~120 시험·결과는 변경 없음 | 팀장 지시(auto dev), requirements 6.4, architecture 5.4.1·5.7.1·15.1 |
 | 2026-12-13 | **QA 실행·검증 단계.** 전체 시험 실행(Core 250·Dwg 97·Desktop 163 기준값, 보강 후 253·97·182 전부 통과), AC와 시험 코드 대조(1.6절), Desktop 시험의 잘못된 AC 라벨 정정(9.2절), AC-16·18·28·29·62 시험과 보안·아키텍처 시험 3개 추가, FX-HANDSEED-BAD를 AfterRead 시뮬레이션 방식으로 정정(6.1·7절), 실행 결과·결함·수동 항목 최신화(9·10절), 상태를 완료(Mac 자동 시험 기준, 수동 항목 대기)로 변경 | 팀장 지시(auto dev) |
 | 2026-12-12 | 최초 작성: 유효 AC 96개 매핑(폐기 AC 제외, AC-105·106 포함), 실패 경로·경계값, Core 계약 테스트, Headless 흐름, 테스트 ID 요청, 회귀 세트, 픽스처 목록(제작 필요 포함), 성능 측정 방법, 수동 확인 목록 M-1~M-8 | 개발 전 테스트 계획 |
 | 2026-12-12 | architecture 승인 후 보완 반영: 1.5절 설정 복원 검증(화면 밖 창 위치, 패널 너비 자르기, 잘못된 필드만 기본값), 스냅 끝점·중점 기본값, S-5 Probe 인라인 오류·[비교] 활성 조건, 메모리 예산 분기(유지 / 닫기 확인 / 저장 확인 선행) | 팀장 지시, architecture 5.2·5.8·9.1 |

@@ -9,6 +9,7 @@ using IdpDrawingTool.Core.Settings;
 using IdpDrawingTool.Core.Snapping;
 using IdpDrawingTool.Desktop.Rendering;
 using IdpDrawingTool.Desktop.Services;
+using IdpDrawingTool.Desktop.Tools;
 
 namespace IdpDrawingTool.Desktop.ViewModels;
 
@@ -17,7 +18,7 @@ namespace IdpDrawingTool.Desktop.ViewModels;
 /// 도면 세션(<see cref="EditSession"/>)의 수명은 이 객체가 아니라 <see cref="MainWindowViewModel"/>이 맡는다.
 /// 읽기 전용 판정은 <see cref="IsReadOnly"/> 한 곳이다(<c>EditSession.IsReadOnly</c>).
 /// </summary>
-public sealed partial class DrawingViewModel : ObservableObject
+public sealed partial class DrawingViewModel : ViewModelBase
 {
     private (SceneIndex Index, HitTester Hit, SnapService Snap)? _scene;
     private readonly FontResolver _fonts;
@@ -38,6 +39,14 @@ public sealed partial class DrawingViewModel : ObservableObject
         Properties = new PropertyPanelViewModel(Model);
         Measure = new MeasureViewModel(Model);
         Edit = new EditController(this);
+        ZoomTool = new ZoomWindowTool(() => true, () => Edit.IsActive, Viewport);
+        ZoomTool.Message += (_, m) => ZoomMessageRequested?.Invoke(this, m);
+        ZoomTool.Changed += (_, _) =>
+        {
+            OnPropertyChanged(nameof(IsZoomWindowActive));
+            OnPropertyChanged(nameof(Prompt));
+            OverlayInvalidated?.Invoke(this, EventArgs.Empty);
+        };
         Layers = new ObservableCollection<LayerItemViewModel>(
             Model.Layers.Values.OrderBy(l => l.Name, NaturalComparer.Instance).Select(l => new LayerItemViewModel(l, Visibility)));
         UpdateCurrentLayer();
@@ -96,7 +105,7 @@ public sealed partial class DrawingViewModel : ObservableObject
     public event EventHandler? OverlayInvalidated;
 
     /// <summary>상태 표시줄 일시 메시지 요청(문구 사전 키가 아니라 완성된 문구).</summary>
-    public event EventHandler<string>? StatusRequested;
+    public event EventHandler<LocalizedText>? StatusRequested;
 
     public DrawingDocument Document { get; }
 
@@ -115,6 +124,34 @@ public sealed partial class DrawingViewModel : ObservableObject
     public MeasureViewModel Measure { get; }
 
     public EditController Edit { get; }
+
+    /// <summary>구역 확대 도구(보기 기능이라 편집 명령·실행 취소와 무관, architecture 5.7.1).</summary>
+    public ZoomWindowTool ZoomTool { get; }
+
+    public bool IsZoomWindowActive => ZoomTool.IsActive;
+
+    /// <summary>구역 확대 일시 메시지(길이 초 포함). 호스트가 상태 표시줄에 보인다.</summary>
+    public event EventHandler<ZoomMessage>? ZoomMessageRequested;
+
+    /// <summary>
+    /// 구역 확대 시작(막대 단추·메뉴·Z 키 공통 진입점). 읽기 전용·저장 중에도 시작한다(<see cref="IsEditAllowed"/> 비적용).
+    /// 편집 명령 진행 중이면 반응 없이 안내만, 측정 중이면 측정을 취소하고 시작한다.
+    /// </summary>
+    public bool StartZoomWindow()
+    {
+        if (IsDragMoving)
+        {
+            return false; // 끌기 중에는 Esc만 받는다.
+        }
+
+        EndHand();
+        if (ZoomTool.CanStart)
+        {
+            Measure.Cancel();
+        }
+
+        return ZoomTool.Start();
+    }
 
     public ObservableCollection<LayerItemViewModel> Layers { get; }
 
@@ -208,9 +245,12 @@ public sealed partial class DrawingViewModel : ObservableObject
 
     /// <summary>편집 입력이 막힌 상태에서 시도했을 때 상태 표시줄 메시지(읽기 전용 / 저장 불가).</summary>
     public void NotifyEditBlocked() =>
-        RequestStatus(Strings.Get(IsReadOnly ? "status.readOnlyBlocked" : IsSaving ? "status.saving" : "status.corruptedSaveBlocked"));
+        RequestStatus(LocalizedText.Of(IsReadOnly ? "status.readOnlyBlocked" : IsSaving ? "status.saving" : "status.corruptedSaveBlocked"));
 
     public string FormatPoint(Point2 p) => Measure_Format(p.X) + ", " + Measure_Format(p.Y);
+
+    /// <summary>도면 소수 자릿수로 쓴 숫자(각도·반지름 안내).</summary>
+    public string FormatNumber(double v) => Measure_Format(v);
 
     public string FileName => Path.GetFileName(Document.Source.FullPath);
 
@@ -220,7 +260,7 @@ public sealed partial class DrawingViewModel : ObservableObject
         set => _needsInitialFit = value;
     }
 
-    public string Prompt => Edit.IsActive ? Edit.PromptText : Strings.Get(Measure.PromptKey);
+    public string Prompt => DragPrompt ?? (_isHandMode ? Strings.Get("prompt.hand") : Edit.IsActive ? Edit.PromptText : Strings.Get(ZoomTool.PromptKey ?? Measure.PromptKey));
 
     public string SelectionText => Strings.Format("status.selectionCount", ("n", Session.Selection.Count));
 
@@ -290,6 +330,9 @@ public sealed partial class DrawingViewModel : ObservableObject
         StaticInvalidated?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>객체 하나의 표시 목록(문자 추가 미리보기). 모델에 넣지 않는다.</summary>
+    public DisplayList BuildPreviewDisplay(Entity entity) => DisplayListBuilder.BuildSingle(Model, _fonts, _metrics, entity);
+
     public void ZoomExtents() => Viewport.ZoomExtents(Display.Extents);
 
     public void ShowAllLayers() => Visibility.ShowAll();
@@ -321,7 +364,7 @@ public sealed partial class DrawingViewModel : ObservableObject
     {
         CursorWorld = world;
         SnapResult? snap = null;
-        if (world is { } w && (Measure.NeedsPoint || Edit.NeedsPoint) && SnapModes != SnapModes.None)
+        if (world is { } w && (Measure.NeedsPoint || Edit.NeedsPoint || IsDragMoving) && SnapModes != SnapModes.None)
         {
             snap = Snapper.Find(w, Viewport.ToWorldLength(10), SnapModes, DisplayFilter());
         }
@@ -371,7 +414,7 @@ public sealed partial class DrawingViewModel : ObservableObject
         {
             if (Hits.Pick(world, tol, DisplayFilter()) is { } locked && Model.Find(locked) is { } e && Model.IsLayerLocked(e.Layer))
             {
-                StatusRequested?.Invoke(this, Strings.Get("status.lockedPick"));
+                StatusRequested?.Invoke(this, LocalizedText.Of("status.lockedPick"));
             }
 
             return;
@@ -428,6 +471,24 @@ public sealed partial class DrawingViewModel : ObservableObject
     /// <summary>Esc: 측정 중이면 측정 취소, 아니면 선택 해제(AC-26).</summary>
     public void Escape()
     {
+        if (IsDragMoving)
+        {
+            CancelDragMove(); // 끌기 이동 중 Esc는 끌기만 취소한다(선택 유지, AC-248).
+            return;
+        }
+
+        if (_isHandMode)
+        {
+            EndHand(); // 손 도구 중 Esc는 손 도구만 끈다(선택 유지, AC-263 (a)).
+            return;
+        }
+
+        if (ZoomTool.IsActive)
+        {
+            ZoomTool.Cancel(); // 구역 확대 중 Esc는 구역 확대만 취소한다(선택 유지, AC-165). 저장 중에도 보기 기능이라 취소된다.
+            return;
+        }
+
         if (IsSaving)
         {
             return;
@@ -447,7 +508,7 @@ public sealed partial class DrawingViewModel : ObservableObject
         }
     }
 
-    public void RequestStatus(string message) => StatusRequested?.Invoke(this, message);
+    public void RequestStatus(LocalizedText message) => StatusRequested?.Invoke(this, message);
 
     public IReadOnlyList<FontReportRow> FontReport() => _fonts.Report(Model);
 
@@ -456,6 +517,11 @@ public sealed partial class DrawingViewModel : ObservableObject
     /// <summary>선택 삭제(AC-89). 확인 대화상자 없음(실행 취소 가능).</summary>
     public bool DeleteSelection()
     {
+        if (IsDragMoving)
+        {
+            return false; // 끌기 중에는 Esc만 받는다.
+        }
+
         if (!IsEditAllowed)
         {
             NotifyEditBlocked();
@@ -465,8 +531,10 @@ public sealed partial class DrawingViewModel : ObservableObject
         var (targets, _) = EditController.SplitTargets(Model, Session.Selection.Handles);
         if (targets.Count == 0)
         {
-            return false;
+            return false; // 시작되지 못한 명령은 손 도구를 끄지 않는다.
         }
+
+        EndHand(); // 다른 편집 명령 시작: 손 도구를 끄고 평소 규칙대로 진행(AC-265).
 
         var result = Session.Stack.Execute(new DeleteCommand(targets));
         if (!result.IsSuccess)
@@ -475,12 +543,17 @@ public sealed partial class DrawingViewModel : ObservableObject
         }
 
         Session.Selection.Clear();
-        RequestStatus(Strings.Format("status.deleted", ("n", targets.Count)));
+        RequestStatus(LocalizedText.Of("status.deleted", ("n", targets.Count)));
         return true;
     }
 
     public bool Undo()
     {
+        if (IsDragMoving)
+        {
+            return false; // 끌기 중에는 Esc만 받는다.
+        }
+
         if (!IsEditAllowed)
         {
             NotifyEditBlocked();
@@ -493,6 +566,11 @@ public sealed partial class DrawingViewModel : ObservableObject
 
     public bool Redo()
     {
+        if (IsDragMoving)
+        {
+            return false; // 끌기 중에는 Esc만 받는다.
+        }
+
         if (!IsEditAllowed)
         {
             NotifyEditBlocked();
@@ -559,8 +637,10 @@ public sealed partial class DrawingViewModel : ObservableObject
         var (targets, _) = EditController.SplitTargets(Model, Session.Selection.Handles);
         if (targets.Count == 0)
         {
-            return false;
+            return false; // 시작되지 못한 명령은 손 도구를 끄지 않는다.
         }
+
+        EndHand(); // 다른 편집 명령 시작: 손 도구를 끄고 평소 규칙대로 진행(AC-265).
 
         var result = Session.Stack.Execute(new ChangeLayerCommand(targets, layer));
         if (!result.IsSuccess)
@@ -568,7 +648,7 @@ public sealed partial class DrawingViewModel : ObservableObject
             return false;
         }
 
-        RequestStatus(Strings.Format("status.layerChanged", ("n", result.Handles.Count), ("layer", Model.Layers.TryGetValue(layer, out var l) ? l.Name : layer)));
+        RequestStatus(LocalizedText.Of("status.layerChanged", ("n", result.Handles.Count), ("layer", Model.Layers.TryGetValue(layer, out var l) ? l.Name : layer)));
         return true;
     }
 
@@ -597,6 +677,11 @@ public sealed partial class DrawingViewModel : ObservableObject
     /// <summary>선택 한 개가 문자일 때만 수정 요청(F2).</summary>
     public bool RequestTextEdit()
     {
+        if (IsDragMoving)
+        {
+            return false; // 끌기 중에는 Esc만 받는다.
+        }
+
         if (!IsEditAllowed)
         {
             NotifyEditBlocked();

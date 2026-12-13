@@ -222,10 +222,6 @@ internal sealed class FakeDialogs : IDialogService
 
     public Func<SaveVersionViewModel, SaveVersionAction> OnSaveVersion { get; set; } = m => m.IsOverwriteVariant ? SaveVersionAction.Overwrite : SaveVersionAction.Overwrite;
 
-    public List<TextEditViewModel> TextEdits { get; } = [];
-
-    public Func<TextEditViewModel, bool> OnTextEdit { get; set; } = _ => false;
-
     public List<LayerPickerViewModel> LayerPickers { get; } = [];
 
     public Func<LayerPickerViewModel, string?> OnPickLayer { get; set; } = _ => null;
@@ -257,14 +253,6 @@ internal sealed class FakeDialogs : IDialogService
         return Task.FromResult(a);
     }
 
-    public Task<bool> ShowTextEditAsync(TextEditViewModel model)
-    {
-        TextEdits.Add(model);
-        var ok = OnTextEdit(model);
-        model.Accepted = ok;
-        return Task.FromResult(ok);
-    }
-
     public Task<string?> PickLayerAsync(LayerPickerViewModel model)
     {
         LayerPickers.Add(model);
@@ -282,6 +270,28 @@ internal sealed class FakeDialogs : IDialogService
 
         model.Accepted = ok;
         return Task.FromResult(ok);
+    }
+
+    public List<StyleDialogViewModel> Styles { get; } = [];
+
+    /// <summary>색·선종류 창 시험 동작: 모델을 채우고 <c>TryApply()</c>를 부른다. 기본은 취소.</summary>
+    public Func<StyleDialogViewModel, bool> OnStyle { get; set; } = _ => false;
+
+    public Task<bool> ShowStyleAsync(StyleDialogViewModel model)
+    {
+        Styles.Add(model);
+        return Task.FromResult(OnStyle(model));
+    }
+
+    public List<AddTextViewModel> AddTexts { get; } = [];
+
+    /// <summary>문자 추가 입력 창 시험 동작: 모델을 채우고 <c>TryConfirm()</c>을 부른다. 기본은 취소.</summary>
+    public Func<AddTextViewModel, bool> OnAddText { get; set; } = _ => false;
+
+    public Task<bool> ShowAddTextAsync(AddTextViewModel model)
+    {
+        AddTexts.Add(model);
+        return Task.FromResult(OnAddText(model));
     }
 
     public Task ShowHelpAsync(HelpViewModel model)
@@ -314,7 +324,13 @@ internal sealed class FakeFileDialog : IFileDialogService
         return Task.FromResult(NextSave);
     }
 
-    public Task<string?> PickSaveCsvAsync(string suggestedFileName) => Task.FromResult(NextCsv);
+    public string? LastSuggestedCsv { get; private set; }
+
+    public Task<string?> PickSaveCsvAsync(string suggestedFileName)
+    {
+        LastSuggestedCsv = suggestedFileName;
+        return Task.FromResult(NextCsv);
+    }
 }
 
 internal sealed class FakeFolderOpener : IFolderOpener
@@ -372,21 +388,36 @@ internal sealed class Harness : IDisposable
     public MainWindow Window { get; private set; } = null!;
 
     /// <summary>창을 만들기 전에 설정 폴더에 파일을 미리 둘 수 있다.</summary>
-    public static Harness Create(Action<AppPaths>? beforeStart = null, Action<Harness>? configure = null, bool show = true)
+    /// <param name="language">시작 언어("ko"/"en"). null이면 설정 파일에 언어를 쓰지 않고 OS 표시 언어(<paramref name="uiCulture"/>) 규칙을 따른다.</param>
+    /// <param name="uiCulture">주입할 OS 표시 언어. 기본은 한국어(ko-KR)라 기존 시험은 한국어 기본으로 돈다(프로세스 문화권은 건드리지 않는다).</param>
+    public static Harness Create(Action<AppPaths>? beforeStart = null, Action<Harness>? configure = null, bool show = true, string? language = null, string uiCulture = "ko-KR")
     {
         var root = Path.Combine(Path.GetTempPath(), "idp-desktop-tests-" + Guid.NewGuid().ToString("N"));
-        var h = new Harness(root);
+        var h = new Harness(root) { UiCulture = new System.Globalization.CultureInfo(uiCulture) };
         Directory.CreateDirectory(h.Paths.SettingsDirectory);
         beforeStart?.Invoke(h.Paths);
+        if (language is not null)
+        {
+            var store = new JsonSettingsStore(h.Paths.SettingsFile, Serilog.Core.Logger.None);
+            store.Save(store.Load() with { Language = language });
+        }
+
         configure?.Invoke(h);
         h.Start(show);
         return h;
     }
 
+    public System.Globalization.CultureInfo UiCulture { get; private set; } = new("ko-KR");
+
+    private LocalizationService? _localization;
+
+    public LocalizationService Localization => _localization!;
+
     public void Start(bool show = true)
     {
         Services = AppComposition.Build(Paths, s =>
         {
+            s.AddSingleton(new UiCulture(UiCulture));
             s.AddSingleton<IDrawingFileService>(Files);
             s.AddSingleton<IDialogService>(Dialogs);
             s.AddSingleton<IFileDialogService>(FileDialog);
@@ -395,6 +426,7 @@ internal sealed class Harness : IDisposable
             s.AddSingleton<IMemoryBudget>(Budget);
         });
         Vm = Services.GetRequiredService<MainWindowViewModel>();
+        _localization = Services.GetRequiredService<LocalizationService>();
         Window = new MainWindow(Vm);
         Services.GetRequiredService<MainWindowAccessor>().Window = Window;
         if (show)
@@ -452,6 +484,9 @@ internal sealed class Harness : IDisposable
 
     public void Dispose()
     {
+        // 언어를 바꾼 시험이 다른 시험에 새지 않게 한국어로 되돌린다.
+        _ = _localization?.Set(AppLanguage.Ko);
+
         Window.ForceClose();
         Services.Dispose();
         try

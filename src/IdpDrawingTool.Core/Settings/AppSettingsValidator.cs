@@ -24,8 +24,8 @@ public static class AppSettingsValidator
         var c = settings.Compare ?? d.Compare;
         return settings with
         {
-            FontMappings = (settings.FontMappings ?? []).Where(IsValidMapping).ToArray(),
-            DefaultFont = IsValidFamily(settings.DefaultFont) ? settings.DefaultFont : d.DefaultFont,
+            FontMappings = (settings.FontMappings ?? []).Where(IsValidMapping).Select(NormalizeMapping).ToArray(),
+            DefaultFont = AppSettings.IsBundledFont(settings.DefaultFont) ? AppSettings.DefaultFontName : IsValidFamily(settings.DefaultFont) ? settings.DefaultFont : d.DefaultFont,
             Background = Enum.IsDefined(settings.Background) ? settings.Background : d.Background,
             Compare = new CompareDefaults
             {
@@ -41,10 +41,14 @@ public static class AppSettingsValidator
                 DiffListPanel = Panel(w.DiffListPanel, AppSettings.DefaultDiffListPanelWidth, 320, 560),
             },
             LogLevel = AllowedLogLevels.Contains(settings.LogLevel) ? settings.LogLevel : d.LogLevel,
+            Language = AppSettings.NormalizeLanguage(settings.Language),
         };
     }
 
     public static bool IsValidTolerance(double value) => double.IsFinite(value) && value > 0 && value <= AppSettings.MaxTolerance;
+
+    private static FontMapping NormalizeMapping(FontMapping m) =>
+        AppSettings.IsBundledFont(m.ReplacementFamily) ? m with { ReplacementFamily = AppSettings.DefaultFontName } : m;
 
     private static bool IsValidMapping(FontMapping? m) =>
         m is not null && !string.IsNullOrWhiteSpace(m.OriginalName) && IsValidFamily(m.ReplacementFamily);

@@ -86,9 +86,33 @@ internal static class ModelMapper
 
         var modelSpace = MapEntities(document.ModelSpace.Entities, skipped, ref unread, count: true, ct);
         progress?.Report(new ProgressInfo(ProgressStage.Convert, 1.0));
-        var model = new DrawingModel(drawingHeader, layers, modelSpace, blocks, layouts, styles);
+        var model = new DrawingModel(drawingHeader, layers, modelSpace, blocks, layouts, styles)
+        {
+            CurrentTextStyleName = ReadCurrentTextStyleName(document, styles),
+            Linetypes = [.. document.LineTypes.Select(l => l.Name).Where(n => !IsBuiltInLinetype(n))],
+        };
         return new MappedDocument(model, skipped, xrefs.Distinct(StringComparer.OrdinalIgnoreCase).ToList(), unread, fonts);
     }
+
+    /// <summary>헤더의 현재 문자 스타일 이름(F-31, architecture 5.11.3). 읽기 실패·목록에 없는 이름이면 null. 앱은 이 값을 쓰지 않는다(읽기 전용).</summary>
+    private static string? ReadCurrentTextStyleName(CadDocument document, List<TextStyle> styles)
+    {
+        try
+        {
+            var name = document.Header.CurrentTextStyleName;
+            return !string.IsNullOrWhiteSpace(name) && styles.Any(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)) ? name : null;
+        }
+        catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException or NullReferenceException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>기본 세 가지(ByLayer·ByBlock·Continuous)는 <c>DrawingModel.Linetypes</c>에 넣지 않는다(architecture 5.4.1).</summary>
+    private static bool IsBuiltInLinetype(string name) =>
+        string.Equals(name, "ByLayer", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(name, "ByBlock", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(name, "Continuous", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>블록 레코드 하나를 Core 블록 정의로(저장 뒤 새로 생긴 익명 치수 블록을 Core 에 알릴 때).</summary>
     internal static BlockDefinition MapBlock(Tbl.BlockRecord record)

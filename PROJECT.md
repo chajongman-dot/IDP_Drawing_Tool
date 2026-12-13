@@ -7,8 +7,7 @@
 ZWCAD 없이 Windows PC에서 DWG 도면을 열어 보고, 두 도면의 차이를 비교하고, 간단한 2D 편집 후 ZWCAD에서 열 수 있는 DWG로 저장하는 데스크톱 독립 앱.
 
 ## 2. 현재 단계
-구현 완료·QA·코드 리뷰(r2 차단 0) 완료, PR 대기(auto dev). 사람 확인 항목 대기(ZWCAD 2024 열림·핸들 유지, Windows 실제 창, 기준 PC 성능). 버전 0.1.0(미릴리스). 상세는 docs/status.md, docs/handoff.md 8절
-
+구현·QA·코드 리뷰 완료, push·PR 대기(auto dev). 0.1.0(PR #1), 편집 도구 막대(`feature/edit-toolbar`), 새 편집 기능 5종(`feature/more-edit-tools`, 0.2.0), 화면 언어 한국어/English(`feature/i18n-language`, F-40, 0.3.0), 문자 추가·수정(`feature/add-text`, F-31, 0.4.0), 손 도구(`feature/hand-pan`, F-42, AC-257~282, 0.5.0, 편집 막대 16단추)가 이 순서로 쌓여 있다. 끌어서 이동(F-41, AC-243~256)도 이 브랜치에 포함(선택 객체를 끌어 이동, 이동 명령 재사용). 자동 시험 1127개 통과(Mac, Core 461 + Dwg 148 + Desktop 518), 린트·빌드 경고 0. 문자 추가·수정 AC-199~242 중 AC-222(ZWCAD 표시)는 사람 확인, AC-227(성능)은 미측정. 끌어서 이동은 끌기 화면·커서 모양, 성능(10,000개 1초, 미리보기 100ms) 미측정, Q-33(선택 안 된 객체를 바로 끄는 방식) 사람 결정 대기. 사람 확인 항목 대기(ZWCAD 2024 열림·핸들 유지·새 기능 결과, 문자 추가 H5-1~3, 수정 모드 화면·F2 선택 없음 동작·위치 변경 요구 여부, Windows 실제 창, 기준 PC 성능, 화면 언어 Windows 5항목·영어 번역 품질). 버전 0.5.0(미릴리스). 손 도구 사람 확인은 docs/handoff.md 8.7절(Q-34 등). 상세는 docs/status.md, docs/handoff.md 8절
 ## 3. 기술 스택
 (architecture 2절 결정. 패키지 버전 원본은 `Directory.Packages.props`, SDK는 `global.json`)
 | 영역 | 선택 | 버전 |
@@ -45,7 +44,9 @@ ZWCAD 없이 Windows PC에서 DWG 도면을 열어 보고, 두 도면의 차이�
 | 제품 소개·지원 범위·빌드 | README.md |
 | 릴리스 변경 기록 | CHANGELOG.md |
 | 오픈소스 라이선스 고지 | THIRD-PARTY-NOTICES.md |
-| PR 본문 초안 | docs/reviews/pr-body-feature-requirements.md |
+| PR 본문 초안 | docs/reviews/pr-body-feature-requirements.md (0.1.0), docs/reviews/pr-body-feature-more-edit-tools.md (0.2.0), docs/reviews/pr-body-feature-i18n-language.md (0.3.0) |
+| 새 편집 기능 시험 결과 (AC-121~176) | docs/test-results-more-edit-tools.md |
+| 화면 언어 시험 결과 (AC-177~198), Windows 확인 절차서 | docs/test-results-i18n-language.md, docs/spikes/human-check-i18n.md |
 | 보안·데이터 규칙 | docs/security-rules.md |
 | 코딩 규칙, 금지 사항 | AGENTS.md |
 

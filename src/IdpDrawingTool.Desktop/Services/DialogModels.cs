@@ -24,14 +24,6 @@ public sealed record MessageDialogModel(
 {
     public string? LogHint => ShowLogHint ? Strings.Get("common.logHint") : null;
 
-    public string IconGlyph => Icon switch
-    {
-        MessageIcon.Error => Strings.Get("icon.error"),
-        MessageIcon.Warning => Strings.Get("icon.warning"),
-        MessageIcon.Info => Strings.Get("icon.info"),
-        _ => string.Empty,
-    };
-
     public string LogFolderText => Strings.Get("btn.openLogFolder");
 }
 
@@ -191,14 +183,17 @@ public interface IDialogService
     /// <summary>저장 형식 선택(S-7 b). 취소면 <see cref="SaveVersionViewModel.Action"/>이 Cancel이다.</summary>
     Task<SaveVersionAction> ShowSaveVersionAsync(SaveVersionViewModel model);
 
-    /// <summary>문자 내용 수정(S-10). 확인이면 true.</summary>
-    Task<bool> ShowTextEditAsync(TextEditViewModel model);
-
     /// <summary>설정(S-8). <c>[확인]</c>이면 true(검증 통과 상태).</summary>
     Task<bool> ShowSettingsAsync(SettingsViewModel model);
 
     /// <summary>레이어 고르기. 취소면 null.</summary>
     Task<string?> PickLayerAsync(LayerPickerViewModel model);
+
+    /// <summary>색·선종류(S-12). [적용]으로 명령이 성공했으면 true(<see cref="StyleDialogViewModel.Applied"/>).</summary>
+    Task<bool> ShowStyleAsync(StyleDialogViewModel model);
+
+    /// <summary>문자 추가·수정 입력 창(S-13, F-31). [확인]으로 설정이 확정되면 true(추가는 <see cref="AddTextViewModel.Draft"/>, 수정은 <see cref="AddTextViewModel.Change"/>).</summary>
+    Task<bool> ShowAddTextAsync(AddTextViewModel model);
 
     /// <summary>도움말·단축키·정보(S-11).</summary>
     Task ShowHelpAsync(HelpViewModel model);

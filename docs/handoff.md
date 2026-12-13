@@ -1,11 +1,11 @@
 # 회사 PC 이어받기
 
-회사에서는 이 저장소를 Bitbucket으로 옮겨 계속 개발한다. 회사 CI는 Jenkins/Bamboo, 패키지는 사내 미러를 쓴다. (devops가 최신으로 유지. 최종 갱신 2026-12-13, 버전 0.1.0, devops 2차)
+회사에서는 이 저장소를 Bitbucket으로 옮겨 계속 개발한다. 회사 CI는 Jenkins/Bamboo, 패키지는 사내 미러를 쓴다. (devops가 최신으로 유지. 최종 갱신 2026-12-14, 버전 0.5.0, devops 2차, 브랜치 `feature/hand-pan`)
 
 이 앱은 **데스크톱 독립 앱**이다. 서버·DB·로그인·API가 없으므로 Docker, 마이그레이션, `/health`, 계약 테스트, E2E 단계가 없다. 사내 정보(회사 이름, URL, 계정, 사내 경로)는 이 저장소에 쓰지 않고 자리표시자 `<사내값>`으로 둔다.
 
 ## 0. 먼저 알아 둘 것 (정직한 현황)
-- 자동 시험 540개(Core 254, Dwg 101, Desktop 185)와 린트·빌드는 **Mac에서만** 실행했다.
+- 자동 시험 929개(Core 377, Dwg 138, Desktop 414; 0.2.0 때 852개, 0.1.0 때 540개)와 린트·빌드는 **Mac에서만** 실행했다. 0.2.0의 AC별 결과는 `docs/test-results-more-edit-tools.md`, 0.3.0(화면 언어)은 `docs/test-results-i18n-language.md`.
 - **한 번도 실행되지 않은 것**: `scripts/*.ps1` 전부, `.github/workflows/ci.yml`(GitHub Actions), `ci/Jenkinsfile`. 문법·동작은 `.sh`와 같게 짠 것이고 실제 Windows·CI 서버에서 처음 돌릴 때 고칠 곳이 나올 수 있다.
 - **사람이 확인하지 못한 것**: ZWCAD 2024에서 이 앱이 저장한 DWG가 열리는지, ZWCAD 개정본에서 핸들이 유지되는지, Windows 실제 창 동작, 기준 PC 성능. 8절에 표로 모았다.
 - 코드 서명, 번들 한글 글꼴은 미정이다(9절).
@@ -17,7 +17,8 @@ cd <저장소>.git
 git push --mirror <Bitbucket 저장소 URL>
 ```
 - 이전 후: main 브랜치 보호, PR 기본 설명에 `docs/templates/pr-template.md` 내용 등록
-- 이후 PR은 Bitbucket 웹 화면에서 만든다. 팀장 지침의 `gh pr create`/`gh pr review`는 쓰지 못하므로, PR 본문은 `docs/templates/pr-template.md` 형식(이번 PR 초안: `docs/reviews/pr-body-feature-requirements.md`)을 붙여 넣고, 리뷰 기록은 `docs/reviews/<브랜치>-r<회차>.md`로 남긴다. 머지·승인은 사람이 한다.
+- 이후 PR은 Bitbucket 웹 화면에서 만든다. 팀장 지침의 `gh pr create`/`gh pr review`는 쓰지 못하므로, PR 본문은 `docs/templates/pr-template.md` 형식(PR 초안: 0.1.0 `docs/reviews/pr-body-feature-requirements.md`, 0.2.0 `docs/reviews/pr-body-feature-more-edit-tools.md`, 0.3.0 `docs/reviews/pr-body-feature-i18n-language.md`)을 붙여 넣고, 리뷰 기록은 `docs/reviews/<브랜치>-r<회차>.md`로 남긴다. 머지·승인은 사람이 한다.
+- **브랜치 머지 순서**: PR #1(`feature/requirements`, 0.1.0) → `feature/edit-toolbar`(편집 도구 막대) → `feature/more-edit-tools`(0.2.0) → `feature/i18n-language`(0.3.0). 뒤 브랜치는 앞 브랜치 위에 쌓여 있어, 앞이 머지되기 전에 `main` 기준으로 PR을 만들면 앞 변경이 함께 보인다. 쌓인 PR이면 기준 브랜치를 바로 앞 브랜치로 둔다.
 - `.claude/`(에이전트·스킬)는 git에서 제외되어 있어 이전되지 않는다. `AGENTS.md`가 안내하는 스택 규칙 파일(`.claude/skills/*/SKILL.md`)이 필요하면 팀 저장소(sw_agent_team)의 `.claude/skills/`를 회사 PC의 프로젝트 폴더에 직접 복사한다(커밋하지 않는다).
 
 ## 2. 개발 환경과 패키지 미러 (사내 주소는 저장소에 쓰지 않는다)
@@ -101,6 +102,10 @@ git push --mirror <Bitbucket 저장소 URL>
 | 7 | **실제 ZWCAD 파일에서 정상 저장이 `SaveFailed`가 되지 않는지** (재읽기 객체 수 비교 오탐, 리뷰 Q4) | Wipeout·OLE·프록시 등이 든 가상 도면(FX-UNSUP-ZW)을 열어 편집 없이 저장해 본다. 미지원 객체 집계(Wipeout·실제 OLE·프록시)도 같이 확인 | 객체 수 비교에서 읽되 쓰지 못하는 종류 제외 |
 | 8 | 회사 도면 열기 성공률 (M-8, 지표 1) | 형식별 시도 수·성공 수·실패 ErrorCode 수·읽기 전용 건수만 기록, 95% 이상이 기준 | |
 | 9 | ZWCAD와 화면 눈 비교 (M-6) | FX-BASIC-ZW 등을 ZWCAD와 앱에 같은 범위로 띄워 비교(한글 □·? 없음, ACI 색 원표 일치) | |
+| 9a | **새 편집 기능 ZWCAD 확인 (H4-1·2·4·5·6)**: 3점 호·270° 호 모양, 전 종류 회전 모양과 치수 문자 방향, 색·선종류·해치 경계, 연관 해치 회전(연관 끊김), 치수 `*D` 블록 따름 표시 | `docs/spikes/human-check-sp7-sp10.md`, 파일 `spikes/out/human/H4-new-tools/` | 해당 종류를 회전·색선종류 대상에서 제외(치수 제외 문구와 설정 상수 `StyleSupportsDimension` 준비됨) |
+| 9b | 원 그리기 ZWCAD 확인 (N-M06): 별도 H4 파일이 없어 기존 편집 반영본(M-1)에 앱에서 원 1개를 추가해 저장한 파일이 ZWCAD 2024에서 열리고 원 위치·레이어가 맞는지 | `docs/test-results-more-edit-tools.md` | 원 그리기 저장 경로 재검토 |
+| 9c | **S-12 색·선종류 창 실화면 확인**: 시안(`docs/ui-mockups/S-12-style-dialog.html`)과 모양 대조, 트루컬러·치수 안내·선종류 안내·색·선종류 오류가 모두 보이는 최악 조합에서 [적용] 단추가 잘리지 않는지(코드 리뷰 r2 Q1, 창 최대 높이 580·스크롤 없음), 팔레트 팝업 방향키, 키보드 포커스 순서 | `docs/reviews/feature-more-edit-tools-r2.md` Q1 | 창에 스크롤 추가 또는 안내 접기 |
+| 9d | **저장 전 복사본을 다시 복사하는 경우(알려진 한계 P1)**: 해치·스플라인을 복사하고 저장하기 전에 그 복사본을 또 복사하면 두 번째 복사본이 해치 무늬선·시드점, 스플라인 접선을 잃을 수 있다(회전 여부와 무관, 이 브랜치 이전부터 있던 한계). 화면은 정상이고 저장된 DWG만 달라질 수 있어, 해치·스플라인은 복사본을 저장한 뒤에 다시 복사하는 것이 안전하다 | `docs/reviews/feature-more-edit-tools-r2.md` P1 | `ChangeApplier`에서 복사본 생성을 추가·핸들 등록과 교차 실행하도록 수정(후속 작업) |
 
 ### 8.2 다음: Windows 실제 창 (Windows PC, zip을 풀어 실행)
 | # | 항목 | 비고 |
@@ -137,6 +142,83 @@ git push --mirror <Bitbucket 저장소 URL>
 | 31 | CI Windows 러너에서 `test.ps1` 실행(`WindowsOnly` 시험 포함), Mac 시험과 결과가 같은지 | 4.1절 |
 | 32 | 시험 Trait와 requirements AC 번호 표본 대조(리뷰 Q3), architecture 변경(ErrorCode 6개 등)은 반영됨(`docs/architecture.md` 17절) | |
 
+### 8.5 화면 언어(F-40, 0.3.0) 사람 확인 — 이 절이 원본이다
+이 기능은 auto dev로 진행되어 아래가 전부 사람 확인 전이다. status·test-plan·PR 본문·`docs/test-results-i18n-language.md`에는 요약과 이 절 링크만 둔다. 시험 ID L-M은 `docs/test-plan.md` 1.8.4절. **Windows 확인 5항목(33~37번)의 절차서·합격 기준·결과 기입란은 `docs/spikes/human-check-i18n.md`.**
+
+#### 8.5.1 Windows PC에서 확인 (L-M01~L-M05)
+| # | 항목 | 시험 ID | 기준 | 실패하면 |
+|---|---|---|---|---|
+| 33 | 언어 전환 시간: S-4 선 2만 개, S-6 차이 1,000건에서 p95 | L-M01 (AC-178) | 1초 이하. Mac 실측 20~106ms는 참고 | 갱신 범위 축소(큰 도면에서는 `DrawingViewModel`·레이어 항목 통지 범위 재검토, 리뷰 N3) |
+| 34 | 한↔영 10왕복 뒤 메모리 증가 | L-M02 (AC-178) | 1MB 이하(Mac은 GC 잡음 ±2~4MB라 판정 못 함) | 통지 대상 해제(`LanguageNotifier`) 점검 |
+| 35 | 실제 글꼴(Segoe UI·맑은 고딕)에서 사전의 비ASCII 기호 24종 글리프, 한↔영 줄 높이 점프 | L-M03 (AC-191) | 두부 글자·□·? 0, 줄 높이 점프 없음 | 기호를 벡터 아이콘으로 교체(6종은 이미 교체) 또는 글꼴 목록 조정 |
+| 36 | 배율 100·150·200%와 최소 창 1024×680에서 두 언어의 모든 화면 잘림·겹침·스크롤 | L-M04 (AC-177·192) | `artifacts/i18n-screenshots/`(자동 시험이 만든 한·영 12화면 스크린샷)와 대조해 새 잘림 없음. **영어 대화상자 S-7·S-9·S-10·S-12는 자동 시험이 없으므로 여기서 직접 열어 본다**(아래 40번) | 해당 화면 길이 예산·고정 폭 보정 |
+| 37 | 열린 메뉴·툴팁의 전환 깜빡임, 전환 직후 내레이터의 이름 재낭독 | L-M05 (AC-178·180·190) | 깜빡임이 거슬리지 않음 | 열린 팝업 닫고 전환 |
+
+#### 8.5.2 그 밖의 사람 확인 (L-M06~L-M08, 번역·환경)
+| # | 항목 | 시험 ID | 비고 |
+|---|---|---|---|
+| 38 | **영어 번역 품질**: 용어표(`docs/ui-guide.md` 11.7)와 일치, 어색한 문구. 영어 사용자 시나리오 1회(열기 → 편집 → 비교 → CSV) | L-M06 (AC-183·187) | 영어 가능한 사람. 번역은 AI가 썼다 |
+| 38a | **번역이 불확실하다고 표시된 14키**(`src/IdpDrawingTool.Desktop/Resources/Strings.en.axaml` 맨 위 주석): `s9.note`, `save.version.defaultNote`, `prompt.rotateAngle`, `prompt.circleRadius`, `btn.closeAndReopen`(Reopen), `btn.discardContinue`(Discard), `btn.compareWithoutSave`(Don't Save), `btn.saveThenCompare`(Save+Compare), `status.decimals`, `s6.positionNone`, `diff.prop.LayerOn`(Visibility), `label.font.default`, `dlg.style.current.more`, `prop.ratio` | L-M06 | 먼저 이 14개만 보면 된다 |
+| 39 | OS 표시 언어가 한국어/영어인 Windows에서 첫 실행 언어(설정 파일 삭제 후) | L-M07 (AC-182) | PC 2대 또는 표시 언어 변경. 규칙: `ko`·`ko-KR` → 한국어, 그 밖 → English |
+| 39a | 영어로 내보낸 CSV를 엑셀에서 열기: 한글 레이어 이름·머리글이 깨지지 않음(UTF-8 BOM) | L-M08 (AC-194) | |
+
+#### 8.5.3 자동 시험이 덮지 못해 사람으로 넘긴 것 (QA "통과(공백)" 5건, `docs/test-results-i18n-language.md` 4절)
+| # | 항목 | 관련 AC | 상태 |
+|---|---|---|---|
+| 40 | **영어 대화상자 S-7(저장 버전)·S-9·S-10·S-12(색·선종류) 화면**: 1024×680에서 잘림·겹침 없는지, 이동·복사·회전·원·호 값 입력, 글꼴 대체 현황, 비교 설정 대화상자를 영어로 띄워 문구 확인 | AC-179·192 | 자동 시험 없음(키 존재만 확인). 리뷰 r1 R4: 위험 중간 |
+| 41 | 모달 대화상자가 열려 있을 때 주 창 입력이 실제로 막히는지, 모달 중 전환 | AC-185 | 소유 관계만 시험함(플랫폼 계약). 위험 낮음 |
+| 42 | 기존 메뉴 액세스 키(`Alt+F` 등) 동작 불변 | AC-189 | 자동 시험 없음. Space/Enter로 언어 변경은 리뷰 r1 처리 때 시험이 추가되었다(`docs/auto-dev-log.md` 18:19 행, 929개에 포함) |
+| 43 | 저장 불가 상태·배치(종이 공간) 탭에서 언어 전환과 사유 문구 | AC-197 | 저장 불가 상태 제목은 리뷰 뒤 시험 추가. 배치 탭은 자동 시험 없음 |
+
+#### 8.5.4 결정·호환·알려진 한계
+| # | 항목 | 내용 |
+|---|---|---|
+| 44 | **큰 도면에서 전환 지연** (리뷰 N3) | `ViewModelBase`가 `DrawingViewModel`·`LayerItemViewModel`·`FilterChoice`까지 넓어져 한 번의 통지로 레이어 수천 개가 다시 읽힌다. 33번 측정에 큰 도면(레이어 수천 개)을 포함해 확인 |
+| 45 | **CSV 기본 파일 이름 형식 변경** (코드로 확인) | 이전 `<A>-<B>-diff.csv`에서 `<접두어>_<A>_<B>_<yyyyMMdd-HHmm>.csv`로 바뀌었다. 접두어는 한국어 `비교`, 영어 `compare`이고 A·B 부분은 파일 이름 그대로다. 이 파일 이름을 읽어 자동 처리하는 사내 스크립트·규칙이 있으면 영향받는다(이 저장소에는 없음). 사용자는 저장 대화상자에서 이름을 바꿀 수 있다 |
+| 46 | **CSV 머리글·비교 종류 이름이 선택 언어를 따름** (기본 방침 `[가정]`) | 언어가 다른 CSV를 자동 처리해야 하면 영어 고정 선택지가 필요하다(`docs/architecture.md` 5.10.3). 한국어 CSV는 기존과 바이트 동일(시험 확인) |
+| 47 | **`settings.json` 호환(`AppSettings.DefaultFontName`)** | 기본값이 `"bundled"`로 바뀌었다. 옛 값이 저장된 `settings.json`은 `IsBundledFont`·검증기·`FontResolver.Concrete`가 인정한다(리뷰 r1 확인). 새 키 `Language`는 `ko`·`en`만 인정하고 다른 값은 오류 없이 무시해 OS 언어 규칙을 따른다. 설정 쓰기가 실패하면 선택은 유지되고 알림 띠만 뜬다 |
+| 48 | **R3 중복 키 12쌍 보류** | `entity.kind.*`와 `label.entityKind.*`가 같은 값으로 중복(`Strings.axaml`, 영어 사전도 동일). `entity.kind.*`는 `LocalizedDiffTextFormatter`에서만 쓴다. 한쪽만 번역이 바뀔 위험이 있어 나중에 `label.entityKind.*`로 통일하고 키 집합 시험을 줄일 것(번역 변경 금지 규칙 때문에 이번 범위 밖) |
+| 49 | **"다음에 열 때부터 새 언어"인 일회성 목록** | 오류·확인·값 입력·진행 같은 일회성 모달은 이미 열린 것은 그대로 두고 다음에 열 때 새 언어다. 설정(S-8)이 열린 채 바뀌는 것은 설정 창뿐이다. 이미 표시 중인 알림 띠·상태 안내는 새 언어로 다시 그려진다(AC-180, 리뷰 R1로 스타일 적용 상태 안내까지 수정). 열린 일회성 모달 전체 목록은 `docs/ui-guide.md` 4.0.2절 "모달 중" 항목과 코드 확인이 필요하며 이 문서에서 전수 확인하지 못함 |
+| 50 | 영어 번역은 AI가 작성, 사용자 매뉴얼 영어판은 이번 범위 제외, 영어 앱 이름 임시 `Drawing Tool` | 38번과 같이 검토 |
+| 51 | S-6 도구 모음의 영어 단축 별칭(`Previous`/`Next`/`Close` 등)을 쓰는 것이 AC-173과 충돌하는지 | 스파이크 SP-12의 열린 질문(`docs/spikes/results-sp11-sp12.md`). 최종 채택 내용은 `docs/ui-guide.md` 11.7절을 따르며, 실제 Windows 화면에서 확인한 적은 없다 |
+
+### 8.6 문자 추가·수정(F-31)·끌어서 이동(F-41), 0.4.0 사람 확인 — 이 절이 원본이다
+이 절은 0.4.0의 두 기능(문자 추가·수정, 끌어서 이동)을 함께 다룬다. auto dev로 진행되어 아래가 전부 사람 확인 전이다. 근거는 `docs/auto-dev-log.md`(문자 추가·끌어서 이동 행), 설계 `docs/architecture.md` 5.11·5.12, 스파이크 `docs/spikes/results-sp13.md`. 확인은 가상 도면으로만 한다(위 공통 원칙). 번호는 8.5에 이어 50번부터(50~60 문자, 61~65 끌어서 이동).
+
+| # | 항목 | 절차·근거 | 실패하면 |
+|---|---|---|---|
+| 50 | **H5-1** 앱이 추가한 TEXT(수평·90°·45°)의 ZWCAD 2024 표시: 위치·높이·각도·색·레이어 (AC-222) | 앱에서 세 방향 문자를 넣고 저장한 DWG를 ZWCAD 2024에서 연다 | 삽입점·회전 저장 방식 재검토(architecture 5.11.2·5.11.4) |
+| 51 | **H5-2** SHX 한글 스타일(`simplex.shx` + BigFont `hanguldb.shx`)로 넣은 한글이 ZWCAD에서 보이는지 | 한글 문자를 SHX 스타일로 넣어 ZWCAD에서 연다. SHX가 한글을 담는지는 파일로 알 수 없다 | 한글 안내 문구 강화, TrueType 스타일 권장 |
+| 52 | **H5-3** `%%d`·`%%c`·`%%p`가 ZWCAD 화면에서 °·Ø·±로 바뀌는지 | 파일에는 입력 그대로 저장된다(`results-sp13.md` 발견 1). 바뀌어 보이면 AC-203 문구 재확인 | AC-203 문구·도움말 수정, 해석 규칙 결정 |
+| 53 | Windows 실제 창: 문자 추가·수정 입력 창(S-13) 모양, 한글 입력기로 내용 입력, 편집 도구 막대 15단추의 최소 창(1024×680) 스크롤 | 자동 시험은 Headless. 절차는 `docs/ui-guide.md` S-13·S-4 | 창 크기·배치 수정 |
+| 54 | 영어 번역(문자 추가 관련 키 24쌍) 품질 | `src/IdpDrawingTool.Desktop/Resources/Strings.en.axaml`의 문자 추가 항목 | 번역 수정 |
+| 55 | AC-227 성능 측정(기준 PC 4코어·8GB): 문자 추가 명령 처리 시간 | 8.3절(16번)과 같은 방법. 미측정 | 성능 기준 재검토 |
+| 56 | Q-32 가정 확인: 높이 기본 2.5·상한 1e6, 256자, 단축키 T, 정렬 왼쪽 아래 고정, 입력 중 실행 취소·삭제 비활성, 글꼴은 도면 문자 스타일 중 선택 | `docs/auto-dev-log.md`, `docs/requirements.md` Q-32 | 값만 바꾸면 됨(코드 상수) |
+| 57 | 시험 공백: 현재 스타일 읽기 실패 경우(FX-BAD) 미수행, 리뷰 참고 N1·N2 | `docs/reviews/feature-add-text-r1.md` | 시험 추가 |
+| 58 | **수정 모드 화면**: 선택한 TEXT를 F2 또는 더블클릭으로 열었을 때 S-13이 현재 값(내용·높이·글꼴·색·각도)을 채운 채 열리는지, 확정 뒤 실행 취소 한 단계로 되돌아가는지, MTEXT는 내용만 바뀌는지. 스크린샷 미확인 | 자동 시험은 Headless 기준. 절차는 `docs/ui-guide.md` S-13 | 수정 모드 화면·문구 재작업 |
+| 59 | **F2 선택 없음 동작**: 선택한 문자가 없을 때 F2가 추가 모드(T와 같음)로 열리는지(AC-233 가정) | `docs/reviews/feature-add-text-r2.md` R1 | 동작 규칙 수정 |
+| 60 | **위치 변경 요구 여부**: 수정 창에서 위치를 바꾸도록 요구할지(현재는 위치·레이어를 창에서 바꾸지 않음) | 사람 결정 | 요구 변경 시 pm 재호출, 문서 재승인 |
+| 61 | **끌어서 이동 화면**: 선택 객체를 끌 때 점선 미리보기, 명령 안내줄의 ΔX·ΔY, 선택 1000개 초과 외곽선 상자, 커서 모양(SizeAll)이 Windows에서 보이는지 (AC-245·AC-255·AC-254). 스크린샷 없음 | 자동 시험은 Headless라 화면 모양·커서를 보지 않음. 사용법은 `docs/user-guide.md` 5절 "끌어서 이동" | 미리보기·커서·안내 문구 수정 |
+| 62 | **Q-33 끌어서 이동 방식**: 선택되지 않은 객체를 바로 끌어 옮기는 방식을 원하는지(현재는 선택된 객체 위에서만 시작, 그 밖은 기존 창·교차 선택) | 사람 결정. 근거 `docs/requirements.md` F-41·Q-33 | 요구 변경 시 pm 재호출, 문서 재승인 |
+| 63 | **Windows 마우스·고배율 화면**: 4픽셀 시작 기준(AC-243·AC-244)과 끌기 중 Esc·마우스 캡처 상실 취소(AC-248)가 실제 마우스·배율에서 자연스러운지 | Windows 실제 창에서 선택 후 끌기 | 시작 기준·취소 동작 조정 |
+| 64 | **끌어서 이동 성능**: 10,000개 객체 이동 1초, 미리보기 100ms(AC-255 등). 미측정 | 8.3절(16번)과 같은 방법, 기준 PC 4코어·8GB | 성능 기준 재검토 |
+| 65 | **대형 도면 끌기 지연**: 큰 도면에서 끌기 중 마우스 이동 지연 실측 | 기준 PC에서 가상 대형 도면으로 측정 | 미리보기 간소화(외곽선 상자 기준 조정) 검토 |
+
+### 8.7 손 도구(F-42), 0.5.0 사람 확인 — 이 절이 원본이다
+이 절은 0.5.0의 손 도구 하나만 다룬다. auto dev로 진행되어 아래가 전부 사람 확인 전이다. 근거는 `docs/auto-dev-log.md`(손 도구 행), 설계 `docs/architecture.md` 5.13, 요구 `docs/requirements.md` F-42·Q-34, 시험 추적 `docs/test-plan.md` 1.10절, 코드 리뷰 `docs/reviews/feature-hand-pan-r1.md`. 확인은 가상 도면으로만 한다(공통 원칙). 번호는 8.6에 이어 66번부터.
+
+| # | 항목 | 절차·근거 | 실패하면 |
+|---|---|---|---|
+| 66 | **Q-34 S-6(비교 화면) 단추 필요 여부**: 현재 비교 화면에는 손 단추 없이 보기 메뉴와 H만 있다 | 사람 결정. 근거 `docs/requirements.md` Q-34, AC-257·AC-259 | 단추 추가 요구 시 pm 재호출, ui-guide·문서 재승인 |
+| 67 | **Q-34 읽기 전용·저장 중에서 손 도구가 켜지고 끌리는지**(AC-259) | 가상 읽기 전용 도면(AC-110~114 조건)으로 확인 | 활성 규칙 수정 |
+| 68 | **Q-34 끌기 중 Esc**: 지금까지 이동한 위치를 남기고 손 도구를 끄는지(AC-266) | 가상 도면에서 끌다가 Esc 후 화면 위치 확인 | 취소 규칙을 "원위치 복귀"로 바꾸면 요구 변경 |
+| 69 | **Q-34 재시작·도면 교체 시 꺼짐**: 켜짐 상태를 저장하지 않는다(`[가정]`) | 켠 채 앱 종료 후 다시 열어 단추·메뉴 상태 확인 | 저장 요구 시 설정 항목 추가(architecture 5.8) |
+| 70 | **커서 모양**: 켜짐 Hand, 끄는 중 SizeAll(AC-262). 열린·쥔 손 비트맵은 쓰지 않았다(`[가정]`) | Windows에서 켠 상태로 커서 확인. 문구·모양이 AC-262와 다르면 알린다 | 커서 리소스 추가(비트맵 제작) 검토 |
+| 71 | **Windows 실제 마우스·최소 창**: 끌기 시작 판정, 편집 막대 16단추의 최소 창(1024×680) 스크롤, 화면 스크린샷(미확인) | Windows 실제 창에서 `docs/ui-guide.md` S-4 절차 확인. 자동 시험은 Headless | 막대 높이·배치 수정 |
+
+- 자동 시험이 덮지 못한 항목은 `docs/test-plan.md` 1.10절 표를 따른다. 미시험 AC 268·279·280, 미측정 AC 277(성능: 5만 객체 끌기 100ms)은 사람 판단으로 시험 추가 여부를 정한다.
+- 손 도구의 자동 시험은 Mac(bash)에서만 실행했다. Windows에서는 3절의 `.\scripts\test.ps1`로 같은 시험을 다시 돌린다.
+
 ## 9. 알려진 위험·미정
 - **재읽기 객체 수 비교 오탐 가능성**: 저장 검증이 모델 공간 엔티티 수를 비교한다. ACadSharp가 읽되 쓰지 못하는 객체가 든 도면의 정상 저장이 `SaveFailed`가 될 수 있다(원본 파일은 보존). 8.1의 7번으로 확인.
 - **대량 복사 후 저장 UI 멈춤**: 도면 반영(`ChangeApplier.Apply`)이 UI 스레드에서 돈다(Core 상태를 UI 스레드에서만 바꾸는 불변식 때문). 8.3의 17번.
@@ -147,6 +229,9 @@ git push --mirror <Bitbucket 저장소 URL>
 - 이 앱이 만든 DWG를 ZWCAD가 여는지는 아직 사람이 확인하지 않았다. 배포 전 8.1의 1·2번이 선행 조건이다.
 
 ## 10. 수정할 때 알아둘 것
+- **0.4.0 인수 내용(문자 추가·수정 F-31)**: 실행·배포·CI 방법은 바뀌지 않았고 새 패키지 의존성도 없다. 문자 추가 로직은 `src/IdpDrawingTool.Core/Editing/TextAdd.cs`, 입력 창은 `src/IdpDrawingTool.Desktop/Views/AddTextDialog.axaml`, 시험은 `tests/IdpDrawingTool.Dwg.Tests/AddTextTests.cs`와 Desktop 시험. 설계는 `docs/architecture.md` 5.11. 사람 확인은 8.6절.
+- **0.3.0 인수 내용(화면 언어)**: 실행·배포·CI 방법은 바뀌지 않았고 새 패키지 의존성도 없다(스파이크 프로젝트 `spikes/SP-11-i18n-switch/`만 추가). 영어 사전 `src/IdpDrawingTool.Desktop/Resources/Strings.en.axaml`(697키, 한국어 `Strings.axaml`과 같은 키 집합을 시험이 확인), 전환 인프라 `Services/LocalizationService.cs`. 사람 확인 항목은 위 8.5절, Windows 절차서 `docs/spikes/human-check-i18n.md`, 시험 결과 `docs/test-results-i18n-language.md`, 코드 리뷰 `docs/reviews/feature-i18n-language-r1.md`.
+- **0.2.0 인수 내용**: 실행·배포·CI 방법은 바뀌지 않았고 새 패키지 의존성도 없다(제품 `.csproj`·`Directory.Packages.props` 변경 없음, `THIRD-PARTY-NOTICES.md` 그대로). 새 시험 도면은 `tests/fixtures/newtools/`(6개), 스파이크 코드는 `spikes/SP-7-10-newtools/`(결과 `docs/spikes/SP-7-result.md`~`SP-10-result.md`), ZWCAD 확인용 파일은 `spikes/out/human/H4-new-tools/`(목록 `MANIFEST.md`, 절차 `docs/spikes/human-check-sp7-sp10.md`). 코드 리뷰 `docs/reviews/feature-more-edit-tools-r1.md`·`-r2.md`. 사람 확인 항목은 위 8.1절 9a~9d.
 - 설계 의도는 `docs/architecture.md`(16절 보류, 17절 변경 이력), 요구는 `docs/requirements.md`, 화면 규칙은 `docs/ui-guide.md`.
 - 코딩 규칙은 `AGENTS.md`, 명령은 `PROJECT.md` 5절. 의존성을 바꾸면 PR에 이유를 쓰고 `packages.lock.json`과 `THIRD-PARTY-NOTICES.md`도 갱신한다.
 - ACadSharp 버전을 올릴 때는 `Directory.Packages.props` 주석대로 호환성 세트·왕복 시험을 다시 돌린다(`.claude/skills/cad-acadsharp/SKILL.md`가 있으면 참고).

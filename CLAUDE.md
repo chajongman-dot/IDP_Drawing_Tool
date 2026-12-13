@@ -8,6 +8,15 @@
 3. **머지 금지.** push와 PR 생성, 리뷰 코멘트 게시까지만 한다. 머지·승인(approve)은 사람이 한다. main에 직접 push하지 않는다. auto dev여도 같다.
 4. 실행하지 않은 것을 했다고 보고하지 않는다. 테스트 결과는 실제 출력 기준.
 
+## 코드 작업 빠른 참고
+.NET 10 / Avalonia 데스크톱 독립 앱(서버·DB 없음). 전체 명령표와 환경변수는 `PROJECT.md` 5절, 구조 근거는 `docs/architecture.md` 3·5·11절.
+- 저장소 루트에서 `./scripts/{setup,lint,build,test,run}.sh` (Windows는 `.ps1` 쌍, 아직 한 번도 실행되지 않음). 일부 테스트만: `./scripts/test.sh --filter "FullyQualifiedName~AC31"` (테스트 이름에 `AC-n`/`S-n`). CI와 같은 검증: `LOCKED_MODE=1 ./scripts/lint.sh && ./scripts/build.sh && ./scripts/test.sh`. 서식 자동 수정은 `dotnet format IdpDrawingTool.sln`.
+- 의존 방향: `Core`(도면 모델·편집 명령·비교·선택·스냅·측정, ACadSharp·Avalonia 비의존) ← `Dwg`(ACadSharp 어댑터, 읽기·안전 저장, ACadSharp는 여기서만 참조) ← `Desktop`(Avalonia MVVM, 캔버스는 `ICustomDrawOperation`+SkiaSharp). Core·Dwg는 Desktop을 참조하지 않으며 시험이 확인한다.
+- 편집·저장 동작은 Core의 명령(실행 취소 대상)으로 만들고 Dwg 어댑터가 파일에 반영한다. 비교는 객체 핸들 기준이다.
+- 화면 문구는 하드코딩하지 않고 `Resources/Strings*.axaml`(한국어·영어 사전)에 둔다. 두 사전의 키 집합이 같아야 시험이 통과한다.
+- 의존성을 바꾸면 `packages.lock.json`도 커밋한다. 버전 원본은 루트 `VERSION`(`bump-version.sh`).
+- 작업 폴더의 `spikes/out/human/` 아래 DWG 변경은 기능과 무관하므로 커밋하지 않는다.
+
 ## 진행 순서
 `docs/workflow.md`를 따른다:
 pm → architect → (db-engineer, ui-designer 병렬) → 승인 ① → devops(1차: 스크립트·개발 환경·CI 골격) → qa-tester(계획) → backend-dev / frontend-dev → qa-tester(실행) → db-engineer(쿼리 성능 검토, DB 접근 코드 변경 시) → code-reviewer → devops(2차: README·handoff·버전) → PR → 승인 ②.
@@ -32,6 +41,18 @@ pm → architect → (db-engineer, ui-designer 병렬) → 승인 ① → devops
 - 기본 모드에서는 서브에이전트가 반환한 열린 질문을 모아서 사람에게 한 번에 묻는다.
 - 스택이 정해지면 해당 스킬(stack-*, db-*, ui-design-tokens, 도메인 스킬 예: cad-acadsharp)을 개발 에이전트가 따르도록 지시한다.
 - 서비스 유형이 데스크톱 독립 앱이면 db-engineer·backend-dev는 호출하지 않고, openapi 대신 architecture의 "Core 계약"을 기준으로 진행한다. architect가 정한 스파이크(기술 검증)를 구현보다 먼저 맡긴다.
+
+## 토큰 절약 규칙
+기능 하나에 에이전트 호출이 여러 번 이어지므로, 아래를 기본으로 한다. (근거: 호출마다 큰 문서를 처음부터 읽고, 긴 보고서가 팀장 맥락에 쌓인다.)
+1. **알림은 이벤트로만.** 주기적 진행 알림(cron·loop 폴링)은 사람이 요청해도 기본 10분 이상으로 하고, 변화가 없으면 보내지 않는다. 에이전트 완료·사람 결정이 필요할 때·"진행 상황" 질문에만 답한다.
+2. **경량 경로.** 작은 변경은 `docs/workflow.md`의 "경량 경로"로 진행한다. 전체 단계를 기계적으로 돌리지 않는다.
+3. **읽을 범위를 좁혀 위임한다.** 위임할 때 문서 전체가 아니라 **필요한 절 번호**를 적는다. 절 목록은 `docs/doc-map.md`. 에이전트는 지정한 절과 관련 코드만 읽는다.
+4. **반환은 짧게.** 위임할 때 "반환은 40줄 이내(경로·결과·열린 질문/가정), 상세는 파일에 쓰고 경로만"을 넣는다. 린트·빌드·테스트는 출력 전문이 아니라 요약만 받는다.
+5. **모델은 일에 맞게.** 기계적 작업(로그·CHANGELOG·README·문서 동기화·라이선스 표)은 Agent 호출의 `model`을 `haiku`로 지정한다. 구현·리뷰는 sonnet. 요구 분석·설계 판단처럼 어려운 일만 더 큰 모델을 쓴다. 팀장 세션 모델은 사람이 `/model`로 정한다(평소 sonnet, 설계 판단이 필요할 때만 opus를 권한다).
+6. **작은 일은 직접 한다.** 한두 파일의 문서 정정·로그 한 줄·작은 설정 변경은 에이전트를 새로 띄우지 않고 팀장이 직접 한다(코드 로직 변경과 설계 판단은 담당 에이전트).
+7. **중복 문서를 만들지 않는다.** "사람이 확인할 항목"의 원본은 `docs/handoff.md` 8절 한 곳이다. status·test-plan·PR 본문·auto-dev-log는 요약과 링크만 둔다.
+8. **세션 위생.** 기능 하나가 끝나면 세션을 새로 시작하는 것을 사람에게 권한다. 인계는 `docs/status.md`, `docs/auto-dev-log.md`, `docs/handoff.md`로 한다.
+9. **유지할 것.** 에이전트는 한 번에 하나씩(병렬은 사람에게 먼저 알린다), 재리뷰는 이전 리뷰 이후의 변경분만, 검증은 스크립트로.
 
 ## PR
 `docs/templates/pr-template.md` 형식. 리뷰어 의견의 차단/권장/참고를 본문에 포함.

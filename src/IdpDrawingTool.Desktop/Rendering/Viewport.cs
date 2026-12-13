@@ -4,6 +4,9 @@ namespace IdpDrawingTool.Desktop.Rendering;
 
 public enum ZoomOutcome { Applied, LimitIn, LimitOut }
 
+/// <summary>구역 확대 결과(architecture 5.7.1). 한계에 닿아도 오류가 아니다.</summary>
+public enum ZoomWindowResult { Applied, AppliedAtLimit, TooSmall }
+
 /// <summary>
 /// 화면 변환(architecture 5.7). 모든 값은 double, 화면 좌표는 DIP이고 y는 아래로 늘어난다.
 /// 확대 범위는 1e-6 ~ 1e6 픽셀/도면 단위(5.9).
@@ -74,6 +77,50 @@ public sealed class Viewport
 
     /// <summary>화면 가운데 기준 확대·축소(Ctrl+=, Ctrl+-).</summary>
     public ZoomOutcome ZoomCenter(double factor) => ZoomAt(Width / 2, Height / 2, factor);
+
+    /// <summary>
+    /// 두 모서리(도면 좌표)로 정한 구역이 화면에 꽉 차게 중심·배율을 한 번에 바꾼다(F-39, architecture 5.7.1).
+    /// 가드: 화면 크기 0 이하·비유한 모서리·4픽셀 미만 → <see cref="ZoomWindowResult.TooSmall"/>(뷰 불변), 배율이 한계를 넘으면 한계까지만 적용하고 <see cref="ZoomWindowResult.AppliedAtLimit"/>.
+    /// 배율은 모서리 좌표 크기가 아니라 화면 거리의 비로 정해 큰 좌표에서도 정밀도를 잃지 않는다.
+    /// </summary>
+    public ZoomWindowResult ZoomToWindow(Point2 corner1, Point2 corner2, double minPixels = 4)
+    {
+        if (!(Width > 0) || !(Height > 0) || !corner1.IsFinite || !corner2.IsFinite || !double.IsFinite(PixelsPerUnit) || !(PixelsPerUnit > 0))
+        {
+            return ZoomWindowResult.TooSmall;
+        }
+
+        var dx = Math.Abs(corner2.X - corner1.X) * PixelsPerUnit;
+        var dy = Math.Abs(corner2.Y - corner1.Y) * PixelsPerUnit;
+        if (!double.IsFinite(dx) || !double.IsFinite(dy) || dx < minPixels || dy < minPixels)
+        {
+            return ZoomWindowResult.TooSmall;
+        }
+
+        var target = PixelsPerUnit * Math.Min(Width / dx, Height / dy);
+        if (!double.IsFinite(target) || !(target > 0))
+        {
+            return ZoomWindowResult.TooSmall;
+        }
+
+        var result = ZoomWindowResult.Applied;
+        var scale = target;
+        if (target < MinScale)
+        {
+            scale = MinScale;
+            result = ZoomWindowResult.AppliedAtLimit;
+        }
+        else if (target > MaxScale)
+        {
+            scale = MaxScale;
+            result = ZoomWindowResult.AppliedAtLimit;
+        }
+
+        // 중심은 두 값을 먼저 반으로 나눈 합(큰 좌표 합산 넘침 방지). +0.0은 -0.0을 0으로 맞춘다.
+        var center = new Point2((corner1.X / 2) + (corner2.X / 2) + 0.0, (corner1.Y / 2) + (corner2.Y / 2) + 0.0);
+        SetView(center, scale);
+        return result;
+    }
 
     /// <summary>화면 이동: 드래그한 방향으로 도면이 따라온다(AC-16).</summary>
     public void Pan(double dxScreen, double dyScreen)

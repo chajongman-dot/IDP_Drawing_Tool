@@ -63,6 +63,9 @@ public sealed class OverlayLayer : Control
 
     public (Point From, Point To)? Rubber { get; set; }
 
+    /// <summary>구역 확대 지정 중: 커서 가운데 상자를 없애고 돋보기 기호를 붙인다.</summary>
+    public bool ZoomActive { get; set; }
+
     public override void Render(DrawingContext context)
     {
         if (Drawing is not { } vm || Bounds.Width <= 0 || Bounds.Height <= 0)
@@ -79,9 +82,30 @@ public sealed class OverlayLayer : Control
         DrawSelection(canvas, vm, pal);
         DrawMeasure(canvas, vm, pal);
         DrawEdit(canvas, vm, pal);
+        DrawDragMove(canvas, vm, pal);
         DrawSnap(canvas, vm, pal);
         DrawRubber(canvas, pal);
+        DrawZoomRect(canvas, vm.ZoomTool.Preview, pal);
         DrawCursor(canvas, pal);
+    }
+
+    /// <summary>구역 확대 사각형: 2px 점선(8/4), 채우기 없음, 네 모서리에 6×6 채운 표식(창·교차 선택과 모양이 다르다, AC-163).</summary>
+    internal static void DrawZoomRect(SKCanvas canvas, Avalonia.Rect? preview, CanvasPalette pal)
+    {
+        if (preview is not { } r)
+        {
+            return;
+        }
+
+        var rect = new SKRect((float)r.Left, (float)r.Top, (float)r.Right, (float)r.Bottom);
+        using var stroke = Dashed(pal.WindowStroke, pal.ZoomStrokeWidth, pal.ZoomDash, pal.ZoomGap);
+        canvas.DrawRect(rect, stroke);
+        using var fill = new SKPaint { Color = pal.WindowStroke, Style = SKPaintStyle.Fill };
+        var h = pal.ZoomHandleSize;
+        foreach (var (x, y) in new[] { (rect.Left, rect.Top), (rect.Right, rect.Top), (rect.Left, rect.Bottom), (rect.Right, rect.Bottom) })
+        {
+            canvas.DrawRect(x - (h / 2), y - (h / 2), h, h, fill);
+        }
     }
 
     private static SKPaint Dashed(SKColor color, float width, float on, float off) => new()
@@ -101,10 +125,50 @@ public sealed class OverlayLayer : Control
         }
 
         using var paint = Dashed(pal.Selection, pal.HighlightWidth, pal.SelectionDash, pal.SelectionGap);
-        DrawOutlines(canvas, vm, vm.Session.Selection.Handles, paint, new Vector2(0, 0));
+        DrawOutlines(canvas, vm, vm.Session.Selection.Handles, paint, p => p);
     }
 
-    /// <summary>편집 미리보기: 이동·복사 유령(점선), 고무줄 선, 스냅 글자.</summary>
+    /// <summary>끌어서 이동 미리보기(AC-245): 원래 위치는 그대로 두고 이동 후 모양을 점선으로 그린다. 1,000개를 넘으면 외곽선 상자로 줄인다(AC-255).</summary>
+    private static void DrawDragMove(SKCanvas canvas, DrawingViewModel vm, CanvasPalette pal)
+    {
+        if (!vm.IsDragMoving)
+        {
+            return;
+        }
+
+        var delta = vm.DragDelta;
+        using var paint = Dashed(pal.Preview, 1, pal.PreviewDash, pal.PreviewDash);
+        if (!vm.DragPreviewIsBox)
+        {
+            DrawOutlines(canvas, vm, vm.DragTargets, paint, p => p + delta);
+            return;
+        }
+
+        var display = vm.Display;
+        SKRect? box = null;
+        foreach (var h in vm.DragTargets)
+        {
+            if (display.Index.TryGetValue(h, out var idx))
+            {
+                var b = display.Items[idx].Bounds;
+                box = box is { } u ? SKRect.Union(u, b) : b;
+            }
+        }
+
+        if (box is { } r)
+        {
+            SKPoint S(float x, float y)
+            {
+                var (sx, sy) = vm.Viewport.ToScreen(new Point2(x + display.LocalOrigin.X + delta.X, y + display.LocalOrigin.Y + delta.Y));
+                return new SKPoint((float)sx, (float)sy);
+            }
+
+            SKPoint[] corners = [S(r.Left, r.Top), S(r.Right, r.Top), S(r.Right, r.Bottom), S(r.Left, r.Bottom)];
+            canvas.DrawPoints(SKPointMode.Polygon, [.. corners, corners[0]], paint);
+        }
+    }
+
+    /// <summary>편집 미리보기: 이동·복사·회전 유령(점선), 고무줄 선, 원·호 미리보기, 커서 옆 라벨.</summary>
     private void DrawEdit(SKCanvas canvas, DrawingViewModel vm, CanvasPalette pal)
     {
         var edit = vm.Edit;
@@ -113,26 +177,100 @@ public sealed class OverlayLayer : Control
             return;
         }
 
+        using var rubber = Dashed(pal.Preview, 1, pal.PreviewDash, pal.PreviewDash);
+        var (cx, cy) = vm.Viewport.ToScreen(cursor);
         if (edit.PreviewFrom is { } from)
         {
             var (fx, fy) = vm.Viewport.ToScreen(from);
-            var (cx, cy) = vm.Viewport.ToScreen(cursor);
-            using var rubber = Dashed(pal.Preview, 1, pal.PreviewDash, pal.PreviewDash);
             canvas.DrawLine((float)fx, (float)fy, (float)cx, (float)cy, rubber);
-            if (edit.GhostHandles.Count > 0)
+            if (edit.Stage == EditStage.TargetPoint && edit.GhostHandles.Count > 0)
             {
-                DrawOutlines(canvas, vm, edit.GhostHandles, rubber, cursor - from);
+                var delta = cursor - from;
+                DrawOutlines(canvas, vm, edit.GhostHandles, rubber, p => p + delta);
             }
+        }
+
+        if (edit.PreviewRotation is { } angle && edit.RotationPivot is { } pivot)
+        {
+            if (edit.StartDirectionPoint is { } dir)
+            {
+                var (px, py) = vm.Viewport.ToScreen(pivot);
+                var (dx, dy) = vm.Viewport.ToScreen(dir);
+                canvas.DrawLine((float)px, (float)py, (float)dx, (float)dy, rubber);
+            }
+
+            var (cos, sin) = (Math.Cos(angle), Math.Sin(angle));
+            DrawOutlines(canvas, vm, edit.GhostHandles, rubber, p => new Point2(pivot.X + (((p.X - pivot.X) * cos) - ((p.Y - pivot.Y) * sin)), pivot.Y + (((p.X - pivot.X) * sin) + ((p.Y - pivot.Y) * cos))));
+        }
+
+        if (edit.PreviewCircle is { } circle)
+        {
+            var (ox, oy) = vm.Viewport.ToScreen(circle.Center);
+            canvas.DrawCircle((float)ox, (float)oy, (float)(circle.Radius * vm.Viewport.PixelsPerUnit), rubber);
+        }
+
+        if (edit.PreviewArc is { } arc)
+        {
+            var sweep = arc.EndAngle - arc.StartAngle;
+            if (sweep <= 0)
+            {
+                sweep += 2 * Math.PI;
+            }
+
+            var steps = 96;
+            var pts = new SKPoint[steps + 1];
+            for (var i = 0; i <= steps; i++)
+            {
+                var a = arc.StartAngle + (sweep * i / steps);
+                var (sx, sy) = vm.Viewport.ToScreen(new Point2(arc.Center.X + (arc.Radius * Math.Cos(a)), arc.Center.Y + (arc.Radius * Math.Sin(a))));
+                pts[i] = new SKPoint((float)sx, (float)sy);
+            }
+
+            canvas.DrawPoints(SKPointMode.Polygon, pts, rubber);
+        }
+
+        if (edit.Stage == EditStage.TextPosition)
+        {
+            DrawTextPreview(canvas, vm, edit, (float)cx, (float)cy, pal);
+        }
+
+        if (edit.PreviewLabel is { } label)
+        {
+            DrawLabel(canvas, label, (float)cx + 14, (float)cy + 22, pal);
         }
     }
 
-    private static void DrawOutlines(SKCanvas canvas, DrawingViewModel vm, IEnumerable<Handle> handles, SKPaint paint, Vector2 offset)
+    /// <summary>문자 추가 미리보기(AC-217): 실제 결과와 같은 그리기로 커서 위치에 문자를 보이고, 삽입점에 작은 십자를 둔다(내용이 비면 십자만).</summary>
+    private static void DrawTextPreview(SKCanvas canvas, DrawingViewModel vm, EditController edit, float cx, float cy, CanvasPalette pal)
+    {
+        if (edit.PreviewText is { } text)
+        {
+            DisplayPainter.PaintTextOverlay(canvas, vm.BuildPreviewDisplay(text), vm.Viewport, vm.Background);
+        }
+
+        using var cross = new SKPaint { Color = pal.Preview, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1 };
+        canvas.DrawLine(cx - 6, cy, cx + 6, cy, cross);
+        canvas.DrawLine(cx, cy - 6, cx, cy + 6, cross);
+    }
+
+    /// <summary>커서 옆 값 라벨(cad-label 상자: 배경 반대색 바탕 + 글자).</summary>
+    private static void DrawLabel(SKCanvas canvas, string text, float x, float y, CanvasPalette pal)
+    {
+        using var font = new SKFont(SKTypeface.Default, 12);
+        using var fg = new SKPaint { Color = pal.LabelText, IsAntialias = true };
+        var width = fg.MeasureText(text) * (font.Size / fg.TextSize) + 8;
+        using var bg = new SKPaint { Color = pal.LabelBg, Style = SKPaintStyle.Fill };
+        canvas.DrawRect(x, y - 13, width, 18, bg);
+        canvas.DrawText(text, x + 4, y, font, fg);
+    }
+
+    private static void DrawOutlines(SKCanvas canvas, DrawingViewModel vm, IEnumerable<Handle> handles, SKPaint paint, Func<Point2, Point2> map)
     {
         var display = vm.Display;
         var vp = vm.Viewport;
         SKPoint S(SKPoint p)
         {
-            var (x, y) = vp.ToScreen(new Point2(p.X + display.LocalOrigin.X + offset.X, p.Y + display.LocalOrigin.Y + offset.Y));
+            var (x, y) = vp.ToScreen(map(new Point2(p.X + display.LocalOrigin.X, p.Y + display.LocalOrigin.Y)));
             return new SKPoint((float)x, (float)y);
         }
 
@@ -239,9 +377,9 @@ public sealed class OverlayLayer : Control
 
     private void DrawCursor(SKCanvas canvas, CanvasPalette pal)
     {
-        if (CursorScreen is not { } c)
+        if (CursorScreen is not { } c || Drawing is { IsHandMode: true })
         {
-            return;
+            return; // 손 도구 중에는 십자 커서·스냅 표식을 그리지 않는다(AC-262·AC-269).
         }
 
         using var paint = new SKPaint { Color = pal.Cursor, Style = SKPaintStyle.Stroke, StrokeWidth = 1 };
@@ -249,6 +387,15 @@ public sealed class OverlayLayer : Control
         var y = (float)c.Y;
         canvas.DrawLine(x - pal.CursorRadius, y, x + pal.CursorRadius, y, paint);
         canvas.DrawLine(x, y - pal.CursorRadius, x, y + pal.CursorRadius, paint);
-        canvas.DrawRect(x - (pal.CursorBox / 2), y - (pal.CursorBox / 2), pal.CursorBox, pal.CursorBox, paint);
+        if (!ZoomActive)
+        {
+            canvas.DrawRect(x - (pal.CursorBox / 2), y - (pal.CursorBox / 2), pal.CursorBox, pal.CursorBox, paint);
+            return;
+        }
+
+        // 돋보기 기호: 오른쪽 아래(+8,+8)에 원 지름 8 + 손잡이 5, 선 1.5px.
+        using var lens = new SKPaint { Color = pal.Cursor, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.5f };
+        canvas.DrawCircle(x + 8 + 4, y + 8 + 4, 4, lens);
+        canvas.DrawLine(x + 8 + 7, y + 8 + 7, x + 8 + 12, y + 8 + 12, lens);
     }
 }

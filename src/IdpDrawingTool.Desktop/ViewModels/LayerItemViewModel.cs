@@ -9,7 +9,7 @@ using IdpDrawingTool.Desktop.Services;
 namespace IdpDrawingTool.Desktop.ViewModels;
 
 /// <summary>레이어 패널 한 행. 화면 표시 체크는 <see cref="ViewVisibility"/>만 바꾸고 도면 모델·파일은 바꾸지 않는다(AC-21, AC-22).</summary>
-public sealed partial class LayerItemViewModel : ObservableObject
+public sealed partial class LayerItemViewModel : ViewModelBase
 {
     private readonly ViewVisibility _view;
 
@@ -63,11 +63,10 @@ public sealed partial class LayerItemViewModel : ObservableObject
     [ObservableProperty]
     private bool _isCurrent;
 
+    /// <summary>끔 상태 글자. 동결·잠금은 글자 기호 대신 벡터 아이콘으로 그린다(ui-guide 10.1b).</summary>
     public string StateText =>
         string.Concat(
-            IsOff ? Strings.Get("label.layerState.off") : string.Empty,
-            IsFrozen ? Strings.Get("label.layerState.frozen") : string.Empty,
-            IsLocked ? Strings.Get("label.layerState.locked") : string.Empty);
+            IsOff ? Strings.Get("label.layerState.off") : string.Empty);
 
     public string? Tooltip =>
         IsFrozen ? Strings.Get("tip.layerFrozen") : IsOff ? Strings.Get("tip.layerOff") : IsLocked ? Strings.Get("tip.layerLocked") : null;

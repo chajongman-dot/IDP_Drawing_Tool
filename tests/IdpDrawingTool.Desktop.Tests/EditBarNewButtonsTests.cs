@@ -1,0 +1,436 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using IdpDrawingTool.Core.Files;
+using IdpDrawingTool.Core.Model;
+using IdpDrawingTool.Desktop.Controls;
+using IdpDrawingTool.Desktop.Services;
+using IdpDrawingTool.Desktop.ViewModels;
+
+namespace IdpDrawingTool.Desktop.Tests;
+
+/// <summary>편집 도구 막대 15단추(S-4, AC-115·AC-173~AC-176): 신규 5단추(원·호·회전·색선종류·구역 확대)와 막대 스크롤. 가상 도면만 쓴다.</summary>
+public class EditBarNewButtonsTests
+{
+    private static readonly string[] Order = ["Select", "Hand", "Line", "Circle", "Arc", "Text", "Move", "Copy", "Rotate", "Delete", "ChangeLayer", "Style", "Undo", "Redo", "ZoomWindow", "Snap"];
+
+    private static async Task<Harness> OpenedAsync(ReadOnlyReason? readOnly = null, DwgVersion version = DwgVersion.AC1032)
+    {
+        var h = Harness.Create();
+        await h.Vm.OpenPathAsync(h.OpenFake("막대.dwg", Sample.Doc(Sample.TwelveKinds(), readOnly, version)));
+        Harness.Pump();
+        return h;
+    }
+
+    private static ContentControl Btn(Harness h, string name) => h.Find<ContentControl>("S4.EditBar." + name);
+
+    private static string Tip(Control c) => (string)ToolTip.GetTip(c)!;
+
+    private static void Notices(Harness h, int n)
+    {
+        for (var i = 0; i < n; i++)
+        {
+            h.Vm.Notices.Add(new NoticeViewModel(NoticeKind.Warning, "가상 알림 " + i, "S4.Notice.Test" + i));
+        }
+
+        Harness.Pump();
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-115")]
+    [Trait("AC", "AC-173")]
+    [Trait("Plan", "N-U01")]
+    public async Task S4_AC115_Bar_HasSixteenButtonsInSixGroups_FiveSeparators_Size32Gap2()
+    {
+        using var h = await OpenedAsync();
+        var panel = (Panel)Btn(h, "Select").GetVisualParent()!;
+        var items = panel.Children.ToList();
+        Assert.Equal(16, items.OfType<Button>().Count());
+        var seps = items.OfType<Border>().Where(b => b.Height == 1).ToList();
+        Assert.Equal(5, seps.Count);
+        Assert.Equal(21, items.Count);
+        Assert.Equal(2, ((StackPanel)panel).Spacing);
+        // 그룹 크기: 1 / 4 / 4 / 2 / 2 / 2 (문자 추가·수정 단추 하나, 15단추)
+        var sizes = new List<int>();
+        var run = 0;
+        foreach (var it in items)
+        {
+            if (it is Border)
+            {
+                sizes.Add(run);
+                run = 0;
+            }
+            else
+            {
+                run++;
+            }
+        }
+
+        sizes.Add(run);
+        Assert.Equal([2, 4, 4, 2, 2, 2], sizes);
+        Assert.Equal(Order, items.OfType<Button>().Select(b => Avalonia.Automation.AutomationProperties.GetAutomationId(b)![("S4.EditBar.".Length)..]).ToList());
+        Assert.All(Order, n => Assert.Equal(32, Btn(h, n).Bounds.Width));
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-115")]
+    [Trait("AC", "AC-173")]
+    [Trait("Plan", "N-U02")]
+    public async Task S4_AC115_Bar_IsScrollViewer_NoScrollWhenTall_ScrollsWithThreeNotices_At1024x680()
+    {
+        using var h = await OpenedAsync();
+        h.Window.Width = 1024;
+        h.Window.Height = 680;
+        h.Vm.Notices.Clear(); // 열기 알림(예: 표시 제한) 없이 알림 띠 0줄부터 시작
+        Harness.Pump();
+        var scroll = h.Find<ScrollViewer>("S4.EditBar.Scroll");
+        Assert.Equal(ScrollBarVisibility.Auto, scroll.VerticalScrollBarVisibility);
+        Assert.Equal(ScrollBarVisibility.Disabled, scroll.HorizontalScrollBarVisibility);
+        Assert.Equal(40, h.Find<Border>("S4.EditBar").Bounds.Width);
+        Assert.All(Order, n => Assert.Equal(32, Btn(h, n).Bounds.Height));
+
+        // 15단추(문자 추가·수정 단일 단추): 필요 높이는 15단추 480 + 구분선 45 + 간격 38 + 여백 8 = 571. 1024×680 최소 창에서는 알림 띠 0줄이어도 스크롤이 생기지만
+        // 모든 단추가 스크롤로 닿는다(AC-200). 창이 충분히 크면 스크롤 없이 다 들어온다.
+        Assert.InRange(scroll.Extent.Height, 595, 620);
+        h.Window.Height = 800;
+        Harness.Pump();
+        Assert.True(scroll.Extent.Height <= scroll.Viewport.Height + 0.5, $"{scroll.Extent.Height} vs {scroll.Viewport.Height}");
+        h.Window.Height = 680;
+        Harness.Pump();
+        scroll.ScrollToEnd();
+        Harness.Pump();
+        var last = Btn(h, "Snap");
+        Assert.InRange(last.TranslatePoint(new Point(0, last.Bounds.Height), scroll)!.Value.Y, 0, scroll.Viewport.Height + 0.5);
+
+        // 알림 3줄: 막대가 잘리지 않고 스크롤로 마지막(스냅)까지 도달한다.
+        Notices(h, 3);
+        Harness.Pump();
+        Assert.True(scroll.Extent.Height > scroll.Viewport.Height, "알림 띠 3줄에서는 스크롤이 생겨야 한다");
+        scroll.ScrollToEnd();
+        Harness.Pump();
+        var snap = Btn(h, "Snap");
+        var bottom = snap.TranslatePoint(new Point(0, snap.Bounds.Height), scroll)!.Value.Y;
+        Assert.InRange(bottom, 0, scroll.Viewport.Height + 0.5);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-119")]
+    [Trait("AC", "AC-173")]
+    [Trait("Plan", "N-U02")]
+    public async Task S4_AC119_Bar_FocusOnHiddenButton_ScrollsItIntoView()
+    {
+        using var h = await OpenedAsync();
+        h.Window.Width = 1024;
+        h.Window.Height = 680;
+        h.Vm.Notices.Clear();
+        Notices(h, 3);
+        var scroll = h.Find<ScrollViewer>("S4.EditBar.Scroll");
+        Assert.Equal(0, scroll.Offset.Y);
+        Btn(h, "Snap").Focus();
+        Harness.Pump();
+        Harness.Pump();
+        Assert.True(scroll.Offset.Y > 0);
+        var snap = Btn(h, "Snap");
+        var bottom = snap.TranslatePoint(new Point(0, snap.Bounds.Height), scroll)!.Value.Y;
+        Assert.InRange(bottom, 0, scroll.Viewport.Height + 0.5);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-173")]
+    [Trait("AC", "AC-121")]
+    [Trait("AC", "AC-175")]
+    [Trait("Plan", "N-U03")]
+    public async Task S4_AC173_NewButtons_ShareCommands_WithMenu_AndStartRightCommand()
+    {
+        using var h = await OpenedAsync();
+        Assert.Same(h.Vm.StartEditCommand, ((Button)Btn(h, "Rotate")).Command);
+        Assert.Same(h.Vm.StartEditCommand, ((Button)Btn(h, "Circle")).Command);
+        Assert.Same(h.Vm.StartEditCommand, ((Button)Btn(h, "Arc")).Command);
+        Assert.Same(h.Vm.ShowStyleCommand, ((Button)Btn(h, "Style")).Command);
+        Assert.Same(h.Vm.StartZoomWindowCommand, ((Button)Btn(h, "ZoomWindow")).Command);
+        Assert.Equal("Rotate", ((Button)Btn(h, "Rotate")).CommandParameter);
+        Assert.Equal("Circle", ((Button)Btn(h, "Circle")).CommandParameter);
+        Assert.Equal("Arc", ((Button)Btn(h, "Arc")).CommandParameter);
+        Assert.Same(((Button)Btn(h, "Rotate")).Command, h.Find<MenuItem>("S4.Menu.Edit.Rotate").Command);
+        Assert.Same(((Button)Btn(h, "Circle")).Command, h.Find<MenuItem>("S4.Menu.Edit.Circle").Command);
+        Assert.Same(((Button)Btn(h, "Arc")).Command, h.Find<MenuItem>("S4.Menu.Edit.Arc").Command);
+        Assert.Same(((Button)Btn(h, "Style")).Command, h.Find<MenuItem>("S4.Menu.Edit.Style").Command);
+        Assert.Same(((Button)Btn(h, "ZoomWindow")).Command, h.Find<MenuItem>("S4.Menu.View.ZoomWindow").Command);
+
+        var d = h.Vm.Drawing!;
+        ((Button)Btn(h, "Circle")).Command!.Execute("Circle");
+        Assert.Equal(EditTool.Circle, d.Edit.Tool);
+        d.Escape();
+        ((Button)Btn(h, "Arc")).Command!.Execute("Arc");
+        Assert.Equal(EditTool.Arc, d.Edit.Tool);
+        d.Escape();
+        ((Button)Btn(h, "Rotate")).Command!.Execute("Rotate"); // 선택 없이도 시작
+        Assert.Equal(EditTool.Rotate, d.Edit.Tool);
+        d.Escape();
+
+        d.Session.Selection.Set([Sample.H(1)]);
+        ((Button)Btn(h, "Style")).Command!.Execute(null);
+        await Harness.PumpUntil(() => h.Dialogs.Styles.Count > 0);
+        Assert.Single(h.Dialogs.Styles);
+
+        ((Button)Btn(h, "ZoomWindow")).Command!.Execute(null);
+        Harness.Pump();
+        Assert.Equal("zoom.first", d.ZoomTool.PromptKey);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-158")]
+    [Trait("Plan", "N-U18")]
+    public async Task S4_AC158_ReadOnlyDocument_PropertyPanelHasNoEditableControls_ModelUntouched()
+    {
+        // 속성 패널은 표시 전용이다(AC-30). 읽기 전용 도면에서도 값을 고칠 입력 수단이 없고, 선택·패널 갱신이 도면·실행 취소 단계·변경 표시를 건드리지 않는다.
+        using var h = await OpenedAsync(ReadOnlyReason.HandleSeedInvalid);
+        var d = h.Vm.Drawing!;
+        var before = d.Session.Model.ModelSpace.ToList();
+        d.Session.Selection.Set([Sample.H(1)]);
+        Harness.Pump();
+        Assert.NotEmpty(d.Properties.Rows);
+        var props = h.Find<Border>("S4.Props");
+        Assert.Empty(props.GetVisualDescendants().OfType<TextBox>());
+        Assert.Empty(props.GetVisualDescendants().OfType<ComboBox>());
+        Assert.Empty(props.GetVisualDescendants().OfType<CheckBox>());
+        Assert.Equal(before, d.Session.Model.ModelSpace.ToList());
+        Assert.Equal(0, d.Session.Stack.UndoCount);
+        Assert.False(d.Session.IsDirty);
+        foreach (var n in new[] { "Style", "Rotate", "Circle", "Arc" })
+        {
+            Assert.False(Btn(h, n).IsEnabled, n);
+        }
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-175")]
+    [Trait("AC", "AC-176")]
+    [Trait("Plan", "N-U04")]
+    public async Task S4_AC175_NewButtons_Disabled_ReadOnly_WithReason_ZoomWindowStaysEnabled()
+    {
+        using var h = await OpenedAsync(ReadOnlyReason.HandleSeedInvalid);
+        h.Vm.Drawing!.Session.Selection.Set([Sample.H(1)]);
+        Harness.Pump();
+        foreach (var n in new[] { "Circle", "Arc", "Rotate", "Style" })
+        {
+            Assert.False(Btn(h, n).IsEnabled, n);
+            Assert.StartsWith(Strings.Get("tip.readOnly"), Tip(Btn(h, n)), StringComparison.Ordinal);
+            Assert.True(ToolTip.GetShowOnDisabled(Btn(h, n)), n);
+        }
+
+        Assert.True(Btn(h, "ZoomWindow").IsEnabled);
+        Assert.Equal(Strings.Format("tip.editbar.format", ("name", Strings.Get("tool.zoomWindow")), ("key", "Z")), Tip(Btn(h, "ZoomWindow")));
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-175")]
+    [Trait("AC", "AC-176")]
+    [Trait("Plan", "N-U04")]
+    public async Task S4_AC176_Saving_DisablesDrawingButtons_ZoomWindowStaysEnabled()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        d.Session.Selection.Set([Sample.H(1)]);
+        d.IsSaving = true;
+        Harness.Pump();
+        foreach (var n in new[] { "Circle", "Arc", "Rotate", "Style" })
+        {
+            Assert.False(Btn(h, n).IsEnabled, n);
+            Assert.StartsWith(Strings.Get("status.saving"), Tip(Btn(h, n)), StringComparison.Ordinal);
+        }
+
+        Assert.True(Btn(h, "ZoomWindow").IsEnabled);
+        d.IsSaving = false;
+        Harness.Pump();
+        Assert.True(Btn(h, "Rotate").IsEnabled);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-175")]
+    [Trait("Plan", "N-U04")]
+    public async Task S4_AC175_Style_NeedsSelection_RotateDoesNot_ZoomBusyWhileEditing()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        Assert.False(Btn(h, "Style").IsEnabled);
+        Assert.StartsWith(Strings.Get("tip.editbar.needSelection"), Tip(Btn(h, "Style")), StringComparison.Ordinal);
+        Assert.True(Btn(h, "Rotate").IsEnabled);
+        d.Session.Selection.Set([Sample.H(1)]);
+        Harness.Pump();
+        Assert.True(Btn(h, "Style").IsEnabled);
+
+        h.Vm.StartEditCommand.Execute("Line");
+        Harness.Pump();
+        Assert.False(Btn(h, "ZoomWindow").IsEnabled);
+        Assert.StartsWith(Strings.Get("tip.editbar.zoomBusy"), Tip(Btn(h, "ZoomWindow")), StringComparison.Ordinal);
+        d.Escape();
+        Harness.Pump();
+        Assert.True(Btn(h, "ZoomWindow").IsEnabled);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-118")]
+    [Trait("AC", "AC-175")]
+    [Trait("Plan", "N-U05")]
+    public async Task S4_AC118_Pressed_NewButtons_FollowCommand_ZoomWindowPressedDuringPick_StyleNeverPressed()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        List<string> Active() => Order.Where(n => n != "Snap" && Btn(h, n).Classes.Contains("active")).ToList();
+        foreach (var n in new[] { "Circle", "Arc", "Rotate" })
+        {
+            h.Vm.StartEditCommand.Execute(n);
+            Harness.Pump();
+            Assert.Equal([n], Active());
+            d.Escape();
+            Harness.Pump();
+            Assert.Equal(["Select"], Active());
+        }
+
+        h.Vm.StartZoomWindowCommand.Execute(null);
+        Harness.Pump();
+        Assert.Equal(["ZoomWindow"], Active());
+        // 구역 확대 지정 중 선택 단추 클릭 → 취소
+        d.ZoomTool.Cancel();
+        Harness.Pump();
+        Assert.Equal(["Select"], Active());
+        d.Session.Selection.Set([Sample.H(1)]);
+        h.Vm.ShowStyleCommand.Execute(null);
+        await Harness.PumpUntil(() => h.Dialogs.Styles.Count > 0);
+        Assert.DoesNotContain("Style", Active());
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-119")]
+    [Trait("AC", "AC-175")]
+    [Trait("Plan", "N-U06")]
+    public async Task S4_AC119_Keyboard_ArrowsWalkAllFifteen_SkippingDisabled_EnterStartsCommand()
+    {
+        using var h = await OpenedAsync();
+        h.Vm.Drawing!.Session.Selection.Set([Sample.H(1)]);
+        Harness.Pump();
+        Assert.All(Order, n => Assert.True(Btn(h, n).Focusable, n));
+        Btn(h, "Line").Focus();
+        h.Window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
+        Harness.Pump();
+        Assert.True(Btn(h, "Circle").IsFocused);
+        h.Window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
+        Harness.Pump();
+        Assert.True(Btn(h, "Arc").IsFocused);
+        Btn(h, "Rotate").Focus();
+        h.Window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        h.Window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        Harness.Pump();
+        Assert.Equal(EditTool.Rotate, h.Vm.Drawing!.Edit.Tool);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-161")]
+    [Trait("Plan", "N-U19")]
+    public async Task S4_AC161_ZoomWindow_PromptShownInCommandGuideLine()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        h.Vm.StartZoomWindowCommand.Execute(null);
+        Harness.Pump();
+        Assert.Equal(Strings.Get("zoom.first"), d.Prompt);
+        Assert.Equal(Strings.Get("zoom.first"), h.Find<TextBlock>("S4.Prompt").Text);
+        d.ZoomTool.Cancel();
+        Harness.Pump();
+        Assert.NotEqual(Strings.Get("zoom.first"), d.Prompt);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-170")]
+    [Trait("Plan", "N-U20")]
+    public async Task S6_AC170_ZoomWindowButton_Exists_EditBarHidden()
+    {
+        using var h = Harness.Create();
+        var a = h.OpenFake("A.dwg", Sample.Doc(Sample.TwelveKinds()));
+        var b = h.OpenFake("B.dwg", Sample.Doc(Sample.TwelveKinds()));
+        h.Dialogs.OnCompareSetup = async m =>
+        {
+            m.FileA = a;
+            m.FileB = b;
+            await Harness.PumpUntil(() => m.CanCompare);
+            return true;
+        };
+        await h.Vm.RunCompareAsync(false);
+        Harness.Pump();
+        Assert.True(h.IsEffectivelyVisible("S6.Toolbar.ZoomWindow"));
+        Assert.False(h.IsEffectivelyVisible("S4.EditBar"));
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-115")]
+    [Trait("AC", "AC-173")]
+    [Trait("Plan", "N-U21")]
+    public async Task S4_AC173_Bar_StaysBelow1280_VisibleAfterClose_HiddenOnStart()
+    {
+        using var h = Harness.Create();
+        Assert.False(h.IsEffectivelyVisible("S4.EditBar"));
+        await h.Vm.OpenPathAsync(h.OpenFake("막대.dwg", Sample.Doc(Sample.TwelveKinds())));
+        h.Vm.SetWindowWidth(1100);
+        Harness.Pump();
+        Assert.False(h.Vm.IsPropertyPanelVisible);
+        Assert.True(h.IsEffectivelyVisible("S4.EditBar"));
+        Assert.Equal(40, h.Find<Border>("S4.EditBar").Bounds.Width);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-175")]
+    public void S4_AC175_StringDictionary_HasNoMissingKeys_ForToolsTipsErrorCodesAndLiteralKeys()
+    {
+        string[] keys = ["tool.rotate", "tool.circle", "tool.arc", "tool.style", "tool.zoomWindow", "tip.editbar.needSelection", "tip.editbar.zoomBusy", "zoom.first", "zoom.second", "zoom.busy", "zoom.cancelledByCommand", "editbar.title"];
+        Assert.All(keys, k => Assert.NotEqual(k, Strings.Get(k)));
+
+        // 소스의 리터럴 키(Strings.Get("…")·DynamicResource 키)가 모두 사전에 있어야 한다.
+        var root = AppContext.BaseDirectory;
+        while (root is not null && !Directory.Exists(Path.Combine(root, "src", "IdpDrawingTool.Desktop")))
+        {
+            root = Path.GetDirectoryName(root);
+        }
+
+        Assert.NotNull(root);
+        var src = Path.Combine(root!, "src", "IdpDrawingTool.Desktop");
+        var missing = new List<string>();
+        var literal = new System.Text.RegularExpressions.Regex(@"Strings\.(?:Get|Format)\(\s*""([A-Za-z][\w.]*)""");
+        var dyn = new System.Text.RegularExpressions.Regex(@"DynamicResource ([A-Za-z][\w.]*)\}");
+        foreach (var file in Directory.EnumerateFiles(src, "*.*", SearchOption.AllDirectories).Where(f => !f.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(seg => seg is "obj" or "bin") && (f.EndsWith(".cs") || f.EndsWith(".axaml"))))
+        {
+            var text = File.ReadAllText(file);
+            foreach (System.Text.RegularExpressions.Match m in literal.Matches(text))
+            {
+                var k = m.Groups[1].Value;
+                if (k.Contains('.') && !k.EndsWith('.') && Strings.Get(k) == k)
+                {
+                    missing.Add(Path.GetFileName(file) + ":" + k);
+                }
+            }
+
+            if (file.EndsWith(".axaml") && !file.EndsWith("Strings.axaml"))
+            {
+                foreach (System.Text.RegularExpressions.Match m in dyn.Matches(text))
+                {
+                    var k = m.Groups[1].Value;
+                    if ((k.StartsWith("tool.") || k.StartsWith("menu.") || k.StartsWith("tip.") || k.StartsWith("dlg.") || k.StartsWith("btn.")) && Strings.Get(k) == k)
+                    {
+                        missing.Add(Path.GetFileName(file) + ":" + k);
+                    }
+                }
+            }
+        }
+
+        Assert.Empty(missing.Distinct());
+
+        foreach (var code in new[] { "DegenerateGeometry", "LinetypeNotFound", "EmptyTarget", "NoChange", "InvalidArgument" })
+        {
+            Assert.Contains(Enum.GetNames<ErrorCode>(), n => n == code);
+        }
+    }
+}

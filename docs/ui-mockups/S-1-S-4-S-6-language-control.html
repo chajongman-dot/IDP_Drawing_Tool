@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>언어 컨트롤이 들어간 메뉴 줄 (F-40) — 정적 시안 (가상 데이터)</title>
+<style>
+:root{
+  --color-primary:#2563EB;--color-text:#111827;--color-text-muted:#4B5563;--color-border:#D1D5DB;
+  --color-surface:#FFFFFF;--color-background:#F3F4F6;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;
+  --font-xs:12px;--font-sm:14px;--radius-sm:4px;--toolbar-height:40px;--statusbar-height:24px;
+  --font-ui:"Segoe UI","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:var(--space-4);background:#9CA3AF;font-family:var(--font-ui);font-size:var(--font-sm);color:var(--color-text)}
+.note{max-width:1024px;margin:0 auto var(--space-2);font-size:var(--font-xs)}
+h2{max-width:1024px;margin:var(--space-4) auto var(--space-1);font-size:var(--font-sm)}
+.win{width:1024px;margin:0 auto;background:var(--color-background);border:1px solid #6B7280}
+.title{height:30px;display:flex;align-items:center;padding:0 var(--space-3);background:var(--color-surface);border-bottom:1px solid var(--color-border);font-size:var(--font-xs)}
+.menubar{height:26px;display:flex;align-items:center;gap:var(--space-4);padding:0 var(--space-2) 0 var(--space-3);background:var(--color-surface);border-bottom:1px solid var(--color-border)}
+.menubar u{text-decoration:underline}
+.spacer{flex:1}
+.lang{display:inline-flex;width:132px;height:24px;border:1px solid var(--color-border);border-radius:var(--radius-sm);overflow:hidden;background:var(--color-surface)}
+.lang span{flex:1;min-width:64px;display:flex;align-items:center;justify-content:center;font-size:var(--font-sm)}
+.lang .on{background:rgba(37,99,235,.12);font-weight:600;color:var(--color-text)}
+.lang .on::before{content:"● ";color:var(--color-primary);font-size:10px}
+.lang.focus{outline:2px solid var(--color-primary);outline-offset:1px}
+.toolbar{height:var(--toolbar-height);display:flex;align-items:center;gap:var(--space-2);padding:0 var(--space-2);border-bottom:1px solid var(--color-border)}
+.tb{height:32px;display:inline-flex;align-items:center;padding:0 var(--space-2);border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-surface)}
+.body{height:70px;display:flex;align-items:center;justify-content:center;color:var(--color-text-muted)}
+.status{height:var(--statusbar-height);display:flex;align-items:center;padding:0 var(--space-3);background:var(--color-background);border-top:1px solid var(--color-border);font-size:var(--font-xs)}
+.cap{max-width:1024px;margin:var(--space-1) auto 0;font-size:var(--font-xs)}
+</style>
+</head>
+<body>
+<p class="note">정적 시안(제품 코드 아님, 가상 데이터). 가로 1024px = 최소 창 크기. 구현 규칙은 docs/ui-guide.md 4.0.2, 9.2, 11.7.</p>
+
+<h2>한국어 선택 상태 (Alt+L 포커스 표시 포함)</h2>
+<div class="win">
+  <div class="title">sample_plan_a.dwg* — 도면 도구</div>
+  <div class="menubar"><span>파일(<u>F</u>)</span><span>편집(<u>E</u>)</span><span>보기(<u>V</u>)</span><span>비교(<u>C</u>)</span><span>도구(<u>T</u>)</span><span>도움말(<u>H</u>)</span>
+    <span class="spacer"></span>
+    <div class="lang focus" title="화면 언어 (Alt+L)" aria-label="화면 언어"><span class="on">한국어</span><span>English</span></div></div>
+  <div class="toolbar"><span class="tb">열기</span><span class="tb">저장</span><span class="tb">구역 확대</span><span class="tb">전체 보기</span><span class="tb">스냅</span></div>
+  <div class="body">작업 공간 (S-1 / S-4 / S-6)</div>
+  <div class="status">준비</div>
+</div>
+<p class="cap">언어 컨트롤은 메뉴 줄 오른쪽 끝, 폭 132·높이 24 고정, 선택 칸은 ● + 굵게 + 옅은 파랑 바탕. 2px 파랑 테두리는 Alt+L로 포커스가 온 모습.</p>
+
+<h2>English 선택 상태 (같은 위치, 도구 모음 단추는 내용 맞춤)</h2>
+<div class="win">
+  <div class="title">sample_plan_a.dwg* — Drawing Tool</div>
+  <div class="menubar"><span><u>F</u>ile</span><span><u>E</u>dit</span><span><u>V</u>iew</span><span><u>C</u>ompare</span><span><u>T</u>ools</span><span><u>H</u>elp</span>
+    <span class="spacer"></span>
+    <div class="lang" title="Display language (Alt+L)" aria-label="Language"><span>한국어</span><span class="on">English</span></div></div>
+  <div class="toolbar"><span class="tb">Open</span><span class="tb">Save</span><span class="tb">Zoom Window</span><span class="tb">Zoom Extents</span><span class="tb">Snap</span></div>
+  <div class="body">Workspace (S-1 / S-4 / S-6)</div>
+  <div class="status">Ready</div>
+</div>
+<p class="cap">칸 글자 한국어·English는 번역하지 않는 고정 표기라 어느 언어에서도 컨트롤 모양과 위치가 같다.</p>
+</body>
+</html>

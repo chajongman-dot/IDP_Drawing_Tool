@@ -10,6 +10,7 @@ public sealed class EditSession
 {
     private readonly HashSet<Handle> _pending = [];
     private readonly Dictionary<Handle, Handle> _copySources = [];
+    private readonly HashSet<Handle> _newTexts = [];
     private ulong _tempSequence;
     private long _savedStateId;
 
@@ -51,6 +52,9 @@ public sealed class EditSession
     /// </summary>
     public IReadOnlyDictionary<Handle, Handle> CopySources => _copySources;
 
+    /// <summary>이 앱이 문자 추가(F-31)로 새로 만든, 아직 저장 전인 문자의 임시 핸들(복사본은 포함하지 않는다). 저장 때 스타일을 엄격히 검사하는 기준.</summary>
+    public IReadOnlySet<Handle> NewTexts => _newTexts;
+
     /// <summary>임시 ID 발급(최상위 비트 1). 세션 안에서 증가하므로 중복이 없다.</summary>
     public Handle NewTempId() => Handle.Temporary(++_tempSequence);
 
@@ -91,6 +95,7 @@ public sealed class EditSession
         foreach (var key in map.Keys)
         {
             _copySources.Remove(key);
+            _newTexts.Remove(key);
         }
 
         foreach (var key in _copySources.Keys.ToList())
@@ -118,7 +123,7 @@ public sealed class EditSession
             if (Model.Find(handle) is DimensionEntity d)
             {
                 Model.SetBlock(info.Definition);
-                Model.ModelSpace.Replace(d with { BlockName = info.Definition.Name, BlockOffset = Vector2.Zero });
+                Model.ModelSpace.Replace(d with { BlockName = info.Definition.Name, BlockOffset = Vector2.Zero, BlockRotation = 0 });
             }
         }
 
@@ -130,4 +135,8 @@ public sealed class EditSession
     internal void RegisterCopy(Handle copy, Handle original) => _copySources[copy] = original;
 
     internal void UnregisterCopy(Handle copy) => _copySources.Remove(copy);
+
+    internal void RegisterNewText(Handle text) => _newTexts.Add(text);
+
+    internal void UnregisterNewText(Handle text) => _newTexts.Remove(text);
 }
