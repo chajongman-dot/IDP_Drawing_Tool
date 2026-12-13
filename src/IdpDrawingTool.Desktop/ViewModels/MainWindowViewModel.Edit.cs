@@ -277,21 +277,22 @@ public sealed partial class MainWindowViewModel
     {
         var linetype = model.RequestedLinetype is not null;
         var key = linetype ? (model.RequestedColor is not null ? "status.styleChanged.both" : "status.styleChanged.linetype") : "status.styleChanged.color";
-        var text = Strings.Format(key, ("n", result.Changed));
+        // 문구 키 + 인자로 쥐어 표시 중 언어를 바꿔도 새 언어로 다시 그려진다(AC-180).
+        List<LocalizedText> parts = [LocalizedText.Of(key, ("n", result.Changed))];
         if (result.SkippedLocked > 0)
         {
-            text += " " + Strings.Format("status.skippedLocked", ("n", result.SkippedLocked));
+            parts.Add(LocalizedText.Of("status.skippedLocked", ("n", result.SkippedLocked)));
         }
 
         if (result.SkippedUnsupported.Count > 0)
         {
-            text += " " + Strings.Format(
+            parts.Add(LocalizedText.Of(
                 "status.skippedUnsupported",
                 ("n", result.SkippedUnsupported.Values.Sum()),
-                ("kinds", string.Join(", ", result.SkippedUnsupported.Select(kv => kv.Key + " " + kv.Value))));
+                ("kinds", string.Join(", ", result.SkippedUnsupported.Select(kv => kv.Key + " " + kv.Value)))));
         }
 
-        SetStatus(text, linetype ? 8 : 5);
+        SetStatus(LocalizedText.Concat(" ", [.. parts]), linetype ? 8 : 5);
     }
 
     // ---- 설정(S-8) ------------------------------------------------------------------

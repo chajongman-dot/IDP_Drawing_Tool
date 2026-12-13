@@ -161,12 +161,38 @@ internal static class LanguageNotifier
     private static readonly List<WeakReference<ViewModelBase>> Targets = [];
     private static readonly object Gate = new();
 
-    public static void Register(ViewModelBase target)
+    public static void Register(ViewModelBase target) => Register(new WeakReference<ViewModelBase>(target));
+
+    internal static void Register(WeakReference<ViewModelBase> reference)
     {
         lock (Gate)
         {
-            Targets.Add(new WeakReference<ViewModelBase>(target));
+            // 언어를 바꾸지 않는 긴 세션에서 죽은 참조가 쌓이지 않게 일정 건수마다 정리한다.
+            if (++_sincePurge >= PurgeInterval)
+            {
+                PurgeDead();
+            }
+
+            Targets.Add(reference);
         }
+    }
+
+    internal const int PurgeInterval = 1024;
+    private static int _sincePurge;
+
+    /// <summary>시험용: 등록된 참조 수(죽은 것 포함).</summary>
+    internal static int RegisteredCountForTests()
+    {
+        lock (Gate)
+        {
+            return Targets.Count;
+        }
+    }
+
+    private static void PurgeDead()
+    {
+        _sincePurge = 0;
+        Targets.RemoveAll(w => !w.TryGetTarget(out _));
     }
 
     public static void Raise()

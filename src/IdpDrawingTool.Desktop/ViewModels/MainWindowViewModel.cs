@@ -303,10 +303,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
         if (report.ExternalReferences.Count > 0)
         {
-            var names = string.Join(", ", report.ExternalReferences.Take(2));
+            LocalizedText names = string.Join(", ", report.ExternalReferences.Take(2));
             if (report.ExternalReferences.Count > 2)
             {
-                names = Strings.Format("notice.xref.more", ("names", names), ("k", report.ExternalReferences.Count - 2));
+                names = LocalizedText.Of("notice.xref.more", ("names", names), ("k", report.ExternalReferences.Count - 2));
             }
 
             AddNotice(new NoticeViewModel(

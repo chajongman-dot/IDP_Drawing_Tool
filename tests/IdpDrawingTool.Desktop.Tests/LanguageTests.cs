@@ -598,6 +598,113 @@ public class LanguageTests
     }
 
     [AvaloniaFact]
+    [Trait("S", "S-12")]
+    [Trait("AC", "AC-180")]
+    [Trait("Category", "I18n")]
+    public async Task S12_AC180_StyleAppliedStatus_WithSkippedParts_IsRedrawnInNewLanguage()
+    {
+        using var h = Harness.Create();
+        try
+        {
+            await h.Vm.OpenPathAsync(h.OpenFake("스타일.dwg", Sample.Doc(TwoLines(10))));
+            Harness.Pump();
+            var d = h.Vm.Drawing!;
+            d.Session.Selection.Set([Sample.H(1)]);
+            h.Dialogs.OnStyle = m =>
+            {
+                m.AciText = "3";
+                return m.TryApply();
+            };
+            await h.Vm.ShowStyleCommand.ExecuteAsync(null);
+            Assert.Equal(Strings.Format("status.styleChanged.color", ("n", 1)), h.Vm.StatusMessage);
+            var ko = h.Vm.StatusMessage;
+
+            h.Localization.Set(AppLanguage.En);
+            Harness.Pump();
+            Assert.NotEqual(ko, h.Vm.StatusMessage);
+            Assert.Equal(Strings.Format("status.styleChanged.color", ("n", 1)), h.Vm.StatusMessage);
+            Assert.Equal(StringTable.English().Map["status.styleChanged.color"].Replace("{n}", "1", StringComparison.Ordinal), h.Vm.StatusMessage);
+        }
+        finally
+        {
+            Restore();
+        }
+    }
+
+    [AvaloniaFact]
+    [Trait("S", "S-4")]
+    [Trait("AC", "AC-197")]
+    [Trait("Category", "I18n")]
+    public async Task S4_AC197_SaveBlocked_SwitchKeepsTitleSuffixInNewLanguage()
+    {
+        using var h = await OpenedAsync();
+        try
+        {
+            var d = h.Vm.Drawing!;
+            d.IsSaveBlocked = true;
+            Harness.Pump();
+            var koSuffix = Strings.Get("title.saveBlockedSuffix");
+            Assert.Contains(koSuffix, h.Window.Title, StringComparison.Ordinal);
+
+            h.Find<RadioButton>(LanguageIds.ControlEn).IsChecked = true;
+            Harness.Pump();
+            var enSuffix = Strings.Get("title.saveBlockedSuffix");
+            Assert.NotEqual(koSuffix, enSuffix);
+            Assert.True(d.IsSaveBlocked);
+            Assert.Contains(enSuffix, h.Window.Title, StringComparison.Ordinal);
+            Assert.DoesNotContain(koSuffix, h.Window.Title, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Restore();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(Avalonia.Input.Key.Space, PhysicalKey.Space)]
+    [InlineData(Avalonia.Input.Key.Enter, PhysicalKey.Enter)]
+    [Trait("S", "S-4")]
+    [Trait("AC", "AC-189")]
+    [Trait("Category", "I18n")]
+    public void S4_AC189_LanguageControl_SpaceOrEnter_SelectsFocusedOption(Key key, PhysicalKey physical)
+    {
+        using var h = Harness.Create();
+        try
+        {
+            var en = h.Find<RadioButton>(LanguageIds.ControlEn);
+            Assert.Equal(AppLanguage.Ko, h.Localization.Current);
+            en.Focus();
+            Harness.Pump();
+            Key(h, key, physical);
+            Assert.Equal(AppLanguage.En, h.Localization.Current);
+            Assert.True(en.IsChecked);
+        }
+        finally
+        {
+            Restore();
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "AC-198")]
+    [Trait("Category", "I18n")]
+    public void LanguageNotifier_Register_PurgesDeadReferencesEveryInterval()
+    {
+        // 대상이 null인 WeakReference는 이미 죽은 참조와 같다(GC에 기대지 않는다).
+        var alive = new NoticeViewModel(NoticeKind.Info, LocalizedText.Of("status.ready"), "x");
+        LanguageNotifier.Register(alive);
+        var baseline = LanguageNotifier.RegisteredCountForTests();
+        for (var i = 0; i < LanguageNotifier.PurgeInterval * 3; i++)
+        {
+            LanguageNotifier.Register(new WeakReference<ViewModelBase>(null!));
+        }
+
+        // 3 * 간격만큼 죽은 참조를 넣어도 정리되어 한없이 쌓이지 않는다.
+        Assert.True(LanguageNotifier.RegisteredCountForTests() < baseline + LanguageNotifier.PurgeInterval + 1);
+        GC.KeepAlive(alive);
+    }
+
+    [AvaloniaFact]
     [Trait("S", "S-4")]
     [Trait("AC", "AC-190")]
     [Trait("Plan", "L-H09")]
