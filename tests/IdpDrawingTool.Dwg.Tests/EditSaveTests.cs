@@ -199,6 +199,40 @@ public class EditSaveTests
     }
 
     [Fact]
+    [Trait("AC", "AC-241")]
+    [Trait("AC", "AC-235")]
+    public async Task AC241_move_and_layer_change_of_existing_text_keep_height_and_non_standard_style()
+    {
+        var cad = Fixtures.Basic();
+        var style = new ACadSharp.Tables.TextStyle("ST_KR") { Filename = "malgun.ttf" };
+        cad.TextStyles.Add(style);
+        cad.Entities.Add(new ACadSharp.Entities.TextEntity
+        {
+            Value = "스타일 보존",
+            InsertPoint = new CSMath.XYZ(200, 200, 0),
+            Height = 13.25,
+            Style = style,
+        });
+        using var c = await Ctx.Create(cad);
+        var handle = c.Of<TextEntity>().Last().Handle;
+        var before = (TextEntity)c.Model.Find(handle)!;
+        Assert.Equal("ST_KR", before.Style);
+        Assert.Equal(13.25, before.Height, 9);
+
+        ExecOk(c, new MoveCommand([handle], new Vector2(5, -7)));
+        ExecOk(c, new ChangeLayerCommand([handle], Fixtures.LayerOutline));
+
+        Assert.IsType<SaveResult.Success>(await c.Save());
+        var reopened = await c.Reopen();
+        var back = (TextEntity)reopened.Model.Find(handle)!;
+        Assert.Equal("ST_KR", back.Style);
+        Assert.Equal(13.25, back.Height, 9);
+        Assert.Equal(Fixtures.LayerOutline, back.Layer);
+        Assert.Equal(new Point2(205, 193), back.Insert);
+        Assert.Equal("스타일 보존", back.Text);
+    }
+
+    [Fact]
     [Trait("AC", "AC-99")]
     public async Task AC99_layer_change_is_saved_and_locked_layer_objects_are_not_touched()
     {
