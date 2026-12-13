@@ -268,8 +268,10 @@ flowchart LR
 | F-31 | AC-228, AC-229 | LOC(문구 키 ko·en, `LocalizedText`), SHELL(언어 전환 중 상태 유지) | 5.11.5, 5.10.8 |
 | F-31 | AC-230 | SHELL(`AutomationId`·키보드), ui-designer | 5.11.5 |
 | F-31 | AC-231, AC-232 | EDIT(기존 명령 대상, F-30 불변), 범위 한정(TEXT 한 종류) | 5.11.1, 5.11.2 |
+| F-43 | AC-283~AC-308 | CORE(`SymbolDefinition`·`BuiltinSymbols`·`AddSymbolCommand`·`EditInsertCommand`·`SymbolBlockResolver`), DWG(`ChangeApplier` 블록 정의 생성), TOOLS(`SymbolTool`·S-14), LOC | 5.14.1~5.14.3, 5.14.7, SP-14 |
+| F-44 | AC-309~AC-324 | CORE(`SymbolNameRules`·`SymbolFromSelection`·`CreateSymbolReplaceCommand`), SVC(`JsonSymbolLibraryStore`·`SymbolCatalog`), TOOLS(만들기 창·`SymbolWorkWindow`), LOC | 5.14.4~5.14.6, 5.14.8 |
 
-- 빠진 요구: **없음**. 모든 유효 기능(F-1~F-24 중 유효, F-25~F-28, F-30, F-31, F-32, F-33, F-38, F-39, F-40)과 유효 인수 조건(AC-1~AC-91, AC-93, AC-97, AC-99, AC-105~AC-232)이 연결됐다. `[2026-12-13]` AC-115~AC-120은 이전 구현에서 연결됐으나 표에 빠져 있어 이번에 채웠다. (2026-12-12 변경: AC-78 수정, AC-107~AC-114 추가 연결)
+- 빠진 요구: **없음**. `[2026-12-14]` F-43·F-44(AC-283~AC-324)도 위 두 줄로 연결됐다. 모든 유효 기능(F-1~F-24 중 유효, F-25~F-28, F-30, F-31, F-32, F-33, F-38, F-39, F-40)과 유효 인수 조건(AC-1~AC-91, AC-93, AC-97, AC-99, AC-105~AC-232)이 연결됐다. `[2026-12-13]` AC-115~AC-120은 이전 구현에서 연결됐으나 표에 빠져 있어 이번에 채웠다. (2026-12-12 변경: AC-78 수정, AC-107~AC-114 추가 연결)
 - 조건부 연결(스파이크 결과에 따라 범위가 줄 수 있음): AC-78·AC-83·AC-84·AC-109(SP-1, ZWCAD 열림 `[사람 확인 대기]`), AC-56·AC-91(SP-2, ZWCAD 개정본 핸들 `[사람 확인 대기]`), AC-19(SP-3), AC-12·AC-44(SP-4), AC-32·AC-35(SP-5), AC-90·AC-91의 DIMENSION·HATCH·속성 블록(SP-6), AC-129의 치수·해치·속성 블록 회전과 회전한 ELLIPSE·SPLINE(SP-7), AC-140~AC-145의 ARC 표현(SP-8), AC-149~AC-157의 색·선종류 쓰기(SP-9), AC-167·AC-172의 확대 한계·정밀도(SP-10), AC-178·AC-180·AC-190의 즉시 갱신 범위(SP-11), AC-192의 영어 레이아웃(SP-12).
 - 요구사항에 없는 기능은 설계하지 않았다. 9.3의 복구 파일(Q-25, 다음 단계)은 설계에서 자리만 두지 않는다.
 
@@ -865,6 +867,137 @@ Collecting:
 - 제한: 읽기 전용·저장 불가·저장 중·배치 탭에서도 동작한다. 시작 화면(S-1)에서는 단추·메뉴가 비활성이고 H는 무시한다(AC-259).
 - 시험: `tests/IdpDrawingTool.Desktop.Tests/HandToolTests.cs`(Headless). 태그 없는 AC 262·268·277·279·280은 `docs/test-plan.md` 1.10절에 따로 적었다.
 
+### 5.14 심볼 (F-43·F-44, AC-283~AC-324, 2026-12-14 추가, auto dev, 재승인 대상)
+기존 패턴 그대로다: Core 명령 + `CommandStack` 한 단계 + 임시 핸들 + `ApplyHandleRemap`(5.4.1·5.11), 도구 상태 기계는 Desktop. 새 요소는 둘: **블록 정의 생성을 저장 반영에 더하는 것**과 **사용자 심볼 라이브러리 파일**. 기술 근거는 SP-14(`docs/spikes/results-sp14.md`, 118/118 통과, ZWCAD 열림만 사람 확인 `[사람 확인 대기]`: H14-1·H14-2). 네트워크 없음. 로그에는 심볼 이름·좌표를 남기지 않고 명령 이름·`ErrorCode`·개수만 남긴다.
+
+#### 5.14.1 결정
+| 결정 | 근거 |
+|---|---|
+| 심볼은 도면에서 **블록 정의(BLOCK_RECORD)+INSERT**. 정의는 원점(0,0) 기준, 안의 객체는 레이어 `0`·색·선종류 **BYBLOCK** | AC-283·AC-295. SP-14: 왕복·재사용 통과 |
+| 블록 이름: 내장 `IDP_SYM_<코드>`, 내 심볼 `IDP_USR_<이름>` | AC-283·AC-313. SP-14(c): 한글·공백·`-`·`_` 왕복 통과 |
+| 이름 충돌은 **거부하지 않고 `_2`~`_99` 접미로 새 정의**. 같은 이름 정의의 **내용이 같으면 그것을 재사용**(`_n` 포함) | AC-295 `[가정]` 허용안. 사용자 블록은 불변. SP-14(d): 같은 이름 `Add`는 `ArgumentException`이라 사전 검사 필수 |
+| 정의는 **내용 비교로 재사용**(블록 이름만 믿지 않음) | 다른 도구가 만든 같은 이름 블록을 심볼로 오인하지 않기 위해 |
+| 새 정의는 **저장 반영 때(`ChangeApplier`) BlockRecord로 만든다**. 모델에는 명령 실행 때 `BlockDefinition`을 넣는다 | 5.4 방침(모델 변경은 명령, 파일 반영은 어댑터). 반영은 멱등(이미 BlockRecord가 있으면 건너뜀) |
+| 실행 취소로 정의가 모델에서 사라져도 저장된 파일의 정의는 지우지 않는다(고아 정의 허용) | AC-296 `[가정]`·PURGE 제외(11절). 비교는 정의를 대상에 넣지 않음(AC-300) |
+| 비균등 배율·뒤집기는 만들지 않는다. 읽기는 지원(SP-14(e)) | AC-292·AC-302 |
+| 내 심볼 객체의 색·선종류는 **BYBLOCK으로 통일**, 레이어는 `0`. 문자 스타일 이름은 유지(없는 도면이면 `Standard`) `[가정]` | 내장과 같은 표시 규칙(INSERT 색을 따름). 원본 색 손실은 requirements 확인 사항(반환 참고) |
+
+#### 5.14.2 내장 심볼 정의 (Core/Symbols)
+```
+SymbolSource { Builtin, User }
+SymbolDefinition(string Id, SymbolSource Source, string BlockBaseName, string? NameKey, string? UserName,
+                 IReadOnlyList<Entity> Shapes, Bounds2 Extent)
+   // Shapes: LineEntity·CircleEntity·ArcEntity·PolylineEntity(내 심볼은 TextEntity도). 핸들은 Handle.Preview 표지값, Layer "0", Color/Linetype ByBlock
+   // Builtin: Id=코드(ARROW…), BlockBaseName="IDP_SYM_"+코드, NameKey="sym.<코드>"(한국어·영어 사전, AC-306). 모양은 -0.5~0.5, 문자·속성 없음
+   // User:    Id=GUID 문자열, BlockBaseName="IDP_USR_"+UserName, 좌표는 기준점이 원점
+BuiltinSymbols.All : IReadOnlyList<SymbolDefinition>          // 10종을 코드로 정의(데이터 파일 없음)
+SymbolGeometry.Instantiate(SymbolDefinition d, Point2 at, double scale, double rotationRad) → IReadOnlyList<Entity>
+   // 미리보기·S-14 썸네일용. 모델에 넣지 않는다
+```
+- 10종 모양은 `BuiltinSymbols.cs`에 선·원·호 좌표로 둔다(가상의 일반 도형). 단위 시험이 ① 전부 -0.5~0.5 안 ② 문자·속성 없음 ③ 코드·이름 키 중복 없음 ④ 사전 두 벌에 키 존재를 확인한다.
+- 모양을 코드로 두는 이유: 사용자가 수정 못 하고(AC 범위), 파일 읽기 실패 요인이 없어 "내장은 항상 동작"(AC-320·AC-324)이 쉬워진다.
+
+#### 5.14.3 `AddSymbolCommand`·`EditInsertCommand` (Core/Editing)
+```
+AddSymbolCommand(EditSession session, SymbolDefinition def, Point2 insert, double scale, double rotationRad, string layer)   F-43 / AC-288~AC-299
+   Name = "AddSymbol". 읽기 속성: string BlockName(확정 이름), bool CreatedDefinition, bool LayerHidden(AC-294 알림)
+   검증 순서: ① 읽기 전용은 CommandStack(DocumentReadOnly) → ② 위치 유한·|x|,|y| ≤ 1e12, 각도 유한이 아니면 InvalidArgument
+              → ③ 배율 0.001~1000 유한이 아니면 새 ErrorCode InvalidScale → ④ layer 없으면 LayerNotFound, 잠기면 LayerLocked
+              → ⑤ 이름 확정(SymbolBlockResolver) 실패면 새 ErrorCode SymbolNameConflict
+   SymbolBlockResolver.Resolve(DrawingModel m, SymbolDefinition d) → (string Name, bool NeedsCreate)
+        base 이름 → base_2 … base_99 순으로 보며 ① 같은 이름(대소문자 무시) 정의가 없으면 그 이름·NeedsCreate ② 있고 내용이 같으면 그 이름·재사용 ③ 다르면 다음 후보. 모두 소진이면 실패
+        "내용이 같다" = 객체 종류·개수·좌표·반지름·각도·bulge가 1e-9 이내, 문자는 내용·높이 같음
+   Execute: 이름 확정 → NeedsCreate면 Model.SetBlock(BlockDefinition(이름, (0,0), false, false, null, Shapes, 임시 핸들)) + session.AddPendingBlock(이름)
+            → InsertEntity(session.NewTempId(), layer, ByLayer, "ByLayer", 이름, insert, (s,s), rotationRad, 빈 속성)를 ModelSpace.Add. 선택은 바꾸지 않는다(연속 배치)
+   Undo: INSERT 제거. 이 명령이 정의를 만들었다면 정의도 모델에서 제거(Model.RemoveBlock, 새 internal)·AddPendingBlock 취소. 정의가 이미 있었으면 그대로(AC-296)
+   Redo: 같은 객체·같은 임시 핸들로 되돌림. RemapHandles: 자기 INSERT 핸들만 교체
+EditInsertCommand(EditSession session, Handle insert, double? scale, double? rotationRad, string? layer)                       F-43 수정 / AC-301~AC-303
+   바뀐 항목만 넘긴다. 삽입점·핸들·블록 이름 불변. 배율은 X=Y=scale(삽입점 고정). 각도는 절대값(정규화 0 ≤ r < 2π). 레이어는 INSERT 것만
+   비균등(X≠Y) INSERT에 scale을 주면 InvalidArgument(AC-302 UI는 입력 비활성). 속성(ATTRIB)이 있는 INSERT는 scale·각도를 주면 InvalidArgument — 속성 위치를 따라 옮기지 않아 블록과 어긋나기 때문 `[가정]`, 레이어만 허용
+   값이 모두 같으면 NoChange(실행 취소 단계 없음, AC-303). 검증은 AddSymbolCommand ③④와 같다. Undo는 이전 값 복원
+```
+- **저장 반영(Dwg)**: `EditSession`에 `PendingBlocks`(이름 집합) 추가. `ChangeApplier.Apply` 1) 준비 단계에서 `PendingBlocks` 중 모델에 있고 `cad.BlockRecords.Contains(name)`이 아닌 것을 `BlockRecord`+내부 엔티티(`EntityWriter.Create`, 색 BYBLOCK, 레이어 `0`)로 만들되 문서 변경은 2) 직전에 한꺼번에 한다. INSERT 생성은 기존 `EntityWriter`의 INSERT 경로를 그대로 쓴다(블록 조회는 이미 존재). 저장 성공 뒤 정의 핸들은 `ApplyDimensionBlocks`와 같은 방식으로 모델에 돌려준다. 읽기(`ModelMapper`)는 **변경 없음**(SP-14 (f)).
+- **기존 명령**: 이동·복사·회전·삭제·레이어는 이미 INSERT를 지원(5.4.1)하므로 변경 없음(AC-298). 복사된 INSERT는 같은 블록 이름을 가리킨다. `SceneIndex`는 `Blocks`를 이미 본다.
+- **새 `ErrorCode` 2개**: `InvalidScale`, `SymbolNameConflict`(사용자 문구가 달라 UI가 코드로 고름, 5.11.2와 같은 근거).
+- 비교(AC-300): 변경 없음. INSERT는 추가·삭제·변경(삽입점·배율·회전)으로 판정되고 정의는 대상이 아니다.
+
+#### 5.14.4 사용자 심볼 라이브러리 (F-44, AC-313·AC-319~AC-321)
+```
+// Core/Symbols  (IO 없음)
+SymbolNameRules.Normalize(string raw) → string                // 앞뒤 공백 제거, 연속 공백은 유지
+SymbolNameRules.Validate(string name, IEnumerable<string> existingUserNames) → NameError?
+        // 1~31자(UTF-16)·허용 문자(한글·영문·숫자·공백·_·-)·내 라이브러리 중복(대소문자 무시)·내장 표시 이름(한국어·영어 사전 값 둘 다)과 같음 → 거부
+UserSymbolFile (DTO)        { int Version=1; List<UserSymbolRecord> Symbols }
+UserSymbolRecord            { string Id(GUID); string Name; string CreatedUtc(ISO); List<ShapeRecord> Shapes }
+ShapeRecord                 { string Kind("line"|"circle"|"arc"|"poly"|"text"); 숫자 필드들 }   // 좌표는 기준점 원점
+ISymbolLibraryStore         { LoadResult Load(); SaveResult Add(UserSymbolRecord); SaveResult Rename(string id, string newName); SaveResult Delete(string id); }
+LoadResult { IReadOnlyList<SymbolDefinition> Symbols; LibraryState State(Ok|Missing|Corrupt|NewerVersion|IoError); }
+```
+- **파일**: 앱 설정 폴더의 `symbols.json`(`AppPaths.SymbolsFile` 추가, 기존 `settings.json`·`recent.json`과 같은 폴더 `%APPDATA%\IdpDrawingTool`). 구현은 `Desktop/Services/JsonSymbolLibraryStore`(기존 `JsonSettingsStore`와 같은 위치·방식). JSON을 쓰는 이유: 사람이 열어 확인 가능, 이미 쓰는 System.Text.Json, 별도 DWG 의존 없음. DWG를 라이브러리로 쓰지 않는다(ACadSharp는 Dwg 프로젝트에만, 3.2) `[가정]`.
+- **버전**: `version` 필드 정수 1. 더 큰 값이면 `NewerVersion`: 읽지 않고(내장만) **쓰기도 막는다**(새 앱이 쓴 데이터를 옛 앱이 깎는 것 방지) + 안내. 필드는 무시 가능한 추가에만 호환.
+- **읽기**: 파일 ≤ 10MB, 심볼 ≤ 500개, 심볼당 객체 ≤ 1000개, 숫자는 유한(NaN·무한 거부)이어야 하며 검증을 통과한 심볼만 쓴다. 파일 전체가 파싱 불가·구조 오류면 `Corrupt`. **어느 경우도 파일을 고치거나 지우지 않는다**(`.invalid`로 옮기는 설정 저장소와 다르게 사용자 데이터이므로 그 자리 보존). 없음은 `Missing`(정상, 빈 목록). 실패 시 내장만 쓰고 "내 심볼을 불러오지 못했습니다" 안내(AC-320).
+- **쓰기(원자적)**: 모든 변경은 **파일 잠금 → 최신 파일 다시 읽기 → 변경 적용 → 임시 파일(같은 폴더, 고유 이름)에 쓰고 `Flush(true)` → `File.Replace`(없으면 `Move`)** 순서. 이전 파일은 `symbols.json.bak`으로 한 벌 남는다. 실패하면 원본 불변(AC-320). `Corrupt` 상태에서 새로 만들기를 하면 **기존 파일을 `symbols.json.corrupt-<시각>`으로 복사해 보존한 뒤** 새 파일을 만든다 `[가정]`(사용자 데이터 손실 방지). `NewerVersion`이면 만들기·이름 바꾸기·삭제 모두 거부.
+- **동시 실행**: 프로세스 사이 잠금은 `symbols.json.lock` 파일을 `FileShare.None`으로 열어(최대 3초 재시도) 얻는다(.NET 이름 있는 Mutex는 Mac에서 프로세스 간 불가). 읽기-수정-쓰기를 잠금 안에서 하므로 두 앱이 만든 심볼이 서로 덮어쓰이지 않는다. 잠금을 못 얻으면 저장 실패 안내(입력 유지). S-14를 열 때마다 파일을 다시 읽어 다른 앱의 변경이 보인다. 이미 열린 앱의 목록은 S-14를 다시 열 때 갱신(실시간 감시 없음) `[가정]`.
+- 이름 바꾸기: 파일의 `Name`만 바꾼다(`Id`·모양 불변). 도면 안 블록 이름은 그대로(AC-319). 삭제는 파일에서만 지운다. 이후 같은 모양을 새 이름으로 넣으면 새 정의가 생긴다(내용이 같아도 이름이 다른 후보라 5.14.3 규칙으로 별도 정의 `[가정]`).
+- 개인정보(AC-321): 이름·모양·생성 시각·Id만 저장(도면 경로·사용자 이름 없음). 로그에 이름 안 남김.
+
+#### 5.14.5 사용자 심볼 만들기 (Core/Symbols·Editing, AC-309~AC-317)
+```
+SymbolFromSelection.Build(DrawingModel m, IReadOnlyCollection<Handle> selected, Point2 basePoint, string name)
+        → SymbolBuildResult { SymbolDefinition? Definition; IReadOnlyList<Handle> Used; int ExcludedCount; ErrorCode? Error }
+   포함: LineEntity·CircleEntity·ArcEntity·PolylineEntity(LWPOLYLINE)·TextEntity. 그 밖(치수·해치·MTEXT·INSERT·타원·스플라인·미지원)은 제외하고 개수만 센다(AC-311)
+   지원 객체 0개 → EmptyTarget, 1000개 초과 → 새 ErrorCode SymbolTooLarge. 좌표는 모두 −basePoint 이동, 색·선종류 BYBLOCK, 레이어 "0"
+SymbolFromSelection.DefaultBase(DrawingModel m, handles) → Point2     // 지원 객체 경계 상자의 중심(AC-314)
+CreateSymbolReplaceCommand(EditSession session, SymbolDefinition def, IReadOnlyCollection<Handle> used, Point2 insertAt, string layer)   (AC-312)
+        "원본 교체" 한 단계: used 삭제(잠긴 레이어 객체가 있으면 LayerLocked로 전체 거절) + AddSymbolCommand와 같은 방식으로 INSERT(배율 1·각도 0) 추가·정의 생성. 레이어는 used 중 가장 많은 레이어, 같으면 현재 레이어(AC-312)
+```
+- **순서와 실패 처리**(`CreateSymbolFlow`, Desktop 서비스): ① 이름·기준점 검증 → ② `ISymbolLibraryStore.Add` → 실패면 안내하고 입력 유지, 도면 불변 → ③ 원본 교체 옵션이 켜져 있으면 `CreateSymbolReplaceCommand` 실행 → 이 명령이 거절하면(레이어 잠김 등) **라이브러리에는 이미 저장됐음**을 안내한다(되돌릴 수 없음, AC-316). 교체 옵션이 꺼져 있으면 도면·Undo 스택·dirty 불변(AC-310·AC-324).
+- 만든 직후 목록에 반영: Add 성공 시 `SymbolCatalog`(내장+내 심볼 합본, 내장 위·내 심볼 이름순, AC-318)를 다시 구성.
+
+#### 5.14.6 새로 그려서 만들기 (AC-317, 가장 작은 구조 `[가정]`)
+- **임시 작업 도면 = 파일 없는 메모리 `DrawingDocument`를 새 `DrawingViewModel`로 감싸 별도 창(`SymbolWorkWindow`)에 띄운다.** `DrawingViewModel`의 생성자가 `(DrawingDocument, LoadReport, AppSettings)`이고 비교 화면도 이미 도면 둘을 쓰므로 인스턴스가 하나뿐이라는 가정이 없다(구현 첫 작업으로 확인). 새 문서: 빈 `DrawingModel`(레이어 `0`만, 헤더 현재 레이어 `0`), `SourceInfo`는 가짜 경로 `(작업 도면)`·`IFormatSession=null`, 파일 서비스·저장·최근 파일·`ChangeApplier`를 거치지 않는다(열기·저장 메뉴 없음).
+- 기존 그리기·편집 도구(선·원·호·문자·이동·복사·회전·삭제·실행 취소)를 같은 `ToolManager`·같은 명령으로 재사용한다(새 명령 없음). 이 창의 막대는 기존 편집 막대에서 심볼 단추를 뺀 것(심볼 안 심볼 방지). 원래 도면 `EditSession`과 상태를 공유하지 않으므로 원래 도면은 불변(AC-317).
+- **"심볼로 저장"**: 작업 도면의 모든 객체(선택 불필요)에 `SymbolFromSelection.Build`를 적용하고 5.14.5의 이름·기준점·라이브러리 저장 흐름을 같은 서비스로 쓴다(기본 기준점 = 경계 상자 중심). 저장 성공 시 창을 닫고 S-14 목록 갱신. 닫기·취소 때 객체가 있으면 확인(AC-317). 좌표 입력·스냅은 그대로 동작.
+- 크기 한도·성능은 같은 규칙(객체 1000개, AC-323). 대안(구조가 안 맞을 때): 같은 창 안에 작업 도면 탭을 두는 것은 비교·탭 구조 변경이라 채택하지 않고, 위 구조가 막히면 구현 단위 ②를 멈추고 팀장에게 올린다.
+
+#### 5.14.7 Desktop 상태 기계 (`SymbolTool`, TOOLS, AC-284~AC-291·AC-301~AC-305)
+```
+Idle ──시작(막대 17번째 단추·편집 메뉴 "심볼 삽입…"·I)──▶ 사전 검사 ──실패──▶ Idle (+안내, 도면 불변)
+      사전 검사: IsEditAllowed(읽기 전용·저장 불가·저장 중·배치 탭 아님, AC-284·AC-304)
+      선택이 INSERT 정확히 1개 ──▶ Dialog{Mode=Edit}; 선택 없음 ──▶ Dialog{Mode=Add}; 그 밖(여러 개·혼합) ──▶ 비활성+이유 안내(AC-301)
+Dialog(S-14): SymbolCatalog(목록·구분 글자·미리보기 `SymbolGeometry.Instantiate`), Draft{ SymbolId, ScaleText, AngleChoice/AngleText, Layer }
+      기본값: 처음은 첫 심볼(ARROW)·배율 1·각도 0·현재 레이어, 이후 직전 값(세션 메모리만, AC-287)
+      검증은 Core 순수 함수 `SymbolInputRules`(배율·각도는 5.11 `TextInputRules.ParseAngleDegrees`·`NormalizeAngleRad` 재사용) 한 벌을 UI와 명령이 같이 쓴다
+      확인(Add) ──▶ Placing{Settings}    확인(Edit) ──▶ EditInsertCommand 실행 ──▶ Idle    취소 ──▶ Idle(도면·선택·Undo 불변, AC-305)
+Placing: 안내줄 "심볼 삽입 위치를 지정하세요", 커서에 미리보기 오버레이(`Instantiate`, 모델 불변·Undo 대상 아님, 스냅 반영)
+      클릭 또는 좌표 입력(x,y·@dx,dy, 기존 점 입력·오류 안내 AC-290) ──▶ AddSymbolCommand 즉시 실행 ──▶ 다시 Placing(같은 설정, 한 배치=한 Undo 단계, AC-291·AC-296)
+      거절(LayerLocked 등)이면 안내하고 Placing 유지. LayerHidden이면 알림 한 번(AC-294)
+      Esc·막대 단추·다른 편집 명령 시작 ──▶ Idle(만든 것은 남고 미리보기만 사라짐). 심볼 단추·I 다시 누름 ──▶ Dialog 다시(진행 중 배치 종료)
+      휠·Space 이동은 허용(AC-305). Ctrl+Z는 방금 배치를 취소하고 Placing 유지 `[가정]`. 도면 닫기·교체 시 배치 취소(AC-305)
+```
+- 두 번 클릭으로 수정 모드: 캔버스 더블클릭이 INSERT 위에서 일어나면 Edit 대화상자(기존 선택 규칙 위에 얹음). F-41(끌기)·F-42(손 도구)와 충돌하지 않게 손 도구 켜짐이면 건너뛴다.
+- 미리보기 상한: 심볼 객체가 1000개를 넘는 경우는 없지만(한도) 연속 배치 중 프레임 비용은 객체 수에 비례하므로 `DragPreviewFullLimit`(5.12)과 같은 값이면 외곽선 상자로 대체.
+- 만들기 진입(F-44): 편집 메뉴 "심볼 만들기…"(선택 ≥ 1에서 활성, AC-309)와 S-14의 "새로 그려서 만들기…"·"이름 바꾸기"·"삭제". 이름 바꾸기·삭제는 확인 대화상자 후 `ISymbolLibraryStore`를 호출한다. 문구 키는 5.10.1 규칙(`sym.*`, `S4.EditBar.Symbol`, `Main.Menu.AddSymbol`, `Main.Menu.CreateSymbol`, 내장 이름 `sym.<코드>`), 사용자 이름은 번역하지 않는다(AC-322).
+
+#### 5.14.8 구현 단위 (frontend-dev, 병렬 없음, ①→②)
+| 단위 | 범위 | 끝났다고 볼 기준 |
+|---|---|---|
+| ① 내장 심볼 넣기·수정 (F-43, AC-283~AC-308) | Core `SymbolDefinition`·`BuiltinSymbols`·`SymbolGeometry`·`SymbolBlockResolver`·`SymbolInputRules`, `Model.RemoveBlock`·`EditSession.PendingBlocks`, `AddSymbolCommand`·`EditInsertCommand`, `ErrorCode` 2개, Dwg `ChangeApplier` 블록 정의 생성(+`Dwg.Tests` SP-14 시험 이식), Desktop `SymbolTool`·S-14(내장만, 구분·미리보기)·막대 17번째 단추·메뉴·I·더블클릭 수정·문구 키·미리보기, 비교·이동·복사·삭제 회귀 | AC-283~AC-308 시험(이름에 `AC-n`), 저장→재열기 정의 1개·INSERT 일치, 심볼 안 쓴 도면 바이트 비교 회귀(AC-308), 영어 1024×680 스크린샷(막대 17단추), 사람 확인 H14-1·H14-2 등록 |
+| ② 사용자 심볼 (F-44, AC-309~AC-324) | Core `SymbolNameRules`·`UserSymbol*` DTO·`SymbolFromSelection`·`CreateSymbolReplaceCommand`·`ErrorCode.SymbolTooLarge`, Desktop `JsonSymbolLibraryStore`(잠금·원자적 쓰기·상태)·`AppPaths.SymbolsFile`·`SymbolCatalog`, 만들기 창, S-14의 이름 바꾸기·삭제·"새로 그려서 만들기", `SymbolWorkWindow`(5.14.6) | AC-309~AC-324 시험, 라이브러리 파일 오류 7종(없음·빈 파일·잘린 JSON·중복 Id·큰 버전·객체 한도 초과·읽기 전용 폴더)에서 내장 정상·파일 보존, 두 프로세스 동시 쓰기 시험, 성능(AC-323: 100개 열기 500ms, 1000객체 저장 1초) |
+- 영향: ui-guide(S-14, 만들기 창, 작업 도면 창, 막대 17단추, 메뉴, 키 I, 문구), test-plan(AC-283~AC-324), requirements(5.14.9), devops(README·user-guide·CHANGELOG, handoff에 H14-1·H14-2와 라이브러리 위치 안내 AC-321). db-design 해당 없음.
+
+#### 5.14.9 위험·`[가정]`·pm 확인 사항
+| 항목 | 내용 |
+|---|---|
+| ZWCAD 열림 `[사람 확인 대기]` | SP-14는 ACadSharp 왕복만 확인. H14-1·H14-2. 실패 시 대안: BYBLOCK 대신 BYLAYER 고정, 내 심볼에서 TEXT 제외 |
+| 속성(ATTRIB) 있는 INSERT 수정 | AC-302는 "속성은 수정 안 함"인데 배율·각도를 바꾸면 속성이 블록과 어긋난다. 설계는 이 경우 레이어만 허용 `[가정]` → pm: AC-302 문구 확인 |
+| 내 심볼 색 | AC-313~AC-315에 색 규칙이 없다. 설계는 BYBLOCK으로 통일(원본 색 손실). 원본 색 보존이 필요하면 요구 추가 → pm 확인 |
+| AC-295 "거부 또는 `_2`" | 설계는 `_2`~`_99` 접미(사용자 블록 불변). 100개 모두 점유 같은 경우는 `SymbolNameConflict` 거부 |
+| 라이브러리 목록 갱신 | 다른 앱 변경은 S-14를 다시 열 때 반영(실시간 감시 없음) |
+| 작업 도면 창 구조 | `DrawingViewModel` 이중 인스턴스 가정을 구현 첫날 확인. 안 되면 팀장에게 반환 |
+| 성능 | 연속 배치 INSERT는 O(1)+`SceneIndex` 갱신, 정의 1개라 파일 크기는 INSERT 수에 비례(AC-299). 측정은 M-5 방법 |
+| 보안 | 라이브러리·이름은 외부 입력: 이름 규칙 검증, 크기·개수·유한 숫자 한도, JSON 파싱 오류는 `Corrupt`로만 처리(예외가 앱을 중단하지 않음), 로그에 이름·좌표 없음 |
+
 ## 6. 인증·권한
 - 앱 자체 로그인·권한 없음(요구 3절). 파일 접근은 Windows 계정의 파일 시스템 권한을 따른다. 쓰기 권한이 없으면 `SaveTargetReadOnly`로 알리고 다른 이름으로 저장을 권한다.
 - 토큰·비밀값 없음. 클라이언트가 하나뿐이고 서버가 없어 API 버전 호환·강제 업데이트 정책은 해당 없음.
@@ -1092,3 +1225,4 @@ scripts/                         # devops: .sh/.ps1 쌍
 | 2026-12-13 | **끌어서 이동(F-41) 설계 추가(5.12, auto dev, 재승인 대상, 상태 `자동 진행(auto dev)` 유지).** 캔버스 끌기 상태 흐름, 이동 명령 재사용, 미리보기 기준(1000개), 제한 상태 | 사람 요청(끌어서 이동) |
 | 2026-12-13 | **문자 추가(F-31) 설계 추가(auto dev, 재승인 대상, 상태는 `자동 진행(auto dev)` 유지).** (1) 5.11 신설: `AddTextCommand` 시그니처·검증 순서, `TextInputRules`(정제·256자·높이·각도 정규화)·`TextEntityFactory`, `ErrorCode` 4개(`TextEmpty`·`TextTooLong`·`InvalidHeight`·`TextStyleNotFound`), 문자 스타일 조회·현재 스타일·기본 선택·글꼴 종류·한글 미지원 안내, Dwg 쓰기(변경 거의 없음, 스타일 없음 방어), `AddTextTool` 상태 기계와 미리보기, 구현 단위 ①~③, 위험. (2) 5.1 `DrawingModel.CurrentTextStyleName`, 5.4 명령 목록, 5.2 오류 코드, 4절 추적표(F-31 AC-199~AC-232 연결, 빠진 요구 없음), 13절 시험, 14절 위험, 16절 제외 범위. (3) 스파이크 SP-13 직접 실행: 통과(66/66), 결과 `docs/spikes/results-sp13.md` | 사람 요청 F-31 되살림, requirements 2026-12-13 문자 추가 | ui-guide(막대 16번째 단추·입력 창·미리보기·문구·단축키 T·AutomationId), test-plan(AC-199~AC-232), requirements(`%%d` 표시 차이 확인), frontend-dev, devops(README·CHANGELOG·handoff 확인 항목 H5-1~H5-3), spike-plan(SP-13 추가). db-design 해당 없음 |
 | 2026-12-14 | **손 도구(F-42) 설계 추가(5.13, auto dev, 재승인 대상, 상태는 `자동 진행(auto dev)` 유지).** 켜짐 상태의 위치(화면 상태만, 저장 안 함), 입력 경로 분기(선택·창 선택·F-41 건너뜀), 끄기 규칙, Avalonia 기본 커서 대체 `[가정]` | 사람 요청(손 도구) | requirements F-42·AC-257~282, ui-guide(막대 16단추·S-6 보기 메뉴·H·문구), test-plan 1.10절, handoff 8.7절, user-guide, CHANGELOG 0.5.0, devops(README·PR 본문) |
+| 2026-12-14 | **심볼(F-43·F-44) 설계 추가(5.14, auto dev, 재승인 대상, 상태 `자동 진행(auto dev)` 유지).** 내장 심볼 데이터 구조·`AddSymbolCommand`·`EditInsertCommand`·블록 정의 생성 반영, 사용자 심볼 라이브러리(`symbols.json`, 원자적 쓰기·잠금·버전), 선택에서 만들기·새로 그려서 만들기(메모리 작업 도면), `SymbolTool` 상태 기계, 구현 단위 ①②. 스파이크 SP-14 통과 | 사람 요청(심볼 기능) | requirements(5.14.9 확인 3건), ui-guide, test-plan, devops, spikes/spike-plan.md |
