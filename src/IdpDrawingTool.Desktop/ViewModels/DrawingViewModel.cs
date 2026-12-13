@@ -9,6 +9,7 @@ using IdpDrawingTool.Core.Settings;
 using IdpDrawingTool.Core.Snapping;
 using IdpDrawingTool.Desktop.Rendering;
 using IdpDrawingTool.Desktop.Services;
+using IdpDrawingTool.Desktop.Tools;
 
 namespace IdpDrawingTool.Desktop.ViewModels;
 
@@ -38,6 +39,13 @@ public sealed partial class DrawingViewModel : ObservableObject
         Properties = new PropertyPanelViewModel(Model);
         Measure = new MeasureViewModel(Model);
         Edit = new EditController(this);
+        ZoomTool = new ZoomWindowTool(() => true, () => Edit.IsActive, Viewport);
+        ZoomTool.Message += (_, m) => ZoomMessageRequested?.Invoke(this, m);
+        ZoomTool.Changed += (_, _) =>
+        {
+            OnPropertyChanged(nameof(IsZoomWindowActive));
+            OverlayInvalidated?.Invoke(this, EventArgs.Empty);
+        };
         Layers = new ObservableCollection<LayerItemViewModel>(
             Model.Layers.Values.OrderBy(l => l.Name, NaturalComparer.Instance).Select(l => new LayerItemViewModel(l, Visibility)));
         UpdateCurrentLayer();
@@ -115,6 +123,28 @@ public sealed partial class DrawingViewModel : ObservableObject
     public MeasureViewModel Measure { get; }
 
     public EditController Edit { get; }
+
+    /// <summary>구역 확대 도구(보기 기능이라 편집 명령·실행 취소와 무관, architecture 5.7.1).</summary>
+    public ZoomWindowTool ZoomTool { get; }
+
+    public bool IsZoomWindowActive => ZoomTool.IsActive;
+
+    /// <summary>구역 확대 일시 메시지(길이 초 포함). 호스트가 상태 표시줄에 보인다.</summary>
+    public event EventHandler<ZoomMessage>? ZoomMessageRequested;
+
+    /// <summary>
+    /// 구역 확대 시작(막대 단추·메뉴·Z 키 공통 진입점). 읽기 전용·저장 중에도 시작한다(<see cref="IsEditAllowed"/> 비적용).
+    /// 편집 명령 진행 중이면 반응 없이 안내만, 측정 중이면 측정을 취소하고 시작한다.
+    /// </summary>
+    public bool StartZoomWindow()
+    {
+        if (ZoomTool.CanStart)
+        {
+            Measure.Cancel();
+        }
+
+        return ZoomTool.Start();
+    }
 
     public ObservableCollection<LayerItemViewModel> Layers { get; }
 
@@ -428,6 +458,12 @@ public sealed partial class DrawingViewModel : ObservableObject
     /// <summary>Esc: 측정 중이면 측정 취소, 아니면 선택 해제(AC-26).</summary>
     public void Escape()
     {
+        if (ZoomTool.IsActive)
+        {
+            ZoomTool.Cancel(); // 구역 확대 중 Esc는 구역 확대만 취소한다(선택 유지, AC-165). 저장 중에도 보기 기능이라 취소된다.
+            return;
+        }
+
         if (IsSaving)
         {
             return;

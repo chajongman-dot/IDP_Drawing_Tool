@@ -14,7 +14,7 @@ public sealed partial class MainWindowViewModel
 
     // ---- 눌림(선택됨) 표시: 명령 진행 상태를 따라간다. 선택·선·이동·복사·레이어 변경 중 하나만 true. ----
 
-    public bool IsBarSelectActive => Drawing is { } d && !d.Edit.IsActive && !d.Measure.IsActive;
+    public bool IsBarSelectActive => Drawing is { } d && !d.Edit.IsActive && !d.Measure.IsActive && !d.ZoomTool.IsActive;
 
     public bool IsBarLineActive => Drawing?.Edit.Tool == EditTool.Line;
 
@@ -71,6 +71,7 @@ public sealed partial class MainWindowViewModel
 
     private void NotifyEditBar()
     {
+        NotifyZoomState();
         OnPropertyChanged(nameof(IsEditBarVisible));
         OnPropertyChanged(nameof(IsBarSelectActive));
         OnPropertyChanged(nameof(IsBarLineActive));

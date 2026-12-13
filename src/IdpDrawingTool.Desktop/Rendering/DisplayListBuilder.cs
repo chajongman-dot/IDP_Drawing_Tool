@@ -229,7 +229,8 @@ public sealed class DisplayListBuilder
     {
         if (_model.Blocks.TryGetValue(d.BlockName, out var block))
         {
-            var bt = t.Compose(Transform2.Translation(d.BlockOffset.X - block.BasePoint.X, d.BlockOffset.Y - block.BasePoint.Y));
+            // *D 블록 점 p → R(BlockRotation)·(p − 기준점) + BlockOffset (회전한 치수도 맞게, architecture 5.4.1).
+            var bt = t.Compose(d.BlockTransform()).Compose(Transform2.Translation(-block.BasePoint.X, -block.BasePoint.Y));
             foreach (var child in block.Entities)
             {
                 Emit(child, bt, layer, color, depth + 1, sink);

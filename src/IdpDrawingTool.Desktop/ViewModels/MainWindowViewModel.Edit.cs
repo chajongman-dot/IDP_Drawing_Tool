@@ -36,6 +36,7 @@ public sealed partial class MainWindowViewModel
     private void AttachDrawing(DrawingViewModel d)
     {
         d.StatusRequested += OnDrawingStatus;
+        AttachZoom(d);
         d.Dirtied += OnDrawingDirtied;
         d.PropertyChanged += OnDrawingPropertyChanged;
         d.TextEditRequested += OnTextEditRequested;
@@ -49,6 +50,7 @@ public sealed partial class MainWindowViewModel
     private void DetachDrawing(DrawingViewModel d)
     {
         d.StatusRequested -= OnDrawingStatus;
+        DetachZoom(d);
         d.Dirtied -= OnDrawingDirtied;
         d.PropertyChanged -= OnDrawingPropertyChanged;
         d.TextEditRequested -= OnTextEditRequested;

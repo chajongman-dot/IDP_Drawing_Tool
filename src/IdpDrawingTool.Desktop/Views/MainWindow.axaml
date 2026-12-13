@@ -89,6 +89,7 @@
       </MenuItem>
       <MenuItem Header="{DynamicResource menu.view}" AutomationProperties.AutomationId="S4.Menu.View">
         <MenuItem Header="{DynamicResource menu.view.zoomExtents}" InputGesture="Home" Command="{Binding ZoomExtentsCommand}" IsEnabled="{Binding HasDrawing}" />
+        <MenuItem Header="{DynamicResource menu.view.zoomWindow}" InputGesture="Z" Command="{Binding StartZoomWindowCommand}" IsEnabled="{Binding IsZoomWindowEnabled}" ToolTip.Tip="{Binding ZoomWindowTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.View.ZoomWindow" />
         <MenuItem Header="{DynamicResource menu.view.zoomIn}" InputGesture="Ctrl+OemPlus" Command="{Binding ZoomInCommand}" IsEnabled="{Binding HasDrawing}" />
         <MenuItem Header="{DynamicResource menu.view.zoomOut}" InputGesture="Ctrl+OemMinus" Command="{Binding ZoomOutCommand}" IsEnabled="{Binding HasDrawing}" />
         <MenuItem Header="{DynamicResource menu.view.background}" InputGesture="Ctrl+B" Command="{Binding ToggleBackgroundCommand}" AutomationProperties.AutomationId="S4.Menu.View.Background" />
@@ -136,6 +137,7 @@
           <Button Classes="tool" Content="{DynamicResource btn.prevDiff}" Command="{Binding PrevDiffCommand}" ToolTip.Tip="Shift+F8" AutomationProperties.AutomationId="S6.Toolbar.PrevDiff" />
           <Button Classes="tool" Content="{DynamicResource btn.nextDiff}" Command="{Binding NextDiffCommand}" ToolTip.Tip="F8" AutomationProperties.AutomationId="S6.Toolbar.NextDiff" />
           <Button Classes="tool" Content="{DynamicResource tool.zoomExtents}" Command="{Binding ZoomExtentsCommand}" AutomationProperties.AutomationId="S6.Toolbar.ZoomExtents" />
+          <ToggleButton Classes="tool" Content="{DynamicResource tool.zoomWindow}" IsChecked="{Binding IsZoomWindowActive, Mode=OneWay}" Command="{Binding StartZoomWindowCommand}" ToolTip.Tip="{Binding ZoomWindowTip}" AutomationProperties.AutomationId="S6.Toolbar.ZoomWindow" />
           <Button Classes="tool" Content="{DynamicResource tool.background}" Command="{Binding ToggleBackgroundCommand}" AutomationProperties.AutomationId="S6.Toolbar.Background" />
           <Button Classes="tool" Content="{DynamicResource btn.exportCsv}" Command="{Binding ExportDiffCommand}" IsEnabled="{Binding CanExportDiff}" AutomationProperties.AutomationId="S6.Toolbar.Export" />
           <Button Classes="tool" Content="{DynamicResource btn.closeCompare}" Command="{Binding CloseCompareCommand}" AutomationProperties.AutomationId="S6.Toolbar.Close" />

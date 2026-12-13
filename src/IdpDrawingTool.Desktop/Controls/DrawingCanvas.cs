@@ -63,12 +63,14 @@ public sealed class DrawingCanvas : Panel
 
         if (change.OldValue is DrawingViewModel old)
         {
+            old.ZoomTool.Changed -= OnZoomToolChanged;
             old.StaticInvalidated -= OnStaticInvalidated;
             old.OverlayInvalidated -= OnOverlayInvalidated;
         }
 
         if (change.NewValue is DrawingViewModel vm)
         {
+            vm.ZoomTool.Changed += OnZoomToolChanged;
             vm.StaticInvalidated += OnStaticInvalidated;
             vm.OverlayInvalidated += OnOverlayInvalidated;
             vm.Viewport.SetSize(Bounds.Width, Bounds.Height);
@@ -103,6 +105,12 @@ public sealed class DrawingCanvas : Panel
         }
     }
 
+    private void OnZoomToolChanged(object? sender, EventArgs e)
+    {
+        _overlay.ZoomActive = Drawing?.ZoomTool.IsActive ?? false;
+        _overlay.InvalidateVisual();
+    }
+
     private void OnStaticInvalidated(object? sender, EventArgs e) => _static.InvalidateVisual();
 
     private void OnOverlayInvalidated(object? sender, EventArgs e) => _overlay.InvalidateVisual();
@@ -130,6 +138,13 @@ public sealed class DrawingCanvas : Panel
                 e.Pointer.Capture(this);
             }
 
+            e.Handled = true;
+        }
+        else if (props.IsLeftButtonPressed && !_space && vm.ZoomTool.IsActive)
+        {
+            // 구역 확대는 선택·측정·편집 입력보다 먼저 포인터를 받아 소비한다(AC-164).
+            _ = vm.ZoomTool.PointerDown(p);
+            e.Pointer.Capture(this);
             e.Handled = true;
         }
         else if (props.IsLeftButtonPressed)
@@ -171,6 +186,10 @@ public sealed class DrawingCanvas : Panel
             vm.Viewport.Pan(p.X - last.X, p.Y - last.Y);
             _panLast = p;
         }
+        else if (vm.ZoomTool.IsActive)
+        {
+            _ = vm.ZoomTool.PointerMove(p);
+        }
         else if (_pressAt is { } start && (Math.Abs(p.X - start.X) > DragThreshold || Math.Abs(p.Y - start.Y) > DragThreshold || _overlay.Rubber is not null) && !vm.Measure.IsActive)
         {
             _overlay.Rubber = (start, p);
@@ -193,6 +212,10 @@ public sealed class DrawingCanvas : Panel
         if (_panLast is not null)
         {
             _panLast = null;
+        }
+        else if (vm.ZoomTool.IsActive)
+        {
+            _ = vm.ZoomTool.PointerUp(p);
         }
         else if (_pressAt is { } start)
         {
@@ -253,6 +276,12 @@ public sealed class DrawingCanvas : Panel
             _space = true;
             e.Handled = true;
         }
+        else if (IsZoomWindowKey(e) && Drawing is { } zoomVm)
+        {
+            // 한 글자 단축키 Z: 물리 키 기준(한글 입력 상태에서도), Ctrl·Alt·Cmd가 눌리면 무시, 텍스트 입력 중에는 가로채지 않는다.
+            _ = zoomVm.StartZoomWindow();
+            e.Handled = true;
+        }
         else if (e.KeyModifiers == KeyModifiers.None && Drawing is { } hot && e.Key is Key.M or Key.C or Key.L && !hot.Edit.NeedsPoint)
         {
             // 한 글자 단축키(M·C·L)는 캔버스에 포커스가 있을 때만(텍스트 상자 입력과 겹치지 않게). 읽기 전용이면 상태 표시줄 메시지만.
@@ -277,6 +306,12 @@ public sealed class DrawingCanvas : Panel
             e.Handled = true;
         }
     }
+
+    /// <summary>구역 확대 시작 키(Z)인가. 물리 키로 판정하고 Ctrl·Alt·Meta 조합과 텍스트 상자 입력은 제외한다.</summary>
+    internal static bool IsZoomWindowKey(KeyEventArgs e) =>
+        (e.PhysicalKey == PhysicalKey.Z || e.Key == Key.Z)
+        && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) == 0
+        && e.Source is not TextBox;
 
     protected override void OnKeyUp(KeyEventArgs e)
     {

@@ -99,6 +99,7 @@ public sealed partial class EditController : ObservableObject
             return false;
         }
 
+        _d.ZoomTool.Cancel(byCommand: true); // 구역 확대 중 편집 명령을 시작하면 구역 확대를 취소한다(AC-169).
         _d.Measure.Cancel();
         Reset();
         Tool = tool;

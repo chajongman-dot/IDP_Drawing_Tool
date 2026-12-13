@@ -1,0 +1,114 @@
+using CommunityToolkit.Mvvm.Input;
+using IdpDrawingTool.Desktop.Services;
+using IdpDrawingTool.Desktop.Tools;
+
+namespace IdpDrawingTool.Desktop.ViewModels;
+
+/// <summary>
+/// 구역 확대(F-39, ui-guide S-4·S-6 구역 확대): 시작 명령·상태 표시줄 연결. 보기 기능이라 편집 가능 여부(<c>IsEditEnabled</c>)와 무관하다.
+/// 막대 단추(S4.EditBar.ZoomWindow)는 단위 ⑤가 <see cref="StartZoomWindowCommand"/>에 바인딩하고 눌림은 <see cref="IsZoomWindowActive"/>를 읽는다.
+/// </summary>
+public sealed partial class MainWindowViewModel
+{
+    private string? _zoomPromptShown;
+
+    /// <summary>구역 지정 중(첫·둘째 모서리 대기). 막대·도구 모음 단추 눌림 표시.</summary>
+    public bool IsZoomWindowActive => Compare?.ZoomTool.IsActive ?? Drawing?.ZoomTool.IsActive ?? false;
+
+    /// <summary>구역 확대 단추 활성: 도면(또는 비교)이 있고 편집 명령이 진행 중이 아닐 때. 읽기 전용·저장 중과 무관(AC-168).</summary>
+    public bool IsZoomWindowEnabled => Compare is not null || (Drawing is { } d && !d.Edit.IsActive);
+
+    /// <summary>구역 확대 단추 툴팁: 비활성이면 이유 한 줄 + 이름(단축키).</summary>
+    public string ZoomWindowTip
+    {
+        get
+        {
+            var name = Strings.Format("tip.editbar.format", ("name", Strings.Get("tool.zoomWindow")), ("key", "Z"));
+            return IsZoomWindowEnabled ? name : Strings.Get("tip.editbar.zoomBusy") + "\n" + name;
+        }
+    }
+
+    /// <summary>시작 명령(막대·메뉴·Z 공통). 비교 화면이 열려 있으면 비교 쪽 도구를 시작한다.</summary>
+    [RelayCommand]
+    private void StartZoomWindow()
+    {
+        if (Compare is { } c)
+        {
+            c.StartZoomWindow();
+        }
+        else
+        {
+            Drawing?.StartZoomWindow();
+        }
+    }
+
+    private void AttachZoom(DrawingViewModel d)
+    {
+        d.ZoomMessageRequested += OnZoomMessage;
+        d.ZoomTool.Changed += OnZoomToolChanged;
+    }
+
+    private void DetachZoom(DrawingViewModel d)
+    {
+        d.ZoomMessageRequested -= OnZoomMessage;
+        d.ZoomTool.Changed -= OnZoomToolChanged;
+    }
+
+    partial void OnCompareChanged(CompareWorkspaceViewModel? oldValue, CompareWorkspaceViewModel? newValue)
+    {
+        if (oldValue is not null)
+        {
+            oldValue.ZoomTool.Changed -= OnZoomToolChanged;
+            oldValue.ZoomTool.Cancel();
+        }
+
+        if (newValue is not null)
+        {
+            newValue.ZoomTool.Changed += OnZoomToolChanged;
+        }
+
+        NotifyZoomState();
+    }
+
+    private void OnZoomMessage(object? sender, ZoomMessage m) => SetStatus(m.Text, m.Seconds);
+
+    private void OnZoomToolChanged(object? sender, EventArgs e)
+    {
+        NotifyZoomState();
+        var key = (sender as ZoomWindowTool)?.PromptKey;
+        if (key is not null)
+        {
+            // 지정 중 안내는 단계가 바뀔 때까지 사라지지 않는다(지속 표시).
+            ShowPersistentStatus(Strings.Get(key));
+            _zoomPromptShown = key;
+        }
+        else if (_zoomPromptShown is not null)
+        {
+            // 끝났거나 취소됨: 안내가 아직 떠 있으면 기본 상태로(뒤이어 오는 일시 메시지가 있으면 그것이 덮는다).
+            if (StatusMessage == Strings.Get(_zoomPromptShown))
+            {
+                ShowPersistentStatus(Strings.Get("status.ready"));
+            }
+
+            _zoomPromptShown = null;
+        }
+    }
+
+    private void NotifyZoomState()
+    {
+        OnPropertyChanged(nameof(IsZoomWindowActive));
+        OnPropertyChanged(nameof(IsZoomWindowEnabled));
+        OnPropertyChanged(nameof(ZoomWindowTip));
+    }
+
+    /// <summary>시간이 지나도 사라지지 않는 상태 표시줄 문구(진행 중 안내).</summary>
+    private void ShowPersistentStatus(string message)
+    {
+        _statusCts?.Cancel();
+        StatusMessage = message;
+    }
+
+    /// <summary>일시 메시지가 끝난 뒤 보일 문구: 구역 지정 중이면 그 안내, 아니면 기본 상태.</summary>
+    private string StatusAfterTransient() =>
+        (Compare?.ZoomTool ?? Drawing?.ZoomTool) is { PromptKey: { } key } ? Strings.Get(key) : Strings.Get("status.ready");
+}

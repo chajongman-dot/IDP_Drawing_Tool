@@ -46,4 +46,8 @@
   <x:Double x:Key="CadPickTolerance">5</x:Double>
   <x:Double x:Key="CadSnapTolerance">10</x:Double>
   <x:Double x:Key="CadZoomStep">1.2</x:Double>
+  <x:Double x:Key="CadZoomStrokeWidth">2</x:Double>
+  <x:Double x:Key="CadZoomDash">8</x:Double>
+  <x:Double x:Key="CadZoomGap">4</x:Double>
+  <x:Double x:Key="CadZoomHandleSize">6</x:Double>
 </ResourceDictionary>

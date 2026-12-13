@@ -475,7 +475,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private void SelectAll() => Drawing?.SelectAll();
 
     [RelayCommand]
-    private void Escape() => Drawing?.Escape();
+    private void Escape()
+    {
+        if (Compare is { } c)
+        {
+            _ = c.ZoomTool.Escape();
+            return;
+        }
+
+        Drawing?.Escape();
+    }
 
     [RelayCommand]
     private void ShowAllLayers() => Drawing?.ShowAllLayers();
@@ -518,18 +527,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>상태 표시줄 일시 메시지: 5초 뒤 기본 상태로(ui-guide S-3 d).</summary>
-    public void SetStatus(string message)
+    public void SetStatus(string message, int seconds = 5)
     {
         StatusMessage = message;
         _statusCts?.Cancel();
         _statusCts = new CancellationTokenSource();
         var token = _statusCts.Token;
-        _ = Task.Delay(TimeSpan.FromSeconds(5), _time, token).ContinueWith(
+        _ = Task.Delay(TimeSpan.FromSeconds(seconds), _time, token).ContinueWith(
             t =>
             {
                 if (!t.IsCanceled)
                 {
-                    Avalonia.Threading.Dispatcher.UIThread.Post(() => StatusMessage = Strings.Get("status.ready"));
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => StatusMessage = StatusAfterTransient());
                 }
             },
             TaskScheduler.Default);

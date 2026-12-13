@@ -44,6 +44,10 @@ public sealed class CanvasPalette
         PickTolerance = D("CadPickTolerance");
         SnapTolerance = D("CadSnapTolerance");
         ZoomStep = D("CadZoomStep");
+        ZoomStrokeWidth = (float)D("CadZoomStrokeWidth");
+        ZoomDash = (float)D("CadZoomDash");
+        ZoomGap = (float)D("CadZoomGap");
+        ZoomHandleSize = (float)D("CadZoomHandleSize");
     }
 
     public Background Background { get; }
@@ -112,6 +116,15 @@ public sealed class CanvasPalette
     public double SnapTolerance { get; }
 
     public double ZoomStep { get; }
+
+    /// <summary>구역 확대 사각형 값(ui-guide S-4 구역 확대): 선 2, 점선 8/4, 모서리 표식 6×6. 색은 <see cref="WindowStroke"/>를 재사용한다.</summary>
+    public float ZoomStrokeWidth { get; }
+
+    public float ZoomDash { get; }
+
+    public float ZoomGap { get; }
+
+    public float ZoomHandleSize { get; }
 
     public static CanvasPalette For(Background bg)
     {

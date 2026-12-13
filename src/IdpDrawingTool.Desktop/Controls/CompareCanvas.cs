@@ -108,6 +108,13 @@ public sealed class CompareCanvas : Panel
 
             e.Handled = true;
         }
+        else if (props.IsLeftButtonPressed && side.ZoomTool is { IsActive: true } zoom)
+        {
+            // 구역 확대 지정 중: 차이 선택·강조를 바꾸지 않고 도구가 소비한다(AC-170).
+            _ = zoom.PointerDown(p, side.Viewport);
+            e.Pointer.Capture(this);
+            e.Handled = true;
+        }
         else if (props.IsLeftButtonPressed)
         {
             side.RaiseClicked(side.Viewport.ToWorld(p.X, p.Y), side.Viewport.ToWorldLength(5));
@@ -130,12 +137,19 @@ public sealed class CompareCanvas : Panel
             _panLast = p;
         }
 
+        _ = side.ZoomTool?.PointerMove(p, side.Viewport);
         side.RaiseCursor(side.Viewport.ToWorld(p.X, p.Y));
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
+        if (_panLast is null && Side is { ZoomTool: { IsActive: true } zoom } side)
+        {
+            var p = e.GetPosition(this);
+            _ = zoom.PointerUp(p, side.Viewport);
+        }
+
         _panLast = null;
         e.Pointer.Capture(null);
     }
@@ -144,6 +158,20 @@ public sealed class CompareCanvas : Panel
     {
         base.OnPointerExited(e);
         Side?.RaiseCursor(null);
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (Side?.ZoomTool is { } zoom && DrawingCanvas.IsZoomWindowKey(e))
+        {
+            _ = zoom.Start();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && Side?.ZoomTool is { } active && active.Escape())
+        {
+            e.Handled = true;
+        }
     }
 
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
@@ -242,6 +270,11 @@ internal sealed class CompareOverlayLayer : Control
             canvas.DrawLine(l, b, l, b - len, paint);
             canvas.DrawLine(r, b, r - len, b, paint);
             canvas.DrawLine(r, b, r, b - len, paint);
+        }
+
+        if (side.ZoomTool is { } zoom && ReferenceEquals(zoom.ActiveViewport, vp))
+        {
+            OverlayLayer.DrawZoomRect(canvas, zoom.Preview, pal); // 사각형은 지정하는 화면에만(AC-170)
         }
 
         if (side.SyncCursor is { } c)

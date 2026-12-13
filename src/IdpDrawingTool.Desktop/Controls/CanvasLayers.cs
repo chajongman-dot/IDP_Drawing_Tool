@@ -63,6 +63,9 @@ public sealed class OverlayLayer : Control
 
     public (Point From, Point To)? Rubber { get; set; }
 
+    /// <summary>구역 확대 지정 중: 커서 가운데 상자를 없애고 돋보기 기호를 붙인다.</summary>
+    public bool ZoomActive { get; set; }
+
     public override void Render(DrawingContext context)
     {
         if (Drawing is not { } vm || Bounds.Width <= 0 || Bounds.Height <= 0)
@@ -81,7 +84,27 @@ public sealed class OverlayLayer : Control
         DrawEdit(canvas, vm, pal);
         DrawSnap(canvas, vm, pal);
         DrawRubber(canvas, pal);
+        DrawZoomRect(canvas, vm.ZoomTool.Preview, pal);
         DrawCursor(canvas, pal);
+    }
+
+    /// <summary>구역 확대 사각형: 2px 점선(8/4), 채우기 없음, 네 모서리에 6×6 채운 표식(창·교차 선택과 모양이 다르다, AC-163).</summary>
+    internal static void DrawZoomRect(SKCanvas canvas, Avalonia.Rect? preview, CanvasPalette pal)
+    {
+        if (preview is not { } r)
+        {
+            return;
+        }
+
+        var rect = new SKRect((float)r.Left, (float)r.Top, (float)r.Right, (float)r.Bottom);
+        using var stroke = Dashed(pal.WindowStroke, pal.ZoomStrokeWidth, pal.ZoomDash, pal.ZoomGap);
+        canvas.DrawRect(rect, stroke);
+        using var fill = new SKPaint { Color = pal.WindowStroke, Style = SKPaintStyle.Fill };
+        var h = pal.ZoomHandleSize;
+        foreach (var (x, y) in new[] { (rect.Left, rect.Top), (rect.Right, rect.Top), (rect.Left, rect.Bottom), (rect.Right, rect.Bottom) })
+        {
+            canvas.DrawRect(x - (h / 2), y - (h / 2), h, h, fill);
+        }
     }
 
     private static SKPaint Dashed(SKColor color, float width, float on, float off) => new()
@@ -249,6 +272,15 @@ public sealed class OverlayLayer : Control
         var y = (float)c.Y;
         canvas.DrawLine(x - pal.CursorRadius, y, x + pal.CursorRadius, y, paint);
         canvas.DrawLine(x, y - pal.CursorRadius, x, y + pal.CursorRadius, paint);
-        canvas.DrawRect(x - (pal.CursorBox / 2), y - (pal.CursorBox / 2), pal.CursorBox, pal.CursorBox, paint);
+        if (!ZoomActive)
+        {
+            canvas.DrawRect(x - (pal.CursorBox / 2), y - (pal.CursorBox / 2), pal.CursorBox, pal.CursorBox, paint);
+            return;
+        }
+
+        // 돋보기 기호: 오른쪽 아래(+8,+8)에 원 지름 8 + 손잡이 5, 선 1.5px.
+        using var lens = new SKPaint { Color = pal.Cursor, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.5f };
+        canvas.DrawCircle(x + 8 + 4, y + 8 + 4, 4, lens);
+        canvas.DrawLine(x + 8 + 7, y + 8 + 7, x + 8 + 12, y + 8 + 12, lens);
     }
 }

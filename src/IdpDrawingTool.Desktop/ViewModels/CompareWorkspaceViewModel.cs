@@ -34,6 +34,9 @@ public sealed partial class CompareSideViewModel : ObservableObject
 
     public bool IsB { get; }
 
+    /// <summary>비교 작업 공간의 구역 확대 도구(양쪽 화면이 공유). 이 화면에서 지정 중일 때만 사각형을 그린다.</summary>
+    public Tools.ZoomWindowTool? ZoomTool { get; internal set; }
+
     public DrawingDocument Document { get; }
 
     public DrawingModel Model => Document.Model;
@@ -192,6 +195,16 @@ public sealed partial class CompareWorkspaceViewModel : ObservableObject
         Synced = new SyncedViewport();
         SideA = new CompareSideViewModel(false, a, pathA, displayA, Synced.A, result.StatusA, background);
         SideB = new CompareSideViewModel(true, b, pathB, displayB, Synced.B, result.StatusB, background);
+        ZoomTool = new Tools.ZoomWindowTool(() => true, () => false);
+        SideA.ZoomTool = SideB.ZoomTool = ZoomTool;
+        ZoomTool.Changed += (_, _) =>
+        {
+            SideA.InvalidateOverlay();
+            SideB.InvalidateOverlay();
+            OnPropertyChanged(nameof(IsZoomWindowActive));
+        };
+        ZoomTool.Message += (_, m) => StatusRequested?.Invoke(this, m.Text);
+        ZoomTool.Finished += (_, r) => OnZoomFinished(r);
         _all = [.. result.Diffs.Select(d => new DiffRow(d))];
         foreach (var r in _all)
         {
@@ -234,6 +247,30 @@ public sealed partial class CompareWorkspaceViewModel : ObservableObject
     public TimeSpan Elapsed { get; }
 
     public SyncedViewport Synced { get; }
+
+    /// <summary>구역 확대 도구(S-6, AC-170). A·B 어느 화면에서든 시작·지정하고, 지정한 쪽 <see cref="Viewport"/>에서 계산하면 <see cref="SyncedViewport"/>가 다른 쪽에 복사한다.</summary>
+    public Tools.ZoomWindowTool ZoomTool { get; }
+
+    public bool IsZoomWindowActive => ZoomTool.IsActive;
+
+    /// <summary>구역 확대 시작(도구 모음·메뉴·Z). 읽기 전용 개념이 없고 편집 명령도 없어 항상 시작된다.</summary>
+    public bool StartZoomWindow() => ZoomTool.Start();
+
+    /// <summary>구역 확대가 끝났을 때 두 화면 크기가 1픽셀 넘게 다르면 작은 쪽에는 일부만 보인다는 안내(정상 동작, 오류 아님).</summary>
+    private void OnZoomFinished(ZoomWindowResult? result)
+    {
+        if (result is null)
+        {
+            return;
+        }
+
+        var a = Synced.A;
+        var b = Synced.B;
+        if (Math.Abs(a.Width - b.Width) > 1 || Math.Abs(a.Height - b.Height) > 1)
+        {
+            StatusRequested?.Invoke(this, Strings.Get("zoom.syncPartial"));
+        }
+    }
 
     public CompareSideViewModel SideA { get; }
 
