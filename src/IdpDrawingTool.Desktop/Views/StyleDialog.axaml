@@ -88,7 +88,7 @@
                IsVisible="{Binding ColorError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                AutomationProperties.AutomationId="S12.Style.Color.Error" AutomationProperties.LiveSetting="Assertive" />
     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding HasTrueColor}">
-      <TextBlock Text="⚠" Foreground="{DynamicResource BrushWarning}" />
+      <Path Classes="sicon warning" />
       <TextBlock Text="{Binding TrueColorNote}" TextWrapping="Wrap" MaxWidth="500" Classes="muted" Classes.emphasis="{Binding TrueColorNoteEmphasis}"
                  AutomationProperties.AutomationId="S12.Style.Color.TrueColorNote" />
     </StackPanel>
@@ -115,16 +115,16 @@
                IsVisible="{Binding LinetypeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                AutomationProperties.AutomationId="S12.Style.Linetype.Error" AutomationProperties.LiveSetting="Assertive" />
     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}">
-      <TextBlock Text="ⓘ" Foreground="{DynamicResource BrushInfo}" />
+      <Path Classes="sicon info" />
       <TextBlock Text="{DynamicResource dlg.style.linetypeNote}" TextWrapping="Wrap" MaxWidth="500" AutomationProperties.AutomationId="S12.Style.Linetype.Note" />
     </StackPanel>
     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding HasDimension}">
-      <TextBlock Text="ⓘ" Foreground="{DynamicResource BrushInfo}" />
+      <Path Classes="sicon info" />
       <TextBlock Text="{Binding DimNote}" TextWrapping="Wrap" MaxWidth="500" AutomationProperties.AutomationId="S12.Style.DimNote" />
     </StackPanel>
 
     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-      <TextBlock Text="⚠" Foreground="{DynamicResource BrushDanger}" />
+      <Path Classes="sicon danger" />
       <TextBlock Text="{Binding ErrorText}" Foreground="{DynamicResource BrushDanger}" TextWrapping="Wrap" MaxWidth="500"
                  AutomationProperties.AutomationId="S12.Style.Error" AutomationProperties.LiveSetting="Assertive" />
     </StackPanel>

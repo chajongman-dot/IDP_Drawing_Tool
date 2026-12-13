@@ -6,18 +6,9 @@
         Width="460" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource BrushSurface}">
-  <Window.Styles>
-    <Style Selector="TextBlock.icon">
-      <Setter Property="FontSize" Value="{DynamicResource FontXl}" />
-      <Setter Property="VerticalAlignment" Value="Top" />
-    </Style>
-    <Style Selector="TextBlock.icon.error"><Setter Property="Foreground" Value="{DynamicResource BrushDanger}" /></Style>
-    <Style Selector="TextBlock.icon.warning"><Setter Property="Foreground" Value="{DynamicResource BrushWarning}" /></Style>
-    <Style Selector="TextBlock.icon.info"><Setter Property="Foreground" Value="{DynamicResource BrushInfo}" /></Style>
-  </Window.Styles>
   <Grid RowDefinitions="Auto,Auto" Margin="{DynamicResource Pad4}">
     <Grid ColumnDefinitions="Auto,*">
-      <TextBlock Name="IconText" Classes="icon" Text="{Binding IconGlyph}" Margin="0,0,12,0" />
+      <Path Name="IconText" Classes="sicon" Width="24" Height="24" VerticalAlignment="Top" Margin="0,0,12,0" />
       <StackPanel Grid.Column="1" Spacing="{DynamicResource Space2}">
         <TextBlock Name="Emphasis" Text="{Binding EmphasisLine}" FontWeight="SemiBold" TextWrapping="Wrap"
                    IsVisible="{Binding EmphasisLine, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

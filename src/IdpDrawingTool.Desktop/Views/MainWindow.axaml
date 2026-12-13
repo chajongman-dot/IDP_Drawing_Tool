@@ -223,7 +223,7 @@
             <DockPanel Margin="{DynamicResource Pad2}">
               <Button DockPanel.Dock="Right" Content="✕" Padding="4,0" Background="Transparent" Click="OnNoticeClose" AutomationProperties.AutomationId="{Binding CloseAutomationId}" />
               <Button DockPanel.Dock="Right" Content="{Binding ActionText}" IsVisible="{Binding HasAction}" Padding="4,0" Click="OnNoticeAction" AutomationProperties.AutomationId="{Binding ActionAutomationId}" />
-              <TextBlock Text="{Binding Icon}" Margin="0,0,8,0" VerticalAlignment="Center" />
+              <Path Classes="sicon" Classes.warning="{Binding IsWarning}" Classes.info="{Binding !IsWarning}" Margin="0,0,8,0" />
               <TextBlock Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
             </DockPanel>
           </Border>
@@ -253,7 +253,7 @@
           <Button Background="Transparent" Padding="4,0" IsVisible="{Binding Drawing.IsReadOnly}" Command="{Binding ShowReadOnlyReasonCommand}"
                   ToolTip.Tip="{DynamicResource tip.readOnlyBadge}" AutomationProperties.AutomationId="S4.Status.ReadOnly">
             <StackPanel Orientation="Horizontal" Spacing="4">
-              <TextBlock Classes="badge" Text="🔒" />
+              <Path Classes="sicon lock" Stroke="{DynamicResource BrushText}" />
               <TextBlock Classes="badge" Text="{DynamicResource badge.readOnly}" />
             </StackPanel>
           </Button>
@@ -288,7 +288,11 @@
                     <Rectangle Grid.Column="1" Fill="{Binding SwatchRight}" />
                   </Grid>
                   <TextBlock Grid.Column="2" Text="{Binding Name}" VerticalAlignment="Center" Classes.muted="{Binding IsNameMuted}" />
-                  <TextBlock Grid.Column="3" Text="{Binding StateText}" VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding StateText}" VerticalAlignment="Center" />
+                    <Path Classes="sicon frozen" IsVisible="{Binding IsFrozen}" ToolTip.Tip="{DynamicResource tip.layerFrozen}" />
+                    <Path Classes="sicon lock" IsVisible="{Binding IsLocked}" ToolTip.Tip="{DynamicResource tip.layerLocked}" />
+                  </StackPanel>
                 </Grid>
               </DataTemplate>
             </ListBox.ItemTemplate>
@@ -303,7 +307,7 @@
           <Border Name="DropZone" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="2" CornerRadius="{DynamicResource RadiusMd}"
                   Margin="{DynamicResource Pad4}" Background="{DynamicResource BrushSurface}" AutomationProperties.AutomationId="S1.DropZone">
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="{DynamicResource Space3}">
-              <TextBlock Text="{DynamicResource s1.dropHere}" FontSize="{DynamicResource FontLg}" HorizontalAlignment="Center" />
+              <TextBlock Text="{DynamicResource s1.dropHere}" FontSize="{DynamicResource FontLg}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" ToolTip.Tip="{DynamicResource s1.dropHere}" />
               <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="{DynamicResource btn.openDrawing}" Command="{Binding OpenCommand}" AutomationProperties.AutomationId="S1.Open" />
               <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="{DynamicResource btn.compareTwo}" Command="{Binding StartCompareCommand}" AutomationProperties.AutomationId="S1.Compare" />
             </StackPanel>
@@ -426,10 +430,20 @@
                     </DockPanel>
                     <TextBlock DockPanel.Dock="Top" Margin="0,8" Classes="muted" Text="{Binding EntityEmptyText}" IsVisible="{Binding HasNoEntityDiffs}" />
                     <TextBlock DockPanel.Dock="Top" Margin="0,8" Classes="muted" Text="{Binding FilterEmptyText}" IsVisible="{Binding ShowFilterEmpty}" />
-                    <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}" AutomationProperties.AutomationId="S6.DiffList">
+                    <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}" Grid.IsSharedSizeScope="True" AutomationProperties.AutomationId="S6.DiffList">
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:DiffRow">
-                          <Grid ColumnDefinitions="36,56,80,*" AutomationProperties.Name="{Binding AutomationName}">
+                          <Grid AutomationProperties.Name="{Binding AutomationName}">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="36" />
+                              <ColumnDefinition Width="Auto" MinWidth="96" SharedSizeGroup="DiffKind" />
+                              <ColumnDefinition Width="Auto" MinWidth="110" SharedSizeGroup="DiffObject" />
+                              <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                              <RowDefinition Height="Auto" />
+                              <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
                             <TextBlock Classes="mono" Text="{Binding No}" />
                             <TextBlock Grid.Column="1" Foreground="{Binding KindBrush}" FontWeight="SemiBold">
                               <TextBlock.Text>
@@ -447,17 +461,18 @@
                                 </MultiBinding>
                               </TextBlock.Text>
                             </TextBlock>
-                            <StackPanel Grid.Column="3">
-                              <TextBlock Classes="muted" Text="{Binding Layer}" />
+                            <!-- 레이어·요약은 둘째 줄: 열 폭이 영어 기준으로 넓어져(96·110) 좁은 패널에서 한 줄에 두면 잘린다 -->
+                            <DockPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3">
+                              <TextBlock DockPanel.Dock="Left" Classes="muted" Margin="0,0,8,0" Text="{Binding Layer}" ToolTip.Tip="{Binding Layer}" />
                               <TextBlock IsVisible="{Binding HasSummary}" TextTrimming="CharacterEllipsis">
                                 <TextBlock.Text>
-                                <MultiBinding Converter="{x:Static c:RowTextConverter.Summary}">
-                                  <Binding />
-                                  <Binding Source="{x:Static svc:LanguageVersion.Instance}" Path="Version" />
-                                </MultiBinding>
-                              </TextBlock.Text>
+                                  <MultiBinding Converter="{x:Static c:RowTextConverter.Summary}">
+                                    <Binding />
+                                    <Binding Source="{x:Static svc:LanguageVersion.Instance}" Path="Version" />
+                                  </MultiBinding>
+                                </TextBlock.Text>
                               </TextBlock>
-                            </StackPanel>
+                            </DockPanel>
                           </Grid>
                         </DataTemplate>
                       </ListBox.ItemTemplate>
@@ -467,10 +482,14 @@
                 <TabItem Header="{Binding LayersTabText}" AutomationProperties.AutomationId="S6.Tab.Layers">
                   <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Margin="0,8" Classes="muted" Text="{Binding NoLayerDiffText}" IsVisible="{Binding HasNoLayerRows}" />
-                    <ListBox ItemsSource="{Binding LayerRows}" AutomationProperties.AutomationId="S6.LayerDiffList">
+                    <ListBox ItemsSource="{Binding LayerRows}" Grid.IsSharedSizeScope="True" AutomationProperties.AutomationId="S6.LayerDiffList">
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:LayerDiffRow">
-                          <Grid ColumnDefinitions="56,*">
+                          <Grid>
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="Auto" MinWidth="96" SharedSizeGroup="LayerKind" />
+                              <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
                             <TextBlock Foreground="{Binding KindBrush}" FontWeight="SemiBold">
                               <TextBlock.Text>
                                 <MultiBinding Converter="{x:Static c:RowTextConverter.Kind}">

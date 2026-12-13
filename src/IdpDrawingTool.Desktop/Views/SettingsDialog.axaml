@@ -26,7 +26,7 @@
         <StackPanel DockPanel.Dock="Bottom" Spacing="{DynamicResource Space1}" Margin="0,8,0,0">
           <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space2}">
             <TextBlock VerticalAlignment="Center" Text="{DynamicResource s8.defaultFont}" />
-            <ComboBox ItemsSource="{Binding FontChoices}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding DefaultFont, Mode=TwoWay}" Width="200" AutomationProperties.AutomationId="S8.DefaultFont">
+            <ComboBox ItemsSource="{Binding FontChoices}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding DefaultFont, Mode=TwoWay}" MinWidth="200" AutomationProperties.AutomationId="S8.DefaultFont">
               <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:FontChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
             </ComboBox>
           </StackPanel>

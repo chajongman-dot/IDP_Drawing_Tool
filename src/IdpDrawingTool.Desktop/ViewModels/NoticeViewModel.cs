@@ -27,8 +27,6 @@ public sealed class NoticeViewModel(NoticeKind kind, LocalizedText text, string 
 
     public bool IsWarning => Kind == NoticeKind.Warning;
 
-    public string Icon => Services.Strings.Get(IsWarning ? "icon.warning" : "icon.info");
-
     public Action? Action { get; } = action;
 
     public Action<NoticeViewModel>? OnClose { get; set; }
