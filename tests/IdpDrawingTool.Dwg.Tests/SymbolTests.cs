@@ -315,4 +315,54 @@ public class SymbolTests
         Assert.Single(after.BlockRecords, b => b.Name == "IDP_SYM_ARROW");
         Assert.Single(Syms(after));
     }
+
+    [Fact]
+    [Trait("AC", "AC-296")]
+    [Trait("S", "S-14")]
+    public async Task AC296_ReplaceOrphanWithoutAppPrefix_IsRejected_UserBlockUntouched()
+    {
+        using var dir = new TempDir();
+        var (open, path) = await OpenFresh(dir);
+        var ed = open.Document.Edit;
+        Assert.True(ed.Stack.Execute(AddCustom(ed, CustomDef("MYBLK", 5), 1, 1)).IsSuccess);
+        await Save(open.Document, path, DwgVersion.AC1032);
+        Assert.True(ed.Stack.Undo().IsSuccess);
+        await Save(open.Document, path, DwgVersion.AC1032);
+        Assert.True(ed.Stack.Execute(AddCustom(ed, CustomDef("MYBLK", 9), 2, 2)).IsSuccess);
+
+        var result = await Service.SaveAsync(open.Document, TestSupport.Overwrite(path, DwgVersion.AC1032), CancellationToken.None);
+        Assert.IsType<SaveResult.Failure>(result);
+        var line = Assert.IsType<Cad.Line>(Assert.Single(Assert.Single(Fixtures.ReadBack(path).BlockRecords, b => b.Name == "MYBLK").Entities));
+        Assert.Equal(5, line.EndPoint.X, 6);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-296")]
+    [Trait("S", "S-14")]
+    public async Task AC296_FailedWriteDuringDefinitionReplace_KeepsFileIntact_RetrySucceeds()
+    {
+        var failing = new FailingWriter();
+        var svc = new AcadDrawingFileService(new AdapterOptions { Writer = failing });
+        using var dir = new TempDir();
+        var path = dir.File("sym.dwg");
+        Fixtures.Write(Fixtures.Basic(ACadVersion.AC1032), path, ACadVersion.AC1032);
+        var open = await TestSupport.OpenOk(svc, path);
+        var ed = open.Document.Edit;
+        Assert.True(ed.Stack.Execute(AddCustom(ed, CustomDef("IDP_SYM_X", 5), 1, 1)).IsSuccess);
+        Assert.IsType<SaveResult.Success>(await svc.SaveAsync(open.Document, TestSupport.Overwrite(path, DwgVersion.AC1032), CancellationToken.None));
+        Assert.True(ed.Stack.Undo().IsSuccess);
+        Assert.IsType<SaveResult.Success>(await svc.SaveAsync(open.Document, TestSupport.Overwrite(path, DwgVersion.AC1032), CancellationToken.None));
+        Assert.True(ed.Stack.Execute(AddCustom(ed, CustomDef("IDP_SYM_X", 9), 2, 2)).IsSuccess);
+
+        failing.FailTimes = 1;
+        Assert.IsType<SaveResult.Failure>(await svc.SaveAsync(open.Document, TestSupport.Overwrite(path, DwgVersion.AC1032), CancellationToken.None));
+        var kept = Assert.IsType<Cad.Line>(Assert.Single(Assert.Single(Fixtures.ReadBack(path).BlockRecords, b => b.Name == "IDP_SYM_X").Entities));
+        Assert.Equal(5, kept.EndPoint.X, 6); // 파일은 그대로
+
+        Assert.IsType<SaveResult.Success>(await svc.SaveAsync(open.Document, TestSupport.Overwrite(path, DwgVersion.AC1032), CancellationToken.None));
+        var after = Fixtures.ReadBack(path);
+        var line = Assert.IsType<Cad.Line>(Assert.Single(Assert.Single(after.BlockRecords, b => b.Name == "IDP_SYM_X").Entities));
+        Assert.Equal(9, line.EndPoint.X, 6);
+        Assert.Single(after.Entities.OfType<Cad.Insert>(), i => i.Block.Name == "IDP_SYM_X");
+    }
 }

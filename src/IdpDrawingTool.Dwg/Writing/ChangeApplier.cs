@@ -179,6 +179,13 @@ internal static class ChangeApplier
                     continue;
                 }
 
+                // 이 앱이 만든 정의(접두어 IDP_SYM_·IDP_USR_)만 교체한다. 그 밖의 이름은 사용자 블록일 수 있어 건드리지 않고 거절한다.
+                if (!name.StartsWith(SymbolDefinition.BuiltinPrefix, StringComparison.Ordinal)
+                    && !name.StartsWith(SymbolDefinition.UserPrefix, StringComparison.Ordinal))
+                {
+                    throw new ApplyException(ErrorCode.SaveFailed, "refusing to replace a block not created by this app");
+                }
+
                 existing = found;
             }
 
