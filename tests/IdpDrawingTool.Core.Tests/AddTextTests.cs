@@ -450,4 +450,106 @@ public class AddTextTests
         Assert.Equal(["TextEmpty", "TextTooLong", "InvalidHeight", "TextStyleNotFound"],
             Enum.GetNames<ErrorCode>().Where(n => n is "TextEmpty" or "TextTooLong" or "InvalidHeight" or "TextStyleNotFound").ToArray());
     }
+
+    // ---- 수정 모드: EditTextCommand (AC-233~AC-242) ----------------------------------------------
+
+    private static TextEntity TextAt(DrawingModel m, ulong h) => (TextEntity)m.Find(new Handle(h))!;
+
+    private static (EditSession Session, DrawingModel Model) OpenWithText(string layer = "0")
+    {
+        var (s, m) = Open();
+        m.ModelSpace.Add(new TextEntity(new Handle(0x50), layer, CadColor.FromAci(5), "ByLayer", "원본", new Point2(7, 8), 2.5, 0.5, 0.9, 0.1, "Standard", 0, 0, null));
+        return (s, m);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-235")]
+    public void AC235_EditText_ChangesOnlyGivenProperties_InOneUndoStep_KeepingInsertLayerHandleWidthOblique()
+    {
+        var (s, m) = OpenWithText();
+        var before = TextAt(m, 0x50);
+        var r = s.Stack.Execute(new EditTextCommand(before.Handle, "새 내용", 4, "ST_KR", 1, TextInputRules.NormalizeAngleRad(90)));
+        Assert.True(r.IsSuccess);
+        var after = TextAt(m, 0x50);
+        Assert.Equal(before with { Text = "새 내용", Height = 4, Style = "ST_KR", Color = CadColor.FromAci(1), Rotation = Math.PI / 2 }, after with { Rotation = Math.PI / 2 });
+        Assert.Equal(Math.PI / 2, after.Rotation, 9);
+        Assert.Equal((before.Insert, before.Layer, before.Handle, before.WidthFactor, before.Oblique, before.Linetype), (after.Insert, after.Layer, after.Handle, after.WidthFactor, after.Oblique, after.Linetype));
+
+        s.Stack.Undo();
+        Assert.Equal(before, TextAt(m, 0x50));
+        Assert.False(s.Stack.CanUndo);
+        s.Stack.Redo();
+        Assert.Equal("새 내용", TextAt(m, 0x50).Text);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-235")]
+    public void AC235_EditText_PartialChange_LeavesOthers_AndColorByLayerByBlock()
+    {
+        var (s, m) = OpenWithText();
+        Assert.True(s.Stack.Execute(new EditTextCommand(new Handle(0x50), null, colorIndex: 256)).IsSuccess);
+        Assert.Equal(CadColor.ByLayer, TextAt(m, 0x50).Color);
+        Assert.Equal("원본", TextAt(m, 0x50).Text);
+        Assert.True(s.Stack.Execute(new EditTextCommand(new Handle(0x50), null, colorIndex: 0)).IsSuccess);
+        Assert.Equal(CadColor.ByBlock, TextAt(m, 0x50).Color);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-236")]
+    public void AC236_EditText_SameValues_NoChange_NothingRecorded_AngleEquivalentModulo360()
+    {
+        var (s, m) = OpenWithText();
+        var t = TextAt(m, 0x50);
+        Assert.Equal(ErrorCode.NoChange, s.Stack.Execute(new EditTextCommand(t.Handle, "원본", 2.5, "Standard", 5, t.Rotation + 2 * Math.PI)).Error);
+        Assert.False(s.Stack.CanUndo);
+        Assert.False(s.IsDirty);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-239")]
+    public void AC239_EditText_InvalidValues_Rejected_ModelUnchanged()
+    {
+        var (s, m) = OpenWithText();
+        var before = TextAt(m, 0x50);
+        Assert.Equal(ErrorCode.TextEmpty, s.Stack.Execute(new EditTextCommand(before.Handle, " ")).Error);
+        Assert.Equal(ErrorCode.TextTooLong, s.Stack.Execute(new EditTextCommand(before.Handle, new string('가', 257))).Error);
+        Assert.Equal(ErrorCode.InvalidHeight, s.Stack.Execute(new EditTextCommand(before.Handle, null, 0)).Error);
+        Assert.Equal(ErrorCode.TextStyleNotFound, s.Stack.Execute(new EditTextCommand(before.Handle, null, styleName: "NOPE")).Error);
+        Assert.Equal(ErrorCode.InvalidArgument, s.Stack.Execute(new EditTextCommand(before.Handle, null, colorIndex: 257)).Error);
+        Assert.Equal(ErrorCode.InvalidArgument, s.Stack.Execute(new EditTextCommand(before.Handle, null, rotationRad: double.NaN)).Error);
+        Assert.Equal(before, TextAt(m, 0x50));
+        Assert.False(s.Stack.CanUndo);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-239")]
+    public void AC239_EditText_LineBreaksInContent_BecomeSpace()
+    {
+        var (s, m) = OpenWithText();
+        Assert.True(s.Stack.Execute(new EditTextCommand(new Handle(0x50), "가\r\n나")).IsSuccess);
+        Assert.Equal("가 나", TextAt(m, 0x50).Text);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-238")]
+    public void AC238_EditText_MText_ContentOnly_OtherPropertiesRejected()
+    {
+        var (s, m) = Open();
+        m.ModelSpace.Add(new MTextEntity(new Handle(0x60), "0", CadColor.ByLayer, "ByLayer", "a\\Pb", new Point2(1, 1), 3, 20, 0, 1, "Standard"));
+        Assert.Equal(ErrorCode.InvalidArgument, s.Stack.Execute(new EditTextCommand(new Handle(0x60), "x", height: 5)).Error);
+        Assert.True(s.Stack.Execute(new EditTextCommand(new Handle(0x60), "c\\Pd")).IsSuccess);
+        var mt = (MTextEntity)m.Find(new Handle(0x60))!;
+        Assert.Equal(("c\\Pd", 3.0, "Standard", new Point2(1, 1)), (mt.RawText, mt.Height, mt.Style, mt.Insert));
+    }
+
+    [Fact]
+    [Trait("AC", "AC-240")]
+    public void AC240_EditText_LockedLayer_Rejected_ReadOnlySession_Rejected()
+    {
+        var (s, m) = OpenWithText("LOCK");
+        Assert.Equal(ErrorCode.EmptyTarget, s.Stack.Execute(new EditTextCommand(new Handle(0x50), "x")).Error);
+        Assert.Equal("원본", TextAt(m, 0x50).Text);
+        var (ro, _) = Open(readOnly: ReadOnlyReason.HandleSeedInvalid);
+        Assert.Equal(ErrorCode.DocumentReadOnly, ro.Stack.Execute(new EditTextCommand(new Handle(0x50), "x")).Error);
+    }
 }

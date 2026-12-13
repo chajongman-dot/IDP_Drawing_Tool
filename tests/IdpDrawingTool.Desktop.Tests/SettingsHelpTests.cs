@@ -214,29 +214,6 @@ public class SettingsHelpTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-97")]
-    public void S10_AC97_TextEditDialog_EmptyDisablesOk_ShowsError_RawModeShowsWarning()
-    {
-        var model = Sample.TwelveKinds();
-        var raw = new TextEditDialog(new TextEditViewModel(model.Find(Sample.H(8))!));
-        raw.Show();
-        Harness.Pump();
-        Assert.True(raw.GetLogicalDescendants().OfType<TextBlock>().Single(t => Avalonia.Automation.AutomationProperties.GetAutomationId(t) == "S10.FormattedWarning").IsVisible);
-        raw.Close();
-
-        var vm = new TextEditViewModel(model.Find(Sample.H(7))!);
-        var dialog = new TextEditDialog(vm);
-        dialog.Show();
-        Harness.Pump();
-        var ok = dialog.GetLogicalDescendants().OfType<Button>().Single(b => Avalonia.Automation.AutomationProperties.GetAutomationId(b) == "S10.Ok");
-        Assert.True(ok.IsEnabled);
-        vm.Text = string.Empty;
-        Harness.Pump();
-        Assert.False(ok.IsEnabled);
-        dialog.Close();
-    }
-
-    [AvaloniaFact]
     [Trait("AC", "AC-48")]
     public void S5_AC48_MemoryBudget_BoundaryEqualKeeps_OneByteOverCloses()
     {

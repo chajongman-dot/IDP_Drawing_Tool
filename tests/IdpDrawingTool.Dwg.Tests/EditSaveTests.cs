@@ -174,20 +174,27 @@ public class EditSaveTests
     }
 
     [Fact]
-    [Trait("AC", "AC-97")]
-    public async Task AC97_text_edit_including_korean_is_saved()
+    [Trait("AC", "AC-241")]
+    [Trait("AC", "AC-238")]
+    public async Task AC241_text_edit_including_korean_and_properties_is_saved()
     {
         using var c = await Ctx.Create(Fixtures.Basic());
         var text = Pick<TextEntity>(c, 1);
         var mtext = Pick<MTextEntity>(c, 1);
-        ExecOk(c, new EditTextCommand(text, "수정된 문자 Edited 123"));
+        var beforeText = (TextEntity)c.Model.Find(text)!;
+        ExecOk(c, new EditTextCommand(text, "수정된 문자 Edited 123", 7.5, null, 1, Math.PI / 3));
         ExecOk(c, new EditTextCommand(mtext, "수정된 여러 줄\\P둘째 줄 Edited"));
 
         var save = await c.Save();
 
         Assert.IsType<SaveResult.Success>(save);
         var reopened = await c.Reopen();
-        Assert.Equal("수정된 문자 Edited 123", ((TextEntity)reopened.Model.Find(text)!).Text);
+        var back = (TextEntity)reopened.Model.Find(text)!;
+        Assert.Equal("수정된 문자 Edited 123", back.Text);
+        Assert.Equal(7.5, back.Height, 6);
+        Assert.Equal(Math.PI / 3, back.Rotation, 6);
+        Assert.Equal(CadColor.FromAci(1), back.Color);
+        Assert.Equal((beforeText.Insert, beforeText.Layer, beforeText.Style), (back.Insert, back.Layer, back.Style));
         Assert.Equal("수정된 여러 줄\\P둘째 줄 Edited", ((MTextEntity)reopened.Model.Find(mtext)!).RawText);
     }
 

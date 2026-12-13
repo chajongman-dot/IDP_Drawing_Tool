@@ -20,7 +20,25 @@ public partial class AddTextDialog : Window
     {
         _model = model;
         DataContext = model;
-        Opened += (_, _) => ContentBox.Focus();
+        if (model.IsMultiline)
+        {
+            ContentBox.AcceptsReturn = true;
+            ContentBox.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
+            ContentBox.MinHeight = 96;
+            if (model.IsRawMode)
+            {
+                ContentBox.FontFamily = (Avalonia.Media.FontFamily)this.FindResource("FontMono")!;
+            }
+        }
+
+        Opened += (_, _) =>
+        {
+            ContentBox.Focus();
+            if (model.IsEditMode)
+            {
+                ContentBox.SelectAll();
+            }
+        };
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
     }
 
@@ -30,6 +48,16 @@ public partial class AddTextDialog : Window
         {
             _model.IsPaletteOpen = false;
             e.Handled = true;
+        }
+    }
+
+    /// <summary>여러 줄 문자(MTEXT 수정)는 Enter가 줄바꿈이라 Ctrl+Enter로 확정한다.</summary>
+    private void OnContentKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && _model.IsMultiline && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            e.Handled = true;
+            OnOk(sender, e);
         }
     }
 

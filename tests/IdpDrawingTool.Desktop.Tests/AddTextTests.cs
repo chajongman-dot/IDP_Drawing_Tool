@@ -93,11 +93,10 @@ public class AddTextTests
         using var h = await OpenedAsync();
         var d = h.Vm.Drawing!;
 
-        // 막대 단추와 메뉴 항목은 같은 명령(StartEdit "Text")이다.
+        // 막대 단추와 메뉴 항목은 같은 명령(선택 없음 = 추가 모드, 문자 1개 = 수정 모드)이다. 단축키 T는 항상 추가 모드(StartEdit "Text").
         var bar = h.Find<Button>("S4.EditBar.Text");
         var menu = h.Find<MenuItem>("S4.Menu.Edit.Text");
-        Assert.Equal("Text", bar.CommandParameter);
-        Assert.Equal("Text", menu.CommandParameter);
+        Assert.Same(h.Vm.EditTextCommand, bar.Command);
         Assert.Same(bar.Command, menu.Command);
         Assert.Equal("T", menu.InputGesture?.Key.ToString());
 
@@ -105,7 +104,7 @@ public class AddTextTests
         {
             () => h.Vm.StartEditCommand.Execute("Text"),
             () => HotKey(h, PhysicalKey.T, Key.T),
-            () => bar.Command!.Execute(bar.CommandParameter),
+            () => bar.Command!.Execute(null),
         })
         {
             h.Dialogs.AddTexts.Clear();
@@ -825,9 +824,9 @@ public class AddTextTests
         h.Localization.Set(AppLanguage.En);
         Harness.Pump();
         var bar = h.Find<Button>("S4.EditBar.Text");
-        Assert.Equal("Add Text", Avalonia.Automation.AutomationProperties.GetName(bar));
-        Assert.Equal("Add Text (T)", (string)ToolTip.GetTip(bar)!);
-        Assert.Equal("Add Text…", h.Find<MenuItem>("S4.Menu.Edit.Text").Header);
+        Assert.Equal("Add/Edit Text", Avalonia.Automation.AutomationProperties.GetName(bar));
+        Assert.Equal("Add/Edit Text (T)", (string)ToolTip.GetTip(bar)!);
+        Assert.Equal("Add/Edit Text…", h.Find<MenuItem>("S4.Menu.Edit.Text").Header);
         Assert.Equal(32, bar.Bounds.Width);
     }
 
@@ -845,6 +844,8 @@ public class AddTextTests
             "err.TextStyleNotFound", "status.textAdded", "dlg.addText.title", "dlg.addText.layer", "dlg.addText.content", "dlg.addText.height", "dlg.addText.style",
             "dlg.addText.angle", "dlg.addText.angle.horizontal", "dlg.addText.angle.vertical", "dlg.addText.angle.number", "dlg.addText.fontUnknown",
             "dlg.addText.color.hint", "dlg.addText.lineBreakNote", "dlg.addText.substituteNote", "dlg.addText.hangulNote",
+            "dlg.editText.title", "dlg.editText.ok", "dlg.editText.layer", "dlg.editText.mtextNote", "dlg.editText.formatted", "dlg.editText.errorLen10000",
+            "status.textNoChange", "status.textEdited", "err.LayerLocked.text", "tip.editbar.needTextSelection",
         ];
         foreach (var k in keys)
         {
@@ -868,10 +869,11 @@ public class AddTextTests
         StartToPosition(h);
         Assert.True(d.Edit.SubmitPoint(new Point2(5, 5)));
         var handle = AddedText(d).Handle;
-        h.Dialogs.OnTextEdit = m =>
+        h.Dialogs.OnAddText = m =>
         {
-            m.Text = "%%d 고친 내용";
-            return true;
+            Assert.True(m.IsEditMode);
+            m.Content = "%%d 고친 내용";
+            return m.TryConfirm();
         };
         h.Vm.EditTextCommand.Execute(null);
         await Harness.PumpUntil(() => ((TextEntity)d.Model.Find(handle)!).Text == "%%d 고친 내용");

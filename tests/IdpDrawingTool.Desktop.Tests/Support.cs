@@ -222,10 +222,6 @@ internal sealed class FakeDialogs : IDialogService
 
     public Func<SaveVersionViewModel, SaveVersionAction> OnSaveVersion { get; set; } = m => m.IsOverwriteVariant ? SaveVersionAction.Overwrite : SaveVersionAction.Overwrite;
 
-    public List<TextEditViewModel> TextEdits { get; } = [];
-
-    public Func<TextEditViewModel, bool> OnTextEdit { get; set; } = _ => false;
-
     public List<LayerPickerViewModel> LayerPickers { get; } = [];
 
     public Func<LayerPickerViewModel, string?> OnPickLayer { get; set; } = _ => null;
@@ -255,14 +251,6 @@ internal sealed class FakeDialogs : IDialogService
         var a = OnSaveVersion(model);
         model.Action = a;
         return Task.FromResult(a);
-    }
-
-    public Task<bool> ShowTextEditAsync(TextEditViewModel model)
-    {
-        TextEdits.Add(model);
-        var ok = OnTextEdit(model);
-        model.Accepted = ok;
-        return Task.FromResult(ok);
     }
 
     public Task<string?> PickLayerAsync(LayerPickerViewModel model)

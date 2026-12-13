@@ -251,17 +251,29 @@ public sealed class AddLineCommand : IEditCommand
     }
 }
 
-/// <summary>문자 내용 수정(F-30, AC-97). TEXT는 Text, MTEXT는 RawText만 바뀐다.</summary>
+/// <summary>
+/// 문자 수정(F-31 수정 모드, AC-233~AC-240; 옛 F-30 흡수). TEXT는 내용·높이·문자 스타일·색(ACI 0..256)·각도(라디안) 중 null이 아닌 것만 바꾸고
+/// 삽입점·레이어·핸들·선종류·폭 비율·기울기는 그대로 둔다(한 번의 실행 취소 단계). MTEXT는 내용(RawText)만 바꾸며 다른 값이 오면 InvalidArgument.
+/// 바뀌는 것이 없으면 NoChange.
+/// </summary>
 public sealed class EditTextCommand : IEditCommand
 {
     private Handle _handle;
-    private readonly string _newText;
+    private readonly string? _newText;
+    private readonly double? _height;
+    private readonly string? _styleName;
+    private readonly int? _colorIndex;
+    private readonly double? _rotationRad;
     private Entity? _original;
 
-    public EditTextCommand(Handle handle, string newText)
+    public EditTextCommand(Handle handle, string? newText, double? height = null, string? styleName = null, int? colorIndex = null, double? rotationRad = null)
     {
         _handle = handle;
-        _newText = newText ?? throw new ArgumentNullException(nameof(newText));
+        _newText = newText;
+        _height = height;
+        _styleName = styleName;
+        _colorIndex = colorIndex;
+        _rotationRad = rotationRad;
     }
 
     public string Name => "EditText";
@@ -285,15 +297,86 @@ public sealed class EditTextCommand : IEditCommand
         switch (current)
         {
             case TextEntity t:
-                if (t.Text == _newText)
                 {
-                    return EditResult.Rejected(ErrorCode.NoChange);
+                    var next = t;
+                    if (_newText is not null)
+                    {
+                        var clean = TextInputRules.SanitizeContent(_newText).Text;
+                        if (!string.Equals(clean, t.Text, StringComparison.Ordinal))
+                        {
+                            if (TextInputRules.ValidateContent(clean) is { } contentError)
+                            {
+                                return EditResult.Rejected(contentError);
+                            }
+
+                            next = next with { Text = clean };
+                        }
+                    }
+
+                    if (_height is { } h && Math.Abs(h - t.Height) > 1e-9)
+                    {
+                        if (!TextInputRules.ValidateHeight(h))
+                        {
+                            return EditResult.Rejected(ErrorCode.InvalidHeight);
+                        }
+
+                        next = next with { Height = h };
+                    }
+
+                    if (_styleName is not null && !string.Equals(_styleName, t.Style, StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (!model.TextStyles.TryGetValue(_styleName, out var style))
+                        {
+                            return EditResult.Rejected(ErrorCode.TextStyleNotFound);
+                        }
+
+                        next = next with { Style = style.Name };
+                    }
+
+                    if (_colorIndex is { } ci)
+                    {
+                        if (ci is < 0 or > 256)
+                        {
+                            return EditResult.Rejected(ErrorCode.InvalidArgument);
+                        }
+
+                        var color = CadColor.FromIndex(ci);
+                        if (color != t.Color)
+                        {
+                            next = next with { Color = color };
+                        }
+                    }
+
+                    if (_rotationRad is { } r)
+                    {
+                        if (!double.IsFinite(r))
+                        {
+                            return EditResult.Rejected(ErrorCode.InvalidArgument);
+                        }
+
+                        var diff = Math.Abs(RotationMath.NormalizeAngle(r) - RotationMath.NormalizeAngle(t.Rotation));
+                        if (diff > 1e-9 && Math.Abs(diff - 2 * Math.PI) > 1e-9)
+                        {
+                            next = next with { Rotation = r };
+                        }
+                    }
+
+                    if (next == t)
+                    {
+                        return EditResult.Rejected(ErrorCode.NoChange);
+                    }
+
+                    updated = next;
+                    break;
                 }
 
-                updated = t with { Text = _newText };
-                break;
             case MTextEntity m:
-                if (m.RawText == _newText)
+                if (_height is not null || _styleName is not null || _colorIndex is not null || _rotationRad is not null)
+                {
+                    return EditResult.Rejected(ErrorCode.InvalidArgument);
+                }
+
+                if (_newText is null || m.RawText == _newText)
                 {
                     return EditResult.Rejected(ErrorCode.NoChange);
                 }

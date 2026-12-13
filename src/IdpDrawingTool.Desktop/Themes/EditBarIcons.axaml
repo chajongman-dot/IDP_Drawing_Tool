@@ -7,7 +7,6 @@
   <StreamGeometry x:Key="IconCopy">M8 8 H20 V20 H8 Z M16 8 V4 H4 V16 H8</StreamGeometry>
   <StreamGeometry x:Key="IconDelete">M4 7 H20 M9 7 V4 H15 V7 M6 7 L7 20 H17 L18 7 M10 11 V16 M14 11 V16</StreamGeometry>
   <StreamGeometry x:Key="IconAddText">M3 5 H15 M9 5 V19 M6 19 H12 M18 12 V20 M14 16 H22</StreamGeometry>
-  <StreamGeometry x:Key="IconEditText">M5 5 H19 M12 5 V19 M9 19 H15</StreamGeometry>
   <StreamGeometry x:Key="IconChangeLayer">M12 3 L21 8 L12 13 L3 8 Z M3 12 L12 17 L21 12 M3 16 L12 21 L21 16</StreamGeometry>
   <StreamGeometry x:Key="IconUndo">M9 6 L4 11 L9 16 M4 11 H15 A5 5 0 0 1 15 21 H10</StreamGeometry>
   <StreamGeometry x:Key="IconRedo">M15 6 L20 11 L15 16 M20 11 H9 A5 5 0 0 0 9 21 H14</StreamGeometry>

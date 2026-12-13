@@ -22,9 +22,18 @@
   <StackPanel Margin="{DynamicResource Pad4}" Spacing="{DynamicResource Space2}">
     <TextBlock Classes="muted" Text="{Binding LayerLine}" AutomationProperties.AutomationId="S13.AddText.Layer" />
 
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding IsMText}">
+      <Path Classes="sicon info" />
+      <TextBlock Text="{Binding MTextNote}" TextWrapping="Wrap" MaxWidth="500"
+                 AutomationProperties.AutomationId="S13.AddText.MTextNote" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+    <TextBlock Text="{Binding FormattedWarning}" TextWrapping="Wrap" MaxWidth="500" IsVisible="{Binding IsRawMode}" Foreground="{DynamicResource BrushWarning}"
+               AutomationProperties.AutomationId="S13.AddText.FormattedWarning" />
+
     <!-- 내용 -->
     <TextBlock Text="{DynamicResource dlg.addText.content}" FontWeight="SemiBold" />
     <TextBox Name="ContentBox" Text="{Binding Content, Mode=TwoWay}" AcceptsReturn="False" TextWrapping="NoWrap"
+             KeyDown="OnContentKeyDown"
              AutomationProperties.Name="{DynamicResource dlg.addText.content}" AutomationProperties.AutomationId="S13.AddText.Content" />
     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" IsVisible="{Binding ContentError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
       <Path Classes="sicon danger" />
@@ -37,6 +46,7 @@
                  AutomationProperties.AutomationId="S13.AddText.Content.Note" AutomationProperties.LiveSetting="Polite" />
     </StackPanel>
 
+    <StackPanel Spacing="{DynamicResource Space2}" IsEnabled="{Binding AttributesEnabled}" AutomationProperties.AutomationId="S13.AddText.Attributes">
     <!-- 높이 -->
     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space2}">
       <TextBlock Text="{DynamicResource dlg.addText.height}" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -142,8 +152,10 @@
                  AutomationProperties.AutomationId="S13.AddText.Angle.Error" AutomationProperties.LiveSetting="Assertive" />
     </StackPanel>
 
+    </StackPanel>
+
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Space2}" Margin="0,8,0,0">
-      <Button Content="{DynamicResource btn.ok}" IsDefault="True" Click="OnOk" AutomationProperties.AutomationId="S13.AddText.Ok" />
+      <Button Content="{Binding ConfirmLabel}" IsDefault="True" Click="OnOk" AutomationProperties.AutomationId="S13.AddText.Ok" />
       <Button Content="{DynamicResource btn.cancel}" IsCancel="True" Click="OnCancel" AutomationProperties.AutomationId="S13.AddText.Cancel" />
     </StackPanel>
   </StackPanel>

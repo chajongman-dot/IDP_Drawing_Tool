@@ -17,7 +17,7 @@ namespace IdpDrawingTool.Desktop.Tests;
 /// <summary>F-38 편집 도구 막대(S-4, AC-115~AC-120). 가상 도면만 쓴다.</summary>
 public class EditBarTests
 {
-    private static readonly string[] Order = ["Select", "Line", "Circle", "Arc", "Text", "Move", "Copy", "Rotate", "Delete", "EditText", "ChangeLayer", "Style", "Undo", "Redo", "ZoomWindow", "Snap"];
+    private static readonly string[] Order = ["Select", "Line", "Circle", "Arc", "Text", "Move", "Copy", "Rotate", "Delete", "ChangeLayer", "Style", "Undo", "Redo", "ZoomWindow", "Snap"];
 
     private static async Task<Harness> OpenedAsync(ReadOnlyReason? readOnly = null, DwgVersion version = DwgVersion.AC1032)
     {
@@ -117,7 +117,7 @@ public class EditBarTests
         Assert.Same(h.Vm.StartEditCommand, ((Button)Btn(h, "Line")).Command);
         Assert.Same(h.Vm.StartEditCommand, ((Button)Btn(h, "ChangeLayer")).Command);
         Assert.Same(h.Vm.DeleteSelectedCommand, ((Button)Btn(h, "Delete")).Command);
-        Assert.Same(h.Vm.EditTextCommand, ((Button)Btn(h, "EditText")).Command);
+        Assert.Same(h.Vm.EditTextCommand, ((Button)Btn(h, "Text")).Command); // 문자 추가·수정 단일 단추(AC-200)
         Assert.Same(h.Vm.UndoCommand, ((Button)Btn(h, "Undo")).Command);
         Assert.Same(h.Vm.RedoCommand, ((Button)Btn(h, "Redo")).Command);
         Assert.Same(h.Vm.ToggleSnapCommand, ((ToggleButton)Btn(h, "Snap")).Command);
@@ -165,39 +165,43 @@ public class EditBarTests
 
     [AvaloniaFact]
     [Trait("AC", "AC-116")]
-    public async Task S4_AC116_EditText_OpensDialogOnce_ForSingleTextSelection()
+    [Trait("AC", "AC-233")]
+    public async Task S4_AC233_TextButton_OpensEditModeDialogOnce_ForSingleTextSelection()
     {
         using var h = await OpenedAsync();
         h.Vm.Drawing!.Session.Selection.Set([Sample.H(7)]);
-        Click(h, Btn(h, "EditText"));
-        await Harness.PumpUntil(() => h.Dialogs.TextEdits.Count > 0);
-        Assert.Single(h.Dialogs.TextEdits);
+        Click(h, Btn(h, "Text"));
+        await Harness.PumpUntil(() => h.Dialogs.AddTexts.Count > 0);
+        var dialog = Assert.Single(h.Dialogs.AddTexts);
+        Assert.True(dialog.IsEditMode);
+        Assert.Equal(Strings.Get("dlg.editText.title"), dialog.Title);
+        Assert.Equal(Strings.Get("dlg.editText.ok"), dialog.ConfirmLabel);
     }
 
     [AvaloniaFact]
     [Trait("AC", "AC-117")]
-    public async Task S4_AC117_SelectionConditions_DeleteAndEditText_WithReasonTooltips()
+    public async Task S4_AC117_SelectionConditions_DeleteAndText_WithReasonTooltips()
     {
         using var h = await OpenedAsync();
         var d = h.Vm.Drawing!;
         Assert.False(Btn(h, "Delete").IsEnabled);
         Assert.StartsWith(Strings.Get("tip.editbar.needSelection"), Tip(Btn(h, "Delete")), StringComparison.Ordinal);
-        Assert.False(Btn(h, "EditText").IsEnabled);
-        Assert.StartsWith(Strings.Get("tip.editbar.needTextSelection"), Tip(Btn(h, "EditText")), StringComparison.Ordinal);
+        Assert.True(Btn(h, "Text").IsEnabled); // 선택 없음 = 추가 모드(AC-233)
 
         d.Session.Selection.Set([Sample.H(1)]);
         Harness.Pump();
         Assert.True(Btn(h, "Delete").IsEnabled);
         Assert.Equal(Strings.Format("tip.editbar.format", ("name", Strings.Get("tool.delete")), ("key", "Delete")), Tip(Btn(h, "Delete")));
-        Assert.False(Btn(h, "EditText").IsEnabled); // 선(LINE)은 문자가 아니다
+        Assert.False(Btn(h, "Text").IsEnabled); // 선(LINE)은 문자가 아니다(AC-237)
+        Assert.StartsWith(Strings.Get("tip.editbar.needTextSelection"), Tip(Btn(h, "Text")), StringComparison.Ordinal);
 
         d.Session.Selection.Set([Sample.H(7), Sample.H(8)]);
         Harness.Pump();
-        Assert.False(Btn(h, "EditText").IsEnabled); // 2개
+        Assert.False(Btn(h, "Text").IsEnabled); // 2개
 
         d.Session.Selection.Set([Sample.H(8)]);
         Harness.Pump();
-        Assert.True(Btn(h, "EditText").IsEnabled); // MTEXT 1개
+        Assert.True(Btn(h, "Text").IsEnabled); // MTEXT 1개(내용만 수정, AC-238)
     }
 
     [AvaloniaFact]
@@ -207,7 +211,7 @@ public class EditBarTests
         using var h = await OpenedAsync(ReadOnlyReason.HandleSeedInvalid);
         h.Vm.Drawing!.Session.Selection.Set([Sample.H(7)]);
         Harness.Pump();
-        foreach (var n in new[] { "Line", "Move", "Copy", "Delete", "EditText", "ChangeLayer", "Undo", "Redo" })
+        foreach (var n in new[] { "Line", "Move", "Copy", "Delete", "ChangeLayer", "Undo", "Redo" })
         {
             Assert.False(Btn(h, n).IsEnabled, n);
             Assert.StartsWith(Strings.Get("tip.readOnly"), Tip(Btn(h, n)), StringComparison.Ordinal);
@@ -338,7 +342,6 @@ public class EditBarTests
             ["Move"] = ("tool.move", "M"),
             ["Copy"] = ("tool.copy", "C"),
             ["Delete"] = ("tool.delete", "Delete"),
-            ["EditText"] = ("tool.editText", "F2"),
             ["ChangeLayer"] = ("tool.changeLayer", "Ctrl+L"),
             ["Undo"] = ("tool.undo", "Ctrl+Z"),
             ["Redo"] = ("tool.redo", "Ctrl+Y"),
@@ -405,7 +408,7 @@ public class EditBarTests
     public async Task S4_AC120_TopToolbar_HasNoEditButtons_KeepsOthers_MenuAndShortcutsStillWork()
     {
         using var h = await OpenedAsync();
-        foreach (var n in new[] { "Delete", "Move", "Copy", "Line", "EditText", "ChangeLayer", "Undo", "Redo" })
+        foreach (var n in new[] { "Delete", "Move", "Copy", "Line", "Text", "ChangeLayer", "Undo", "Redo" })
         {
             Assert.Null(h.FindOrNull<Control>("S4.Toolbar." + n));
         }

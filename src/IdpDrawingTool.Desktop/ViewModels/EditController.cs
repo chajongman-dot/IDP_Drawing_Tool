@@ -93,6 +93,9 @@ public sealed partial class EditController : ViewModelBase
     /// <summary>입력 창에 처음 보일 높이: 직전에 쓴 값(앱 실행 중에만, AC-207) 또는 2.5.</summary>
     public double LastTextHeight => _lastTextHeight;
 
+    /// <summary>한글 안내를 이미 보인 스타일(세션 동안 유지, 추가·수정 창이 공유).</summary>
+    public ISet<string> HangulAdvised => _hangulAdvised;
+
     /// <summary>문자 추가 입력 창(S-13)의 ViewModel을 만든다.</summary>
     public AddTextViewModel CreateTextDialogModel() => new(_d.Model, _d.Fonts, _lastTextHeight, _hangulAdvised);
 

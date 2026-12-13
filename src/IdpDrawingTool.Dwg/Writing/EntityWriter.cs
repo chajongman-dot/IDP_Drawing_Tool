@@ -153,6 +153,16 @@ internal static partial class EntityWriter
             case TextEntity t when target is Cad.TextEntity text:
                 text.Value = t.Text;
                 text.InsertPoint = Z(t.Insert, text.InsertPoint.Z);
+                if (Math.Abs(text.Height - t.Height) > 1e-12)
+                {
+                    text.Height = t.Height; // 문자 수정 모드(F-31)가 높이·스타일도 바꾼다.
+                }
+
+                if (!string.Equals(text.Style?.Name, t.Style, StringComparison.OrdinalIgnoreCase) && doc.TextStyles.TryGetValue(t.Style, out var style))
+                {
+                    text.Style = style; // 도면에 없는 이름이면 그대로 둔다(수정 명령이 이미 TextStyleNotFound로 거절한다).
+                }
+
                 if (t.AlignPoint is { } ap)
                 {
                     text.AlignmentPoint = Z(ap, text.AlignmentPoint.Z);

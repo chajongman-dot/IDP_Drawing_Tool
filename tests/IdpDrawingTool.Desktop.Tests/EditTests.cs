@@ -176,68 +176,6 @@ public class EditTests
     }
 
     [AvaloniaFact]
-    [Trait("AC", "AC-97")]
-    public async Task S10_AC97_EditText_ChangesContent_Undo_SameTextMakesNoCommand()
-    {
-        using var h = await OpenedAsync();
-        var d = h.Vm.Drawing!;
-        h.Dialogs.OnTextEdit = m =>
-        {
-            m.Text = "새 내용";
-            return true;
-        };
-        d.Session.Selection.Set([Sample.H(7)]);
-        h.Vm.EditTextCommand.Execute(null);
-        await Harness.PumpUntil(() => ((TextEntity)d.Model.Find(Sample.H(7))!).Text == "새 내용");
-        var dialog = Assert.Single(h.Dialogs.TextEdits);
-        Assert.Equal(Strings.Get("s10.title"), dialog.Title);
-        d.Undo();
-        Assert.Equal("고정 구멍 4-%%c10", ((TextEntity)d.Model.Find(Sample.H(7))!).Text);
-
-        // 같은 내용이면 명령을 만들지 않는다.
-        var undoBefore = d.Session.Stack.CanUndo;
-        h.Dialogs.OnTextEdit = _ => true;
-        await h.Vm.EditTextAsync(Sample.H(7));
-        Assert.Equal(undoBefore, d.Session.Stack.CanUndo);
-        Assert.False(d.Session.Stack.CanUndo);
-    }
-
-    [AvaloniaFact]
-    [Trait("AC", "AC-97")]
-    public async Task S10_AC97_TextEditViewModel_Validation_TextAndMText()
-    {
-        using var h = await OpenedAsync();
-        var d = h.Vm.Drawing!;
-        var text = new TextEditViewModel(d.Model.Find(Sample.H(7))!);
-        Assert.False(text.IsMText);
-        text.Text = string.Empty;
-        Assert.False(text.CanOk);
-        Assert.False(text.Validate());
-        Assert.Equal(Strings.Get("s10.errorEmpty"), text.Error);
-        text.Text = new string('가', 256);
-        Assert.True(text.Validate());
-        text.Text = new string('가', 257);
-        Assert.False(text.Validate());
-        Assert.Equal(Strings.Get("s10.errorLen256"), text.Error);
-        text.Text = "줄1\n줄2"; // 붙여 넣은 줄바꿈은 공백으로
-        Assert.Equal("줄1 줄2", text.Result);
-
-        var mtext = new TextEditViewModel(d.Model.Find(Sample.H(8))!); // 서식 코드 포함: 원문 편집
-        Assert.True(mtext.IsRawMode);
-        Assert.Equal("{\\fArial|b1;주의}\\P표면 처리", mtext.Text);
-        Assert.False(mtext.IsChanged);
-        mtext.Text = new string('x', 10_001);
-        Assert.False(mtext.Validate());
-        Assert.Equal(Strings.Get("s10.errorLen10000"), mtext.Error);
-
-        var plain = new TextEditViewModel(new MTextEntity(Sample.H(30), Sample.Outline, CadColor.ByLayer, "ByLayer", "가\\P나", new Point2(0, 0), 3, 20, 0, 1, "Standard"));
-        Assert.True(plain.IsMultiline);
-        Assert.Equal("가\n나", plain.Text);
-        plain.Text = "가\n나\n다";
-        Assert.Equal("가\\P나\\P다", plain.Result);
-    }
-
-    [AvaloniaFact]
     [Trait("AC", "AC-99")]
     public async Task S4_AC99_ChangeLayer_ViaPicker_MovesSelection_Undo()
     {
@@ -391,7 +329,7 @@ public class EditTests
         await h.Vm.SaveAsCommand.ExecuteAsync(null);
         Assert.Empty(h.Files.SaveCalls);
         Assert.Equal(0, h.FileDialog.SavePicks);
-        Assert.Empty(h.Dialogs.TextEdits);
+        Assert.Empty(h.Dialogs.AddTexts);
         Assert.Equal(count, d.Model.ModelSpace.Count);
         Assert.Equal(snapshot, d.Model.ModelSpace.OfType<LineEntity>().Select(l => (l.Handle, l.Start, l.End)).ToList());
         Assert.False(d.IsDirty);
