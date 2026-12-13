@@ -8,6 +8,15 @@
 3. **머지 금지.** push와 PR 생성, 리뷰 코멘트 게시까지만 한다. 머지·승인(approve)은 사람이 한다. main에 직접 push하지 않는다. auto dev여도 같다.
 4. 실행하지 않은 것을 했다고 보고하지 않는다. 테스트 결과는 실제 출력 기준.
 
+## 코드 작업 빠른 참고
+.NET 10 / Avalonia 데스크톱 독립 앱(서버·DB 없음). 전체 명령표와 환경변수는 `PROJECT.md` 5절, 구조 근거는 `docs/architecture.md` 3·5·11절.
+- 저장소 루트에서 `./scripts/{setup,lint,build,test,run}.sh` (Windows는 `.ps1` 쌍, 아직 한 번도 실행되지 않음). 일부 테스트만: `./scripts/test.sh --filter "FullyQualifiedName~AC31"` (테스트 이름에 `AC-n`/`S-n`). CI와 같은 검증: `LOCKED_MODE=1 ./scripts/lint.sh && ./scripts/build.sh && ./scripts/test.sh`. 서식 자동 수정은 `dotnet format IdpDrawingTool.sln`.
+- 의존 방향: `Core`(도면 모델·편집 명령·비교·선택·스냅·측정, ACadSharp·Avalonia 비의존) ← `Dwg`(ACadSharp 어댑터, 읽기·안전 저장, ACadSharp는 여기서만 참조) ← `Desktop`(Avalonia MVVM, 캔버스는 `ICustomDrawOperation`+SkiaSharp). Core·Dwg는 Desktop을 참조하지 않으며 시험이 확인한다.
+- 편집·저장 동작은 Core의 명령(실행 취소 대상)으로 만들고 Dwg 어댑터가 파일에 반영한다. 비교는 객체 핸들 기준이다.
+- 화면 문구는 하드코딩하지 않고 `Resources/Strings*.axaml`(한국어·영어 사전)에 둔다. 두 사전의 키 집합이 같아야 시험이 통과한다.
+- 의존성을 바꾸면 `packages.lock.json`도 커밋한다. 버전 원본은 루트 `VERSION`(`bump-version.sh`).
+- 작업 폴더의 `spikes/out/human/` 아래 DWG 변경은 기능과 무관하므로 커밋하지 않는다.
+
 ## 진행 순서
 `docs/workflow.md`를 따른다:
 pm → architect → (db-engineer, ui-designer 병렬) → 승인 ① → devops(1차: 스크립트·개발 환경·CI 골격) → qa-tester(계획) → backend-dev / frontend-dev → qa-tester(실행) → db-engineer(쿼리 성능 검토, DB 접근 코드 변경 시) → code-reviewer → devops(2차: README·handoff·버전) → PR → 승인 ②.
