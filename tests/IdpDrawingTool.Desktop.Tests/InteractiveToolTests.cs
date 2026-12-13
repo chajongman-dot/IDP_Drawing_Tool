@@ -622,6 +622,7 @@ public class InteractiveToolTests
     [InlineData(PhysicalKey.O, Key.O, EditTool.Circle)]
     [InlineData(PhysicalKey.A, Key.A, EditTool.Arc)]
     [Trait("AC", "AC-121")]
+    [Trait("Plan", "N-U07")]
     public async Task S4_AC121_HotKeys_UsePhysicalKey_IgnoreModifiers_ImeKoreanWorks(PhysicalKey physical, Key key, EditTool expected)
     {
         using var h = await OpenedAsync();

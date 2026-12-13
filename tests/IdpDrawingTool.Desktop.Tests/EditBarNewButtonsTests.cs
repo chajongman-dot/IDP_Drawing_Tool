@@ -175,6 +175,31 @@ public class EditBarNewButtonsTests
     }
 
     [AvaloniaFact]
+    [Trait("AC", "AC-158")]
+    [Trait("Plan", "N-U18")]
+    public async Task S4_AC158_ReadOnlyDocument_PropertyPanelHasNoEditableControls_ModelUntouched()
+    {
+        // 속성 패널은 표시 전용이다(AC-30). 읽기 전용 도면에서도 값을 고칠 입력 수단이 없고, 선택·패널 갱신이 도면·실행 취소 단계·변경 표시를 건드리지 않는다.
+        using var h = await OpenedAsync(ReadOnlyReason.HandleSeedInvalid);
+        var d = h.Vm.Drawing!;
+        var before = d.Session.Model.ModelSpace.ToList();
+        d.Session.Selection.Set([Sample.H(1)]);
+        Harness.Pump();
+        Assert.NotEmpty(d.Properties.Rows);
+        var props = h.Find<Border>("S4.Props");
+        Assert.Empty(props.GetVisualDescendants().OfType<TextBox>());
+        Assert.Empty(props.GetVisualDescendants().OfType<ComboBox>());
+        Assert.Empty(props.GetVisualDescendants().OfType<CheckBox>());
+        Assert.Equal(before, d.Session.Model.ModelSpace.ToList());
+        Assert.Equal(0, d.Session.Stack.UndoCount);
+        Assert.False(d.Session.IsDirty);
+        foreach (var n in new[] { "Style", "Rotate", "Circle", "Arc" })
+        {
+            Assert.False(Btn(h, n).IsEnabled, n);
+        }
+    }
+
+    [AvaloniaFact]
     [Trait("AC", "AC-175")]
     [Trait("AC", "AC-176")]
     [Trait("Plan", "N-U04")]

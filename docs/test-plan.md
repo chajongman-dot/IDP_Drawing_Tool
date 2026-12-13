@@ -416,7 +416,7 @@ AC에 직접 없지만 architecture 5.2·5.8·9.1이 정한 동작이다. 관련
 | `S7_DiscardCorrupted_CloseOpenCompare_ConfirmWithoutSaveButton` | UI | 저장 불가 도면을 닫기·열기·비교 시작 하면 `S7.DiscardCorrupted`(`.Discard`·`.Cancel`, 저장 버튼 없음) |
 
 ### 1.7 새 편집 기능·구역 줌 시험 계획 (F-25·F-27·F-28·F-33·F-39, F-38 막대 확장, AC-121~AC-176, 2026-12-13 추가, auto dev)
-상태: **계획만 작성(코드 없음, 시험 전부 미작성)**. 기존 AC-1~AC-120 시험·표는 건드리지 않는다. 입력: requirements 6.4(AC-121~AC-176), architecture 5.4.1·5.7.1·15.1, ui-guide S-4 막대·S-4 구역 확대·S-12·9.1·11.3b·12절, 스파이크 `docs/spikes/SP-7~SP-10-result.md`.
+상태: **시험 작성·실행 완료(Mac 자동 시험 100개 전부 통과, 전체 839개). AC별 결과는 `docs/test-results-more-edit-tools.md`**(수동 N-M 8개·성능 N-P 2개는 기준 PC·ZWCAD·Windows 대기). 아래 표의 계획 내용은 그대로 두고 어긋난 점은 그 문서 4절에 적었다. 기존 AC-1~AC-120 시험·표는 건드리지 않는다. 입력: requirements 6.4(AC-121~AC-176), architecture 5.4.1·5.7.1·15.1, ui-guide S-4 막대·S-4 구역 확대·S-12·9.1·11.3b·12절, 스파이크 `docs/spikes/SP-7~SP-10-result.md`.
 - **시험 ID 체계**(이 절 한정): `N-C`(Core 단위) / `N-D`(Dwg 어댑터) / `N-V`(뷰 줌) / `N-T`(대화형 도구) / `N-U`(막대·창) / `N-P`(성능) / `N-M`(수동 링크). 실제 메서드 이름은 0.3절 규칙 `AC{n}_…`(화면은 `S4_AC{n}_…`, S-12는 `S12_AC{n}_…`)과 `[Trait("AC","AC-n")]`을 쓰고, 이 ID는 `[Trait("Plan","N-C01")]`로 단다 `[가정]`(근거: 한 시험이 여러 AC를 덮고, 기존 이름 규칙·`--filter "AC=AC-n"`은 그대로 쓰면서 이 표와 코드를 잇는다).
 - **계층별 위치**: Core 단위 = `Core.Tests`, Dwg 어댑터 = `Dwg.Tests`(`Category=RoundTrip`·`Compat` 포함), Desktop 헤드리스 = `Desktop.Tests`(Avalonia.Headless). 새 시험은 모두 Mac·CI Mac/Windows에서 실행된다. 수동은 10.1절·`docs/spikes/human-check-sp7-sp10.md`.
 - **Category**: 기본 시험은 `Regression` 아님(5절 회귀 세트에는 아래 "1.7.6 회귀 추가"만 올림). 읽기 전용 거절은 `ReadOnly`, 새 명령 로그·네트워크 시험(N-C30)은 `Security`, 성능은 `Perf`, 어댑터 시험은 `RoundTrip`.
@@ -858,6 +858,7 @@ AC에 직접 없지만 architecture 5.2·5.8·9.1이 정한 동작이다. 관련
 | 아키텍처 경계·보안 | `Arch_*`, `Log_NoFullPath…` | 설계 규칙 회귀 |
 | 핵심 화면 흐름 | E-1, E-2, E-3 | 화면 연결 회귀 |
 | 새 편집·구역 줌 (F-25·27·28·33·39, 2026-12-13) | 1.7절 "회귀 추가" 목록: N-C10, N-C23, N-D10, N-D12, N-D13, N-D17, N-V03, N-V04, N-V14, N-U01, N-U02 | 치수 이동 결함 수정·`LineTypes` 불변·줌 가드·읽기 전용 불변은 되돌리기 어렵거나 재발하기 쉬움 |
+| 기존 회귀 이름 정정(2026-12-13 QA) | 실제 코드 이름: `AC83_open_save_open_…`·`AC83_N_D17_round_trip_after_each_new_command`(왕복), `AC85_UndoThenRedo_…`·`AC86_Undo_AtLeast50Steps_…`(Core `UndoRedoTests`), 새 명령 Undo는 N-C09·N-C13·N-C20·N-C28 | 위 표의 `AC83_RoundTrip_AfterEachCommand`·`AC85_EachCommand_…`·`AC86_Undo50Steps_…` 이름은 코드에 없다(`docs/test-results-more-edit-tools.md` 4절) |
 
 - ACadSharp·Avalonia 판을 올릴 때는 회귀 세트 + `Compat` + `RoundTrip` 전체 + M-1 일부(FX-BASIC 1개 판)를 다시 한다(cad-acadsharp 스킬).
 
@@ -969,6 +970,7 @@ devops가 만든 `scripts/test.sh`·`test.ps1`(솔루션의 xUnit 프로젝트 �
 | 2026-12-13 | 통합·왕복 Dwg | 같음 | **97** | 0 | 0 | 변경 없음(AC 라벨 1건 정정) |
 | 2026-12-13 | UI Headless Desktop | 같음 | **182** | 0 | 0 | +19: AC-16·18·28·29 시험 16, 보안·아키텍처 3. 잘못 붙은 AC 라벨 약 50건 정정(9.2절) |
 | 2026-12-13 | **합계** | | **532** | **0** | **0** | 환경: Mac mini(Darwin 25.6), Avalonia Headless. Windows 실제 창·ZWCAD·기준 PC 성능은 실행하지 못함(10절). PerfTests는 콘솔 앱이라 이 명령에서 제외 |
+| 2026-12-13 (새 기능 QA) | Core·Dwg·Desktop | `LOCKED_MODE=1 ./scripts/lint.sh && ./scripts/build.sh && ./scripts/test.sh` | **370 / 129 / 340 = 839** | 0 | 0 | 새 편집 기능·구역 줌·막대 15단추 포함(AC-121~176). AC별 결과·계획과의 차이·N-D10 수정 전 코드 실패 확인·성능 참고 값은 `docs/test-results-more-edit-tools.md`. 위 합계 532는 이 기능 이전 값 |
 | 2026-12-13 | 커버리지 | (측정 못 함) | - | - | - | `coverlet`이 `Directory.Packages.props`·시험 프로젝트에 없고 `src/`·빌드 파일 소유 밖이라 추가하지 않았다. 측정하려면 `coverlet.collector` 패키지(+lock) 추가가 필요하다(팀장 결정) |
 
 ### 9.1 발견한 결함
