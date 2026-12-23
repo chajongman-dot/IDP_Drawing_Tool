@@ -47,7 +47,9 @@ public static class AppComposition
         services.AddSingleton<IDrawingFileService, AcadDrawingFileService>();
         services.AddSingleton<IFolderOpener, ShellFolderOpener>();
         services.AddSingleton<MainWindowAccessor>();
-        services.AddSingleton<IFileDialogService>(sp => new AvaloniaFileDialogService(() => sp.GetRequiredService<MainWindowAccessor>().Window));
+        services.AddSingleton<ILastFolderStore>(new LastFolderStore(paths.LastFolderFile));
+        services.AddSingleton<IFileDialogService>(sp => new Views.InAppFileDialogService(
+            () => sp.GetRequiredService<MainWindowAccessor>().Window, sp.GetRequiredService<ILastFolderStore>()));
         services.AddSingleton<IDialogService>(sp => new Views.DialogService(
             () => sp.GetRequiredService<MainWindowAccessor>().Window, sp.GetRequiredService<IFolderOpener>(), paths));
         services.AddSingleton<IMemoryBudget>(new MemoryBudget());

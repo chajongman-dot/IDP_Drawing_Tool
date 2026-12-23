@@ -998,6 +998,16 @@ Placing: 안내줄 "심볼 삽입 위치를 지정하세요", 커서에 미리�
 | 성능 | 연속 배치 INSERT는 O(1)+`SceneIndex` 갱신, 정의 1개라 파일 크기는 INSERT 수에 비례(AC-299). 측정은 M-5 방법 |
 | 보안 | 라이브러리·이름은 외부 입력: 이름 규칙 검증, 크기·개수·유한 숫자 한도, JSON 파싱 오류는 `Corrupt`로만 처리(예외가 앱을 중단하지 않음), 로그에 이름·좌표 없음 |
 
+### 5.15 앱 자체 파일 열기·저장 창 (F-45, AC-325~AC-341, 2026-12-23 추가, auto dev, 재승인 대상)
+
+- **배경·결정**: 개인 Windows PC에서 기본 선택창(StorageProvider)이 뜬 뒤 마우스가 먹지 않고 약 5초 후 앱이 종료됐다. 선택창 호출 자체를 없앤다. 대체(폴백) 경로는 두지 않는다. `IFileDialogService`(열기·다른 이름으로 저장·CSV 저장 3개 메서드)는 그대로 두고 구현만 `Views/InAppFileDialogService`로 교체했다(`AvaloniaFileDialogService` 삭제, `AppComposition`에서 연결). 호출부 4곳(주 창 열기, 비교 설정 A·B, 다른 이름으로 저장, CSV 내보내기)은 변경 없음. 끌어다 놓기·최근 파일은 이 창을 거치지 않는다.
+- **구조**: Core `Files/FileBrowsing.cs`(`FolderReader` 비동기 폴더 읽기·드라이브 목록, `EntryComparer` 폴더 먼저·자연 정렬, `PathInput` 경로 해석(따옴표·공백 정리, `..` 정규화, UNC 허용), `SaveFileName` 이름 검사·확장자 부여). Desktop `FileDialogViewModel`(상태·명령), `FileDialogWindow`(S-15, 모달), `LastFolderStore`.
+- **폴더 읽기(AC-335·AC-336)**: `Task.Run`으로 UI 스레드 밖에서 읽고 취소 토큰·10초 제한(`FolderReader.DefaultTimeout`)을 건다. 응답 없는 UNC는 읽기 작업을 버려 두고 `TimedOut`을 돌려준다. 새 이동이 시작되면 이전 읽기를 취소하고 낡은 결과는 버린다(세대 번호). 숨김·시스템 항목은 건너뛰고, 항목 단위 읽기 오류는 그 항목만 건너뛴다. 이름·수정 일시·크기만 읽는다. 목록은 `ListBox` 가상화(한 번에 교체한 리스트).
+- **마지막 폴더(AC-331)**: `%APPDATA%\IdpDrawingTool\lastfolder.json`에 폴더 경로 하나만 저장. `[가정]` settings.json에 넣지 않은 이유: 주 창이 종료 때 자기 복사본으로 settings.json 전체를 다시 저장하므로 중간에 쓴 값이 덮어써진다. 시작 폴더 순서는 호출자가 준 폴더(다른 이름으로 저장 시 원본 폴더) → 마지막 폴더 → 문서 폴더 → 드라이브 목록이며, 후보 실패는 오류로 보이지 않는다.
+- **소유 창**: 비교 설정 같은 모달 위에서도 열려야 하므로 `IClassicDesktopStyleApplicationLifetime.Windows`에서 보이는 가장 위의 창(진행 창 제외)을 소유 창으로 쓰고, 없으면 주 창.
+- **보안·로그**: 경로는 로그에 남기지 않는다(새 로그 호출 없음). 덮어쓰기 확인·.bak은 기존 저장 흐름이 그대로 맡는다(이 창은 경로만 반환). 네트워크 이웃 검색은 없고 UNC는 입력으로만.
+- **시험**: Core `FileBrowsingTests`(임시 폴더, 5000개 읽기·취소·정렬·경로·확장자), Desktop `FileDialogTests`(ViewModel·Headless 창·키 입력). 기존 `FakeFileDialog`는 유지. Windows 실기기 확인은 handoff 8절 항목(AC-338).
+
 ## 6. 인증·권한
 - 앱 자체 로그인·권한 없음(요구 3절). 파일 접근은 Windows 계정의 파일 시스템 권한을 따른다. 쓰기 권한이 없으면 `SaveTargetReadOnly`로 알리고 다른 이름으로 저장을 권한다.
 - 토큰·비밀값 없음. 클라이언트가 하나뿐이고 서버가 없어 API 버전 호환·강제 업데이트 정책은 해당 없음.

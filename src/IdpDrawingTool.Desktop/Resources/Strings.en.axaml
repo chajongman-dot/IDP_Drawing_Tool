@@ -821,4 +821,20 @@
   <x:String x:Key="dlg.drawSymbol.discard">Close without saving the drawing as a symbol?</x:String>
   <x:String x:Key="dlg.drawSymbol.discard.ok">Close</x:String>
   <x:String x:Key="dlg.drawSymbol.discard.keep">Keep Drawing</x:String>
+  <x:String x:Key="s15.title.open">Open Drawing</x:String>
+  <x:String x:Key="s15.up">Up</x:String>
+  <x:String x:Key="s15.up.name">Go to parent folder</x:String>
+  <x:String x:Key="s15.path.hint">Paste a folder or file path and press Enter</x:String>
+  <x:String x:Key="s15.path.name">Current path</x:String>
+  <x:String x:Key="s15.drives.name">Drives</x:String>
+  <x:String x:Key="s15.list.name">Folders and files</x:String>
+  <x:String x:Key="s15.loading">Loading...</x:String>
+  <x:String x:Key="s15.fileName">File name</x:String>
+  <x:String x:Key="s15.err.cannotOpen">This folder cannot be opened.</x:String>
+  <x:String x:Key="s15.err.reason.denied">(Access denied)</x:String>
+  <x:String x:Key="s15.err.reason.notFound">(The path does not exist or cannot be reached)</x:String>
+  <x:String x:Key="s15.err.reason.timeout">(Timed out: the path is not accessible)</x:String>
+  <x:String x:Key="s15.err.badPath">The path does not exist or cannot be opened. Enter a folder or drawing file path.</x:String>
+  <x:String x:Key="s15.err.nameEmpty">Enter a file name.</x:String>
+  <x:String x:Key="s15.err.nameInvalid">The file name contains characters that are not allowed. (\ / : * ? " &lt; &gt; |)</x:String>
 </ResourceDictionary>

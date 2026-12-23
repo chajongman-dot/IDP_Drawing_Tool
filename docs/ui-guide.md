@@ -41,6 +41,7 @@ requirements 7절의 화면 9개를 S-1~S-9로 두고, 인수 조건·비기능 
 | S-11 | 도움말·단축키·정보 | 모달 대화상자(탭 3개) | F-2(AC-14 고지), 9.5 단축키, 9.6 앱 버전·라이선스 | Windows | - (와이어프레임만) |
 | S-12 | 색·선종류 창 | 모달 대화상자 | F-33 | Windows | docs/ui-mockups/S-12-style-dialog.html |
 | S-13 | 문자 추가 입력 창 | 모달 대화상자 | F-31 | Windows | - (구현 스크린샷 docs/screenshots/S-13-add-text-ko.png·-en.png) |
+| S-15 | 파일 열기·저장 창 | 모달 대화상자 | F-45(F-1·F-12·F-18·F-19의 파일 선택) | Windows | - (구현 스크린샷 미확인: 개발 Mac 헤드리스) |
 
 - 창 구성: **주 창 1개**. S-1·S-4·S-6은 같은 주 창의 작업 공간이 바뀌는 것이고, 나머지는 주 창 위의 모달 대화상자다. `[가정]` 근거: 요구 Q-9(보기 1개, 비교 2개)와 "닫기 → 이전 화면" 흐름을 가장 단순하게 지킨다. 비교 결과를 별도 창으로 띄우는 안은 13절 Q-3.
 - 비교 작업 공간을 여는 동안 보기 중이던 도면(S-4)은 **조건부로 유지**한다(architecture 9.1).
@@ -1023,6 +1024,15 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 - **문구 키**: `tool.symbol`, `menu.edit.symbol`, `tip.editbar.needInsertSelection`, `prompt.symbolDialog`, `prompt.symbolPosition`, `prompt.warn.symbolLayerHidden`, `err.InvalidScale`, `err.SymbolLayerLocked`, `err.SymbolLayerMissing`, `err.InsertLayerLocked`, `err.SymbolNameConflict`, `status.symbolAdded|symbolEdited|symbolNoChange|selectOneInsert`, `dlg.symbol.*`, `sym.<코드>`(10종). 값은 `Resources/Strings.axaml`·`Strings.en.axaml`이 원본.
 - 스크린샷: `docs/screenshots/S-14-symbol-ko.png`, `S-14-symbol-en.png`, `S-4-symbol-placing-en.png`(1024×680, 막대 17단추).
 - **F-44 추가(단위 ②, auto dev)**: S-14 목록 아래에 "새로 그려서 만들기…"·"이름 바꾸기"·"삭제"(내 심볼 선택 시만 활성, 내장은 비활성)와 읽기 실패 안내(`notice.symbolLib.*`)·"내 심볼이 없습니다"(`dlg.symbol.noUser`). 편집 메뉴에 "심볼 만들기…"(선택 ≥1, 편집 가능, 단축키 없음)와 "새로 그려서 심볼 만들기…"(읽기 전용에서도 가능) 추가, 막대는 17단추 유지. 만들기 창(`S14.Create.*`: 이름·기준점 "x,y"·원본 교체 체크·제외 안내), 이름 바꾸기·심볼로 저장은 같은 창을 쓴다. 작업 도면 창(`S14.Work.*`: 선·원·호·문자·이동·복사·회전·삭제·실행 취소·다시 실행, 심볼 단추 없음, 점 입력·안내줄, 심볼로 저장·닫기, 내용 있으면 닫기 확인). 문구 키는 `Strings*.axaml`의 "내 심볼 만들기·관리" 블록(ko/en 같은 키). 기준점은 좌표 입력만 지원(클릭 지정은 미구현 `[가정]`).
+
+### S-15 파일 열기·저장 창 (F-45, AC-325~AC-341, 2026-12-23, auto dev)
+- **진입**: 파일 열기(Ctrl+O·시작 화면·비교 설정 A/B "찾아보기") = 열기 모드, 다른 이름으로 저장·차이 목록 CSV 내보내기 = 저장 모드. Windows 기본 선택창은 어디서도 쓰지 않는다.
+- **구성(위→아래)**: 상위 폴더 단추 + 경로 입력칸(붙여넣기·Enter) / 왼쪽 드라이브 목록 + 오른쪽 폴더·파일 목록(▸ 폴더 먼저, 이름·수정 일시·크기, 가상화, 읽는 동안 진행 표시) / 오류 한 줄 / 파일 이름 칸(열기는 읽기 전용, 저장은 입력) + 이름 오류 / 열기·저장, 취소.
+- **키보드**: 시작 포커스 = 목록(열기)·파일 이름 칸(저장). Enter = 폴더 진입·파일 열기(저장 모드 이름 칸에서는 저장), Esc = 취소, Backspace = 상위 폴더(목록 포커스일 때), 글자 입력 = 그 글자로 시작하는 항목으로 이동. 더블클릭 = Enter.
+- **상태**: 불러오는 중(`s15.loading`), 빈 폴더(목록 빔), 접근 불가(`s15.err.cannotOpen` + 원인 `s15.err.reason.denied|notFound|timeout`, 직전 폴더 유지), 잘못된 경로(`s15.err.badPath`), 이름 오류(`s15.err.nameEmpty`·`nameInvalid`, 저장 단추 비활성).
+- **AutomationId**: `S15.FileDialog`, `S15.Up`, `S15.Path`, `S15.Drives`, `S15.List`, `S15.Row.<n>`, `S15.Loading`, `S15.Error`, `S15.FileName`, `S15.NameError`, `S15.Confirm`, `S15.Cancel`.
+- **문구 키**(ko/en 같은 키): `s15.title.open`, `s15.up`, `s15.up.name`, `s15.path.hint`, `s15.path.name`, `s15.drives.name`, `s15.list.name`, `s15.loading`, `s15.fileName`, `s15.err.*`. 저장 모드 제목은 기존 `save.saveAsDialog.title`·`save.csvDialog.title`, 단추는 `btn.open`·`btn.save`·`btn.cancel`.
+- **제외**: 즐겨찾기·새 폴더·삭제·이름 바꾸기·다중 선택·미리보기·네트워크 이웃 검색. 스크린샷은 미확인(개발 Mac 헤드리스 환경, Windows 실기에서 확인).
 
 ### 9.1 단축키 목록 (Windows 관례 + ZWCAD 마우스 조작)
 편집 도구 막대 단추(S-4)는 이 표의 단축키를 새로 만들지 않고 그대로 가리킨다: 선택 Esc, 선 L, **원 O**, **호 A**, 이동 M, 복사 C, **회전 R**, **문자 추가 T**, 삭제 Delete, 문자 내용 수정 F2, 레이어 변경 Ctrl+L, **색·선종류 Ctrl+Shift+L**, 실행 취소 Ctrl+Z, 다시 실행 Ctrl+Y, **구역 확대 Z**, 스냅 F3.
