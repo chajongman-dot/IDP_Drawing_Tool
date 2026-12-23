@@ -440,10 +440,10 @@ public class LanguageTests
                 h.Window.Height = 680;
                 Harness.Pump();
                 var box = h.Find<Border>(LanguageIds.Control);
-                Assert.Equal(new Size(132, 24), box.Bounds.Size);
+                Assert.True(box.Bounds.Width >= 160 - 0.5 && box.Bounds.Height >= 28 - 0.5, scenario + " size " + box.Bounds.Size); // 내용 맞춤(2026-12-23: 고정 132x24는 Windows 글꼴에서 글자가 잘림)
                 var origin = box.TranslatePoint(new Point(0, 0), h.Window)!.Value;
-                Assert.True(origin.Y >= 0 && origin.Y + 24 <= 40, scenario + " menu row");
-                Assert.InRange(h.Window.Bounds.Width - (origin.X + 132), 7.9, 8.1); // 오른쪽 여백 8
+                Assert.True(origin.Y >= 0 && origin.Y + box.Bounds.Height <= 40, scenario + " menu row");
+                Assert.InRange(h.Window.Bounds.Width - (origin.X + box.Bounds.Width), 7.9, 8.1); // 오른쪽 여백 8
                 var menu = h.Window.GetVisualDescendants().OfType<Menu>().First();
                 Assert.True(menu.Bounds.Right <= origin.X, scenario + " no overlap with menu");
                 rects.Add(new Rect(origin, box.Bounds.Size));
