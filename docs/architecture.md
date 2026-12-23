@@ -270,8 +270,14 @@ flowchart LR
 | F-31 | AC-231, AC-232 | EDIT(기존 명령 대상, F-30 불변), 범위 한정(TEXT 한 종류) | 5.11.1, 5.11.2 |
 | F-43 | AC-283~AC-308 | CORE(`SymbolDefinition`·`BuiltinSymbols`·`AddSymbolCommand`·`EditInsertCommand`·`SymbolBlockResolver`), DWG(`ChangeApplier` 블록 정의 생성), TOOLS(`SymbolTool`·S-14), LOC | 5.14.1~5.14.3, 5.14.7, SP-14 |
 | F-44 | AC-309~AC-324 | CORE(`SymbolNameRules`·`SymbolFromSelection`·`CreateSymbolReplaceCommand`), SVC(`JsonSymbolLibraryStore`·`SymbolCatalog`), TOOLS(만들기 창·`SymbolWorkWindow`), LOC | 5.14.4~5.14.6, 5.14.8 |
+| F-48 | AC-390~AC-400 | CORE(`AddPolylineCommand`, `SnapService` pendingPath), TOOLS(`EditController` 폴리선 단계), CANVAS(미리보기·더블클릭) | 5.17.1~5.17.3 |
+| F-49 | AC-401~AC-404 | CORE(`RectangleGeometry`, `AddPolylineCommand`), TOOLS, CANVAS | 5.17.1~5.17.3 |
+| F-50 | AC-405~AC-412 | CORE(`CircleGeometry`, `AddCircleCommand`), TOOLS(`DrawModeMemory`), CANVAS | 5.17.1~5.17.3 |
+| F-51 | AC-413~AC-419 | CORE(`ArcGeometry.FromCenterStartEnd`, `AddArcCommand`), TOOLS, CANVAS | 5.17.1~5.17.3 |
+| F-48~F-51 | AC-420~AC-424 | DWG(기존 `EntityWriter`, 변경 없음), EDIT, SHELL(막대·메뉴·작업 창·LOC) | 5.17.2, 5.17.4, 5.17.5, SP-15 |
 
 - 빠진 요구: **없음**. `[2026-12-14]` F-43·F-44(AC-283~AC-324)도 위 두 줄로 연결됐다. 모든 유효 기능(F-1~F-24 중 유효, F-25~F-28, F-30, F-31, F-32, F-33, F-38, F-39, F-40)과 유효 인수 조건(AC-1~AC-91, AC-93, AC-97, AC-99, AC-105~AC-232)이 연결됐다. `[2026-12-13]` AC-115~AC-120은 이전 구현에서 연결됐으나 표에 빠져 있어 이번에 채웠다. (2026-12-12 변경: AC-78 수정, AC-107~AC-114 추가 연결)
+- `[2026-12-24]` F-48~F-51(AC-390~AC-424)은 위 다섯 줄로 연결됐다. 빠진 요구 없음.
 - 조건부 연결(스파이크 결과에 따라 범위가 줄 수 있음): AC-78·AC-83·AC-84·AC-109(SP-1, ZWCAD 열림 `[사람 확인 대기]`), AC-56·AC-91(SP-2, ZWCAD 개정본 핸들 `[사람 확인 대기]`), AC-19(SP-3), AC-12·AC-44(SP-4), AC-32·AC-35(SP-5), AC-90·AC-91의 DIMENSION·HATCH·속성 블록(SP-6), AC-129의 치수·해치·속성 블록 회전과 회전한 ELLIPSE·SPLINE(SP-7), AC-140~AC-145의 ARC 표현(SP-8), AC-149~AC-157의 색·선종류 쓰기(SP-9), AC-167·AC-172의 확대 한계·정밀도(SP-10), AC-178·AC-180·AC-190의 즉시 갱신 범위(SP-11), AC-192의 영어 레이아웃(SP-12).
 - 요구사항에 없는 기능은 설계하지 않았다. 9.3의 복구 파일(Q-25, 다음 단계)은 설계에서 자리만 두지 않는다.
 
@@ -1011,6 +1017,92 @@ Placing: 안내줄 "심볼 삽입 위치를 지정하세요", 커서에 미리�
 - **보안·로그**: 경로는 로그에 남기지 않는다(새 로그 호출 없음). 덮어쓰기 확인·.bak은 기존 저장 흐름이 그대로 맡는다(이 창은 경로만 반환). 네트워크 이웃 검색은 없고 UNC는 입력으로만.
 - **시험**: Core `FileBrowsingTests`(임시 폴더, 5000개 읽기·취소·정렬·경로·확장자), Desktop `FileDialogTests`(ViewModel·Headless 창·키 입력). 기존 `FakeFileDialog`는 유지. Windows 실기기 확인은 handoff 8절 항목(AC-338).
 
+### 5.17 그리기 확장: 폴리선·사각형·원 2점/3점·호 중심·시작·끝 (F-48~F-51, AC-390~AC-424, 2026-12-24 추가, auto dev, 재승인 대상)
+기존 방식 그대로다: Core 명령 + `CommandStack` 한 단계 + 임시 핸들 + `ApplyHandleRemap`(5.4), 단계 흐름은 `EditController`(5.11과 같은 선례). 새 계층·라이브러리·파일 형식은 없다. **Dwg 어댑터는 바꾸지 않는다**: 새 LWPOLYLINE은 기존 `EntityWriter.CreatePolyline` 경로를 타며 SP-15(`docs/spikes/results-sp15.md`, 450/450)로 확인했다. Q-39의 가정을 그대로 따른다.
+
+#### 5.17.1 Core 계약
+```
+// Core/Geometry (순수 함수, 만들 수 없으면 null. tol = 0.001, maxRadius = 1e9)
+RectangleGeometry.FromCorners(Point2 a, Point2 b) → IReadOnlyList<Point2>?
+        // |dx| ≤ tol 또는 |dy| ≤ tol 이면 null. 순서 (minX,minY)→(maxX,minY)→(maxX,maxY)→(minX,maxY): 지정 방향과 무관(AC-401·402)
+CircleGeometry.FromDiameter(Point2 a, Point2 b) → (Point2 Center, double Radius)?        // 거리 ≤ tol, 반지름 > maxRadius 이면 null (AC-408)
+CircleGeometry.FromThreePoints(a, b, c) → (Center, Radius)?     // ArcGeometry.FromThreePoints 결과의 중심·반지름을 쓴다(일직선·겹침·상한 판정 공유, AC-409·410)
+ArcGeometry.FromCenterStartEnd(Point2 center, Point2 start, Point2 end) → ArcGeometry?
+        // r = |start-center| ∈ (tol, maxRadius], |end-center| > tol. startAngle·endAngle = atan2를 [0,2π)로. 끝점은 각도만 쓴다(AC-416)
+        // sweep = (end-start) mod 2π. r·min(sweep, 2π-sweep) ≤ tol 이면 null(360° 호를 만들지 않음, AC-417). 항상 반시계(AC-415)
+
+// Core/Editing
+AddPolylineCommand(EditSession session, IReadOnlyList<Point2> vertices, bool closed)      // 폴리선·사각형 공용, Name "AddPolyline"
+        // 입력 목록은 복사해 둔다. 비유한 → InvalidArgument. 점 수 < 2(닫힘이면 < 3) → InvalidArgument.
+        // 이웃 꼭짓점(닫힘이면 끝-첫 꼭짓점 포함) 거리 ≤ 0.001 → DegenerateGeometry. 현재 레이어 규칙 CheckCurrentLayer(LayerNotFound·LayerLocked)
+        // PolylineEntity(임시 ID, 현재 레이어, ByLayer, "ByLayer", bulge 0, closed, PolylineSource.LightWeight, Elevation 0)
+AddArcCommand(EditSession session, ArcGeometry geometry)      // 생성자 추가. 3점 생성자와 동작은 그대로. 각도 비유한·반지름 범위 밖 → DegenerateGeometry
+AddCircleCommand                                             // 변경 없음. 2점·3점은 Core 기하로 중심·반지름을 구해 그대로 호출
+// Core/Snapping
+SnapService.Find(cursor, tolWorld, modes, filter, IReadOnlyList<Point2>? pendingPath = null)
+        // pendingPath의 꼭짓점 = Endpoint, 이웃 구간 중점 = Midpoint 후보를 더한다. 스냅 종류 설정을 따르고 레이어 필터는 적용하지 않으며 Source = Handle.None (AC-400)
+```
+- `MoveCommand` 등 기존 명령, `PolylineEntity`, 선택·측정·비교·심볼 코드는 바꾸지 않는다. 결과가 일반 LWPOLYLINE·CIRCLE·ARC라 자동으로 적용된다(닫힌 폴리선 면적 측정 포함).
+
+#### 5.17.2 단계 흐름 (Desktop `EditController`)
+| 도구 (`EditTool`) | `EditStage` 순서 | `@` 기준점 | 완료 |
+|---|---|---|---|
+| `Polyline`(신규) | PolylineFirst → PolylineNext(반복) | 직전 꼭짓점 | Enter·더블클릭(열림), C(닫힘), 첫 점 재지정(닫힘) |
+| `Rectangle`(신규) | RectFirst → RectSecond | 첫 모서리 | 둘째 점 |
+| `Circle` 중심·반지름 | CircleCenter → CircleRadius | 기존 | 기존(AC-406) |
+| `Circle` 2점 / 3점 | CircleP1 → CircleP2 (→ CircleP3) | 직전 점 | 마지막 점 |
+| `Arc` 3점 | ArcStart → ArcMid → ArcEnd | 기존 | 기존(AC-413) |
+| `Arc` 중심·시작·끝 | ArcCenter → ArcCenterStart → ArcCenterEnd | 중심, 그다음 시작점(AC-419) | 끝점 |
+
+- 새 단계는 모두 `NeedsPoint`에 넣고, `Polyline`·`Rectangle`은 `BlockedWhileSaving` 대상에 더한다(AC-423). 시작 시 `WarnIfCurrentLayerHidden`(AC-422). 완료하면 `Reset()`으로 선택 모드(AC-421). 새 객체를 자동 선택하지는 않는다 `[가정]`(근거: 선·원·호와 같음. AC-420의 "속성 패널에 보임"은 선택했을 때로 해석. 문자 추가만 자동 선택).
+- 명령이 거절되면(잠긴 레이어 등) 점을 버리지 않고 마지막 단계에 머문다(기존 원·호와 같음).
+- **폴리선 규칙**: 점 목록 `_points`는 컨트롤러에만 있고 모델에는 넣지 않는다(AC-398·399·423). 점 판정 순서: ① 직전 점과 ≤ 0.001 → "같은 점"(AC-395) ② 첫 점과 ≤ 0.001 → 점 3개 이상이면 닫고 완료, 2개면 "3개 이상 필요"(AC-394) ③ 추가. Enter: 0점 = 조용히 종료, 1점 = "2개 이상 필요" 안내 후 취소(AC-396), 2점 이상 = 열린 폴리선.
+- **점 되돌리기** `UndoPoint()`: 마지막 점 제거, `_lastInput`을 새 마지막 점(비면 명령 시작 전 값)으로, 0점이면 PolylineFirst. 연결: 캔버스 U·Backspace, 입력 상자의 `U`+Enter·빈 상태 Backspace·빈 상태 Ctrl+Z, `DrawingViewModel.Undo()`(점이 있으면 `UndoPoint`를 부르고 스택은 건드리지 않음). `CanUndo`는 점이 있으면 true이고 `Edit.Changed`에서 갱신 알림을 낸다. 점이 있는 동안 다시 실행은 비활성 `[가정]`(도면을 바꾸지 않기 위해).
+- **입력 상자**: `SubmitText`는 폴리선 단계에서 좌표 해석보다 먼저 빈 문자열(=Enter)·`C`·`U`(대소문자 무관)를 처리한다. PolylineFirst의 빈 Enter는 명령 종료. 다른 도구의 빈 입력 동작은 바꾸지 않는다. `TextBox`가 Backspace·Ctrl+Z를 먼저 처리하므로 빈 상자 처리는 **터널 `KeyDown`** 으로 붙인다(XAML `KeyDown`으로는 안 온다).
+- **더블클릭**(AC-392): 더블클릭의 첫 번째 누름이 이미 그 위치를 점으로 냈으므로, 두 번째 누름(`ClickCount >= 2`, 폴리선 진행 중)은 점을 내지 않고 `FinishPolyline()`만 부른다. 화면 좌표 몇 픽셀 차이로 점이 두 번 들어가지 않는다. 직전 누름이 점 입력으로 소비됐으면(첫 점 재지정으로 이미 닫힌 경우 포함) `DrawingViewModel.DoubleClick`(문자 수정)을 부르지 않는다.
+- 다른 명령 시작·Esc·도면 닫기는 기존 `Reset()`이 점을 버린다(AC-398).
+- **방식 선택**(AC-405·413): `enum CircleMode { CenterRadius, TwoPoint, ThreePoint }`, `enum ArcMode { ThreePoint, CenterStartEnd }`. `DrawModeMemory`(앱 실행 중 메모리, 저장 안 함)를 모든 `EditController`(주 창·심볼 작업 창)가 공유한다(`DrawModeMemory.Shared`, 시험은 새 인스턴스 주입). `SetCircleMode`/`SetArcMode`는 기억을 바꾸고, 해당 도구가 진행 중이면 지정한 점·입력을 버리고 새 방식의 첫 단계로 간다. 컨트롤 모양·키는 ui-guide.
+
+#### 5.17.3 미리보기
+| 단계 | 표시 (`CanvasLayers.DrawEdit`, 모델에 넣지 않음) |
+|---|---|
+| PolylineNext | 새 속성 `PreviewPath`(꼭짓점 + 커서). 닫힘 예고 구간 표시 여부는 ui-guide(AC-399) |
+| RectSecond | `PreviewPath` = `FromCorners(첫 점, 커서)` 닫힘. null이면 표시 없음(AC-404) |
+| CircleP2 | 2점: `PreviewCircle`(지름 원). 3점: `PreviewFrom` 직선 |
+| CircleP3 | `PreviewCircle` = 3점 원, 불가면 없음(AC-411) |
+| ArcCenterStart | `PreviewFrom` = 중심(반지름 선), `PreviewCircle` = 반지름 안내원 |
+| ArcCenterEnd | `PreviewArc` = `FromCenterStartEnd`, `PreviewFrom` = 중심. 불가면 호 없음(AC-418) |
+
+#### 5.17.4 저장 (LWPOLYLINE 신규)
+- 경로: `ChangeApplier` 생성 목록 → `EntityWriter.CreateNew` → `CreatePolyline`(LwPolyline) → `Add` 직후 실제 핸들 대응. 저장 뒤 이동·실행 취소·다시 실행은 기존 갱신·삭제·재추가 규칙(3.3)을 따른다(SP-15에서 확인).
+- 저장 형식: AC1021·1024·1027·1032 모두 통과, AC1015·AC1018 원본은 AC1032로 저장 통과(5.3 정책 그대로). **DXF는 해당 없음**: 앱은 DXF 저장을 지원하지 않는다(Q-6).
+- CIRCLE·ARC는 기존 검증 경로와 같다(새 생성 코드 없음).
+- ZWCAD 2024 열림은 사람 확인 대기(AC-420).
+
+#### 5.17.5 심볼 '새로 그려서 만들기' 창
+- `SymbolWorkViewModel`은 같은 `DrawingViewModel`·`EditController`를 쓰므로 명령·단계·미리보기·스냅·점 되돌리기가 그대로 동작한다. 추가 작업은 `SymbolWorkWindow`에 폴리선·사각형 단추, 원·호 방식 선택 컨트롤, `IsPolylineActive`·`IsRectangleActive` 알림, 입력 상자 키 처리(주 창과 공유하는 도우미 하나)뿐이다(AC-424).
+- 폴리선은 `SymbolFromSelection`·`symbols.json`의 기존 `poly` 형식(닫힘 포함)을 쓴다. 꼭짓점 상한 100,000은 손 입력으로 닿지 않는다. 형식 변경 없음.
+- 이 창에는 Ctrl+Z 단축키가 원래 없다. 점 되돌리기는 U·Backspace·실행 취소 단추로 한다(AC-397의 "중 하나" 충족) `[가정]`.
+
+#### 5.17.6 구현 순서 (단위마다 시험 포함, 순차)
+| 단위 | 범위 | AC |
+|---|---|---|
+| ① 폴리선 | `AddPolylineCommand`, 점 목록·되돌리기·끝내기·닫기·더블클릭, 진행 중 스냅, `PreviewPath`, 막대·메뉴·작업 창, 저장 왕복 시험(Dwg.Tests) | AC-390~400, 420~424 중 해당분 |
+| ② 사각형 | `RectangleGeometry` + ① 명령 재사용 | AC-401~404 |
+| ③ 원 2점·3점 | `CircleGeometry`, `DrawModeMemory`, 방식 선택 UI | AC-405~412 |
+| ④ 호 중심·시작·끝 | `ArcGeometry.FromCenterStartEnd`, `AddArcCommand` 생성자 | AC-413~419 |
+
+공통(AC-420~424: 임시 핸들·저장, Undo 한 단계, 레이어, 차단 상태, 문구 ko/en·AutomationId·작업 창)은 각 단위에서 함께 끝낸다. 문구 사전 두 파일의 키 집합을 같게 유지한다. 시험: Core(기하 경계값 0.001·1e9, 명령 Undo/Redo·거절), Desktop(단계 흐름·키·방식 기억·스냅·기존 원/호 시험 무수정 통과), Dwg(새 LWPOLYLINE 왕복: SP-15 항목을 시험으로 옮김).
+
+#### 5.17.7 위험
+| 위험 | 대응 |
+|---|---|
+| 새 LWPOLYLINE이 ZWCAD 2024에서 안 열림·다르게 보임 | ACadSharp 왕복은 SP-15 통과. 사람이 확인(handoff 8절) |
+| 입력 상자가 Backspace·Ctrl+Z·Enter를 가로채 점 되돌리기·끝내기가 안 됨 | 터널 처리 + Headless 키 입력 시험 |
+| 더블클릭의 두 번째 누름이 점·문자 수정 창을 만듦 | 5.17.2 규칙 + 캔버스 입력 시험 |
+| 저장 중·읽기 전용 전환 시 진행 중 점 목록 잔존 | `BlockedWhileSaving`에 새 도구 포함 |
+| `EditController`가 더 커짐 | 새 도구는 부분 클래스 파일 `EditController.Draw.cs`로 분리(기존 선·원·호 코드는 옮기지 않음) |
+
 ## 6. 인증·권한
 - 앱 자체 로그인·권한 없음(요구 3절). 파일 접근은 Windows 계정의 파일 시스템 권한을 따른다. 쓰기 권한이 없으면 `SaveTargetReadOnly`로 알리고 다른 이름으로 저장을 권한다.
 - 토큰·비밀값 없음. 클라이언트가 하나뿐이고 서버가 없어 API 버전 호환·강제 업데이트 정책은 해당 없음.
@@ -1220,6 +1312,8 @@ scripts/                         # devops: .sh/.ps1 쌍
 | 문자 추가(F-31) 제외 범위 | 5.11.1 | 설계 범위 밖: MTEXT 새로 만들기, 정렬 선택, 폭 비율·기울임·세로쓰기, 새 문자 스타일, 연속 배치, 트루컬러, 선종류 선택, 현재 문자 스타일 변경 | 다음 단계 후보(요구 11절) |
 | 사용 설명서(`docs/user-guide.md`)·README의 영어판 | 5.10.7 | 제외(요구 11절) | 필요 시 사람이 요청 |
 | 번들 글꼴 없이 Windows 기본 글꼴 목록(`FontUi`)에 의존 | 5.10.5 | 설치된 글꼴 대체. 번들 한글 글꼴 보류와 같은 이유(16절) | SP-4 이후 |
+| 새 그리기의 제외 범위 | 5.17 | 폴리선 호 구간·폭·꼭짓점 편집, 기울어진·모따기·둥근 사각형, 원의 접선 방식, 길이·각도 입력란, 우클릭 종료 없음 | requirements 11절, 다음 묶음 |
+| 새 LWPOLYLINE의 ZWCAD 2024 열림 | 5.17.4 | SP-15는 ACadSharp 왕복만 확인 | 사람 확인(handoff 8절) |
 
 > 알려진 한계(코드 리뷰 r2 P1, 2026-12-13): 같은 `Apply`에서 새로 만든 복사본을 다시 복사하면 원본이 임시 핸들이라 `FindCopySource`가 null이 되어 `CreateNew` 경로로 가며 해치 무늬선·시드점·스플라인 접선을 잃는다(회전 무관, `c7e476a` 이전부터). 후속: `Create`를 `Add`·`Record`와 교차 실행. handoff 8.1 #9d.
 
@@ -1239,6 +1333,7 @@ scripts/                         # devops: .sh/.ps1 쌍
 | 2026-12-13 | **문자 추가(F-31) 설계 추가(auto dev, 재승인 대상, 상태는 `자동 진행(auto dev)` 유지).** (1) 5.11 신설: `AddTextCommand` 시그니처·검증 순서, `TextInputRules`(정제·256자·높이·각도 정규화)·`TextEntityFactory`, `ErrorCode` 4개(`TextEmpty`·`TextTooLong`·`InvalidHeight`·`TextStyleNotFound`), 문자 스타일 조회·현재 스타일·기본 선택·글꼴 종류·한글 미지원 안내, Dwg 쓰기(변경 거의 없음, 스타일 없음 방어), `AddTextTool` 상태 기계와 미리보기, 구현 단위 ①~③, 위험. (2) 5.1 `DrawingModel.CurrentTextStyleName`, 5.4 명령 목록, 5.2 오류 코드, 4절 추적표(F-31 AC-199~AC-232 연결, 빠진 요구 없음), 13절 시험, 14절 위험, 16절 제외 범위. (3) 스파이크 SP-13 직접 실행: 통과(66/66), 결과 `docs/spikes/results-sp13.md` | 사람 요청 F-31 되살림, requirements 2026-12-13 문자 추가 | ui-guide(막대 16번째 단추·입력 창·미리보기·문구·단축키 T·AutomationId), test-plan(AC-199~AC-232), requirements(`%%d` 표시 차이 확인), frontend-dev, devops(README·CHANGELOG·handoff 확인 항목 H5-1~H5-3), spike-plan(SP-13 추가). db-design 해당 없음 |
 | 2026-12-14 | **손 도구(F-42) 설계 추가(5.13, auto dev, 재승인 대상, 상태는 `자동 진행(auto dev)` 유지).** 켜짐 상태의 위치(화면 상태만, 저장 안 함), 입력 경로 분기(선택·창 선택·F-41 건너뜀), 끄기 규칙, Avalonia 기본 커서 대체 `[가정]` | 사람 요청(손 도구) | requirements F-42·AC-257~282, ui-guide(막대 16단추·S-6 보기 메뉴·H·문구), test-plan 1.10절, handoff 8.7절, user-guide, CHANGELOG 0.5.0, devops(README·PR 본문) |
 | 2026-12-14 | **심볼(F-43·F-44) 설계 추가(5.14, auto dev, 재승인 대상, 상태 `자동 진행(auto dev)` 유지).** 내장 심볼 데이터 구조·`AddSymbolCommand`·`EditInsertCommand`·블록 정의 생성 반영, 사용자 심볼 라이브러리(`symbols.json`, 원자적 쓰기·잠금·버전), 선택에서 만들기·새로 그려서 만들기(메모리 작업 도면), `SymbolTool` 상태 기계, 구현 단위 ①②. 스파이크 SP-14 통과 | 사람 요청(심볼 기능) | requirements(5.14.9 확인 3건), ui-guide, test-plan, devops, spikes/spike-plan.md |
+| 2026-12-24 | **그리기 확장(F-48~F-51) 설계 추가(5.17, auto dev, 재승인 대상, 상태 `자동 진행(auto dev)` 유지).** Core: `AddPolylineCommand`, `RectangleGeometry`·`CircleGeometry`·`ArcGeometry.FromCenterStartEnd`, `AddArcCommand` 생성자 추가, `SnapService`의 진행 중 점 스냅. Desktop: 도구 2개·단계 추가, 점 되돌리기, 방식 선택 기억, 미리보기, 심볼 작업 창. Dwg 변경 없음(SP-15 통과). 4절·16절 갱신 | 사람 요청(그리기 기능 확장), requirements 2026-12-24 | ui-guide(단추·메뉴·방식 선택·단축키·미리보기·문구·AutomationId), test-plan(AC-390~424), frontend-dev, qa-tester, devops(VERSION 0.8.0·CHANGELOG·user-guide·handoff). db-design 해당 없음 |
 
 ### 5.16 POINT·SOLID 지원 (F-46, AC-342~AC-366, 2026-12-23 추가, auto dev)
 - **모델**: `PointEntity(Position)`, `SolidEntity(Vertices)`(3점이면 삼각형, `Outline`은 DXF 순서 1-2-4-3). `EntityKind.Point/Solid` 추가(지원 객체 14종). `DrawingModel.PointStyle(Mode, Size)`에 헤더 PDMODE·PDSIZE를 담는다(읽기 실패·알 수 없는 값 = 십자 `Fallback(2, 0)` `[가정]`, AC-343 우선).
