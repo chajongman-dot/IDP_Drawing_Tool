@@ -1549,4 +1549,33 @@ public class DrawShapesTests
         Assert.Equal(Strings.Get("drawMode.circle.threePoint"), AutomationProperties.GetName(radio));
         Assert.NotEqual(prompt, h.Vm.Drawing!.Prompt);
     }
+
+    [AvaloniaTheory]
+    [InlineData("Circle")]
+    [InlineData("Arc")]
+    [Trait("AC", "AC-405")]
+    [Trait("AC", "AC-413")]
+    [Trait("Screen", "S-14")]
+    public async Task S14_AC405_AC413_OpeningWorkWindow_CancelsCircleArc_SoModeChangeCannotMixStages(string tool)
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        d.Edit.SetCircleMode(CircleMode.ThreePoint);
+        h.Vm.StartEditCommand.Execute(tool);
+        Points(d, (10, 10));
+        var count = d.Model.ModelSpace.Count;
+        h.Dialogs.OnSymbolWork = work =>
+        {
+            work.StartEditCommand.Execute(tool);
+            work.Drawing.Edit.SetCircleMode(CircleMode.TwoPoint);
+            work.Drawing.Edit.SetArcMode(ArcMode.CenterStartEnd);
+            return Task.CompletedTask;
+        };
+
+        await h.Vm.RunDrawSymbolAsync();
+
+        Assert.False(d.Edit.IsActive);
+        Assert.False(d.Edit.SubmitPoint(new Point2(30, 10)));
+        Assert.Equal(count, d.Model.ModelSpace.Count);
+    }
 }
