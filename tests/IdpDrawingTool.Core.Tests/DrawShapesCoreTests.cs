@@ -7,7 +7,7 @@ using IdpDrawingTool.Core.Snapping;
 
 namespace IdpDrawingTool.Core.Tests;
 
-/// <summary>그리기 확장(F-48~F-50) Core 시험(test-plan 1.15). 가상 도면만 쓴다.</summary>
+/// <summary>그리기 확장(F-48~F-51) Core 시험(test-plan 1.15). 가상 도면만 쓴다.</summary>
 public class DrawShapesCoreTests
 {
     private static readonly Point2[] Abc = [new(0, 0), new(10, 0), new(10, 5)];
@@ -175,4 +175,72 @@ public class DrawShapesCoreTests
     [InlineData(0, 0, 1e7, 0, 2e7, 1)]
     public void AC410_CircleFromThreePoints_Degenerate(double ax, double ay, double bx, double by, double cx, double cy) =>
         Assert.Null(CircleGeometry.FromThreePoints(new Point2(ax, ay), new Point2(bx, by), new Point2(cx, cy)));
+
+    private static Point2 Polar(double r, double deg) => new(r * Math.Cos(deg * Math.PI / 180), r * Math.Sin(deg * Math.PI / 180));
+
+    private static double Deg(double rad) => rad * 180 / Math.PI;
+
+    [Theory]
+    [Trait("AC", "AC-414")]
+    [Trait("AC", "AC-415")]
+    [InlineData(0, 90)]
+    [InlineData(0, 270)]
+    [InlineData(90, 0)]
+    [InlineData(350, 10)]
+    public void AC414_AC415_ArcFromCenterStartEnd_AlwaysCounterClockwise(double start, double end)
+    {
+        var arc = ArcGeometry.FromCenterStartEnd(new Point2(0, 0), Polar(10, start), Polar(10, end))!.Value;
+        Assert.Equal(10, arc.Radius, 9);
+        Assert.Equal(start, Deg(arc.StartAngle), 9);
+        Assert.Equal(end, Deg(arc.EndAngle), 9);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-416")]
+    public void AC416_EndPointOnlyGivesAngle()
+    {
+        var arc = ArcGeometry.FromCenterStartEnd(new Point2(0, 0), new Point2(10, 0), new Point2(0, 3))!.Value;
+        Assert.Equal((10.0, 90.0), (arc.Radius, Math.Round(Deg(arc.EndAngle), 9)));
+    }
+
+    [Theory]
+    [Trait("AC", "AC-417")]
+    [InlineData(0.001, 0, 0, 5, false)]
+    [InlineData(0.0011, 0, 0, 5, true)]
+    [InlineData(1e9, 0, 0, 5, true)]
+    [InlineData(1.000001e9, 0, 0, 5, false)]
+    [InlineData(10, 0, 0, 0, false)]
+    [InlineData(10, 0, 0.001, 0, false)]
+    [InlineData(10, 0, 20, 0, false)]
+    [InlineData(10, 0, 20, 0.0001, false)]
+    [InlineData(10, 0, 20, -0.0001, false)]
+    [InlineData(10, 0, 10, 0.01, true)]
+    [InlineData(double.NaN, 0, 0, 5, false)]
+    public void AC417_ArcCenterStartEnd_Limits(double sx, double sy, double ex, double ey, bool made) =>
+        Assert.Equal(made, ArcGeometry.FromCenterStartEnd(new Point2(0, 0), new Point2(sx, sy), new Point2(ex, ey)) is not null);
+
+    [Fact]
+    [Trait("AC", "AC-417")]
+    [Trait("AC", "AC-421")]
+    public void AC417_AddArcCommand_Geometry_UndoRedo_AndInvalidRejected()
+    {
+        var (session, model) = TestData.Open();
+        foreach (var bad in new[]
+        {
+            new ArcGeometry(new Point2(0, 0), 0, 0, 1), new ArcGeometry(new Point2(0, 0), 2e9, 0, 1),
+            new ArcGeometry(new Point2(0, 0), 1, double.NaN, 1), new ArcGeometry(new Point2(double.NaN, 0), 1, 0, 1),
+        })
+        {
+            Assert.Equal(ErrorCode.DegenerateGeometry, session.Stack.Execute(new AddArcCommand(session, bad)).Error);
+        }
+
+        Assert.Empty(model.ModelSpace);
+        Assert.True(session.Stack.Execute(new AddArcCommand(session, new ArcGeometry(new Point2(1, 2), 3, 0, 1))).IsSuccess);
+        var arc = Assert.IsType<ArcEntity>(Assert.Single(model.ModelSpace));
+        Assert.Equal((3.0, 0.0, 1.0), (arc.Radius, arc.StartAngle, arc.EndAngle));
+        Assert.True(session.Stack.Undo().IsSuccess);
+        Assert.Empty(model.ModelSpace);
+        Assert.True(session.Stack.Redo().IsSuccess);
+        Assert.Equal(arc.Handle, Assert.Single(model.ModelSpace).Handle);
+    }
 }

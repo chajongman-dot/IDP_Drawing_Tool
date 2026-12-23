@@ -52,6 +52,11 @@ public enum EditStage
     CircleP1,
     CircleP2,
     CircleP3,
+
+    /// <summary>호 중심·시작·끝(F-51).</summary>
+    ArcCenter,
+    ArcCenterStart,
+    ArcCenterEnd,
 }
 
 /// <summary>
@@ -117,7 +122,8 @@ public sealed partial class EditController : ViewModelBase
         or EditStage.ArcStart or EditStage.ArcMid or EditStage.ArcEnd or EditStage.TextPosition or EditStage.SymbolPosition
         or EditStage.PolylineFirst or EditStage.PolylineNext
         or EditStage.RectFirst or EditStage.RectSecond
-        or EditStage.CircleP1 or EditStage.CircleP2 or EditStage.CircleP3;
+        or EditStage.CircleP1 or EditStage.CircleP2 or EditStage.CircleP3
+        or EditStage.ArcCenter or EditStage.ArcCenterStart or EditStage.ArcCenterEnd;
 
     /// <summary>입력 창에 처음 보일 높이: 직전에 쓴 값(앱 실행 중에만, AC-207) 또는 2.5.</summary>
     public double LastTextHeight => _lastTextHeight;
@@ -172,6 +178,7 @@ public sealed partial class EditController : ViewModelBase
         EditStage.TargetPoint or EditStage.RotateAngle or EditStage.RotateEnd or EditStage.CircleRadius => _base,
         EditStage.NextPoint => _last,
         EditStage.ArcMid => _arcStart,
+        EditStage.ArcCenterStart or EditStage.ArcCenterEnd => _base,
         EditStage.CircleP2 when _d.DrawModes.Circle == CircleMode.ThreePoint => _circleP1,
         _ => null,
     };
@@ -216,6 +223,11 @@ public sealed partial class EditController : ViewModelBase
     {
         get
         {
+            if (Stage == EditStage.ArcCenterStart)
+            {
+                return PreviewArcGuide();
+            }
+
             if (Stage is EditStage.CircleP2 or EditStage.CircleP3)
             {
                 return PreviewMultiPointCircle();
@@ -236,10 +248,14 @@ public sealed partial class EditController : ViewModelBase
     }
 
     /// <summary>호 미리보기(끝점 단계). 호를 만들 수 없는 위치이면 null이고 <see cref="ArcImpossible"/>이 true.</summary>
-    public ArcGeometry? PreviewArc =>
-        Stage == EditStage.ArcEnd && _arcStart is { } a && _arcMid is { } b && Cursor is { } c
-            ? ArcGeometry.FromThreePoints(a, b, c, 0.001, AddCircleCommand.MaxRadius)
-            : null;
+    public ArcGeometry? PreviewArc => Stage switch
+    {
+        EditStage.ArcEnd when _arcStart is { } a && _arcMid is { } b && Cursor is { } c =>
+            ArcGeometry.FromThreePoints(a, b, c, 0.001, AddCircleCommand.MaxRadius),
+        EditStage.ArcCenterEnd when _base is { } center && _arcStart is { } s && Cursor is { } e =>
+            ArcGeometry.FromCenterStartEnd(center, s, e, 0.001, AddCircleCommand.MaxRadius),
+        _ => null,
+    };
 
     public bool ArcImpossible => Stage == EditStage.ArcEnd && Cursor is not null && PreviewArc is null;
 
@@ -309,6 +325,9 @@ public sealed partial class EditController : ViewModelBase
                 EditStage.ArcStart => Strings.Get("prompt.arcStart"),
                 EditStage.ArcMid => Strings.Get("prompt.arcMid"),
                 EditStage.ArcEnd => Strings.Get("prompt.arcEnd"),
+                EditStage.ArcCenter => Strings.Get("prompt.arcCenter"),
+                EditStage.ArcCenterStart => Strings.Get("prompt.arcCenterStart"),
+                EditStage.ArcCenterEnd => Strings.Get("prompt.arcCenterEnd"),
                 EditStage.TextDialog => Strings.Get("prompt.textDialog"),
                 EditStage.TextPosition => Strings.Get("prompt.textPosition"),
                 EditStage.SymbolDialog => Strings.Get("prompt.symbolDialog"),
@@ -402,7 +421,7 @@ public sealed partial class EditController : ViewModelBase
                 WarnIfCurrentLayerHidden();
                 break;
             case EditTool.Arc:
-                Stage = EditStage.ArcStart;
+                Stage = FirstArcStage();
                 WarnIfCurrentLayerHidden();
                 break;
             case EditTool.Text:
@@ -710,6 +729,10 @@ public sealed partial class EditController : ViewModelBase
             case EditStage.CircleP2:
             case EditStage.CircleP3:
                 return AddCirclePoint(p);
+            case EditStage.ArcCenter:
+            case EditStage.ArcCenterStart:
+            case EditStage.ArcCenterEnd:
+                return AddCenterArcPoint(p);
             default:
                 return false;
         }
@@ -757,6 +780,8 @@ public sealed partial class EditController : ViewModelBase
             EditStage.PolylineNext => _points[^1],
             EditStage.CircleP2 => _circleP1,
             EditStage.CircleP3 => _circleP2,
+            EditStage.ArcCenterStart => _base,
+            EditStage.ArcCenterEnd => _arcStart,
             _ => _lastInput,
         };
         var parsed = PointParser.Parse(text, reference);
@@ -1161,6 +1186,10 @@ public sealed partial class EditController : ViewModelBase
         OnPropertyChanged(nameof(IsCircleCenterRadius));
         OnPropertyChanged(nameof(IsCircleTwoPoint));
         OnPropertyChanged(nameof(IsCircleThreePoint));
+        OnPropertyChanged(nameof(IsDrawModeTool));
+        OnPropertyChanged(nameof(IsArcTool));
+        OnPropertyChanged(nameof(IsArcThreePoint));
+        OnPropertyChanged(nameof(IsArcCenterStartEnd));
         Changed?.Invoke(this, EventArgs.Empty);
     }
 }

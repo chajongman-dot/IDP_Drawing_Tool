@@ -184,7 +184,7 @@ public sealed class AddCircleCommand : IEditCommand
     }
 }
 
-/// <summary>3점 호 그리기(F-28, AC-140~AC-148). 시계 방향 입력도 반시계 호로 저장한다.</summary>
+/// <summary>호 그리기: 3점(F-28, AC-140~AC-148) 또는 계산된 기하(F-51). 시계 방향 입력도 반시계 호로 저장한다.</summary>
 public sealed class AddArcCommand : IEditCommand
 {
     private readonly EditSession _session;
@@ -192,6 +192,7 @@ public sealed class AddArcCommand : IEditCommand
     private readonly Point2 _mid;
     private readonly Point2 _end;
     private readonly string _layer;
+    private readonly ArcGeometry? _geometry;
     private ArcEntity? _arc;
 
     public AddArcCommand(EditSession session, Point2 start, Point2 mid, Point2 end)
@@ -203,12 +204,27 @@ public sealed class AddArcCommand : IEditCommand
         _layer = session.CurrentLayer;
     }
 
+    /// <summary>중심·시작·끝 방식(F-51): 미리 계산한 기하를 그대로 쓴다.</summary>
+    public AddArcCommand(EditSession session, ArcGeometry geometry)
+    {
+        _session = session ?? throw new ArgumentNullException(nameof(session));
+        _geometry = geometry;
+        _layer = session.CurrentLayer;
+    }
+
     public string Name => "AddArc";
 
     public IReadOnlyCollection<Handle> TouchedHandles => _arc is null ? [] : [_arc.Handle];
 
     public EditResult Execute(DrawingModel model)
     {
+        if (_geometry is { } given
+            && !(given.Center.IsFinite && double.IsFinite(given.StartAngle) && double.IsFinite(given.EndAngle)
+                && given.Radius > 0 && given.Radius <= AddCircleCommand.MaxRadius))
+        {
+            return EditResult.Rejected(ErrorCode.DegenerateGeometry);
+        }
+
         if (!_start.IsFinite || !_mid.IsFinite || !_end.IsFinite)
         {
             return EditResult.Rejected(ErrorCode.InvalidArgument);
@@ -221,7 +237,7 @@ public sealed class AddArcCommand : IEditCommand
 
         if (_arc is null)
         {
-            if (ArcGeometry.FromThreePoints(_start, _mid, _end, 0.001, 1e9) is not { } g)
+            if ((_geometry ?? ArcGeometry.FromThreePoints(_start, _mid, _end, 0.001, 1e9)) is not { } g)
             {
                 return EditResult.Rejected(ErrorCode.DegenerateGeometry);
             }

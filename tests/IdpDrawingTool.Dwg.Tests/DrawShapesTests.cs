@@ -116,6 +116,25 @@ public class DrawShapesTests
         }
     }
 
+    [Theory]
+    [Trait("AC", "AC-420")]
+    [InlineData(ACadVersion.AC1021, DwgVersion.AC1021)]
+    [InlineData(ACadVersion.AC1032, DwgVersion.AC1032)]
+    [InlineData(ACadVersion.AC1015, DwgVersion.AC1032)]
+    public async Task AC420_RoundTrip_CenterStartEndArc_PerVersion(ACadVersion source, DwgVersion target)
+    {
+        using var dir = new TempDir();
+        var doc = await OpenNew(dir, source);
+        var geometry = ArcGeometry.FromCenterStartEnd(new Point2(300, 300), new Point2(312.5, 300), new Point2(300, 280))!.Value;
+        Assert.True(doc.Edit.Stack.Execute(new AddArcCommand(doc.Edit, geometry)).IsSuccess);
+
+        var after = await SaveAndReopen(doc, dir, target);
+
+        Assert.Single(after.ModelSpace.OfType<ArcEntity>(), a =>
+            Math.Abs(a.Center.X - 300) < 1e-6 && Math.Abs(a.Center.Y - 300) < 1e-6 && Math.Abs(a.Radius - 12.5) < 1e-6
+            && Math.Abs(a.StartAngle - geometry.StartAngle) < 1e-6 && Math.Abs(a.EndAngle - geometry.EndAngle) < 1e-6);
+    }
+
     [Fact]
     [Trait("AC", "AC-420")]
     public async Task AC420_RoundTrip_PolylineAfterSaveMoveUndoRedo()

@@ -52,6 +52,32 @@ public readonly record struct ArcGeometry(Point2 Center, double Radius, double S
         return cross > 0 ? new ArcGeometry(center, r, aA, aC) : new ArcGeometry(center, r, aC, aA);
     }
 
+    /// <summary>
+    /// 중심·시작·끝으로 정하는 호(F-51, AC-414~AC-417). 항상 반시계. 반지름 = 중심~시작점 거리이고 끝점은 각도만 쓴다.
+    /// 시작점·끝점이 중심에서 <paramref name="tol"/> 이하, 반지름 &gt; <paramref name="maxRadius"/>,
+    /// 호 길이(또는 남는 길이)가 <paramref name="tol"/> 이하(360° 호를 만들지 않음), 비유한 입력이면 null.
+    /// </summary>
+    public static ArcGeometry? FromCenterStartEnd(Point2 center, Point2 start, Point2 end, double tol = 0.001, double maxRadius = 1e9)
+    {
+        if (!center.IsFinite || !start.IsFinite || !end.IsFinite)
+        {
+            return null;
+        }
+
+        var (sx, sy) = (start.X - center.X, start.Y - center.Y);
+        var (ex, ey) = (end.X - center.X, end.Y - center.Y);
+        var r = Math.Sqrt((sx * sx) + (sy * sy));
+        if (!(r > tol + 1e-9 && r <= maxRadius) || Math.Sqrt((ex * ex) + (ey * ey)) <= tol + 1e-9)
+        {
+            return null;
+        }
+
+        var a0 = Norm(Math.Atan2(sy, sx));
+        var a1 = Norm(Math.Atan2(ey, ex));
+        var sweep = Norm(a1 - a0);
+        return r * Math.Min(sweep, TwoPi - sweep) <= tol + 1e-9 ? null : new ArcGeometry(center, r, a0, a1);
+    }
+
     private static double Norm(double angle)
     {
         var r = angle < 0 ? angle + TwoPi : angle;

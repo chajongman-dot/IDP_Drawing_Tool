@@ -291,6 +291,9 @@
   <x:String x:Key="drawMode.circle.twoPoint">2점</x:String>
   <x:String x:Key="drawMode.circle.threePoint">3점</x:String>
   <x:String x:Key="drawMode.circle.cycle">O: 다음 방식</x:String>
+  <x:String x:Key="drawMode.arc.threePoint">3점</x:String>
+  <x:String x:Key="drawMode.arc.centerStartEnd">중심·시작·끝</x:String>
+  <x:String x:Key="drawMode.arc.cycle">A: 다음 방식</x:String>
   <x:String x:Key="menu.edit.changeLayer">레이어 변경…</x:String>
   <x:String x:Key="menu.compare">비교(_C)</x:String>
   <x:String x:Key="menu.compare.setup">비교…</x:String>
@@ -579,7 +582,7 @@
   <x:String x:Key="shortcut.31">도움말|도움말|F1|전체</x:String>
   <x:String x:Key="shortcut.32">편집|폴리선 / 사각형|P / B|S-4</x:String>
   <x:String x:Key="shortcut.33">편집|폴리선 끝 / 닫기 / 점 되돌리기|Enter / C / U, Backspace|S-4</x:String>
-  <x:String x:Key="shortcut.34">편집|원 방식 바꾸기|O|S-4</x:String>
+  <x:String x:Key="shortcut.34">편집|원·호 방식 바꾸기|O / A|S-4</x:String>
   <!-- 단위 ④: 회전·원·호·색선종류 (ui-guide 11.3b) -->
   <x:String x:Key="tool.rotate">회전</x:String>
   <x:String x:Key="tool.circle">원</x:String>
@@ -618,6 +621,8 @@
   <x:String x:Key="err.circle2.degenerate">원을 만들 수 없습니다. 둘째 점을 다시 지정하세요.</x:String>
   <x:String x:Key="err.circle3.samePoint">원을 만들 수 없습니다. 첫 점과 다른 둘째 점을 지정하세요.</x:String>
   <x:String x:Key="err.circle3.degenerate">원을 만들 수 없습니다. 셋째 점을 다시 지정하세요.</x:String>
+  <x:String x:Key="err.arcCenter.start">호를 만들 수 없습니다. 시작점을 다시 지정하세요.</x:String>
+  <x:String x:Key="err.arcCenter.end">호를 만들 수 없습니다. 끝점을 다시 지정하세요.</x:String>
   <x:String x:Key="err.EmptyTarget.locked">선택한 객체가 모두 잠긴 레이어에 있어 {command}할 수 없습니다.</x:String>
   <x:String x:Key="err.EmptyTarget.locked.style">선택한 객체가 모두 잠긴 레이어에 있어 바꿀 수 없습니다.</x:String>
   <x:String x:Key="err.styleNoTarget">바꿀 수 있는 객체가 없습니다.</x:String>
@@ -643,6 +648,9 @@
   <x:String x:Key="prompt.circle3First">원(3점) · 첫 점을 지정하세요</x:String>
   <x:String x:Key="prompt.circle3Second">원(3점) · 둘째 점을 지정하세요</x:String>
   <x:String x:Key="prompt.circle3Third">원(3점) · 셋째 점을 지정하세요</x:String>
+  <x:String x:Key="prompt.arcCenter">호(중심) · 중심을 지정하세요</x:String>
+  <x:String x:Key="prompt.arcCenterStart">호(중심) · 시작점을 지정하세요</x:String>
+  <x:String x:Key="prompt.arcCenterEnd">호(중심) · 끝점을 지정하세요 (반시계)</x:String>
   <x:String x:Key="status.rectangleDrawn">사각형을 그렸습니다. {w} × {h}</x:String>
   <x:String x:Key="status.arcDrawn">호를 그렸습니다. 반지름 {r}</x:String>
   <x:String x:Key="status.drawnHidden">{kind} 1개를 그렸지만 현재 레이어가 꺼져 있거나 동결되어 화면에는 보이지 않습니다.</x:String>

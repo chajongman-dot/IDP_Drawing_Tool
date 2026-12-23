@@ -13,6 +13,8 @@ S1.Toolbar.Compare
 S4.Canvas.Message
 S4.Canvas.ShowAllLayers
 S4.DrawMode
+S4.DrawMode.Arc.CenterStartEnd
+S4.DrawMode.Arc.ThreePoint
 S4.DrawMode.Circle.CenterRadius
 S4.DrawMode.Circle.ThreePoint
 S4.DrawMode.Circle.TwoPoint

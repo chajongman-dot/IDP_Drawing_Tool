@@ -16,7 +16,7 @@ using IdpDrawingTool.Desktop.Views;
 
 namespace IdpDrawingTool.Desktop.Tests;
 
-/// <summary>그리기 확장(F-48~F-50) 화면 시험(test-plan 1.15). 가상 도면만 쓴다.</summary>
+/// <summary>그리기 확장(F-48~F-51) 화면 시험(test-plan 1.15). 가상 도면만 쓴다.</summary>
 public class DrawShapesTests
 {
     private static DrawingModel Base() => Sample.Model([Sample.Line(1, 0, 0, 100, 0), Sample.Line(2, 0, 80, 100, 80)]);
@@ -711,10 +711,29 @@ public class DrawShapesTests
     }
 
     [AvaloniaFact]
+    [Trait("AC", "AC-404")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC404_Preview_HiddenWhenZeroSize_EscCancels()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        h.Vm.StartEditCommand.Execute("Rectangle");
+        Points(d, (10, 10));
+        d.UpdateCursor(new Point2(30, 10));
+        Assert.Null(d.Edit.PreviewPath);
+        d.UpdateCursor(new Point2(30, 20));
+        Assert.Equal(5, d.Edit.PreviewPath!.Count);
+        d.Escape();
+        Assert.False(d.Edit.IsActive);
+        Assert.Null(d.Edit.PreviewPath);
+        Assert.False(d.IsDirty);
+    }
+
+    [AvaloniaFact]
     [Trait("AC", "AC-403")]
     [Trait("AC", "AC-404")]
     [Trait("Screen", "S-4")]
-    public async Task S4_AC403_DegenerateStaysOnSecondCorner_PreviewHidden_EscCancels()
+    public async Task S4_AC403_AC404_DegenerateStaysOnSecondCorner_PreviewHidden_EscCancels()
     {
         using var h = await OpenedAsync();
         var d = h.Vm.Drawing!;
@@ -1070,6 +1089,226 @@ public class DrawShapesTests
         Assert.Equal(CircleMode.TwoPoint, modes.Circle);
         Points(work.Drawing, (0, 0), (10, 0));
         AssertCircle(Assert.Single(Circles(work.Drawing)), 5, 0, 5);
+        window.Close();
+    }
+
+    private static List<ArcEntity> Arcs(DrawingViewModel d) => [.. d.Model.ModelSpace.OfType<ArcEntity>()];
+
+    private static DrawingViewModel StartArc(Harness h, ArcMode mode)
+    {
+        h.Vm.Drawing!.Edit.SetArcMode(mode);
+        h.Vm.StartEditCommand.Execute("Arc");
+        Harness.Pump();
+        return h.Vm.Drawing!;
+    }
+
+    private static void AssertArc(ArcEntity a, double x, double y, double r, double startDeg, double endDeg)
+    {
+        Assert.Equal(x, a.Center.X, 6);
+        Assert.Equal(y, a.Center.Y, 6);
+        Assert.Equal(r, a.Radius, 6);
+        Assert.Equal(startDeg, a.StartAngle * 180 / Math.PI, 6);
+        Assert.Equal(endDeg, a.EndAngle * 180 / Math.PI, 6);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-413")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC413_ArcMode_DefaultKeysPanelAndMemory()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        var panel = h.Find<Border>("S4.DrawMode");
+        h.Vm.StartEditCommand.Execute("Arc");
+        Harness.Pump();
+        Assert.True(panel.IsEffectivelyVisible);
+        RadioButton Radio(string mode) => h.Find<RadioButton>("S4.DrawMode.Arc." + mode);
+        Assert.True(Radio("ThreePoint").IsChecked);
+        Assert.True(Radio("ThreePoint").IsEffectivelyVisible);
+        Assert.False(h.Find<RadioButton>("S4.DrawMode.Circle.TwoPoint").IsEffectivelyVisible);
+        Assert.Equal(EditStage.ArcStart, d.Edit.Stage);
+
+        Points(d, (10, 10));
+        Press(h, Canvas(h), Key.A, PhysicalKey.A);
+        Assert.Equal((EditStage.ArcCenter, true), (d.Edit.Stage, Radio("CenterStartEnd").IsChecked == true));
+        Press(h, Canvas(h), Key.A, PhysicalKey.A, RawInputModifiers.Control); // Ctrl+A는 모두 선택
+        Assert.Equal(ArcMode.CenterStartEnd, d.DrawModes.Arc);
+        Press(h, Canvas(h), Key.None, PhysicalKey.A); // 한글 입력 상태
+        Assert.Equal(EditStage.ArcStart, d.Edit.Stage);
+
+        var center = Radio("CenterStartEnd");
+        Click(h, center.TranslatePoint(new Point(8, center.Bounds.Height / 2), h.Window)!.Value);
+        Assert.Equal(EditStage.ArcCenter, d.Edit.Stage);
+        Assert.True(Canvas(h).IsFocused);
+        Press(h, center, Key.Left, PhysicalKey.ArrowLeft);
+        Assert.True(Radio("ThreePoint").IsFocused);
+        Assert.Equal(EditStage.ArcStart, d.Edit.Stage);
+        Press(h, Radio("ThreePoint"), Key.A, PhysicalKey.A);
+        Assert.Equal(EditStage.ArcCenter, d.Edit.Stage);
+
+        // 원 방식 기억과 독립이고, 다시 시작해도 순환하지 않고 기억한 방식이다.
+        Assert.Equal(CircleMode.CenterRadius, d.DrawModes.Circle);
+        d.Escape();
+        h.Vm.StartEditCommand.Execute("Arc");
+        h.Vm.StartEditCommand.Execute("Arc");
+        Assert.Equal(EditStage.ArcCenter, d.Edit.Stage);
+        d.Escape();
+        Harness.Pump();
+        Assert.False(panel.IsEffectivelyVisible);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-414")]
+    [Trait("AC", "AC-416")]
+    [Trait("AC", "AC-421")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC414_CenterStartEndArc_ClickAndInput_OneUndo()
+    {
+        using var h = await OpenedAsync();
+        var d = StartArc(h, ArcMode.CenterStartEnd);
+        Assert.Equal(Strings.Get("prompt.arcCenter"), d.Prompt);
+        Assert.True(h.Vm.SubmitInput("20,20"));
+        Assert.Equal(Strings.Get("prompt.arcCenterStart"), d.Prompt);
+        Assert.True(h.Vm.SubmitInput("30,20"));
+        Assert.Equal(Strings.Get("prompt.arcCenterEnd"), d.Prompt);
+        Assert.True(h.Vm.SubmitInput("20,23"));
+        AssertArc(Assert.Single(Arcs(d)), 20, 20, 10, 0, 90);
+        Assert.Equal(Strings.Format("status.arcDrawn", ("r", "10.000")), h.Vm.StatusMessage);
+        Assert.False(d.Edit.IsActive);
+        Assert.True(d.IsDirty);
+        Assert.Equal(1, d.Session.Stack.UndoCount);
+        d.Undo();
+        Assert.Empty(Arcs(d));
+        d.Redo();
+        Assert.Single(Arcs(d));
+
+        StartArc(h, ArcMode.CenterStartEnd);
+        Click(h, Win(h, 40, 40));
+        Click(h, Win(h, 50, 40));
+        Click(h, Win(h, 40, 30));
+        Assert.Equal(2, Arcs(d).Count);
+        Assert.InRange(Arcs(d)[1].EndAngle * 180 / Math.PI, 260, 280);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-417")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC417_RejectsAndKeepsStage()
+    {
+        using var h = await OpenedAsync();
+        var d = StartArc(h, ArcMode.CenterStartEnd);
+        Points(d, (10, 10));
+        Assert.False(d.Edit.SubmitPoint(new Point2(10.001, 10)));
+        Assert.Equal((Strings.Get("err.arcCenter.start"), EditStage.ArcCenterStart), (d.Edit.ErrorText, d.Edit.Stage));
+        Points(d, (20, 10));
+        foreach (var p in new[] { new Point2(10, 10), new Point2(20, 10), new Point2(50, 10), new Point2(50, 9.9999) })
+        {
+            Assert.False(d.Edit.SubmitPoint(p));
+            Assert.Equal((Strings.Get("err.arcCenter.end"), EditStage.ArcCenterEnd), (d.Edit.ErrorText, d.Edit.Stage));
+        }
+
+        Assert.Empty(Arcs(d));
+        Assert.False(d.IsDirty);
+        Points(d, (10, 20));
+        Assert.Single(Arcs(d));
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-418")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC418_ArcPreview_RadiusGuideThenCcwArc()
+    {
+        using var h = await OpenedAsync();
+        var d = StartArc(h, ArcMode.CenterStartEnd);
+        Points(d, (10, 10));
+        d.UpdateCursor(new Point2(20, 10));
+        Assert.Equal(new Point2(10, 10), d.Edit.PreviewFrom);
+        Assert.Equal((new Point2(10, 10), 10.0), d.Edit.PreviewCircle);
+        Assert.Null(d.Edit.PreviewArc);
+        Points(d, (20, 10));
+        d.UpdateCursor(new Point2(10, 0));
+        Assert.Null(d.Edit.PreviewCircle);
+        Assert.Equal(new Point2(10, 10), d.Edit.PreviewFrom);
+        Assert.Equal(1.5 * Math.PI, d.Edit.PreviewArc!.Value.EndAngle, 9);
+        d.UpdateCursor(new Point2(30, 10));
+        Assert.Null(d.Edit.PreviewArc);
+        Assert.False(d.Edit.ArcImpossible); // 3점 방식의 경고 문구는 쓰지 않는다.
+        Assert.Empty(Arcs(d));
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-419")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC419_RelativeInputBase_CenterThenStart()
+    {
+        using var h = await OpenedAsync();
+        var d = StartArc(h, ArcMode.CenterStartEnd);
+        Assert.True(h.Vm.SubmitInput("20,20"));
+        Assert.True(h.Vm.SubmitInput("@10,0"));   // 중심 기준 → (30,20)
+        Assert.True(h.Vm.SubmitInput("@-10,10")); // 시작점 기준 → (20,30)
+        AssertArc(Assert.Single(Arcs(d)), 20, 20, 10, 0, 90);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-422")]
+    [Trait("AC", "AC-423")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC423_CenterArc_LockedHiddenAndSaving()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        Assert.True(d.Session.SetCurrentLayer(Sample.Locked).IsSuccess);
+        StartArc(h, ArcMode.CenterStartEnd);
+        Points(d, (10, 10), (20, 10));
+        Assert.False(d.Edit.SubmitPoint(new Point2(10, 20)));
+        Assert.Equal((Strings.Get("err.LayerLocked.draw"), EditStage.ArcCenterEnd), (d.Edit.ErrorText, d.Edit.Stage));
+
+        d.IsSaving = true;
+        d.Edit.SetArcMode(ArcMode.ThreePoint);
+        Assert.False(d.Edit.IsActive);
+        d.IsSaving = false;
+        Assert.Empty(Arcs(d));
+
+        Assert.True(d.Session.SetCurrentLayer(Sample.Off).IsSuccess);
+        StartArc(h, ArcMode.CenterStartEnd);
+        Points(d, (10, 10), (20, 10), (10, 20));
+        Assert.Equal(Strings.Format("status.drawnHidden", ("kind", Strings.Get("tool.arc"))), h.Vm.StatusMessage);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("ko")]
+    [InlineData("en")]
+    [Trait("AC", "AC-424")]
+    [Trait("Screen", "S-14")]
+    public async Task S14_AC424_ArcModes_StringsAndWorkWindow(string language)
+    {
+        using var h = Harness.Create(language: language);
+        await h.Vm.OpenPathAsync(h.OpenFake("호.dwg", Sample.Doc(Base())));
+        Harness.Pump();
+        foreach (var key in new[]
+        {
+            "drawMode.arc.threePoint", "drawMode.arc.centerStartEnd", "drawMode.arc.cycle",
+            "prompt.arcCenter", "prompt.arcCenterStart", "prompt.arcCenterEnd", "err.arcCenter.start", "err.arcCenter.end",
+        })
+        {
+            Assert.NotEqual(key, Strings.Get(key));
+        }
+
+        var library = new JsonSymbolLibraryStore(h.Paths.SymbolsFile, Serilog.Core.Logger.None);
+        var modes = new DrawModeMemory();
+        var work = new SymbolWorkViewModel(new SymbolLibraryContext(library, h.Dialogs, () => h.Vm.Settings) { DrawModes = modes });
+        var window = new SymbolWorkWindow(work);
+        window.Show();
+        Harness.Pump();
+        work.StartEditCommand.Execute("Arc");
+        Harness.Pump();
+        var radio = window.GetVisualDescendants().OfType<RadioButton>().Single(r => AutomationProperties.GetAutomationId(r) == "S14.Work.DrawMode.Arc.CenterStartEnd");
+        Assert.True(radio.IsEffectivelyVisible);
+        radio.IsChecked = true;
+        Harness.Pump();
+        Assert.Equal(ArcMode.CenterStartEnd, modes.Arc);
+        Points(work.Drawing, (0, 0), (10, 0), (0, 10));
+        AssertArc(Assert.Single(Arcs(work.Drawing)), 0, 0, 10, 0, 90);
         window.Close();
     }
 }

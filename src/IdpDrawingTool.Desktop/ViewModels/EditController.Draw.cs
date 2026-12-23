@@ -5,7 +5,7 @@ using IdpDrawingTool.Desktop.Services;
 namespace IdpDrawingTool.Desktop.ViewModels;
 
 /// <summary>
-/// 그리기 확장(F-48~F-50, architecture 5.17.2): 폴리선·사각형·원 2점/3점. 찍은 점은 여기에만 있고 끝낼 때 명령 하나로 모델에 넣는다
+/// 그리기 확장(F-48~F-51, architecture 5.17.2): 폴리선·사각형·원 2점/3점·호 중심·시작·끝. 찍은 점은 여기에만 있고 끝낼 때 명령 하나로 모델에 넣는다
 /// (진행 중 점은 도면·실행 취소 기록·저장 파일에 없다, AC-397·398·423).
 /// </summary>
 public sealed partial class EditController
@@ -176,6 +176,106 @@ public sealed partial class EditController
     {
         _base = center;
         return FinishCircle(radius);
+    }
+
+    /// <summary>방식 선택 패널 표시 조건(원 또는 호 명령 진행 중).</summary>
+    public bool IsDrawModeTool => Tool is EditTool.Circle or EditTool.Arc;
+
+    public bool IsArcTool => Tool == EditTool.Arc;
+
+    public bool IsArcThreePoint
+    {
+        get => _d.DrawModes.Arc == ArcMode.ThreePoint;
+        set => CheckArcMode(value, ArcMode.ThreePoint);
+    }
+
+    public bool IsArcCenterStartEnd
+    {
+        get => _d.DrawModes.Arc == ArcMode.CenterStartEnd;
+        set => CheckArcMode(value, ArcMode.CenterStartEnd);
+    }
+
+    private void CheckArcMode(bool value, ArcMode mode)
+    {
+        if (value && _d.DrawModes.Arc != mode)
+        {
+            SetArcMode(mode);
+        }
+    }
+
+    /// <summary>방식을 기억하고, 호 명령 중이면 지정한 점·입력·오류를 버리고 새 방식의 첫 단계로 간다(AC-413).</summary>
+    public void SetArcMode(ArcMode mode)
+    {
+        _d.DrawModes.Arc = mode;
+        if (Tool != EditTool.Arc || BlockedWhileSaving())
+        {
+            return;
+        }
+
+        _base = null;
+        _arcStart = null;
+        _arcMid = null;
+        InputText = string.Empty;
+        ErrorText = null;
+        Stage = FirstArcStage();
+        NotifyChanged();
+    }
+
+    /// <summary>호 진행 중 A: 3점 ↔ 중심·시작·끝.</summary>
+    public void CycleArcMode() => SetArcMode(_d.DrawModes.Arc == ArcMode.ThreePoint ? ArcMode.CenterStartEnd : ArcMode.ThreePoint);
+
+    private EditStage FirstArcStage() => _d.DrawModes.Arc == ArcMode.ThreePoint ? EditStage.ArcStart : EditStage.ArcCenter;
+
+    /// <summary>시작점 단계의 반지름 안내원(AC-418).</summary>
+    private (Point2 Center, double Radius)? PreviewArcGuide() =>
+        _base is { } center && Cursor is { } c && Distance(c, center) is var r && r > DirectionTolerance && r <= AddCircleCommand.MaxRadius
+            ? (center, r)
+            : null;
+
+    /// <summary>중심·시작·끝 호의 점 하나(AC-414~AC-417). 거절되면 그 단계에 머문다.</summary>
+    private bool AddCenterArcPoint(Point2 p)
+    {
+        switch (Stage)
+        {
+            case EditStage.ArcCenter:
+                _base = p;
+                Stage = EditStage.ArcCenterStart;
+                break;
+            case EditStage.ArcCenterStart:
+                if (!(Distance(p, _base!.Value) is var r && r > DirectionTolerance + 1e-9 && r <= AddCircleCommand.MaxRadius))
+                {
+                    return Fail("err.arcCenter.start");
+                }
+
+                _arcStart = p;
+                Stage = EditStage.ArcCenterEnd;
+                break;
+            default:
+                return ArcGeometry.FromCenterStartEnd(_base!.Value, _arcStart!.Value, p, DirectionTolerance, AddCircleCommand.MaxRadius) is { } geometry
+                    ? FinishCenterArc(geometry)
+                    : Fail("err.arcCenter.end");
+        }
+
+        _lastInput = p;
+        NotifyChanged();
+        return true;
+    }
+
+    private bool FinishCenterArc(ArcGeometry geometry)
+    {
+        var result = _d.Session.Stack.Execute(new AddArcCommand(_d.Session, geometry));
+        if (!result.IsSuccess)
+        {
+            return Fail(DrawErrorKey(result.Error));
+        }
+
+        var hidden = IsCurrentLayerHidden();
+        Reset();
+        NotifyChanged();
+        _d.RequestStatus(hidden
+            ? LocalizedText.Of("status.drawnHidden", ("kind", LocalizedText.Of("tool.arc")))
+            : LocalizedText.Of("status.arcDrawn", ("r", _d.FormatNumber(geometry.Radius))));
+        return true;
     }
 
     private void StartPolyline()

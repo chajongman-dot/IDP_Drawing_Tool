@@ -417,9 +417,18 @@ public sealed class DrawingCanvas : Panel
         {
             e.Handled = true;
         }
-        else if (Drawing is { Edit.Tool: EditTool.Circle } circle && DrawToolOfKey(e) == EditTool.Circle)
+        else if (Drawing is { Edit.IsDrawModeTool: true } moded && DrawToolOfKey(e) == moded.Edit.Tool)
         {
-            circle.Edit.CycleCircleMode(); // 원 진행 중 O를 다시 누르면 다음 방식(AC-405)
+            // 원 진행 중 O, 호 진행 중 A를 다시 누르면 다음 방식(AC-405·413).
+            if (moded.Edit.IsArcTool)
+            {
+                moded.Edit.CycleArcMode();
+            }
+            else
+            {
+                moded.Edit.CycleCircleMode();
+            }
+
             e.Handled = true;
         }
         else if (IsHandKey(e) && Drawing is { } handVm)
