@@ -49,6 +49,7 @@ public sealed partial class DrawingViewModel : ViewModelBase
         };
         Layers = new ObservableCollection<LayerItemViewModel>(
             Model.Layers.Values.OrderBy(l => l.Name, NaturalComparer.Instance).Select(l => new LayerItemViewModel(l, Visibility)));
+        LayerFilter = new LayerFilterViewModel(Layers, Visibility, RequestStatus);
         UpdateCurrentLayer();
 
         Session.Selection.Changed += (_, _) =>
@@ -160,6 +161,9 @@ public sealed partial class DrawingViewModel : ViewModelBase
     }
 
     public ObservableCollection<LayerItemViewModel> Layers { get; }
+
+    /// <summary>레이어 패널의 이름 검색·일괄 켜기/끄기·고른 레이어만 남기기(F-47). 도면을 열 때마다 새로 만들어져 초기화된다(AC-382).</summary>
+    public LayerFilterViewModel LayerFilter { get; }
 
     public FontResolver Fonts => _fonts;
 

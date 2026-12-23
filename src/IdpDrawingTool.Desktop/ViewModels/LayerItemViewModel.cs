@@ -63,6 +63,10 @@ public sealed partial class LayerItemViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isCurrent;
 
+    /// <summary>패널에서 고른(다중 선택) 레이어인가(F-47). 목록 필터에 가려져도 유지된다. 화면 상태일 뿐 도면·파일은 바꾸지 않는다.</summary>
+    [ObservableProperty]
+    private bool _isPicked;
+
     /// <summary>끔 상태 글자. 동결·잠금은 글자 기호 대신 벡터 아이콘으로 그린다(ui-guide 10.1b).</summary>
     public string StateText =>
         string.Concat(

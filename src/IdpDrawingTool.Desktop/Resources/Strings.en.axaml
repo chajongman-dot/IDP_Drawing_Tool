@@ -821,4 +821,21 @@
   <x:String x:Key="dlg.drawSymbol.discard">Close without saving the drawing as a symbol?</x:String>
   <x:String x:Key="dlg.drawSymbol.discard.ok">Close</x:String>
   <x:String x:Key="dlg.drawSymbol.discard.keep">Keep Drawing</x:String>
+  <x:String x:Key="layerFilter.search.placeholder">Search layer name</x:String>
+  <x:String x:Key="layerFilter.search.name">Search layers by name</x:String>
+  <x:String x:Key="layerFilter.search.clear">Clear search</x:String>
+  <x:String x:Key="layerFilter.btn.showAll">Turn All On</x:String>
+  <x:String x:Key="layerFilter.btn.hideAll">Turn All Off</x:String>
+  <x:String x:Key="layerFilter.btn.keepPicked">Keep Selected Only</x:String>
+  <x:String x:Key="layerFilter.tip.showAll">Shows every layer in the list on screen. Layers that are off or frozen in the drawing stay hidden. Not saved.</x:String>
+  <x:String x:Key="layerFilter.tip.hideAll">Hides every layer in the list from the screen. Not saved.</x:String>
+  <x:String x:Key="layerFilter.tip.keepPicked">Keeps only the selected layers (Ctrl or Shift click) on screen and hides the rest. Not saved.</x:String>
+  <x:String x:Key="layerFilter.noMatch">No matching layers</x:String>
+  <x:String x:Key="layerFilter.count">{n} matching of {m} layers</x:String>
+  <x:String x:Key="layerFilter.outsidePicked">Also includes {n} selected layers outside the search results</x:String>
+  <x:String x:Key="layerFilter.status.on">Turned on {n} layers</x:String>
+  <x:String x:Key="layerFilter.status.off">Turned off {n} layers</x:String>
+  <x:String x:Key="layerFilter.status.kept">Kept only {n} layers</x:String>
+  <x:String x:Key="layerFilter.status.skipped">({n} layers off or frozen in the drawing were not turned on)</x:String>
+  <x:String x:Key="layerFilter.status.noneAvailable">No layers can be turned on</x:String>
 </ResourceDictionary>

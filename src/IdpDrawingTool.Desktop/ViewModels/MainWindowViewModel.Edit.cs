@@ -170,10 +170,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        foreach (var l in d.Layers)
-        {
-            l.IsShown = string.Equals(l.Name, layer.Name, StringComparison.OrdinalIgnoreCase);
-        }
+        d.LayerFilter.KeepOnly([layer], announce: false);
     }
 
     // ---- 문자 수정(S-10)·레이어 고르기 ------------------------------------------------
