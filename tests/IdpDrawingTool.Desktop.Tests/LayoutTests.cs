@@ -391,6 +391,49 @@ public class LayoutTests(ITestOutputHelper output)
         }
     }
 
+    [AvaloniaFact]
+    [Trait("S", "S-4")]
+    [Trait("AC", "AC-192")]
+    [Trait("Category", "I18n")]
+    public async Task S4_AC192_Toolbar_And_LanguageControl_AreSizedToContent_NoClippedText()
+    {
+        // 2026-12-23: 개인 Windows PC에서 상단 단추 글자가 위아래·좌우로 잘렸다(고정 높이 40·고정 132x24 때문).
+        // 도구 줄 높이는 내용(단추 높이 + 안쪽 여백)보다 작을 수 없고, 언어 컨트롤은 두 칸 내용보다 좁거나 낮을 수 없다.
+        try
+        {
+            foreach (var language in new[] { "ko", "en" })
+            {
+                using var h = await OpenedAsync(language);
+                Size(h.Window);
+                var bar = h.Find<Border>("S4.Toolbar");
+                var content = (StackPanel)bar.Child!;
+                var buttons = content.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b.Bounds.Width > 0).ToList();
+                Assert.NotEmpty(buttons);
+                var tallest = buttons.Max(b => b.DesiredSize.Height);
+                var label = $"{language} 도구 줄 {bar.Bounds.Height:F1} / 가장 큰 단추 {tallest:F1} + 여백 {content.Margin.Top + content.Margin.Bottom:F1}";
+                output.WriteLine(label);
+                Assert.True(double.IsNaN(bar.Height), label + " (고정 높이 금지)");
+                Assert.True(bar.Bounds.Height >= tallest + content.Margin.Top + content.Margin.Bottom - 0.5, label);
+
+                var box = h.Find<Border>("Main.Language");
+                Assert.True(double.IsNaN(box.Width) && double.IsNaN(box.Height), language + " 언어 컨트롤 고정 크기 금지");
+                var grid = (Grid)box.Child!;
+                var segs = grid.Children.OfType<RadioButton>().ToList();
+                Assert.Equal(2, segs.Count);
+                Assert.All(segs, r =>
+                {
+                    Assert.True(r.Bounds.Height >= r.DesiredSize.Height - 0.5, $"{language} {r.Content} 높이 잘림");
+                    Assert.True(r.Bounds.Width >= r.DesiredSize.Width - 0.5, $"{language} {r.Content} 폭 잘림");
+                });
+                Assert.True(box.Bounds.Height >= 28 - 0.5, language + " 언어 컨트롤 최소 높이 28");
+            }
+        }
+        finally
+        {
+            Restore();
+        }
+    }
+
     // ---- 고정 폭 정적 검사 + 상태 표시줄 -------------------------------------------------
 
     private static readonly HashSet<string> TextControls =

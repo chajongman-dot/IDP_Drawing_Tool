@@ -44,7 +44,7 @@
       <Setter Property="Padding" Value="0" />
       <Setter Property="Template">
         <ControlTemplate>
-          <Border Name="Seg" Background="Transparent" BorderBrush="Transparent" BorderThickness="2">
+          <Border Name="Seg" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" Padding="8,2">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4">
               <TextBlock Name="Mark" Text="●" IsVisible="False" Foreground="{DynamicResource BrushPrimary}" VerticalAlignment="Center" />
               <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" VerticalAlignment="Center" />
@@ -92,9 +92,9 @@
   </Window.Styles>
 
   <DockPanel>
-    <!-- 메뉴 줄(4.0.2): 메뉴는 왼쪽, 화면 언어 컨트롤은 오른쪽 끝에 고정(폭 132×높이 24, 고정 폭 예외 1곳) -->
+    <!-- 메뉴 줄(4.0.2): 메뉴는 왼쪽, 화면 언어 컨트롤은 오른쪽 끝에 고정(내용 맞춤 MinWidth 160×MinHeight 28, 고정 폭·높이 아님: Windows 글꼴에서 글자가 잘리지 않게) -->
     <DockPanel DockPanel.Dock="Top">
-    <Border DockPanel.Dock="Right" Name="LanguageControl" Width="132" Height="24" Margin="0,0,8,0" VerticalAlignment="Center"
+    <Border DockPanel.Dock="Right" Name="LanguageControl" MinWidth="160" MinHeight="28" Margin="0,0,8,0" VerticalAlignment="Center"
             BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" CornerRadius="{DynamicResource RadiusSm}" ClipToBounds="True"
             AutomationProperties.AutomationId="Main.Language" AutomationProperties.Name="{DynamicResource lang.control}"
             ToolTip.Tip="{DynamicResource lang.tip}" KeyboardNavigation.TabNavigation="Once">
@@ -179,7 +179,7 @@
     </DockPanel>
 
     <!-- 도구 모음: 보기 도구만 동작하고 편집 도구는 자리만(다음 단위) -->
-    <Border DockPanel.Dock="Top" Height="{DynamicResource ToolbarHeight}" Background="{DynamicResource BrushBackground}"
+    <Border DockPanel.Dock="Top" MinHeight="{DynamicResource ToolbarHeight}" Background="{DynamicResource BrushBackground}"
             BorderBrush="{DynamicResource BrushBorder}" BorderThickness="0,0,0,1" AutomationProperties.AutomationId="S4.Toolbar">
       <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space1}" Margin="{DynamicResource Pad1}">
         <Button Classes="tool" Content="{DynamicResource btn.open}" Command="{Binding OpenCommand}" AutomationProperties.AutomationId="S4.Toolbar.Open" ToolTip.Tip="Ctrl+O" />

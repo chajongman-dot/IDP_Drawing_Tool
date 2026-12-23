@@ -8,6 +8,31 @@ public sealed record DrawingUnits(string LinearUnit, int Decimals, string Angula
 public sealed record DrawingHeader(
     DwgVersion SourceVersion, DrawingUnits Units, string CurrentLayer, Handle HandleSeed, string CodePage);
 
+/// <summary>
+/// 도면의 점 스타일(PDMODE·PDSIZE, F-46 AC-343). <see cref="Mode"/>는 0~4 기본 모양에 +32(원)·+64(사각형)·+96(둘 다).
+/// <see cref="Size"/>: 양수 = 도면 단위(표식 한 변), 0 = 고정 화면 크기, 음수 = 화면 높이 대비 %. <see cref="Fallback"/>은 읽지 못했을 때의 십자 표식.
+/// </summary>
+public sealed record PointStyle(int Mode, double Size)
+{
+    public static PointStyle Fallback { get; } = new(2, 0);
+
+    public int Base => Mode & 31;
+
+    public bool HasCircle => (Mode & 32) != 0;
+
+    public bool HasSquare => (Mode & 64) != 0;
+
+    /// <summary>알려진 값(기본 0~4, 위 플래그 조합)인가.</summary>
+    public bool IsKnown => Mode >= 0 && Mode <= 100 && Base <= 4 && (Mode & ~(31 | 32 | 64)) == 0 && double.IsFinite(Size);
+
+    /// <summary>읽은 값이 알 수 없으면 <see cref="Fallback"/>.</summary>
+    public static PointStyle From(int mode, double size)
+    {
+        var s = new PointStyle(mode, size);
+        return s.IsKnown ? s : Fallback;
+    }
+}
+
 public sealed record Layer(string Name, CadColor Color, string Linetype, bool IsOn, bool IsFrozen, bool IsLocked, Handle Handle);
 
 public sealed record BlockDefinition(
@@ -120,6 +145,9 @@ public sealed class DrawingModel
 
     /// <summary>도면의 현재 문자 스타일 이름(헤더). 어댑터가 열 때 채운다. 읽기 실패·없는 이름이면 null(F-31, architecture 5.11.3).</summary>
     public string? CurrentTextStyleName { get; set; }
+
+    /// <summary>도면 점 스타일(F-46). 앱은 바꾸지 않고 저장 때 헤더 값을 그대로 둔다.</summary>
+    public PointStyle PointStyle { get; set; } = PointStyle.Fallback;
 
     /// <summary>
     /// 문자 추가에서 고를 수 있는 스타일: 이름이 비지 않고 외부 참조 스타일('|' 포함)이 아닌 것, 이름 순서(대소문자 무시).

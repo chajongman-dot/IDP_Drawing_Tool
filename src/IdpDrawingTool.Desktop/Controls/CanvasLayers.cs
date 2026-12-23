@@ -360,6 +360,12 @@ public sealed class OverlayLayer : Control
                 {
                     canvas.DrawPoints(SKPointMode.Polygon, op.Points.Select(S).ToArray(), paint);
                 }
+                else if (op.Kind == OpKind.Point)
+                {
+                    // 점 선택 강조: 표식 크기와 무관하게 위치에 작은 사각 상자(PDMODE 1 이어도 보인다, AC-360).
+                    var c = S(op.Points[0]);
+                    canvas.DrawRect(c.X - 5, c.Y - 5, 10, 10, paint);
+                }
                 else
                 {
                     var at = 0;

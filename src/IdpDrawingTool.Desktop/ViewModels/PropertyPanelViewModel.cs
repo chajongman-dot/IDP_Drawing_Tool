@@ -83,6 +83,8 @@ public sealed partial class PropertyPanelViewModel : ViewModelBase
         EntityKind.Insert => "INSERT",
         EntityKind.Hatch => "HATCH",
         EntityKind.Dimension => "DIMENSION",
+        EntityKind.Point => "POINT",
+        EntityKind.Solid => "SOLID",
         _ => string.Empty,
     };
 
@@ -173,6 +175,16 @@ public sealed partial class PropertyPanelViewModel : ViewModelBase
                 yield return new PropertyRow(Strings.Get("prop.pattern"), h.PatternName);
                 yield return new PropertyRow(Strings.Get("prop.solid"), YesNo(h.IsSolid));
                 yield return new PropertyRow(Strings.Get("prop.loops"), h.BoundaryLoops.Count.ToString(CultureInfo.InvariantCulture), IsMono: true);
+                break;
+            case PointEntity pt:
+                yield return Pt("prop.position", pt.Position);
+                break;
+            case SolidEntity so:
+                for (var i = 0; i < so.Vertices.Count; i++)
+                {
+                    yield return new PropertyRow(Strings.Get("prop.vertex") + " " + (i + 1).ToString(CultureInfo.InvariantCulture), P(so.Vertices[i]), IsMono: true);
+                }
+
                 break;
             case DimensionEntity d:
                 yield return new PropertyRow(Strings.Get("prop.dimKind"), d.DimKind);
