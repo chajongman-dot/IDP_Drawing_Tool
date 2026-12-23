@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using Avalonia.Controls;
-using Avalonia.Platform.Storage;
 
 namespace IdpDrawingTool.Desktop.Services;
 
@@ -29,58 +27,4 @@ public interface IFileDialogService
 
     /// <summary>CSV 내보내기 경로. 취소면 null.</summary>
     Task<string?> PickSaveCsvAsync(string suggestedFileName);
-}
-
-public sealed class AvaloniaFileDialogService(Func<TopLevel?> owner) : IFileDialogService
-{
-    public async Task<string?> PickDrawingAsync()
-    {
-        if (owner() is not { } top)
-        {
-            return null;
-        }
-
-        var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            AllowMultiple = false,
-            FileTypeFilter = [new FilePickerFileType("DWG") { Patterns = ["*.dwg", "*.DWG"] }],
-        });
-        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
-    }
-
-    public async Task<string?> PickSaveDrawingAsync(string suggestedFileName, string? initialFolder)
-    {
-        if (owner() is not { } top)
-        {
-            return null;
-        }
-
-        var options = new FilePickerSaveOptions
-        {
-            Title = Strings.Get("save.saveAsDialog.title"),
-            SuggestedFileName = suggestedFileName,
-            DefaultExtension = "dwg",
-            FileTypeChoices = [new FilePickerFileType("DWG") { Patterns = ["*.dwg", "*.DWG"] }],
-            SuggestedStartLocation = initialFolder is null ? null : await top.StorageProvider.TryGetFolderFromPathAsync(initialFolder),
-        };
-        var file = await top.StorageProvider.SaveFilePickerAsync(options);
-        return file?.TryGetLocalPath();
-    }
-
-    public async Task<string?> PickSaveCsvAsync(string suggestedFileName)
-    {
-        if (owner() is not { } top)
-        {
-            return null;
-        }
-
-        var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-        {
-            Title = Strings.Get("save.csvDialog.title"),
-            SuggestedFileName = suggestedFileName,
-            DefaultExtension = "csv",
-            FileTypeChoices = [new FilePickerFileType("CSV") { Patterns = ["*.csv"] }],
-        });
-        return file?.TryGetLocalPath();
-    }
 }

@@ -831,4 +831,20 @@
   <x:String x:Key="dlg.drawSymbol.discard">그린 내용을 심볼로 저장하지 않고 닫을까요?</x:String>
   <x:String x:Key="dlg.drawSymbol.discard.ok">닫기</x:String>
   <x:String x:Key="dlg.drawSymbol.discard.keep">계속 그리기</x:String>
+  <x:String x:Key="s15.title.open">도면 열기</x:String>
+  <x:String x:Key="s15.up">상위 폴더</x:String>
+  <x:String x:Key="s15.up.name">상위 폴더로 이동</x:String>
+  <x:String x:Key="s15.path.hint">폴더 또는 파일 경로를 붙여넣고 Enter</x:String>
+  <x:String x:Key="s15.path.name">현재 경로</x:String>
+  <x:String x:Key="s15.drives.name">드라이브 목록</x:String>
+  <x:String x:Key="s15.list.name">폴더와 파일 목록</x:String>
+  <x:String x:Key="s15.loading">불러오는 중…</x:String>
+  <x:String x:Key="s15.fileName">파일 이름</x:String>
+  <x:String x:Key="s15.err.cannotOpen">이 폴더를 열 수 없습니다.</x:String>
+  <x:String x:Key="s15.err.reason.denied">(권한이 없습니다)</x:String>
+  <x:String x:Key="s15.err.reason.notFound">(없는 경로이거나 연결할 수 없습니다)</x:String>
+  <x:String x:Key="s15.err.reason.timeout">(시간 초과: 경로에 접근할 수 없습니다)</x:String>
+  <x:String x:Key="s15.err.badPath">존재하지 않거나 열 수 없는 경로입니다. 폴더 또는 도면 파일 경로를 입력하세요.</x:String>
+  <x:String x:Key="s15.err.nameEmpty">파일 이름을 입력하세요.</x:String>
+  <x:String x:Key="s15.err.nameInvalid">파일 이름에 쓸 수 없는 문자가 있습니다. (\ / : * ? " &lt; &gt; |)</x:String>
 </ResourceDictionary>
