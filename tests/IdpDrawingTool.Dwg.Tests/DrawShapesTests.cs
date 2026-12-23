@@ -23,6 +23,14 @@ public class DrawShapesTests
         return (await TestSupport.OpenOk(Service, path)).Document;
     }
 
+    /// <summary>현재 레이어를 "0"이 아닌 쓸 수 있는 레이어로 바꿔, 저장 뒤 레이어 유지를 실제로 확인한다(AC-420).</summary>
+    private static string UseOtherLayer(DrawingDocument doc)
+    {
+        var layer = doc.Model.Layers.Values.First(l => l.Name != doc.Edit.CurrentLayer && !l.IsLocked && l.IsOn && !l.IsFrozen).Name;
+        Assert.True(doc.Edit.SetCurrentLayer(layer).IsSuccess);
+        return layer;
+    }
+
     private static (PolylineEntity Open, PolylineEntity Closed) Draw(DrawingDocument doc)
     {
         var a = new AddPolylineCommand(doc.Edit, Open, closed: false);
@@ -63,7 +71,9 @@ public class DrawShapesTests
         using var dir = new TempDir();
         var doc = await OpenNew(dir, source);
         var count = doc.Model.ModelSpace.Count;
+        var layer = UseOtherLayer(doc);
         var (open, closed) = Draw(doc);
+        Assert.Equal((layer, layer), (open.Layer, closed.Layer));
 
         var after = await SaveAndReopen(doc, dir, target);
 
@@ -75,28 +85,36 @@ public class DrawShapesTests
     [Theory]
     [Trait("AC", "AC-420")]
     [InlineData(ACadVersion.AC1021, DwgVersion.AC1021)]
+    [InlineData(ACadVersion.AC1024, DwgVersion.AC1024)]
+    [InlineData(ACadVersion.AC1027, DwgVersion.AC1027)]
     [InlineData(ACadVersion.AC1032, DwgVersion.AC1032)]
     [InlineData(ACadVersion.AC1015, DwgVersion.AC1032)]
+    [InlineData(ACadVersion.AC1018, DwgVersion.AC1032)]
     public async Task AC420_RoundTrip_Rectangle_PerVersion(ACadVersion source, DwgVersion target)
     {
         using var dir = new TempDir();
         var doc = await OpenNew(dir, source);
+        var layer = UseOtherLayer(doc);
         var cmd = new AddPolylineCommand(doc.Edit, RectangleGeometry.FromCorners(new Point2(60.5, 41), new Point2(40, 20.25))!, closed: true);
         Assert.True(doc.Edit.Stack.Execute(cmd).IsSuccess);
         var rect = (PolylineEntity)doc.Model.Find(cmd.TouchedHandles.Single())!;
 
-        AssertSame(rect, await SaveAndReopen(doc, dir, target), rect.Layer);
+        AssertSame(rect, await SaveAndReopen(doc, dir, target), layer);
     }
 
     [Theory]
     [Trait("AC", "AC-420")]
     [InlineData(ACadVersion.AC1021, DwgVersion.AC1021)]
+    [InlineData(ACadVersion.AC1024, DwgVersion.AC1024)]
+    [InlineData(ACadVersion.AC1027, DwgVersion.AC1027)]
     [InlineData(ACadVersion.AC1032, DwgVersion.AC1032)]
     [InlineData(ACadVersion.AC1015, DwgVersion.AC1032)]
+    [InlineData(ACadVersion.AC1018, DwgVersion.AC1032)]
     public async Task AC420_RoundTrip_TwoAndThreePointCircle_PerVersion(ACadVersion source, DwgVersion target)
     {
         using var dir = new TempDir();
         var doc = await OpenNew(dir, source);
+        var layer = UseOtherLayer(doc);
         var circles = new[]
         {
             CircleGeometry.FromDiameter(new Point2(100, 100), new Point2(120, 100))!.Value,
@@ -112,19 +130,23 @@ public class DrawShapesTests
         foreach (var (center, radius) in circles)
         {
             Assert.Single(after.ModelSpace.OfType<CircleEntity>(), c =>
-                Math.Abs(c.Center.X - center.X) < 1e-6 && Math.Abs(c.Center.Y - center.Y) < 1e-6 && Math.Abs(c.Radius - radius) < 1e-6);
+                Math.Abs(c.Center.X - center.X) < 1e-6 && Math.Abs(c.Center.Y - center.Y) < 1e-6 && Math.Abs(c.Radius - radius) < 1e-6 && c.Layer == layer);
         }
     }
 
     [Theory]
     [Trait("AC", "AC-420")]
     [InlineData(ACadVersion.AC1021, DwgVersion.AC1021)]
+    [InlineData(ACadVersion.AC1024, DwgVersion.AC1024)]
+    [InlineData(ACadVersion.AC1027, DwgVersion.AC1027)]
     [InlineData(ACadVersion.AC1032, DwgVersion.AC1032)]
     [InlineData(ACadVersion.AC1015, DwgVersion.AC1032)]
+    [InlineData(ACadVersion.AC1018, DwgVersion.AC1032)]
     public async Task AC420_RoundTrip_CenterStartEndArc_PerVersion(ACadVersion source, DwgVersion target)
     {
         using var dir = new TempDir();
         var doc = await OpenNew(dir, source);
+        var layer = UseOtherLayer(doc);
         var geometry = ArcGeometry.FromCenterStartEnd(new Point2(300, 300), new Point2(312.5, 300), new Point2(300, 280))!.Value;
         Assert.True(doc.Edit.Stack.Execute(new AddArcCommand(doc.Edit, geometry)).IsSuccess);
 
@@ -132,7 +154,7 @@ public class DrawShapesTests
 
         Assert.Single(after.ModelSpace.OfType<ArcEntity>(), a =>
             Math.Abs(a.Center.X - 300) < 1e-6 && Math.Abs(a.Center.Y - 300) < 1e-6 && Math.Abs(a.Radius - 12.5) < 1e-6
-            && Math.Abs(a.StartAngle - geometry.StartAngle) < 1e-6 && Math.Abs(a.EndAngle - geometry.EndAngle) < 1e-6);
+            && Math.Abs(a.StartAngle - geometry.StartAngle) < 1e-6 && Math.Abs(a.EndAngle - geometry.EndAngle) < 1e-6 && a.Layer == layer);
     }
 
     [Fact]

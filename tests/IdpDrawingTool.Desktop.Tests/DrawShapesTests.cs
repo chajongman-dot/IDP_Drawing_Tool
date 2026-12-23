@@ -1311,4 +1311,242 @@ public class DrawShapesTests
         AssertArc(Assert.Single(Arcs(work.Drawing)), 0, 0, 10, 0, 90);
         window.Close();
     }
+
+    // ---- QA 보강(test-plan 1.15 실행): 저장·읽기 전용·도면 교체·방식 전환·실행 취소 경계 ----------------
+
+    [AvaloniaTheory]
+    [InlineData("Polyline")]
+    [InlineData("Rectangle")]
+    [InlineData("Circle")]
+    [InlineData("Arc")]
+    [Trait("AC", "AC-423")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC423_ReadOnly_ButtonMenuKeyModeSelector_AllBlocked(string tool)
+    {
+        using var h = await OpenedAsync(ReadOnlyReason.HandleSeedInvalid);
+        var d = h.Vm.Drawing!;
+        var count = d.Model.ModelSpace.Count;
+        var (key, physical) = tool switch
+        {
+            "Polyline" => (Key.P, PhysicalKey.P),
+            "Rectangle" => (Key.B, PhysicalKey.B),
+            "Circle" => (Key.O, PhysicalKey.O),
+            _ => (Key.A, PhysicalKey.A),
+        };
+
+        Assert.False(h.Find<Button>("S4.EditBar." + tool).IsEffectivelyEnabled);
+        Assert.False(h.Find<MenuItem>("S4.Menu.Edit." + tool).IsEnabled);
+        h.Vm.StartEditCommand.Execute(tool);
+        Press(h, Canvas(h), key, physical);
+        d.Edit.SetCircleMode(CircleMode.TwoPoint);
+        d.Edit.SetArcMode(ArcMode.CenterStartEnd);
+        Harness.Pump();
+
+        Assert.False(d.Edit.IsActive);
+        Assert.False(h.Find<Border>("S4.DrawMode").IsEffectivelyVisible);
+        Assert.False(d.Edit.SubmitPoint(new Point2(1, 1)));
+        Assert.Equal(count, d.Model.ModelSpace.Count);
+        Assert.False(d.IsDirty);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-423")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC423_PendingPointsNotSaved_SaveDiscardsThemAndBlocksDrawing()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        h.Vm.StartEditCommand.Execute("Rectangle");
+        Points(d, (10, 10), (20, 20));
+        var count = d.Model.ModelSpace.Count;
+        Start(h);
+        Points(d, (30, 30), (40, 30), (40, 40));
+
+        var gate = new TaskCompletionSource();
+        var savedCount = -1;
+        h.Files.SaveGate = () => gate.Task;
+        h.Files.OnSave = (doc, request) =>
+        {
+            savedCount = doc.Model.ModelSpace.Count;
+            return new SaveResult.Success(request.TargetPath, request.Version, false, 0);
+        };
+        var saving = h.Vm.SaveCommand.ExecuteAsync(null);
+        Harness.Pump();
+
+        Assert.True(d.IsSaving);
+        Assert.Null(d.Edit.PendingPath);
+        Assert.False(d.Edit.IsActive);
+        foreach (var tool in new[] { "Polyline", "Rectangle", "Circle", "Arc" })
+        {
+            h.Vm.StartEditCommand.Execute(tool);
+            Assert.False(d.Edit.IsActive);
+        }
+
+        Assert.False(d.Undo());
+        gate.SetResult();
+        await saving;
+        Harness.Pump();
+
+        Assert.Equal(count, savedCount);
+        Assert.Equal(count, d.Model.ModelSpace.Count);
+        Assert.False(d.IsDirty);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("Polyline")]
+    [InlineData("Rectangle")]
+    [InlineData("Circle")]
+    [InlineData("Arc")]
+    [Trait("AC", "AC-398")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC398_OpenAnotherDrawing_DiscardsPoints(string tool)
+    {
+        using var h = await OpenedAsync();
+        var first = h.Vm.Drawing!;
+        var count = first.Model.ModelSpace.Count;
+        h.Vm.StartEditCommand.Execute(tool);
+        Points(first, (10, 10));
+
+        await h.Vm.OpenPathAsync(h.OpenFake("다른.dwg", Sample.Doc(Base())));
+        Harness.Pump();
+        var second = h.Vm.Drawing!;
+
+        Assert.NotSame(first, second);
+        Assert.False(second.Edit.IsActive);
+        Assert.Null(second.Edit.PendingPath);
+        Assert.Null(second.Edit.PreviewPath);
+        Assert.Equal(count, first.Model.ModelSpace.Count);
+        Assert.Equal(count, second.Model.ModelSpace.Count);
+        Assert.False(h.Find<Border>("S4.DrawMode").IsEffectivelyVisible);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-397")]
+    [Trait("AC", "AC-421")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC397_Boundary_PointUndoThenNormalUndo()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        h.Vm.StartEditCommand.Execute("Rectangle");
+        Points(d, (10, 10), (20, 20));
+        Start(h);
+        Points(d, (30, 30), (40, 30));
+
+        Press(h, Canvas(h), Key.Y, PhysicalKey.Y, RawInputModifiers.Control); // 점을 찍는 중 다시 실행은 아무것도 안 한다
+        Assert.Equal(2, d.Edit.PendingPath!.Count);
+        for (var left = 1; left >= 0; left--)
+        {
+            Press(h, Canvas(h), Key.Z, PhysicalKey.Z, RawInputModifiers.Control);
+            Assert.Equal(left, d.Edit.PendingPath?.Count ?? 0);
+            Assert.Equal((1, 0), (d.Session.Stack.UndoCount, d.Session.Stack.RedoCount));
+            Assert.Single(Polylines(d));
+        }
+
+        // 남은 점이 없으면 일반 실행 취소: 명령을 끝내고 직전 객체를 되돌린다.
+        Press(h, Canvas(h), Key.Z, PhysicalKey.Z, RawInputModifiers.Control);
+        Assert.False(d.Edit.IsActive);
+        Assert.Empty(Polylines(d));
+        Assert.Equal((0, 1), (d.Session.Stack.UndoCount, d.Session.Stack.RedoCount));
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-393")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC393_CtrlC_DoesNotClose()
+    {
+        using var h = await OpenedAsync();
+        var d = Start(h);
+        Points(d, (10, 10), (30, 10), (30, 25));
+        Press(h, Canvas(h), Key.C, PhysicalKey.C, RawInputModifiers.Control);
+        Assert.Empty(Polylines(d));
+        Assert.Equal(3, d.Edit.PendingPath!.Count);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-405")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC405_ModeSwitchMidway_DropsAllPoints_AndRememberedAcrossDrawings()
+    {
+        using var h = await OpenedAsync();
+        var d = StartCircle(h, CircleMode.ThreePoint);
+        Points(d, (100, 100), (120, 100));
+        Assert.False(d.Edit.SubmitPoint(new Point2(110, 100))); // 오류가 남은 상태에서 전환
+
+        d.Edit.SetCircleMode(CircleMode.TwoPoint);
+        Assert.Equal((EditStage.CircleP1, null), (d.Edit.Stage, d.Edit.ErrorText));
+        d.UpdateCursor(new Point2(5, 5));
+        Assert.Null(d.Edit.PreviewCircle);
+        Assert.Null(d.Edit.PreviewFrom);
+        Points(d, (10, 10), (20, 10));
+        AssertCircle(Assert.Single(Circles(d)), 15, 10, 5);
+        Assert.Equal(1, d.Session.Stack.UndoCount);
+
+        d.Undo();
+        await h.Vm.OpenPathAsync(h.OpenFake("다른.dwg", Sample.Doc(Base())));
+        Harness.Pump();
+        h.Vm.StartEditCommand.Execute("Circle");
+        Assert.Equal(EditStage.CircleP1, h.Vm.Drawing!.Edit.Stage);
+        Assert.Equal(CircleMode.TwoPoint, h.Vm.Drawing!.DrawModes.Circle);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-420")]
+    [Trait("AC", "AC-421")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC421_EachShape_OneUndo_SameHandleAndGeometry_PropertyPanel()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        var shapes = new (string Tool, Action Mode, (double X, double Y)[] Input)[]
+        {
+            ("Rectangle", () => { }, [(10, 10), (20, 20)]),
+            ("Circle", () => d.Edit.SetCircleMode(CircleMode.TwoPoint), [(30, 10), (40, 10)]),
+            ("Circle", () => d.Edit.SetCircleMode(CircleMode.ThreePoint), [(60, 10), (50, 20), (40, 10)]),
+            ("Arc", () => d.Edit.SetArcMode(ArcMode.CenterStartEnd), [(70, 10), (80, 10), (70, 20)]),
+        };
+
+        foreach (var (tool, mode, input) in shapes)
+        {
+            var count = d.Model.ModelSpace.Count;
+            var undo = d.Session.Stack.UndoCount;
+            mode();
+            h.Vm.StartEditCommand.Execute(tool);
+            Points(d, input);
+            var made = d.Model.ModelSpace[^1];
+            Assert.False(d.Edit.IsActive);
+            Assert.True(d.IsDirty);
+            Assert.Equal(undo + 1, d.Session.Stack.UndoCount);
+            Assert.Empty(d.Session.Selection.Handles);
+            d.Session.Selection.Set([made.Handle]);
+            Assert.NotEmpty(d.Properties.Rows);
+            d.Session.Selection.Clear();
+            d.Undo();
+            Assert.Equal(count, d.Model.ModelSpace.Count);
+            d.Redo();
+            var again = d.Model.ModelSpace[^1];
+            Assert.Equal(made.Handle, again.Handle);
+            Assert.Equal(made.GetType(), again.GetType());
+            Assert.Equal(made.Layer, again.Layer);
+        }
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-424")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC424_LanguageSwitch_UpdatesOpenModePanel()
+    {
+        using var h = await OpenedAsync();
+        StartCircle(h, CircleMode.CenterRadius);
+        var radio = h.Find<RadioButton>("S4.DrawMode.Circle.ThreePoint");
+        var korean = AutomationProperties.GetName(radio);
+        var prompt = h.Vm.Drawing!.Prompt;
+
+        _ = h.Localization.Set(AppLanguage.En);
+        Harness.Pump();
+
+        Assert.NotEqual(korean, AutomationProperties.GetName(radio));
+        Assert.Equal(Strings.Get("drawMode.circle.threePoint"), AutomationProperties.GetName(radio));
+        Assert.NotEqual(prompt, h.Vm.Drawing!.Prompt);
+    }
 }
