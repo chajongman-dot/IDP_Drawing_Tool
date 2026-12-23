@@ -2,7 +2,12 @@
 
 모드: auto dev (2026-12-12 22:00 사람 지시, 근거 docs/auto-dev-log.md). 머지·main push는 사람
 
-> **현재 작업(2026-12-13 인계용 요약, 세션 재시작 시 여기서 이어간다)**
+> **이 브랜치 요약 (2026-12-24, `feature/draw-tools`, 0.8.0, auto dev)**
+> - 그리기 확장 F-48 폴리선(P)·F-49 사각형(B)·F-50 원 2점·3점·F-51 호 중심·시작·끝(AC-390~424, US-47~50, Q-39·Q-41 가정). 구현·QA·리뷰 r1(차단 0, 권장 1은 문서로 처리, 참고 N1~N4 미수정, `docs/reviews/feature-draw-tools-r1.md`)·마무리 문서(VERSION 0.8.0, CHANGELOG, README, user-guide, PROJECT 2절, handoff 8.12절) 완료.
+> - 자동 시험 Core 657·Dwg 195·Desktop 712 통과(Mac). Windows 실행과 ZWCAD 2024 열림은 미확인(`docs/handoff.md` 8.12절 113~118번).
+> - PR #11(0.7.0)이 머지된 `main`에서 시작했다. PR 본문 `docs/reviews/pr-body-feature-draw-tools.md`. push와 PR 생성까지 하고 머지는 사람이 한다.
+>
+> **이전 작업(2026-12-13 인계용 요약)**
 > - 브랜치 쌓임: `main` → `feature/requirements`(PR #1 열림, 머지 전) → `feature/edit-toolbar`(원격 있음, PR 없음) → `feature/more-edit-tools`(원격 push 완료, v0.2.0, PR 없음, 본문 초안 `docs/reviews/pr-body-feature-more-edit-tools.md`) → **`feature/i18n-language`(현재, v0.3.0, 로컬만, push 대기)**.
 > - **(0.7.0, 현재 브랜치 `feature/layer-filter`) F-47 레이어 패널 필터(AC-367~389, US-46, Q-38)**: 이름 검색·모두 켜기/끄기·고른 레이어만 남기기(화면 표시만, 저장·실행 취소 안 함). 구현·QA·리뷰 r1(차단 0·권장 2 반영) 완료, 마무리(devops 2차) 문서 반영 완료. 자동 시험 1343개 통과(Core 559, Dwg 161, Desktop 623), 빌드 경고 0. 취약점 점검은 건너뜀(미확인). 사람 확인은 `docs/handoff.md` 8.11절(106~112). 커밋·push·PR은 팀장·사람 지시 대기. PR 본문 초안 `docs/reviews/pr-body-feature-layer-filter.md`. 번호·VERSION·CHANGELOG는 feature/point-solid(F-46 등) PR과 충돌 가능, 병합 순서는 사람이 정한다.
 > - **(0.6.2, 현재 브랜치 `feature/point-solid`) F-46 POINT·SOLID 지원(AC-342~366, AC-347a·AC-354a, US-45, Q-37)**: 실제 DWG에서 점·솔리드가 보이지 않던 문제 해결, 지원 객체 12종→14종. 구현(Core·Dwg 3753c60, Desktop 7e3376a)·리뷰 r1(차단 0, 권장 4 반영 b1a3883)·마무리(devops 2차) 문서 반영 완료. 자동 시험 1391개 통과(Core 599, Dwg 170, Desktop 622, 팀장 직접 확인), 린트 OK, 경고 0. push·PR은 아직 하지 않았다. 선행 브랜치 `feature/in-app-file-dialog`가 머지된 뒤 `main` 기준 PR. 사람 확인은 `docs/handoff.md` 8.10절(97~104번)
