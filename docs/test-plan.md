@@ -935,6 +935,76 @@ AC 25개 각각의 자동 시험 이름을 적었다. 파일은 Core `tests/IdpD
 - 검증 현황: Core 559, Dwg 161, Desktop 623 통과(Mac). Windows는 미실행.
 - 공백: AC-381의 "저장 후 다시 열기" 시험은 없다(모델 불변·저장 필요 표시 없음으로 대체). AC-385(키보드)·AC-388(폭)·AC-387(영어)은 Headless 한계로 사람 확인을 같이 본다.
 
+### 1.15 그리기 확장 시험 계획 (F-48~F-51, AC-390~AC-424, 35개, auto dev, 2026-12-24)
+계획만 있다. 시험 코드는 개발자가 구현과 함께 작성하며 상태는 모두 **미작성**이다. 이름은 0.3 규칙(`AC{n}_…`, 화면은 `S4_`·`S14_` 접두어, `Trait("AC", …)`·`Trait("Screen", …)`)을 따른다. 판정 규칙은 architecture 5.17, 화면은 ui-guide "S-4 그리기 확장".
+
+파일(새로 만듦): 약어 C = `tests/IdpDrawingTool.Core.Tests/DrawShapesCoreTests.cs`, D = `tests/IdpDrawingTool.Dwg.Tests/DrawShapesTests.cs`, U = `tests/IdpDrawingTool.Desktop.Tests/DrawShapesTests.cs`(Headless).
+
+#### 1.15.1 AC → 시험
+| AC | 층 | 시험 이름 | 확인할 것(실패 경로·경계값 포함) |
+|---|---|---|---|
+| 390 | U | `S4_AC390_Polyline_StartFromBarMenuKey_PromptsAndCoordinateInput` | 막대·메뉴·P, 클릭·스냅·`x,y`·`@dx,dy`·`@길이<각도`. 형식 오류는 선과 같은 안내이고 단계 유지 |
+| 391 | C·U | `AC391_AddPolyline_Open_CreatesOneLwPolyline`, `S4_AC391_Enter_FinishesOpenPolyline` | 순서 A·B·C, LINE 0개, ByLayer, bulge·폭 0, 선택 모드. 점 1개 이하·비유한·이웃 겹침 입력은 명령이 거절 |
+| 392 | U | `S4_AC392_DoubleClick_FinishesWithoutDuplicateVertex` | 새 위치·직전 점 위치 둘 다. 두 번째 누름이 몇 px 어긋나도 점 1개. 문자 수정 창 안 열림(문자 위 더블클릭 포함) |
+| 393 | C·U | `AC393_AddPolyline_Closed_NoDuplicateStart`, `S4_AC393_CloseByC_NeedsThreePoints` | 캔버스 C(한글 입력 상태)·입력 `c`/`C`. 점 1·2개면 안내 후 계속. C가 복사를 시작하지 않음 |
+| 394 | U | `S4_AC394_RepickFirstVertex_ClosesOrWarns` | 첫 점 거리 0.001(닫힘) / 0.0011(점 추가), 스냅·좌표 입력 경로, 점 2개면 안내 |
+| 395 | U | `S4_AC395_SamePointRejected_CollinearAndCrossingAllowed` | 직전 점 거리 0·0.001 거절, 0.0011 허용. 일직선·자기 교차 허용 |
+| 396 | U | `S4_AC396_TooFewPoints_NoEntityNoUndoNoDirty` | 0점 Enter(조용히 종료), 1점 Enter·더블클릭(`status.polylineNeedsTwo`) |
+| 397 | U | `S4_AC397_UndoPoint_ByUBackspaceCtrlZButton_StackUntouched` | 캔버스 U·Backspace, 입력 `u`+Enter, 빈 상자 Backspace·Ctrl+Z, 실행 취소 단추. 첫 점까지 빼면 첫 점 단계, `@` 기준점 복원. 글자가 있으면 일반 편집. 기존 실행 취소 기록이 있어도 그대로, 다시 실행 비활성 `[가정]`. 상자 키는 실제 KeyPress로(터널 처리) |
+| 398 | U | `S4_AC398_EscOtherCommandClose_DiscardPoints` | Esc(캔버스·입력 상자), 다른 명령 시작, 도면 닫기. 도면·선택·스택 동일 |
+| 399 | U | `S4_AC399_Preview_PathRubberBandAndClosingSegment_NotInModel` | `PreviewPath` 내용, 닫힘 예고는 3점부터. 저장·선택·스냅 대상 아님 |
+| 400 | C·U | `AC400_SnapFind_PendingPath_EndpointAndMidpoint`, `S4_AC400_SnapToPendingVertexAndSegmentMidpoint` | `pendingPath` null·빈·1점, 스냅 종류 꺼짐, 레이어 필터 무관, `Handle.None` |
+| 401 | C·U | `AC401_RectangleFromCorners_VertexOrder`, `S4_AC401_TwoClicks_CreatesClosedPolyline` | (0,0)-(10,5) 순서, 닫힘, ByLayer, 선택 모드 |
+| 402 | C·U | `AC402_RectangleFromCorners_AnyDirectionSameResult`, `S4_AC402_RelativeSecondCorner` | 4방향, `@-10,-5`, 스냅 |
+| 403 | C·U | `AC403_RectangleDegenerate_ReturnsNull`, `S4_AC403_DegenerateStaysOnSecondCorner` | 같은 점, dx 또는 dy = 0.001(거절)/0.0011(허용). 도면·스택 불변 |
+| 404 | U | `S4_AC404_Preview_HiddenWhenZeroSize_EscCancels` | 폭·높이 0 위치에서 `PreviewPath` 없음 |
+| 405 | U | `S4_AC405_CircleMode_PanelKeysAndMemory` | 첫 값 중심·반지름, 패널 글자, O 순환 3단계, Ctrl/Alt+O 무시, Tab·방향키·Space, 막대 재클릭은 순환 안 함, 점 지정 뒤 변경 시 폐기, 같은 실행 유지(작업 창 공유) |
+| 406 | U | 기존 AC-133~139 시험 **수정 없이 통과** + `S4_AC406_CenterRadius_DefaultUnchanged` | 회귀 |
+| 407 | C·U | `AC407_CircleFromDiameter`, `S4_AC407_TwoPointCircle` | (0,0),(10,0) → (5,0) r5 |
+| 408 | C·U | `AC408_CircleFromDiameter_Limits` | 거리 0.001/0.0011, 반지름 1e9(허용)/초과(null). 둘째 점 유지 |
+| 409 | C·U | `AC409_CircleFromThreePoints_OrderIndependent`, `S4_AC409_ThreePointCircle` | 6가지 순서 |
+| 410 | C·U | `AC410_CircleFromThreePoints_Degenerate`, `S4_AC410_RejectsAndKeepsStage` | 일직선 거리 0.001 경계, 1·3점과 2·3점 겹침, 반지름 상한(거의 일직선), 2점 겹침은 둘째 점 단계 |
+| 411 | U | `S4_AC411_CirclePreview_ByStage` | 2점 지름 원, 3점 직선→원, 불가 위치에서 원 없음 |
+| 412 | U | `S4_AC412_MultiPointCircle_RejectsBareNumber_RelativeFromPrevious` | 숫자만 입력 → `prompt.error.pointFormat` |
+| 413 | U | `S4_AC413_ArcMode_DefaultAndMemory` + 기존 AC-140~147 **수정 없이 통과** | A 순환(2개), 원 방식 기억과 독립 |
+| 414 | C·U | `AC414_ArcFromCenterStartEnd`, `S4_AC414_CenterStartEndArc` | 0°~90°, r10 |
+| 415 | C | `AC415_AlwaysCounterClockwise` | 270° 사례, 시작·끝 교환, 0°를 넘는 각(350°→10°) |
+| 416 | C | `AC416_EndPointOnlyGivesAngle` | (0,3) → r10, 90° |
+| 417 | C·U | `AC417_ArcCenterStartEnd_Limits`, `S4_AC417_RejectsAndKeepsStage` | r 0.001/0.0011/1e9/초과, 끝점=중심, 같은 방향(호 길이 0, 2π 직전 포함) 거절, 360° 원 없음, `AddArcCommand` 새 생성자의 비유한 거절 |
+| 418 | U | `S4_AC418_ArcPreview_RadiusGuideThenCcwArc` | 안내원·반지름 선, 반시계 호, 불가 위치에서 호 없음 |
+| 419 | U | `S4_AC419_RelativeInputBase_CenterThenStart` | 시작점 `@`는 중심, 끝점 `@`는 시작점 기준 |
+| 420 | D·U | `AC420_RoundTrip_PolylineRectangleCircleArc_PerVersion`, `AC420_RoundTrip_AfterMoveUndoRedo`, `S4_AC420_NewEntity_ShownInPropertyPanelWhenSelected` | AC1021·1024·1027·1032 저장, AC1015·1018 원본은 AC1032. 임시 핸들→실제 핸들, 꼭짓점·닫힘·레이어(허용 오차 AC-58). SP-15 항목 이식. 새 객체 자동 선택 없음 `[가정]`. ZWCAD는 사람 |
+| 421 | C·U | `AC421_AddPolyline_SingleUndoStep_SameHandleOnRedo`, `S4_AC421_EachShape_OneUndo_DirtyAndSelectMode` | 5종(폴리선·사각형·2점·3점 원·중심 호) |
+| 422 | C·U | `AC422_AddPolyline_LockedLayer_Rejected`, `S4_AC422_LockedHiddenFrozenLayer` | 잠금: 점 유지·마지막 단계. 꺼짐·동결: 생성 + 시작 안내 |
+| 423 | U | `S4_AC423_Blocked_ReadOnlyUnsavableSavingLayout`, `S4_AC423_PendingPointsNotSaved` | 단추·메뉴·P/B/O/A·방식 선택. 점 찍는 중 저장 시작 시 점 폐기·파일 미포함 |
+| 424 | U | `S4_AC424_StringsAndIds_BothLanguages`, `S14_AC424_WorkWindow_DrawsPolylineRectangleAndModes` | ui-guide 11.3d 키 전부, 툴팁·접근성 이름·AutomationId, 언어 전환 중 패널 갱신, 작업 창 U·Backspace·실행 취소 단추(Ctrl+Z 없음 `[가정]`), 결과를 심볼로 저장 |
+
+- 동시 요청·빈 데이터: 빈 도면(객체 0개)에서 그리기, 저장 중 시작·저장 중 전환(423), 점 찍는 중 도면 닫기·새 도면 열기(398). 파일 시스템 권한은 읽기 전용(423)으로 덮는다.
+- `DrawModeMemory.Shared`는 프로세스 전역이다. `Harness`가 시험마다 새 인스턴스를 주입해야 한다. 아니면 방식 시험 뒤 기존 원·호 시험이 순서에 따라 깨진다.
+
+#### 1.15.2 기존 시험 영향 (구현 때 함께 고친다, 2026-12-24 코드 확인)
+| 시험 | 현재 값 | 바꿀 값 |
+|---|---|---|
+| `UserSymbolTests` `S14_AC309_…BarStillHasSeventeenButtons`(319행) | 17 | 19 (이름도 정정) |
+| `EditBarNewButtonsTests` `Order` 배열 | 17개 | 선 뒤에 `Polyline`, `Rectangle` |
+| 같은 파일 그룹 크기(75행) | `[2,5,4,2,2,2]` | `[2,7,4,2,2,2]` |
+| 같은 파일 `S4_AC115_Bar_IsScrollViewer_…`(99~102행) | 1024×680 `Extent` 625~660, 높이 800에서 스크롤 없음 | 약 707(ui-guide 추정, 실측으로 확정). 800 높이는 여유가 몇 DIP뿐일 수 있어 창 높이를 올려야 할 수 있음 |
+| `EditBarTests` `Order`·툴팁 기대표 | 새 단추 없음(실패는 안 함) | `Polyline`(P)·`Rectangle`(B) 추가 |
+| `InteractiveToolTests` `S11_AC121_ShortcutTable_Has31Rows…`(711행) | 31행 | 34행(`rows[30]` F1 위치 유지, 32~34 뒤에 추가). 이름 정정 |
+| `I18nDictionaryTests` `Range(1, 31)` 두 곳(183·196행 부근) | 31 | 34 |
+| `I18nDictionaryTests` L-U18(영어 44자) | - | 새 `prompt.*`가 한도 안이어야 함(`prompt.polylineNext`는 44자로 경계) |
+| `UserSymbolTests` 작업 창 ID 목록(803행) | 새 ID 없음 | `S14.Work.Polyline`·`Rectangle` 추가 |
+| `AutomationIds.snapshot.txt` | - | 새 ID 추가(`UPDATE_ID_SNAPSHOT=1`). 기존 ID 삭제 금지 |
+
+- 선·원·호 기존 시험(AC-133~147, `InteractiveToolTests`, `NewEditCommandTests`)은 **수정 없이** 통과해야 한다. `AddArcCommand`는 생성자 추가만, `SnapService.Find`는 선택 인수 추가만이다.
+- 키 충돌 확인: C(복사 ↔ 폴리선 닫기), U·Backspace, O·A(진행 중 재입력 = 방식 순환), B(Ctrl+B 배경색과 구분), P.
+
+#### 1.15.3 사람 확인 (원본은 `docs/handoff.md` 8절, devops 2차에 옮김)
+- ZWCAD 2024에서 저장 파일 열기: 열린·닫힌 폴리선, 사각형, 2점·3점 원, 중심 호(AC-420).
+- 실제 화면: 고무줄·닫힘 예고 선의 구분, 방식 패널이 도면을 가리는 정도(1024×680, 영어), 새 아이콘.
+- 실제 키보드·마우스: 한글 입력 상태의 C·U, 더블클릭 종료, 방식 패널 Tab·낭독.
+- Windows 실행은 미검증(CI Windows 러너·회사 PC).
+
 ## 2. 실패 경로·경계값
 (입력 검증 규칙은 ui-guide 6절, 권한 차이는 ui-guide 7절에서 옮겼다)
 
@@ -1124,6 +1194,7 @@ AC 25개 각각의 자동 시험 이름을 적었다. 파일은 Core `tests/IdpD
 | 핵심 화면 흐름 | E-1, E-2, E-3 | 화면 연결 회귀 |
 | 새 편집·구역 줌 (F-25·27·28·33·39, 2026-12-13) | 1.7절 "회귀 추가" 목록: N-C10, N-C23, N-D10, N-D12, N-D13, N-D17, N-V03, N-V04, N-V14, N-U01, N-U02 | 치수 이동 결함 수정·`LineTypes` 불변·줌 가드·읽기 전용 불변은 되돌리기 어렵거나 재발하기 쉬움 |
 | 화면 언어 (F-40, 2026-12-13) | 1.8.6절 목록: L-U01, L-U03, L-U05, L-U08, L-U11, L-U14, L-H04, L-H09, L-H11, L-H28(한국어 고정 기존 시험 전체) | 번역 누락·`ComboBoxItem` 퇴행·상태 유실·AutomationId 변동 방지 |
+| 그리기 확장 (F-48~51, 2026-12-24) | 기존 선·원·호 시험 전체(AC-133~147), `AC406_…`, `AC420_RoundTrip_…`, `AC421_…`, `AC423_…` (1.15절) | 기존 그리기 동작·저장 호환·차단 상태 회귀 방지 |
 | 기존 회귀 이름 정정(2026-12-13 QA) | 실제 코드 이름: `AC83_open_save_open_…`·`AC83_N_D17_round_trip_after_each_new_command`(왕복), `AC85_UndoThenRedo_…`·`AC86_Undo_AtLeast50Steps_…`(Core `UndoRedoTests`), 새 명령 Undo는 N-C09·N-C13·N-C20·N-C28 | 위 표의 `AC83_RoundTrip_AfterEachCommand`·`AC85_EachCommand_…`·`AC86_Undo50Steps_…` 이름은 코드에 없다(`docs/test-results-more-edit-tools.md` 4절) |
 
 - ACadSharp·Avalonia 판을 올릴 때는 회귀 세트 + `Compat` + `RoundTrip` 전체 + M-1 일부(FX-BASIC 1개 판)를 다시 한다(cad-acadsharp 스킬).
@@ -1303,6 +1374,7 @@ devops가 만든 `scripts/test.sh`·`test.ps1`(솔루션의 xUnit 프로젝트 �
 ## 11. 변경 이력
 | 날짜 | 변경 내용 | 사유 |
 |---|---|---|
+| 2026-12-24 | **그리기 확장 시험 계획 추가(1.15절, auto dev, 계획만).** AC-390~424 35개 전부 매핑, 기존 시험 영향(단추 17→19, 도움말 31→34행), 사람 확인 항목. 5절 회귀 행 추가. 시험 코드·실행 결과 없음 | 팀장 지시(F-48~F-51) |
 | 2026-12-23 | **POINT·SOLID 시험 추적 추가(1.13절, auto dev, devops 2차).** AC-342~366 25개를 Core·Dwg·Desktop `PointSolid*` 시험에 매핑. 수동 1개(AC-355), 부분 1개(AC-345 DXF만), 사람 확인 목록은 handoff 8.10절 97~104번. 시험 코드 변경 없음 | devops 2차(F-46) |
 | 2026-12-23 | **앱 자체 파일 창 시험 추적 추가(1.12절, auto dev, devops 2차).** AC-325~341 17개를 Core `FileBrowsingTests.cs`·Desktop `FileDialogTests.cs`에 매핑. 자동 시험 이름 있음 15개(AC-334 간접), 부분 1개(AC-337 Tab 순서 없음), 수동 1개(AC-338). 시험 코드 변경 없음 | devops 2차(F-45, 0.6.1) |
 | 2026-12-24 | **레이어 필터 시험 추적 추가(1.14절, auto dev, devops 2차).** AC-367~389 23개를 `LayerFilterTests.cs`(Desktop Headless)와 `LayerVisibilityBatchTests.cs`(Core)에 매핑. 시험 코드 변경 없음 | devops 2차(F-47) |
