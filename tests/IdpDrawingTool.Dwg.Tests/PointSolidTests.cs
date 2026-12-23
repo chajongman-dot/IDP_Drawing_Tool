@@ -170,6 +170,45 @@ public class PointSolidTests
     }
 
     [Fact]
+    [Trait("AC", "AC-354")]
+    public async Task AC354_drawing_with_only_point_and_solid_saves_without_loss_warning_and_keeps_unknown_properties()
+    {
+        var (dir, path, doc) = await OpenSample(Sample());
+        using (dir)
+        {
+            Assert.Equal(0, doc.Edit.Model.ModelSpace.Count(e => e is UnsupportedEntity));
+            var save = await Service.SaveAsync(doc, TestSupport.Overwrite(path, DwgVersion.AC1032), CancellationToken.None);
+            Assert.IsType<SaveResult.Success>(save); // NeedsConfirmation(손실 경고)이 아니다
+            var back = Fixtures.ReadBack(path);
+            Assert.Equal(2.5, back.Entities.OfType<Cad.Point>().First().Thickness);
+            Assert.Equal(1.5, back.Entities.OfType<Cad.Solid>().First().Thickness);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "AC-364")]
+    public async Task AC364_layer_and_color_change_on_point_and_solid_survive_save_and_reopen()
+    {
+        var (dir, path, doc) = await OpenSample(Sample());
+        using (dir)
+        {
+            var pt = doc.Model.ModelSpace.OfType<PointEntity>().First().Handle;
+            var so = doc.Model.ModelSpace.OfType<SolidEntity>().First().Handle;
+            Assert.True(doc.Edit.Stack.Execute(new ChangeLayerCommand([pt, so], Fixtures.LayerCenter)).IsSuccess);
+            Assert.True(doc.Edit.Stack.Execute(new ChangeColorLinetypeCommand([pt, so], 5, null)).IsSuccess);
+            Assert.IsType<SaveResult.Success>(await Service.SaveAsync(doc, TestSupport.Overwrite(path, DwgVersion.AC1032), CancellationToken.None));
+
+            var model = (await TestSupport.OpenOk(Service, path)).Document.Model;
+            Assert.All(new[] { pt, so }, h =>
+            {
+                var e = model.Find(h)!;
+                Assert.Equal(Fixtures.LayerCenter, e.Layer);
+                Assert.Equal(CadColor.FromAci(5), e.Color);
+            });
+        }
+    }
+
+    [Fact]
     [Trait("AC", "AC-359")]
     public async Task AC359_non_finite_point_and_solid_are_skipped_and_counted_as_not_displayed()
     {

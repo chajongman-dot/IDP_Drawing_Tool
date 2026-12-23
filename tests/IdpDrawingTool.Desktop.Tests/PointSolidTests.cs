@@ -171,4 +171,26 @@ public class PointSolidTests
             StringTable.Install(AppLanguage.Ko);
         }
     }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-361")]
+    public void S0_AC361_point_and_solid_strings_exist_in_both_languages_with_same_keys()
+    {
+        try
+        {
+            foreach (var lang in new[] { AppLanguage.Ko, AppLanguage.En })
+            {
+                StringTable.Install(lang);
+                foreach (var key in new[] { "label.entityKind.Point", "label.entityKind.Solid", "entity.kind.Point", "entity.kind.Solid", "prop.position", "prop.vertex" })
+                {
+                    Assert.False(string.IsNullOrWhiteSpace(Strings.Get(key)), lang + " " + key);
+                    Assert.NotEqual(key, Strings.Get(key));
+                }
+            }
+        }
+        finally
+        {
+            StringTable.Install(AppLanguage.Ko);
+        }
+    }
 }

@@ -23,7 +23,7 @@ public sealed record PointStyle(int Mode, double Size)
     public bool HasSquare => (Mode & 64) != 0;
 
     /// <summary>알려진 값(기본 0~4, 위 플래그 조합)인가.</summary>
-    public bool IsKnown => Mode >= 0 && Mode <= 99 && Base <= 4 && (Mode & ~(31 | 32 | 64)) == 0 && double.IsFinite(Size);
+    public bool IsKnown => Mode >= 0 && Mode <= 100 && Base <= 4 && (Mode & ~(31 | 32 | 64)) == 0 && double.IsFinite(Size);
 
     /// <summary>읽은 값이 알 수 없으면 <see cref="Fallback"/>.</summary>
     public static PointStyle From(int mode, double size)
