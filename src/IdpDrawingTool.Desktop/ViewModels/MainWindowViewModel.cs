@@ -44,7 +44,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         StartupInfo startup,
         IMemoryBudget budget,
         LocalizationService localization,
-        ISymbolLibraryStore symbolStore)
+        ISymbolLibraryStore symbolStore,
+        DrawModeMemory drawModes)
     {
         _symbolStore = symbolStore;
         _budget = budget;
@@ -59,7 +60,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _paths = paths;
         _log = log;
         Settings = startup.Settings;
-        _symbolLibrary = new SymbolLibraryContext(symbolStore, dialogs, () => Settings);
+        _symbolLibrary = new SymbolLibraryContext(symbolStore, dialogs, () => Settings) { DrawModes = drawModes };
         _localization.Settings = () => Settings;
         _localization.SettingsApplied = s => Settings = s;
         _localization.SaveFailed += OnLanguageSaveFailed;

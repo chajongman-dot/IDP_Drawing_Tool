@@ -291,6 +291,11 @@
   <x:String x:Key="menu.edit.line">Line</x:String>
   <x:String x:Key="menu.edit.polyline">Polyline</x:String>
   <x:String x:Key="menu.edit.rectangle">Rectangle</x:String>
+  <x:String x:Key="drawMode.label">Mode</x:String>
+  <x:String x:Key="drawMode.circle.centerRadius">Center, radius</x:String>
+  <x:String x:Key="drawMode.circle.twoPoint">2 points</x:String>
+  <x:String x:Key="drawMode.circle.threePoint">3 points</x:String>
+  <x:String x:Key="drawMode.circle.cycle">O: next mode</x:String>
   <x:String x:Key="menu.edit.changeLayer">Change Layer…</x:String>
   <x:String x:Key="menu.compare">_Compare</x:String>
   <x:String x:Key="menu.compare.setup">Compare…</x:String>
@@ -567,6 +572,7 @@
   <x:String x:Key="shortcut.31">Help|Help|F1|All</x:String>
   <x:String x:Key="shortcut.32">Edit|Polyline / Rectangle|P / B|S-4</x:String>
   <x:String x:Key="shortcut.33">Edit|Polyline end / close / undo point|Enter / C / U, Backspace|S-4</x:String>
+  <x:String x:Key="shortcut.34">Edit|Change circle mode|O|S-4</x:String>
   <x:String x:Key="tool.rotate">Rotate</x:String>
   <x:String x:Key="tool.circle">Circle</x:String>
   <x:String x:Key="tool.arc">Arc</x:String>
@@ -601,6 +607,9 @@
   <x:String x:Key="err.polyline.samePoint">Same point. Specify a different point.</x:String>
   <x:String x:Key="err.polyline.closeNeedsThree">Closing needs at least 3 points.</x:String>
   <x:String x:Key="err.RectangleDegenerate">Cannot create the rectangle. Pick the opposite corner again.</x:String>
+  <x:String x:Key="err.circle2.degenerate">Cannot create the circle. Pick the second point again.</x:String>
+  <x:String x:Key="err.circle3.samePoint">Cannot create the circle. Pick a different second point.</x:String>
+  <x:String x:Key="err.circle3.degenerate">Cannot create the circle. Pick the third point again.</x:String>
   <x:String x:Key="err.EmptyTarget.locked">All selected objects are on locked layers, so {command} is not possible.</x:String>
   <x:String x:Key="err.EmptyTarget.locked.style">All selected objects are on locked layers, so they cannot be changed.</x:String>
   <x:String x:Key="err.styleNoTarget">There are no objects that can be changed.</x:String>
@@ -621,6 +630,11 @@
   <x:String x:Key="prompt.placeholder.polyline">x,y · @dx,dy · C · U</x:String>
   <x:String x:Key="prompt.rectFirst">Rectangle · Specify the first corner</x:String>
   <x:String x:Key="prompt.rectSecond">Rectangle · Specify the opposite corner</x:String>
+  <x:String x:Key="prompt.circle2First">Circle 2P · First end of diameter</x:String>
+  <x:String x:Key="prompt.circle2Second">Circle 2P · Second end of diameter</x:String>
+  <x:String x:Key="prompt.circle3First">Circle 3P · Specify the first point</x:String>
+  <x:String x:Key="prompt.circle3Second">Circle 3P · Specify the second point</x:String>
+  <x:String x:Key="prompt.circle3Third">Circle 3P · Specify the third point</x:String>
   <x:String x:Key="status.rectangleDrawn">Drew a rectangle. {w} × {h}</x:String>
   <x:String x:Key="status.arcDrawn">Drew an arc. Radius {r}</x:String>
   <x:String x:Key="status.drawnHidden">Drew one {kind}, but the current layer is off or frozen, so it is not visible on screen.</x:String>

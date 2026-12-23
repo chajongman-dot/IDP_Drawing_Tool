@@ -7,7 +7,7 @@ using IdpDrawingTool.Core.Snapping;
 
 namespace IdpDrawingTool.Core.Tests;
 
-/// <summary>그리기 확장(F-48 폴리선·F-49 사각형) Core 시험(test-plan 1.15). 가상 도면만 쓴다.</summary>
+/// <summary>그리기 확장(F-48~F-50) Core 시험(test-plan 1.15). 가상 도면만 쓴다.</summary>
 public class DrawShapesCoreTests
 {
     private static readonly Point2[] Abc = [new(0, 0), new(10, 0), new(10, 5)];
@@ -134,4 +134,45 @@ public class DrawShapesCoreTests
     [InlineData(5, -0.0011, true)]
     public void AC403_RectangleDegenerate_ReturnsNull(double dx, double dy, bool made) =>
         Assert.Equal(made, RectangleGeometry.FromCorners(new Point2(5, 5), new Point2(5 + dx, 5 + dy)) is not null);
+
+    [Fact]
+    [Trait("AC", "AC-407")]
+    public void AC407_CircleFromDiameter() =>
+        Assert.Equal((new Point2(5, 0), 5.0), CircleGeometry.FromDiameter(new Point2(0, 0), new Point2(10, 0)));
+
+    [Theory]
+    [Trait("AC", "AC-408")]
+    [InlineData(0, false)]
+    [InlineData(0.001, false)]
+    [InlineData(0.0011, true)]
+    [InlineData(2e9, true)]
+    [InlineData(2.000001e9, false)]
+    [InlineData(double.NaN, false)]
+    public void AC408_CircleFromDiameter_Limits(double distance, bool made) =>
+        Assert.Equal(made, CircleGeometry.FromDiameter(new Point2(0, 0), new Point2(distance, 0)) is not null);
+
+    [Fact]
+    [Trait("AC", "AC-409")]
+    public void AC409_CircleFromThreePoints_OrderIndependent()
+    {
+        Point2 a = new(10, 0), b = new(0, 10), c = new(-10, 0);
+        foreach (var (p, q, r) in new[] { (a, b, c), (a, c, b), (b, a, c), (b, c, a), (c, a, b), (c, b, a) })
+        {
+            var circle = CircleGeometry.FromThreePoints(p, q, r)!.Value;
+            Assert.Equal(0, circle.Center.X, 9);
+            Assert.Equal(0, circle.Center.Y, 9);
+            Assert.Equal(10, circle.Radius, 9);
+        }
+    }
+
+    [Theory]
+    [Trait("AC", "AC-410")]
+    [InlineData(0, 0, 10, 0, 5, 0)]
+    [InlineData(0, 0, 10, 0, 5, 0.0009)]
+    [InlineData(0, 0, 10, 0, 0, 0)]
+    [InlineData(0, 0, 10, 0, 10, 0.0005)]
+    [InlineData(0, 0, 0.0005, 0, 5, 5)]
+    [InlineData(0, 0, 1e7, 0, 2e7, 1)]
+    public void AC410_CircleFromThreePoints_Degenerate(double ax, double ay, double bx, double by, double cx, double cy) =>
+        Assert.Null(CircleGeometry.FromThreePoints(new Point2(ax, ay), new Point2(bx, by), new Point2(cx, cy)));
 }

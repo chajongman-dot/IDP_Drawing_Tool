@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IdpDrawingTool.Desktop.ViewModels"
+             x:Class="IdpDrawingTool.Desktop.Views.DrawModeSelector"
+             x:DataType="vm:DrawingViewModel"
+             HorizontalAlignment="Left" VerticalAlignment="Top">
+  <!-- 원 지정 방식(F-50, ui-guide S-4 "원·호 방식 선택"): 원 명령 중에만 캔버스 왼쪽 위에 겹쳐 보인다. 주 창·작업 도면 창 공용. -->
+  <Border Name="Panel" Margin="8" Padding="8,0" Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1"
+          CornerRadius="{DynamicResource RadiusSm}" IsVisible="{Binding Edit.IsCircleTool, FallbackValue=False}" AutomationProperties.Name="{DynamicResource drawMode.label}">
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <TextBlock VerticalAlignment="Center" Text="{DynamicResource drawMode.label}" />
+      <RadioButton Name="CenterRadius" GroupName="CircleMode" MinHeight="28" Content="{DynamicResource drawMode.circle.centerRadius}"
+                   IsChecked="{Binding Edit.IsCircleCenterRadius, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource drawMode.circle.centerRadius}" />
+      <RadioButton Name="TwoPoint" GroupName="CircleMode" MinHeight="28" Content="{DynamicResource drawMode.circle.twoPoint}"
+                   IsChecked="{Binding Edit.IsCircleTwoPoint, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource drawMode.circle.twoPoint}" />
+      <RadioButton Name="ThreePoint" GroupName="CircleMode" MinHeight="28" Content="{DynamicResource drawMode.circle.threePoint}"
+                   IsChecked="{Binding Edit.IsCircleThreePoint, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource drawMode.circle.threePoint}" />
+      <TextBlock VerticalAlignment="Center" Classes="muted" Text="{DynamicResource drawMode.circle.cycle}" />
+    </StackPanel>
+  </Border>
+</UserControl>

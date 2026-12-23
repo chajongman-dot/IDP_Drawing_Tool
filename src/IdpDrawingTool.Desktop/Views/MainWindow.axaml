@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:IdpDrawingTool.Desktop.ViewModels"
         xmlns:c="using:IdpDrawingTool.Desktop.Controls"
+        xmlns:v="using:IdpDrawingTool.Desktop.Views"
         xmlns:svc="using:IdpDrawingTool.Desktop.Services"
         x:Class="IdpDrawingTool.Desktop.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
@@ -368,6 +369,7 @@
 
         <Grid IsVisible="{Binding IsViewVisible}" RowDefinitions="*,Auto">
           <c:DrawingCanvas Name="MainCanvas" Drawing="{Binding Drawing}" />
+          <v:DrawModeSelector Name="DrawModePanel" IdPrefix="S4" DataContext="{Binding Drawing}" />
           <StackPanel IsHitTestVisible="True" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8"
                       IsVisible="{Binding Drawing.CanvasMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
             <TextBlock Text="{Binding Drawing.CanvasMessage}" Foreground="{DynamicResource BrushTextMuted}" HorizontalAlignment="Center" AutomationProperties.AutomationId="S4.Canvas.Message" />

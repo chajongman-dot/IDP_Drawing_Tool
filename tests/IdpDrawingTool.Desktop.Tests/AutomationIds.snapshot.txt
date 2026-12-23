@@ -12,6 +12,10 @@ S1.Start
 S1.Toolbar.Compare
 S4.Canvas.Message
 S4.Canvas.ShowAllLayers
+S4.DrawMode
+S4.DrawMode.Circle.CenterRadius
+S4.DrawMode.Circle.ThreePoint
+S4.DrawMode.Circle.TwoPoint
 S4.EditBar
 S4.EditBar.Arc
 S4.EditBar.ChangeLayer

@@ -456,6 +456,7 @@ internal sealed class Harness : IDisposable
             s.AddSingleton<IFileDialogService>(FileDialog);
             s.AddSingleton<IFolderOpener>(Folders);
             s.AddSingleton<TimeProvider>(Time);
+            s.AddSingleton(new DrawModeMemory()); // 시험마다 새 방식 기억(test-plan 1.15.2)
             s.AddSingleton<IMemoryBudget>(Budget);
         });
         Vm = Services.GetRequiredService<MainWindowViewModel>();

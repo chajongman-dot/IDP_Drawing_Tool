@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:IdpDrawingTool.Desktop.ViewModels"
         xmlns:c="using:IdpDrawingTool.Desktop.Controls"
+        xmlns:v="using:IdpDrawingTool.Desktop.Views"
         x:Class="IdpDrawingTool.Desktop.Views.SymbolWorkWindow"
         x:DataType="vm:SymbolWorkViewModel"
         Title="{Binding Title}"
@@ -74,6 +75,7 @@
 
     <Grid>
       <c:DrawingCanvas Name="WorkCanvas" Drawing="{Binding Drawing}" AutomationProperties.AutomationId="S14.Work.Canvas" />
+      <v:DrawModeSelector Name="DrawModePanel" IdPrefix="S14.Work" DataContext="{Binding Drawing}" />
       <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource BrushTextMuted}"
                  Text="{DynamicResource dlg.drawSymbol.empty}" IsVisible="{Binding !HasContent}" AutomationProperties.AutomationId="S14.Work.Empty" />
     </Grid>

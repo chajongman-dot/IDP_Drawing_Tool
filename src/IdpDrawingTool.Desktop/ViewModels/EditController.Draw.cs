@@ -5,7 +5,7 @@ using IdpDrawingTool.Desktop.Services;
 namespace IdpDrawingTool.Desktop.ViewModels;
 
 /// <summary>
-/// 그리기 확장(F-48·F-49, architecture 5.17.2): 폴리선·사각형. 찍은 점은 여기에만 있고 끝낼 때 명령 하나로 모델에 넣는다
+/// 그리기 확장(F-48~F-50, architecture 5.17.2): 폴리선·사각형·원 2점/3점. 찍은 점은 여기에만 있고 끝낼 때 명령 하나로 모델에 넣는다
 /// (진행 중 점은 도면·실행 취소 기록·저장 파일에 없다, AC-397·398·423).
 /// </summary>
 public sealed partial class EditController
@@ -67,6 +67,115 @@ public sealed partial class EditController
             ? LocalizedText.Of("status.drawnHidden", ("kind", LocalizedText.Of("tool.rectangle")))
             : LocalizedText.Of("status.rectangleDrawn", ("w", _d.FormatNumber(vertices[2].X - vertices[0].X)), ("h", _d.FormatNumber(vertices[2].Y - vertices[0].Y))));
         return true;
+    }
+
+    private Point2? _circleP1;
+    private Point2? _circleP2;
+
+    /// <summary>원 명령 진행 중(방식 선택 패널 표시 조건).</summary>
+    public bool IsCircleTool => Tool == EditTool.Circle;
+
+    public bool IsCircleCenterRadius
+    {
+        get => _d.DrawModes.Circle == CircleMode.CenterRadius;
+        set => CheckCircleMode(value, CircleMode.CenterRadius);
+    }
+
+    public bool IsCircleTwoPoint
+    {
+        get => _d.DrawModes.Circle == CircleMode.TwoPoint;
+        set => CheckCircleMode(value, CircleMode.TwoPoint);
+    }
+
+    public bool IsCircleThreePoint
+    {
+        get => _d.DrawModes.Circle == CircleMode.ThreePoint;
+        set => CheckCircleMode(value, CircleMode.ThreePoint);
+    }
+
+    private void CheckCircleMode(bool value, CircleMode mode)
+    {
+        if (value && _d.DrawModes.Circle != mode)
+        {
+            SetCircleMode(mode);
+        }
+    }
+
+    /// <summary>방식을 기억하고, 원 명령 중이면 지정한 점·입력·오류를 버리고 새 방식의 첫 단계로 간다(AC-405).</summary>
+    public void SetCircleMode(CircleMode mode)
+    {
+        _d.DrawModes.Circle = mode;
+        if (Tool != EditTool.Circle || BlockedWhileSaving())
+        {
+            return;
+        }
+
+        _base = null;
+        _circleP1 = null;
+        _circleP2 = null;
+        InputText = string.Empty;
+        ErrorText = null;
+        Stage = FirstCircleStage();
+        NotifyChanged();
+    }
+
+    /// <summary>원 진행 중 O: 중심·반지름 → 2점 → 3점 → 중심·반지름.</summary>
+    public void CycleCircleMode() => SetCircleMode((CircleMode)(((int)_d.DrawModes.Circle + 1) % 3));
+
+    private EditStage FirstCircleStage() => _d.DrawModes.Circle == CircleMode.CenterRadius ? EditStage.CircleCenter : EditStage.CircleP1;
+
+    private (Point2 Center, double Radius)? PreviewMultiPointCircle()
+    {
+        if (Cursor is not { } c || _circleP1 is not { } a)
+        {
+            return null;
+        }
+
+        if (Stage == EditStage.CircleP3)
+        {
+            return CircleGeometry.FromThreePoints(a, _circleP2!.Value, c);
+        }
+
+        return _d.DrawModes.Circle == CircleMode.TwoPoint ? CircleGeometry.FromDiameter(a, c) : null;
+    }
+
+    /// <summary>2점·3점 원의 점 하나(AC-407~AC-410). 거절되면 그 단계에 머문다.</summary>
+    private bool AddCirclePoint(Point2 p)
+    {
+        switch (Stage)
+        {
+            case EditStage.CircleP1:
+                _circleP1 = p;
+                Stage = EditStage.CircleP2;
+                break;
+            case EditStage.CircleP2 when _d.DrawModes.Circle == CircleMode.TwoPoint:
+                return CircleGeometry.FromDiameter(_circleP1!.Value, p) is { } two
+                    ? FinishCircle(two.Center, two.Radius)
+                    : Fail("err.circle2.degenerate");
+            case EditStage.CircleP2:
+                if (IsSamePoint(p, _circleP1!.Value))
+                {
+                    return Fail("err.circle3.samePoint");
+                }
+
+                _circleP2 = p;
+                Stage = EditStage.CircleP3;
+                break;
+            default:
+                return CircleGeometry.FromThreePoints(_circleP1!.Value, _circleP2!.Value, p) is { } three
+                    ? FinishCircle(three.Center, three.Radius)
+                    : Fail("err.circle3.degenerate");
+        }
+
+        _lastInput = p;
+        NotifyChanged();
+        return true;
+    }
+
+    private bool FinishCircle(Point2 center, double radius)
+    {
+        _base = center;
+        return FinishCircle(radius);
     }
 
     private void StartPolyline()

@@ -417,6 +417,11 @@ public sealed class DrawingCanvas : Panel
         {
             e.Handled = true;
         }
+        else if (Drawing is { Edit.Tool: EditTool.Circle } circle && DrawToolOfKey(e) == EditTool.Circle)
+        {
+            circle.Edit.CycleCircleMode(); // 원 진행 중 O를 다시 누르면 다음 방식(AC-405)
+            e.Handled = true;
+        }
         else if (IsHandKey(e) && Drawing is { } handVm)
         {
             // 한 글자 단축키 H(손 도구 켜기·끄기): Z와 같은 물리 키 규칙. 끌어서 이동 중에는 Esc만 받는다.

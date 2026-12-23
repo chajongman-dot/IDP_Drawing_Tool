@@ -32,7 +32,7 @@ public sealed partial class SymbolWorkViewModel : ViewModelBase
         var document = new DrawingDocument(model, new SourceInfo("(작업 도면)", DwgVersion.AC1032, DateTime.UtcNow), new EditSession(model));
         Drawing = new DrawingViewModel(
             document, new LoadReport(DwgVersion.AC1032, new Dictionary<string, int>(), [], 0, [], null), library.Settings)
-        { AllowSymbols = false };
+        { AllowSymbols = false, DrawModes = library.DrawModes };
         Drawing.Edit.TextInputRequested += (_, _) => _ = RunTextInputAsync();
         Drawing.Session.Stack.Changed += (_, _) => NotifyState();
         Drawing.Session.Selection.Changed += (_, _) => NotifyState();

@@ -38,6 +38,7 @@ public sealed partial class MainWindowViewModel
     private void AttachDrawing(DrawingViewModel d)
     {
         d.Library = _symbolLibrary;
+        d.DrawModes = _symbolLibrary.DrawModes;
         d.StatusRequested += OnDrawingStatus;
         AttachZoom(d);
         d.Dirtied += OnDrawingDirtied;

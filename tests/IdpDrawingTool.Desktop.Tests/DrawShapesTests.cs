@@ -16,7 +16,7 @@ using IdpDrawingTool.Desktop.Views;
 
 namespace IdpDrawingTool.Desktop.Tests;
 
-/// <summary>그리기 확장(F-48 폴리선·F-49 사각형) 화면 시험(test-plan 1.15). 가상 도면만 쓴다.</summary>
+/// <summary>그리기 확장(F-48~F-50) 화면 시험(test-plan 1.15). 가상 도면만 쓴다.</summary>
 public class DrawShapesTests
 {
     private static DrawingModel Base() => Sample.Model([Sample.Line(1, 0, 0, 100, 0), Sample.Line(2, 0, 80, 100, 80)]);
@@ -809,6 +809,267 @@ public class DrawShapesTests
         Points(work.Drawing, (0, 0), (10, 5));
         Assert.True(Assert.Single(Polylines(work.Drawing)).IsClosed);
         Assert.False(work.IsRectangleActive);
+        window.Close();
+    }
+
+    private static List<CircleEntity> Circles(DrawingViewModel d) => [.. d.Model.ModelSpace.OfType<CircleEntity>()];
+
+    private static DrawingViewModel StartCircle(Harness h, CircleMode mode)
+    {
+        h.Vm.Drawing!.Edit.SetCircleMode(mode);
+        h.Vm.StartEditCommand.Execute("Circle");
+        Harness.Pump();
+        return h.Vm.Drawing!;
+    }
+
+    private static void AssertCircle(CircleEntity c, double x, double y, double r)
+    {
+        Assert.Equal(x, c.Center.X, 6);
+        Assert.Equal(y, c.Center.Y, 6);
+        Assert.Equal(r, c.Radius, 6);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-405")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC405_CircleMode_PanelKeysAndMemory()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        var panel = h.Find<Border>("S4.DrawMode");
+        Assert.False(panel.IsEffectivelyVisible);
+        h.Vm.StartEditCommand.Execute("Circle");
+        Harness.Pump();
+        Assert.True(panel.IsEffectivelyVisible);
+        RadioButton Radio(string mode) => h.Find<RadioButton>("S4.DrawMode.Circle." + mode);
+        Assert.True(Radio("CenterRadius").IsChecked);
+        Assert.Equal(Strings.Get("drawMode.circle.twoPoint"), AutomationProperties.GetName(Radio("TwoPoint")));
+        Assert.Equal(EditStage.CircleCenter, d.Edit.Stage);
+
+        // O 순환 3단계, 점 지정 뒤에 바꾸면 버린다. Ctrl·Alt 조합은 무시.
+        Points(d, (10, 10));
+        Press(h, Canvas(h), Key.O, PhysicalKey.O);
+        Assert.Equal(EditStage.CircleP1, d.Edit.Stage);
+        Assert.True(Radio("TwoPoint").IsChecked);
+        Assert.False(Radio("CenterRadius").IsChecked);
+        Points(d, (20, 20));
+        Press(h, Canvas(h), Key.None, PhysicalKey.O); // 한글 입력 상태
+        Assert.Equal((EditStage.CircleP1, true), (d.Edit.Stage, Radio("ThreePoint").IsChecked == true));
+        Press(h, Canvas(h), Key.O, PhysicalKey.O, RawInputModifiers.Alt);
+        Assert.True(Radio("ThreePoint").IsChecked);
+        Press(h, Canvas(h), Key.O, PhysicalKey.O);
+        Assert.Equal(EditStage.CircleCenter, d.Edit.Stage);
+
+        // 마우스 선택은 캔버스로 포커스를 돌리고, 키보드(←→)는 패널에 남는다.
+        var two = Radio("TwoPoint");
+        Click(h, two.TranslatePoint(new Point(8, two.Bounds.Height / 2), h.Window)!.Value);
+        Assert.Equal(EditStage.CircleP1, d.Edit.Stage);
+        Assert.True(two.IsChecked);
+        Assert.True(Canvas(h).IsFocused);
+        Press(h, two, Key.Right, PhysicalKey.ArrowRight);
+        Assert.True(Radio("ThreePoint").IsChecked);
+        Assert.True(Radio("ThreePoint").IsFocused);
+        Press(h, Radio("CenterRadius"), Key.Space, PhysicalKey.Space);
+        Assert.True(Radio("CenterRadius").IsChecked);
+        Press(h, Radio("CenterRadius"), Key.O, PhysicalKey.O);
+        Assert.True(Radio("TwoPoint").IsChecked);
+
+        // 막대 단추를 다시 눌러도 순환하지 않고 기억한 방식으로 시작한다.
+        d.Escape();
+        Harness.Pump();
+        Assert.False(panel.IsEffectivelyVisible);
+        var button = h.Find<Button>("S4.EditBar.Circle");
+        button.Command!.Execute(button.CommandParameter);
+        button.Command!.Execute(button.CommandParameter);
+        Harness.Pump();
+        Assert.Equal(EditStage.CircleP1, d.Edit.Stage);
+        Assert.Equal(CircleMode.TwoPoint, d.DrawModes.Circle);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-406")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC406_CenterRadius_DefaultUnchanged()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        h.Vm.StartEditCommand.Execute("Circle");
+        Assert.Equal(Strings.Get("prompt.circleCenter"), d.Prompt);
+        Points(d, (10, 10));
+        Assert.True(h.Vm.SubmitInput("5"));
+        AssertCircle(Assert.Single(Circles(d)), 10, 10, 5);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-407")]
+    [Trait("AC", "AC-409")]
+    [Trait("AC", "AC-421")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC407_TwoAndThreePointCircle_ClickAndInput_OneUndoEach()
+    {
+        using var h = await OpenedAsync();
+        var d = StartCircle(h, CircleMode.TwoPoint);
+        Assert.Equal(Strings.Get("prompt.circle2First"), d.Prompt);
+        Assert.True(h.Vm.SubmitInput("0,10"));
+        Assert.Equal(Strings.Get("prompt.circle2Second"), d.Prompt);
+        Assert.True(h.Vm.SubmitInput("@10,0"));
+        AssertCircle(Circles(d)[0], 5, 10, 5);
+        Assert.Equal(Strings.Format("status.circleDrawn", ("r", "5.000")), h.Vm.StatusMessage);
+        Assert.False(d.Edit.IsActive);
+        Assert.Equal(1, d.Session.Stack.UndoCount);
+
+        StartCircle(h, CircleMode.ThreePoint);
+        Assert.Equal(Strings.Get("prompt.circle3First"), d.Prompt);
+        Click(h, Win(h, 30, 20));
+        Assert.Equal(Strings.Get("prompt.circle3Second"), d.Prompt);
+        d.Escape();
+
+        StartCircle(h, CircleMode.ThreePoint);
+        Assert.True(h.Vm.SubmitInput("30,20"));
+        Assert.True(h.Vm.SubmitInput("@-10,10"));
+        Assert.Equal(Strings.Get("prompt.circle3Third"), d.Prompt);
+        Assert.True(h.Vm.SubmitInput("@-10,-10")); // 직전 점(20,30) 기준
+        AssertCircle(Circles(d)[1], 20, 20, 10);
+        Assert.Equal(2, d.Session.Stack.UndoCount);
+        d.Undo();
+        Assert.Single(Circles(d));
+        d.Redo();
+        Assert.Equal(2, Circles(d).Count);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-408")]
+    [Trait("AC", "AC-410")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC410_DegenerateRejected_StageKept()
+    {
+        using var h = await OpenedAsync();
+        var d = StartCircle(h, CircleMode.TwoPoint);
+        Points(d, (10, 10));
+        Assert.False(d.Edit.SubmitPoint(new Point2(10.001, 10)));
+        Assert.Equal((Strings.Get("err.circle2.degenerate"), EditStage.CircleP2), (d.Edit.ErrorText, d.Edit.Stage));
+        Assert.False(d.Edit.SubmitPoint(new Point2(3e9, 10)));
+        Assert.Equal(EditStage.CircleP2, d.Edit.Stage);
+
+        StartCircle(h, CircleMode.ThreePoint);
+        Points(d, (10, 10));
+        Assert.False(d.Edit.SubmitPoint(new Point2(10.001, 10)));
+        Assert.Equal((Strings.Get("err.circle3.samePoint"), EditStage.CircleP2), (d.Edit.ErrorText, d.Edit.Stage));
+        Points(d, (30, 10));
+        foreach (var p in new[] { new Point2(20, 10), new Point2(10, 10), new Point2(30, 10.0005) })
+        {
+            Assert.False(d.Edit.SubmitPoint(p));
+            Assert.Equal((Strings.Get("err.circle3.degenerate"), EditStage.CircleP3), (d.Edit.ErrorText, d.Edit.Stage));
+        }
+
+        Assert.Empty(Circles(d));
+        Assert.False(d.IsDirty);
+        Points(d, (20, 20));
+        Assert.Single(Circles(d));
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-411")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC411_CirclePreview_ByStage()
+    {
+        using var h = await OpenedAsync();
+        var d = StartCircle(h, CircleMode.TwoPoint);
+        d.UpdateCursor(new Point2(5, 5));
+        Assert.Null(d.Edit.PreviewCircle);
+        Points(d, (10, 10));
+        d.UpdateCursor(new Point2(20, 10));
+        Assert.Equal((new Point2(15, 10), 5.0), d.Edit.PreviewCircle);
+        Assert.Null(d.Edit.PreviewFrom);
+        d.UpdateCursor(new Point2(10, 10));
+        Assert.Null(d.Edit.PreviewCircle);
+
+        StartCircle(h, CircleMode.ThreePoint);
+        Points(d, (10, 10));
+        d.UpdateCursor(new Point2(30, 10));
+        Assert.Equal(new Point2(10, 10), d.Edit.PreviewFrom);
+        Assert.Null(d.Edit.PreviewCircle);
+        Points(d, (30, 10));
+        Assert.Null(d.Edit.PreviewFrom);
+        d.UpdateCursor(new Point2(20, 20));
+        Assert.Equal(10, d.Edit.PreviewCircle!.Value.Radius, 9);
+        d.UpdateCursor(new Point2(20, 10));
+        Assert.Null(d.Edit.PreviewCircle);
+        Assert.Empty(Circles(d));
+    }
+
+    [AvaloniaTheory]
+    [InlineData(CircleMode.TwoPoint)]
+    [InlineData(CircleMode.ThreePoint)]
+    [Trait("AC", "AC-412")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC412_MultiPointCircle_RejectsBareNumber(CircleMode mode)
+    {
+        using var h = await OpenedAsync();
+        var d = StartCircle(h, mode);
+        Assert.False(h.Vm.SubmitInput("5"));
+        Assert.Equal(Strings.Get("prompt.error.pointFormat"), d.Edit.ErrorText);
+        Points(d, (10, 10));
+        Assert.False(h.Vm.SubmitInput("5"));
+        Assert.Equal(EditStage.CircleP2, d.Edit.Stage);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-422")]
+    [Trait("AC", "AC-423")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC423_CircleModes_LockedLayerAndSaving()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        Assert.True(d.Session.SetCurrentLayer(Sample.Locked).IsSuccess);
+        StartCircle(h, CircleMode.TwoPoint);
+        Points(d, (10, 10));
+        Assert.False(d.Edit.SubmitPoint(new Point2(20, 10)));
+        Assert.Equal((Strings.Get("err.LayerLocked.draw"), EditStage.CircleP2), (d.Edit.ErrorText, d.Edit.Stage));
+
+        d.IsSaving = true;
+        d.Edit.SetCircleMode(CircleMode.ThreePoint);
+        Assert.False(d.Edit.IsActive);
+        d.IsSaving = false;
+        Assert.Empty(Circles(d));
+    }
+
+    [AvaloniaTheory]
+    [InlineData("ko")]
+    [InlineData("en")]
+    [Trait("AC", "AC-424")]
+    [Trait("Screen", "S-14")]
+    public async Task S14_AC424_CircleModes_StringsAndWorkWindow(string language)
+    {
+        using var h = Harness.Create(language: language);
+        await h.Vm.OpenPathAsync(h.OpenFake("원.dwg", Sample.Doc(Base())));
+        Harness.Pump();
+        foreach (var key in new[]
+        {
+            "drawMode.label", "drawMode.circle.centerRadius", "drawMode.circle.twoPoint", "drawMode.circle.threePoint", "drawMode.circle.cycle",
+            "prompt.circle2First", "prompt.circle2Second", "prompt.circle3First", "prompt.circle3Second", "prompt.circle3Third",
+            "err.circle2.degenerate", "err.circle3.samePoint", "err.circle3.degenerate",
+        })
+        {
+            Assert.NotEqual(key, Strings.Get(key));
+        }
+
+        var library = new JsonSymbolLibraryStore(h.Paths.SymbolsFile, Serilog.Core.Logger.None);
+        var modes = new DrawModeMemory();
+        var work = new SymbolWorkViewModel(new SymbolLibraryContext(library, h.Dialogs, () => h.Vm.Settings) { DrawModes = modes });
+        var window = new SymbolWorkWindow(work);
+        window.Show();
+        Harness.Pump();
+        work.StartEditCommand.Execute("Circle");
+        Harness.Pump();
+        var radio = window.GetVisualDescendants().OfType<RadioButton>().Single(r => AutomationProperties.GetAutomationId(r) == "S14.Work.DrawMode.Circle.TwoPoint");
+        Assert.True(radio.IsEffectivelyVisible);
+        radio.IsChecked = true;
+        Harness.Pump();
+        Assert.Equal(CircleMode.TwoPoint, modes.Circle);
+        Points(work.Drawing, (0, 0), (10, 0));
+        AssertCircle(Assert.Single(Circles(work.Drawing)), 5, 0, 5);
         window.Close();
     }
 }

@@ -120,6 +120,9 @@ public sealed partial class DrawingViewModel : ViewModelBase
     /// <summary>심볼 삽입 도구를 쓸 수 있는가. 새로 그려서 만들기 작업 도면은 false(심볼 안 심볼 방지, architecture 5.14.6).</summary>
     public bool AllowSymbols { get; init; } = true;
 
+    /// <summary>원 지정 방식 기억(F-50). 주 창·작업 도면이 공유한다.</summary>
+    public DrawModeMemory DrawModes { get; set; } = DrawModeMemory.Shared;
+
     public DrawingModel Model => Document.Model;
 
     public EditSession Session => Document.Edit;

@@ -42,6 +42,7 @@ public static class AppComposition
         services.AddSingleton(sp => new LocalizationService(
             sp.GetRequiredService<ISettingsStore>(), sp.GetRequiredService<StartupInfo>(), sp.GetRequiredService<UiCulture>().Culture, sp.GetRequiredService<ILogger>()));
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(ViewModels.DrawModeMemory.Shared);
         services.AddSingleton<IRecentFilesStore>(sp => new RecentFilesStore(paths.RecentFile, sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<ISymbolLibraryStore>(sp => new JsonSymbolLibraryStore(paths.SymbolsFile, sp.GetRequiredService<ILogger>(), sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IDrawingFileService, AcadDrawingFileService>();

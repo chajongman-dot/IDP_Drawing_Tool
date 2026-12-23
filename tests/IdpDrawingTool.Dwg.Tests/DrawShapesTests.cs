@@ -88,6 +88,34 @@ public class DrawShapesTests
         AssertSame(rect, await SaveAndReopen(doc, dir, target), rect.Layer);
     }
 
+    [Theory]
+    [Trait("AC", "AC-420")]
+    [InlineData(ACadVersion.AC1021, DwgVersion.AC1021)]
+    [InlineData(ACadVersion.AC1032, DwgVersion.AC1032)]
+    [InlineData(ACadVersion.AC1015, DwgVersion.AC1032)]
+    public async Task AC420_RoundTrip_TwoAndThreePointCircle_PerVersion(ACadVersion source, DwgVersion target)
+    {
+        using var dir = new TempDir();
+        var doc = await OpenNew(dir, source);
+        var circles = new[]
+        {
+            CircleGeometry.FromDiameter(new Point2(100, 100), new Point2(120, 100))!.Value,
+            CircleGeometry.FromThreePoints(new Point2(210, 200), new Point2(200, 210), new Point2(190, 200))!.Value,
+        };
+        foreach (var (center, radius) in circles)
+        {
+            Assert.True(doc.Edit.Stack.Execute(new AddCircleCommand(doc.Edit, center, radius)).IsSuccess);
+        }
+
+        var after = await SaveAndReopen(doc, dir, target);
+
+        foreach (var (center, radius) in circles)
+        {
+            Assert.Single(after.ModelSpace.OfType<CircleEntity>(), c =>
+                Math.Abs(c.Center.X - center.X) < 1e-6 && Math.Abs(c.Center.Y - center.Y) < 1e-6 && Math.Abs(c.Radius - radius) < 1e-6);
+        }
+    }
+
     [Fact]
     [Trait("AC", "AC-420")]
     public async Task AC420_RoundTrip_PolylineAfterSaveMoveUndoRedo()

@@ -31,6 +31,24 @@ public class ScreenshotTests
     }
 
     [AvaloniaFact]
+    [Trait("AC", "AC-411")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_Capture_ThreePointCircle()
+    {
+        var h = Harness.Create();
+        using var host = h;
+        await h.Vm.OpenPathAsync(h.OpenFake("샘플-브래킷.dwg", Sample.Doc(Sample.TwelveKinds())));
+        var d = h.Vm.Drawing!;
+        d.Edit.SetCircleMode(CircleMode.ThreePoint);
+        h.Vm.StartEditCommand.Execute("Circle");
+        d.Edit.SubmitPoint(new Point2(20, 45));
+        d.Edit.SubmitPoint(new Point2(40, 60));
+        d.UpdateCursor(new Point2(55, 45));
+        await SaveAsync(h, "S-4-circle-mode.png");
+        Assert.NotNull(d.Edit.PreviewCircle);
+    }
+
+    [AvaloniaFact]
     [Trait("AC", "AC-399")]
     [Trait("Screen", "S-4")]
     public async Task S4_Capture_PolylinePreview()

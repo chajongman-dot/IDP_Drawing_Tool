@@ -47,6 +47,11 @@ public enum EditStage
     /// <summary>사각형(F-49): 첫 모서리 → 반대쪽 모서리.</summary>
     RectFirst,
     RectSecond,
+
+    /// <summary>원 2점·3점(F-50).</summary>
+    CircleP1,
+    CircleP2,
+    CircleP3,
 }
 
 /// <summary>
@@ -111,7 +116,8 @@ public sealed partial class EditController : ViewModelBase
         or EditStage.RotateAngle or EditStage.RotateEnd or EditStage.CircleCenter or EditStage.CircleRadius
         or EditStage.ArcStart or EditStage.ArcMid or EditStage.ArcEnd or EditStage.TextPosition or EditStage.SymbolPosition
         or EditStage.PolylineFirst or EditStage.PolylineNext
-        or EditStage.RectFirst or EditStage.RectSecond;
+        or EditStage.RectFirst or EditStage.RectSecond
+        or EditStage.CircleP1 or EditStage.CircleP2 or EditStage.CircleP3;
 
     /// <summary>입력 창에 처음 보일 높이: 직전에 쓴 값(앱 실행 중에만, AC-207) 또는 2.5.</summary>
     public double LastTextHeight => _lastTextHeight;
@@ -166,6 +172,7 @@ public sealed partial class EditController : ViewModelBase
         EditStage.TargetPoint or EditStage.RotateAngle or EditStage.RotateEnd or EditStage.CircleRadius => _base,
         EditStage.NextPoint => _last,
         EditStage.ArcMid => _arcStart,
+        EditStage.CircleP2 when _d.DrawModes.Circle == CircleMode.ThreePoint => _circleP1,
         _ => null,
     };
 
@@ -209,6 +216,11 @@ public sealed partial class EditController : ViewModelBase
     {
         get
         {
+            if (Stage is EditStage.CircleP2 or EditStage.CircleP3)
+            {
+                return PreviewMultiPointCircle();
+            }
+
             if (Stage != EditStage.CircleRadius || _base is not { } center)
             {
                 return null;
@@ -291,6 +303,9 @@ public sealed partial class EditController : ViewModelBase
                 EditStage.RectSecond => Strings.Get("prompt.rectSecond"),
                 EditStage.CircleCenter => Strings.Get("prompt.circleCenter"),
                 EditStage.CircleRadius => Strings.Get("prompt.circleRadius"),
+                EditStage.CircleP1 => Strings.Get(_d.DrawModes.Circle == CircleMode.TwoPoint ? "prompt.circle2First" : "prompt.circle3First"),
+                EditStage.CircleP2 => Strings.Get(_d.DrawModes.Circle == CircleMode.TwoPoint ? "prompt.circle2Second" : "prompt.circle3Second"),
+                EditStage.CircleP3 => Strings.Get("prompt.circle3Third"),
                 EditStage.ArcStart => Strings.Get("prompt.arcStart"),
                 EditStage.ArcMid => Strings.Get("prompt.arcMid"),
                 EditStage.ArcEnd => Strings.Get("prompt.arcEnd"),
@@ -383,7 +398,7 @@ public sealed partial class EditController : ViewModelBase
                 WarnIfCurrentLayerHidden();
                 break;
             case EditTool.Circle:
-                Stage = EditStage.CircleCenter;
+                Stage = FirstCircleStage();
                 WarnIfCurrentLayerHidden();
                 break;
             case EditTool.Arc:
@@ -691,6 +706,10 @@ public sealed partial class EditController : ViewModelBase
                 break;
             case EditStage.RectSecond:
                 return FinishRectangle(p);
+            case EditStage.CircleP1:
+            case EditStage.CircleP2:
+            case EditStage.CircleP3:
+                return AddCirclePoint(p);
             default:
                 return false;
         }
@@ -736,6 +755,8 @@ public sealed partial class EditController : ViewModelBase
             EditStage.ArcMid => _arcStart,
             EditStage.ArcEnd => _arcMid,
             EditStage.PolylineNext => _points[^1],
+            EditStage.CircleP2 => _circleP1,
+            EditStage.CircleP3 => _circleP2,
             _ => _lastInput,
         };
         var parsed = PointParser.Parse(text, reference);
@@ -1118,6 +1139,8 @@ public sealed partial class EditController : ViewModelBase
         _symbolDraft = null;
         _symbolTarget = null;
         _points.Clear();
+        _circleP1 = null;
+        _circleP2 = null;
         ErrorText = null;
         WarningText = null;
         InputText = string.Empty;
@@ -1134,6 +1157,10 @@ public sealed partial class EditController : ViewModelBase
         OnPropertyChanged(nameof(PreviewLabel));
         OnPropertyChanged(nameof(PreviewText));
         OnPropertyChanged(nameof(PreviewSymbol));
+        OnPropertyChanged(nameof(IsCircleTool));
+        OnPropertyChanged(nameof(IsCircleCenterRadius));
+        OnPropertyChanged(nameof(IsCircleTwoPoint));
+        OnPropertyChanged(nameof(IsCircleThreePoint));
         Changed?.Invoke(this, EventArgs.Empty);
     }
 }
