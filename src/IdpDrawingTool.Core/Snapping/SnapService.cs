@@ -130,6 +130,16 @@ public sealed class SnapService
             case PolylineEntity p:
                 CollectPolyline(p, t, sink);
                 break;
+            case PointEntity pt:
+                sink.Add((t.Apply(pt.Position), SnapKind.Endpoint));
+                break;
+            case SolidEntity so:
+                foreach (var v in so.Vertices.Distinct())
+                {
+                    sink.Add((t.Apply(v), SnapKind.Endpoint));
+                }
+
+                break;
             case EllipseEntity el when !EntityShapes.IsFullEllipse(el):
                 var end = el.EndParam <= el.StartParam ? el.EndParam + ArcPrim.TwoPi : el.EndParam;
                 sink.Add((t.Apply(EntityShapes.EllipsePoint(el, el.StartParam)), SnapKind.Endpoint));

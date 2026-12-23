@@ -325,6 +325,13 @@ internal sealed class EntityShapes(DrawingModel model, ITextMetrics metrics)
             case HatchEntity h:
                 EmitHatch(h, t, sink);
                 break;
+            case PointEntity pt:
+                var tp = t.Apply(pt.Position);
+                sink.Add(new SegPrim(tp, tp));
+                break;
+            case SolidEntity so when so.Vertices.Count >= 3:
+                sink.Add(new FillPrim([so.Outline.Select(t.Apply).ToArray()]));
+                break;
             case DimensionEntity d:
                 EmitDimension(d, t, inheritedLayer, layerVisible, blockStack, sink);
                 break;

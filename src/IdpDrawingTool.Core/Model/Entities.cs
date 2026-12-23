@@ -4,7 +4,7 @@ namespace IdpDrawingTool.Core.Model;
 
 public enum EntityKind
 {
-    Line, Circle, Arc, Polyline, Ellipse, Spline, Text, MText, Insert, Hatch, Dimension, Unsupported,
+    Line, Circle, Arc, Polyline, Ellipse, Spline, Text, MText, Insert, Hatch, Dimension, Point, Solid, Unsupported,
 }
 
 /// <summary>불변 엔티티 레코드. 편집은 새 레코드를 만들어 모델에서 바꿔 끼운다(architecture 5.1).</summary>
@@ -264,6 +264,36 @@ public sealed record DimensionEntity(
         var (cos, sin) = RotationMath.CosSin(BlockRotation);
         return new Transform2(cos, -sin, sin, cos, BlockOffset.X, BlockOffset.Y);
     }
+}
+
+/// <summary>점(POINT, F-46). 표식 모양·크기는 도면 점 스타일(<see cref="PointStyle"/>)이 정한다.</summary>
+public sealed record PointEntity(Handle Handle, string Layer, CadColor Color, string Linetype, Point2 Position)
+    : Entity(Handle, Layer, Color, Linetype)
+{
+    public override EntityKind Kind => EntityKind.Point;
+
+    public override Entity Translate(Vector2 delta) => this with { Position = Position + delta };
+
+    public override Entity Rotate(Point2 pivot, double cos, double sin) =>
+        this with { Position = RotationMath.RotatePoint(Position, pivot, cos, sin) };
+}
+
+/// <summary>
+/// 2D 솔리드(SOLID, F-46). <see cref="Vertices"/>는 DXF 저장 순서(1, 2, 3, 4)이고 3점이면 삼각형이다.
+/// 채움 윤곽은 1-2-4-3 순서(<see cref="Outline"/>). 윤곽선 없이 면만 채운다.
+/// </summary>
+public sealed record SolidEntity(Handle Handle, string Layer, CadColor Color, string Linetype, IReadOnlyList<Point2> Vertices)
+    : Entity(Handle, Layer, Color, Linetype)
+{
+    public override EntityKind Kind => EntityKind.Solid;
+
+    /// <summary>채움 윤곽(DXF 순서 1→2→4→3, 3점이면 1→2→3).</summary>
+    public IReadOnlyList<Point2> Outline => Vertices.Count >= 4 ? [Vertices[0], Vertices[1], Vertices[3], Vertices[2]] : Vertices;
+
+    public override Entity Translate(Vector2 delta) => this with { Vertices = Vertices.Select(p => p + delta).ToArray() };
+
+    public override Entity Rotate(Point2 pivot, double cos, double sin) =>
+        this with { Vertices = Vertices.Select(p => RotationMath.RotatePoint(p, pivot, cos, sin)).ToArray() };
 }
 
 /// <summary>표시·편집하지 않는 객체(3D·래스터·OLE·프록시 등). 개수 집계·손실 경고용.</summary>
