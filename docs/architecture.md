@@ -314,6 +314,8 @@ Entity (불변 레코드, 공통): Handle, Layer, Color, Linetype, EntityKind Ki
   MTextEntity       RawText(서식 코드 포함), Insert, Height, RefWidth, Rotation, Attachment, Style
   InsertEntity      BlockName, Insert, Scale(x,y), Rotation, Attributes[(Tag, Value, TextEntity 형상)]
   HatchEntity       PatternName, IsSolid, BoundaryLoops[폴리선 근사 경로]
+  PointEntity       Position                                      // F-46, 5.16
+  SolidEntity       Vertices[3|4](DXF 저장 순서, Outline = 1-2-4-3)  // F-46, 5.16
   DimensionEntity   DimKind, DefinitionPoints, Measurement, TextOverride?, BlockName(익명 *D), BlockOffset, BlockRotation(누적 회전, 기본 0, 5.4.1)
   UnsupportedEntity SourceTypeName, Bounds?            // 표시·편집 안 함, 개수 집계·손실 경고용
 ```
@@ -999,6 +1001,16 @@ Placing: 안내줄 "심볼 삽입 위치를 지정하세요", 커서에 미리�
 | 성능 | 연속 배치 INSERT는 O(1)+`SceneIndex` 갱신, 정의 1개라 파일 크기는 INSERT 수에 비례(AC-299). 측정은 M-5 방법 |
 | 보안 | 라이브러리·이름은 외부 입력: 이름 규칙 검증, 크기·개수·유한 숫자 한도, JSON 파싱 오류는 `Corrupt`로만 처리(예외가 앱을 중단하지 않음), 로그에 이름·좌표 없음 |
 
+### 5.15 앱 자체 파일 열기·저장 창 (F-45, AC-325~AC-341, 2026-12-23 추가, auto dev, 재승인 대상)
+
+- **배경·결정**: 개인 Windows PC에서 기본 선택창(StorageProvider)이 뜬 뒤 마우스가 먹지 않고 약 5초 후 앱이 종료됐다. 선택창 호출 자체를 없앤다. 대체(폴백) 경로는 두지 않는다. `IFileDialogService`(열기·다른 이름으로 저장·CSV 저장 3개 메서드)는 그대로 두고 구현만 `Views/InAppFileDialogService`로 교체했다(`AvaloniaFileDialogService` 삭제, `AppComposition`에서 연결). 호출부 4곳(주 창 열기, 비교 설정 A·B, 다른 이름으로 저장, CSV 내보내기)은 변경 없음. 끌어다 놓기·최근 파일은 이 창을 거치지 않는다.
+- **구조**: Core `Files/FileBrowsing.cs`(`FolderReader` 비동기 폴더 읽기·드라이브 목록, `EntryComparer` 폴더 먼저·자연 정렬, `PathInput` 경로 해석(따옴표·공백 정리, `..` 정규화, UNC 허용), `SaveFileName` 이름 검사·확장자 부여). Desktop `FileDialogViewModel`(상태·명령), `FileDialogWindow`(S-15, 모달), `LastFolderStore`.
+- **폴더 읽기(AC-335·AC-336)**: `Task.Run`으로 UI 스레드 밖에서 읽고 취소 토큰·10초 제한(`FolderReader.DefaultTimeout`)을 건다. 응답 없는 UNC는 읽기 작업을 버려 두고 `TimedOut`을 돌려준다. 새 이동이 시작되면 이전 읽기를 취소하고 낡은 결과는 버린다(세대 번호). 숨김·시스템 항목은 건너뛰고, 항목 단위 읽기 오류는 그 항목만 건너뛴다. 이름·수정 일시·크기만 읽는다. 목록은 `ListBox` 가상화(한 번에 교체한 리스트).
+- **마지막 폴더(AC-331)**: `%APPDATA%\IdpDrawingTool\lastfolder.json`에 폴더 경로 하나만 저장. `[가정]` settings.json에 넣지 않은 이유: 주 창이 종료 때 자기 복사본으로 settings.json 전체를 다시 저장하므로 중간에 쓴 값이 덮어써진다. 시작 폴더 순서는 호출자가 준 폴더(다른 이름으로 저장 시 원본 폴더) → 마지막 폴더 → 문서 폴더 → 드라이브 목록이며, 후보 실패는 오류로 보이지 않는다.
+- **소유 창**: 비교 설정 같은 모달 위에서도 열려야 하므로 `IClassicDesktopStyleApplicationLifetime.Windows`에서 보이는 가장 위의 창(진행 창 제외)을 소유 창으로 쓰고, 없으면 주 창.
+- **보안·로그**: 경로는 로그에 남기지 않는다(새 로그 호출 없음). 덮어쓰기 확인·.bak은 기존 저장 흐름이 그대로 맡는다(이 창은 경로만 반환). 네트워크 이웃 검색은 없고 UNC는 입력으로만.
+- **시험**: Core `FileBrowsingTests`(임시 폴더, 5000개 읽기·취소·정렬·경로·확장자), Desktop `FileDialogTests`(ViewModel·Headless 창·키 입력). 기존 `FakeFileDialog`는 유지. Windows 실기기 확인은 handoff 8절 항목(AC-338).
+
 ## 6. 인증·권한
 - 앱 자체 로그인·권한 없음(요구 3절). 파일 접근은 Windows 계정의 파일 시스템 권한을 따른다. 쓰기 권한이 없으면 `SaveTargetReadOnly`로 알리고 다른 이름으로 저장을 권한다.
 - 토큰·비밀값 없음. 클라이언트가 하나뿐이고 서버가 없어 API 버전 호환·강제 업데이트 정책은 해당 없음.
@@ -1227,3 +1239,13 @@ scripts/                         # devops: .sh/.ps1 쌍
 | 2026-12-13 | **문자 추가(F-31) 설계 추가(auto dev, 재승인 대상, 상태는 `자동 진행(auto dev)` 유지).** (1) 5.11 신설: `AddTextCommand` 시그니처·검증 순서, `TextInputRules`(정제·256자·높이·각도 정규화)·`TextEntityFactory`, `ErrorCode` 4개(`TextEmpty`·`TextTooLong`·`InvalidHeight`·`TextStyleNotFound`), 문자 스타일 조회·현재 스타일·기본 선택·글꼴 종류·한글 미지원 안내, Dwg 쓰기(변경 거의 없음, 스타일 없음 방어), `AddTextTool` 상태 기계와 미리보기, 구현 단위 ①~③, 위험. (2) 5.1 `DrawingModel.CurrentTextStyleName`, 5.4 명령 목록, 5.2 오류 코드, 4절 추적표(F-31 AC-199~AC-232 연결, 빠진 요구 없음), 13절 시험, 14절 위험, 16절 제외 범위. (3) 스파이크 SP-13 직접 실행: 통과(66/66), 결과 `docs/spikes/results-sp13.md` | 사람 요청 F-31 되살림, requirements 2026-12-13 문자 추가 | ui-guide(막대 16번째 단추·입력 창·미리보기·문구·단축키 T·AutomationId), test-plan(AC-199~AC-232), requirements(`%%d` 표시 차이 확인), frontend-dev, devops(README·CHANGELOG·handoff 확인 항목 H5-1~H5-3), spike-plan(SP-13 추가). db-design 해당 없음 |
 | 2026-12-14 | **손 도구(F-42) 설계 추가(5.13, auto dev, 재승인 대상, 상태는 `자동 진행(auto dev)` 유지).** 켜짐 상태의 위치(화면 상태만, 저장 안 함), 입력 경로 분기(선택·창 선택·F-41 건너뜀), 끄기 규칙, Avalonia 기본 커서 대체 `[가정]` | 사람 요청(손 도구) | requirements F-42·AC-257~282, ui-guide(막대 16단추·S-6 보기 메뉴·H·문구), test-plan 1.10절, handoff 8.7절, user-guide, CHANGELOG 0.5.0, devops(README·PR 본문) |
 | 2026-12-14 | **심볼(F-43·F-44) 설계 추가(5.14, auto dev, 재승인 대상, 상태 `자동 진행(auto dev)` 유지).** 내장 심볼 데이터 구조·`AddSymbolCommand`·`EditInsertCommand`·블록 정의 생성 반영, 사용자 심볼 라이브러리(`symbols.json`, 원자적 쓰기·잠금·버전), 선택에서 만들기·새로 그려서 만들기(메모리 작업 도면), `SymbolTool` 상태 기계, 구현 단위 ①②. 스파이크 SP-14 통과 | 사람 요청(심볼 기능) | requirements(5.14.9 확인 3건), ui-guide, test-plan, devops, spikes/spike-plan.md |
+
+### 5.16 POINT·SOLID 지원 (F-46, AC-342~AC-366, 2026-12-23 추가, auto dev)
+- **모델**: `PointEntity(Position)`, `SolidEntity(Vertices)`(3점이면 삼각형, `Outline`은 DXF 순서 1-2-4-3). `EntityKind.Point/Solid` 추가(지원 객체 14종). `DrawingModel.PointStyle(Mode, Size)`에 헤더 PDMODE·PDSIZE를 담는다(읽기 실패·알 수 없는 값 = 십자 `Fallback(2, 0)` `[가정]`, AC-343 우선).
+- **읽기**: `ModelMapper.MapEntity`가 `Cad.Point`·`Cad.Solid`를 변환한다(`Cad.Arc`·`Circle` 등과 같은 자리, `UnsupportedEntity` 앞). 좌표가 NaN·무한대·|값|>1e15이면 `UnsupportedEntity("POINT"/"SOLID")`로 두어 기존 "표시하지 못한 객체" 집계에 들어간다(AC-359). **TRACE**: ACadSharp 3.8.67에는 TRACE 형식이 없고 DXF의 TRACE는 `Cad.Solid`로 읽혀 SOLID와 같이 지원된다(시험 `AC345`). DWG의 TRACE는 시험 도면을 만들 수 없어 미확인(handoff 확인 항목).
+- **쓰기**: `EntityWriter`가 새로 만들기(`CreateNew`)·기존 맞추기(`UpdateCore`)에 두 종류를 추가한다. 복사는 기존 `TryClone` 경로(원본 `Clone()`)로 두께·법선·XDATA가 보존된다. 3점 솔리드는 4번째 점 = 3번째 점으로 쓴다. Z와 두께·법선은 건드리지 않는다. 헤더 PDMODE·PDSIZE는 읽기만 하고 저장 때 손대지 않는다(AC-360).
+- **선택·스냅**: `EntityShapes`가 점을 길이 0 선분(`SegPrim`), 솔리드를 `FillPrim`(윤곽 1-2-4-3)으로 푼다. 스냅은 새 종류 없이 `Endpoint` 하나로 점의 위치·솔리드의 중복 제외 꼭짓점을 낸다. 면적 측정은 지원하지 않는다(AC-363).
+- **비교**: `EntityComparer`가 점 위치·솔리드 꼭짓점을 허용 오차로 비교하고(`Geometry` 변경, 같은 이동량이면 `Delta`), 종류 이름은 사전 키 `label.entityKind.*`·`entity.kind.*`(점·솔리드 / Point·Solid)와 `KoreanDiffTextFormatter`다.
+- **표시(Desktop)**: `OpKind.Point`(점 위치 한 개)를 `DisplayPainter`가 화면 크기 표식으로 그린다. 세계 변환 위에서 헤어라인으로 그리되 반크기를 `픽셀/ppu`로 환산한다: PDSIZE>0 = 한 변이 도면 단위(반크기 `Size·ppu/2`), 0 = 반폭 6픽셀, <0 = 화면 높이 %(최소 3픽셀), 최대 반크기 100픽셀(AC-366), 반크기 0.5픽셀 미만이면 1픽셀 점. PDMODE 0=작은 점, 1=없음, 2=십자, 3=X, 4=위쪽 세로선, +32 원, +64 사각형. 표식은 회전하지 않는다. 점 항목(`DisplayItem.Marker`)은 LOD 컬링에서 크기 0이어도 거르지 않고, 화면 가장자리 컬링은 표식 반폭만큼 넓혀 판정한다. 솔리드는 `Fill` 연산(윤곽선 없음), 넓이 0이면 선, 한 점이면 `Dot` 연산. 선택 강조는 점 위치 둘레 10픽셀 상자(PDMODE 1 포함).
+- **성능**: 시험 `AC357`이 점 5만+솔리드 2만을 0.1배율로 다시 그리는 시간을 느슨한 한도(500ms)로 회귀 감시한다. 기준 PC 100ms 측정은 사람 몫(test-plan M-5).
+- **비정상 좌표**(r1 N4, 의도): 표시하지 못한 점·솔리드는 `UnsupportedEntity`로 남아 AC-81 경고 건수에 포함되고, 저장 때 원본은 그대로 둔다. **점 선택**(r1 R3): 위치에서 5px 허용 거리, 표식 크기와 무관.

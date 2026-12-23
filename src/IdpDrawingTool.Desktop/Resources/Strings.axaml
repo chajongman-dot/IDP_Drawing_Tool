@@ -164,6 +164,8 @@
   <x:String x:Key="label.entityKind.Insert">블록 참조</x:String>
   <x:String x:Key="label.entityKind.Hatch">해치</x:String>
   <x:String x:Key="label.entityKind.Dimension">치수</x:String>
+  <x:String x:Key="label.entityKind.Point">점</x:String>
+  <x:String x:Key="label.entityKind.Solid">솔리드</x:String>
   <x:String x:Key="label.entityKind.Unsupported">기타</x:String>
   <x:String x:Key="label.font.mapped">✓ 매핑됨</x:String>
   <x:String x:Key="label.font.default">⚠ 기본 대체</x:String>
@@ -218,6 +220,8 @@
   <x:String x:Key="prop.text">내용</x:String>
   <x:String x:Key="prop.height">높이</x:String>
   <x:String x:Key="prop.insert">삽입점</x:String>
+  <x:String x:Key="prop.position">위치</x:String>
+  <x:String x:Key="prop.vertex">꼭짓점</x:String>
   <x:String x:Key="prop.rotation">회전</x:String>
   <x:String x:Key="prop.blockName">블록 이름</x:String>
   <x:String x:Key="prop.scale">축척</x:String>
@@ -680,6 +684,8 @@
   <x:String x:Key="entity.kind.Insert">블록 참조</x:String>
   <x:String x:Key="entity.kind.Hatch">해치</x:String>
   <x:String x:Key="entity.kind.Dimension">치수</x:String>
+  <x:String x:Key="entity.kind.Point">점</x:String>
+  <x:String x:Key="entity.kind.Solid">솔리드</x:String>
   <x:String x:Key="entity.kind.Unsupported">기타</x:String>
   <x:String x:Key="diff.summary.more">{first} 외 {k}개</x:String>
   <x:String x:Key="diff.summary.move">위치 이동 (ΔX {dx}, ΔY {dy})</x:String>
@@ -848,4 +854,20 @@
   <x:String x:Key="layerFilter.status.kept">레이어 {n}개만 남김</x:String>
   <x:String x:Key="layerFilter.status.skipped">(도면에서 꺼짐·동결인 {n}개는 켜지 않음)</x:String>
   <x:String x:Key="layerFilter.status.noneAvailable">켤 수 있는 레이어가 없습니다</x:String>
+  <x:String x:Key="s15.title.open">도면 열기</x:String>
+  <x:String x:Key="s15.up">상위 폴더</x:String>
+  <x:String x:Key="s15.up.name">상위 폴더로 이동</x:String>
+  <x:String x:Key="s15.path.hint">폴더 또는 파일 경로를 붙여넣고 Enter</x:String>
+  <x:String x:Key="s15.path.name">현재 경로</x:String>
+  <x:String x:Key="s15.drives.name">드라이브 목록</x:String>
+  <x:String x:Key="s15.list.name">폴더와 파일 목록</x:String>
+  <x:String x:Key="s15.loading">불러오는 중…</x:String>
+  <x:String x:Key="s15.fileName">파일 이름</x:String>
+  <x:String x:Key="s15.err.cannotOpen">이 폴더를 열 수 없습니다.</x:String>
+  <x:String x:Key="s15.err.reason.denied">(권한이 없습니다)</x:String>
+  <x:String x:Key="s15.err.reason.notFound">(없는 경로이거나 연결할 수 없습니다)</x:String>
+  <x:String x:Key="s15.err.reason.timeout">(시간 초과: 경로에 접근할 수 없습니다)</x:String>
+  <x:String x:Key="s15.err.badPath">존재하지 않거나 열 수 없는 경로입니다. 폴더 또는 도면 파일 경로를 입력하세요.</x:String>
+  <x:String x:Key="s15.err.nameEmpty">파일 이름을 입력하세요.</x:String>
+  <x:String x:Key="s15.err.nameInvalid">파일 이름에 쓸 수 없는 문자가 있습니다. (\ / : * ? " &lt; &gt; |)</x:String>
 </ResourceDictionary>

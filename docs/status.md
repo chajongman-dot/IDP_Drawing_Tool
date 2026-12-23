@@ -5,7 +5,9 @@
 > **현재 작업(2026-12-13 인계용 요약, 세션 재시작 시 여기서 이어간다)**
 > - 브랜치 쌓임: `main` → `feature/requirements`(PR #1 열림, 머지 전) → `feature/edit-toolbar`(원격 있음, PR 없음) → `feature/more-edit-tools`(원격 push 완료, v0.2.0, PR 없음, 본문 초안 `docs/reviews/pr-body-feature-more-edit-tools.md`) → **`feature/i18n-language`(현재, v0.3.0, 로컬만, push 대기)**.
 > - **(0.7.0, 현재 브랜치 `feature/layer-filter`) F-47 레이어 패널 필터(AC-367~389, US-46, Q-38)**: 이름 검색·모두 켜기/끄기·고른 레이어만 남기기(화면 표시만, 저장·실행 취소 안 함). 구현·QA·리뷰 r1(차단 0·권장 2 반영) 완료, 마무리(devops 2차) 문서 반영 완료. 자동 시험 1343개 통과(Core 559, Dwg 161, Desktop 623), 빌드 경고 0. 취약점 점검은 건너뜀(미확인). 사람 확인은 `docs/handoff.md` 8.11절(106~112). 커밋·push·PR은 팀장·사람 지시 대기. PR 본문 초안 `docs/reviews/pr-body-feature-layer-filter.md`. 번호·VERSION·CHANGELOG는 feature/point-solid(F-46 등) PR과 충돌 가능, 병합 순서는 사람이 정한다.
-> - **(0.6.0, 현재 브랜치 `feature/symbols`) F-43 내장 심볼 삽입·수정(AC-283~308, US-42, Q-35)과 F-44 사용자 심볼 만들기·내 라이브러리·관리(AC-309~324, US-43)**: 구현(단위 ①②)·QA·리뷰 r1(차단 0·권장 5 반영)·r2(차단 0·권장 2 반영) 완료, 마무리(devops 2차) 문서 반영 완료. 자동 시험 1311개 통과(Core 553, Dwg 161, Desktop 597), 빌드 경고 0. 린트 서식 검사 통과, 취약점 점검은 이 환경에서 NuGet 감사 응답 500으로 실패(환경 문제, 재실행 필요. `SKIP_VULN_CHECK=1`은 통과). 사람 확인은 `docs/handoff.md` 8.8절(72~). 커밋·push·PR은 아직 하지 않았다(사람 지시 대기). PR 본문 초안 `docs/reviews/pr-body-feature-symbols.md`. 기준 브랜치는 PR 생성 시 확정.
+> - **(0.6.2, 현재 브랜치 `feature/point-solid`) F-46 POINT·SOLID 지원(AC-342~366, AC-347a·AC-354a, US-45, Q-37)**: 실제 DWG에서 점·솔리드가 보이지 않던 문제 해결, 지원 객체 12종→14종. 구현(Core·Dwg 3753c60, Desktop 7e3376a)·리뷰 r1(차단 0, 권장 4 반영 b1a3883)·마무리(devops 2차) 문서 반영 완료. 자동 시험 1391개 통과(Core 599, Dwg 170, Desktop 622, 팀장 직접 확인), 린트 OK, 경고 0. push·PR은 아직 하지 않았다. 선행 브랜치 `feature/in-app-file-dialog`가 머지된 뒤 `main` 기준 PR. 사람 확인은 `docs/handoff.md` 8.10절(97~104번)
+> - **(0.6.1, `feature/in-app-file-dialog`) F-45 앱 자체 파일 열기·저장 창(S-15, AC-325~341, US-44, Q-36)**: Windows 기본 선택창이 개인 PC에서 마우스 무응답·5초 후 종료되어 앱 안의 창으로 대체(원인 미규명, 우회). 구현·리뷰 r1(차단 1 해결, b5f50a3)·r2(차단 0) 완료, 마무리(devops 2차) 문서 반영 완료. 자동 시험 1362개 통과(리뷰 r2 시점 팀장 보고: Core 586, Dwg 161, Desktop 615). 커밋·push·PR은 아직 하지 않았다(사람 지시 대기). 사람 확인은 `docs/handoff.md` 8.9절(85~96번, AC-338 개인 PC 10회 연속이 먼저). PR 본문 초안 `docs/reviews/pr-body-feature-in-app-file-dialog.md`, 기준 브랜치 `main`.
+> - **(0.6.0, `feature/symbols`) F-43 내장 심볼 삽입·수정(AC-283~308, US-42, Q-35)과 F-44 사용자 심볼 만들기·내 라이브러리·관리(AC-309~324, US-43)**: 구현(단위 ①②)·QA·리뷰 r1(차단 0·권장 5 반영)·r2(차단 0·권장 2 반영) 완료, 마무리(devops 2차) 문서 반영 완료. 자동 시험 1311개 통과(Core 553, Dwg 161, Desktop 597), 빌드 경고 0. 린트 서식 검사 통과, 취약점 점검은 이 환경에서 NuGet 감사 응답 500으로 실패(환경 문제, 재실행 필요. `SKIP_VULN_CHECK=1`은 통과). 사람 확인은 `docs/handoff.md` 8.8절(72~). 커밋·push·PR은 아직 하지 않았다(사람 지시 대기). PR 본문 초안 `docs/reviews/pr-body-feature-symbols.md`. 기준 브랜치는 PR 생성 시 확정.
 > - **(0.5.0, `feature/hand-pan`) F-42 손 도구(AC-257~282, US-41, Q-34)**: 구현·QA·리뷰 r1(차단 0·권장 3 반영·참고 4) 완료, 마무리(devops 2차) 문서 반영 완료. 자동 시험 1127개 통과(Core 461, Dwg 148, Desktop 518), 린트·빌드 경고 0. 사람 확인은 `docs/handoff.md` 8.7절(66~71번). 커밋·push·PR은 아직 하지 않았다(사람 지시 대기). PR 본문 초안 `docs/reviews/pr-body-feature-hand-pan.md`.
 > - **(0.4.0, `feature/add-text`) F-41 끌어서 이동(AC-243~256, US-40, Q-33)**: 구현·QA·리뷰 r3(차단 0·권장 4 반영·참고 2 반영, 참고 1·4 보류) 완료. 마무리(devops 2차) 문서 반영 완료, 자동 시험 1109개 통과(Core 461, Dwg 148, Desktop 500). 사람 확인은 `docs/handoff.md` 8.6절 61~65번. 커밋·push·PR은 아직 하지 않았다.
 > - **(0.4.0, 현재 브랜치 `feature/add-text`) F-31 문자 추가·수정**: 문자 내용 수정(F-30)을 F-31 수정 모드로 통합(S-10·'문자 수정' 단추 제거, 막대 15단추). 구현·QA·리뷰 r1(차단 0·권장 3 반영)·r2(차단 0·권장 2 반영) 완료, 자동 시험 1087개 통과(Core 461 + Dwg 148 + Desktop 478), 린트·빌드 경고 0. 마무리 문서(버전 0.4.0, CHANGELOG, README, user-guide, handoff 8.6절, PR 본문) 통합 반영 완료. PR 본문 초안 `docs/reviews/pr-body-feature-add-text.md`(기준 브랜치 `feature/i18n-language`). 사람 확인은 `docs/handoff.md` 8.6절. 커밋·push·PR은 아직 하지 않았다(사람 지시 대기).
@@ -26,6 +28,24 @@
 | 리뷰 | 완료: r1 차단 1(B1 저장이 백그라운드 스레드에서 Core 상태 변경) → 수정 → r2 차단 0 (`docs/reviews/feature-requirements-r1.md`, `-r2.md`) |
 | 마무리 (devops 2차) | 완료 (README, handoff, CHANGELOG, THIRD-PARTY-NOTICES, PR 본문 초안, 버전 0.1.0 유지) |
 | PR / 승인 ② | PR 대기 (본문 초안 `docs/reviews/pr-body-feature-requirements.md`). 머지·승인은 사람. 사람 확인 항목은 `docs/handoff.md` 8절 |
+
+### POINT·SOLID 브랜치 `feature/point-solid` (버전 0.6.2)
+| 항목 | 상태 |
+|---|---|
+| 요구·설계 | F-46 pm 요구(AC-342~366, AC-347a·AC-354a 보완, Q-37 가정), 설계 architecture 5.16. 팀장이 architect·ui-designer·qa 계획 단계를 생략하고 frontend-dev가 구현(auto dev) |
+| 구현 | Core·Dwg 3753c60(모델·읽기·저장·선택·스냅·비교, 미지원 집계 제외), Desktop 7e3376a(점 표식 PDMODE·PDSIZE, 솔리드 채움, 속성 창, ko/en 문구), 리뷰 r1 반영 b1a3883(PDMODE 100 인식, AC 시험 보강, AC-347a·354a 문서 보완, Q-37 정정) |
+| 리뷰 | r1 차단 0, 권장 4 모두 반영(재리뷰 생략: 변경 작고 차단 없음). 파일 `docs/reviews/feature-point-solid-r1.md`. 참고 N1·N2는 8.10절 104번 |
+| 검증 | 자동 시험 1391개 통과(Core 599, Dwg 170, Desktop 622), 린트 OK, 빌드 경고 0. 환경은 Mac뿐 |
+| 마무리 (devops 2차) | 완료: 버전 0.6.2(`scripts/bump-version.sh 0.6.2`), CHANGELOG `[0.6.2]`, handoff 8.10절, test-plan 1.13절, README, user-guide, PROJECT.md 2절, PR 본문 초안 `docs/reviews/pr-body-feature-point-solid.md`(기준 `main`, 선행 PR 머지 후) |
+| 남은 일 | 커밋·push·PR(사람 지시, 선행 `feature/in-app-file-dialog` 머지 뒤 `main` 기준), ZWCAD 2024 열림(AC-355), DWG TRACE(AC-345), 기준 PC 성능과 메모리(AC-357), PDMODE 육안, 점 선택 5px 불편 여부(AC-347a), 스크린샷. 목록은 `docs/handoff.md` 8.10절 |
+
+### 앱 자체 파일 창 브랜치 `feature/in-app-file-dialog` (버전 0.6.1)
+| 항목 | 상태 |
+|---|---|
+| 요구·구현 | F-45 pm 요구(AC-325~341, Q-36 가정), 구현 frontend-dev(Core `FileBrowsing`, Desktop S-15 `FileDialogWindow`·`FileDialogViewModel`·`InAppFileDialogService`, `lastfolder.json`). 설계 architecture 5.15, ui-guide S-15(auto dev, 팀장이 architect·ui-designer·qa 계획을 생략) |
+| 리뷰 | r1 차단 1(경로 존재 확인이 UI 스레드) → b5f50a3에서 해결, r2 차단 0. 파일 `docs/reviews/feature-in-app-file-dialog-r1.md`·`-r2.md` |
+| 마무리 (devops 2차) | 완료: 버전 0.6.1(`scripts/bump-version.sh 0.6.1`), CHANGELOG `[0.6.1]`, README, user-guide, PROJECT.md 2절, handoff 8.9절, test-plan 1.12절, PR 본문 초안 `docs/reviews/pr-body-feature-in-app-file-dialog.md` |
+| 남은 일 | 커밋·push·PR(사람 지시, 기준 `main`), AC-338 개인 PC 10회, UNC 10초 안내, 빈 드라이브·숨김 폴더, S-15 스크린샷, Tab 순서, 원인 재규명 필요 여부(`docs/handoff.md` 8.9절) |
 
 ### 심볼 브랜치 `feature/symbols` (버전 0.6.0)
 | 항목 | 상태 |
@@ -101,6 +121,8 @@
 - 마무리(devops 2차, 2026-12-13): 버전 0.1.0 유지(릴리스·태그는 사람 승인 후), 배포 zip에 THIRD-PARTY-NOTICES.md 복사 추가(`publish.*`), `.ps1`·GitHub Actions·Jenkins는 미실행 / 2026-12-13
 
 ## 남은 일
+0f. (0.6.2) POINT·SOLID(F-46): 커밋·push 후 PR(사람 지시, 선행 `feature/in-app-file-dialog` 머지 뒤 `main` 기준), 사람 확인 97~104번(`docs/handoff.md` 8.10절), 머지 후 태그 `v0.6.2`은 사람 지시로만
+0e. (0.6.1) 앱 자체 파일 창(F-45): 커밋·push 후 PR(사람 지시, 기준 `main`), AC-338 개인 Windows PC 10회 연속 조작, UNC 10초 안내, 빈 이동식 드라이브, 숨김 폴더, S-15 스크린샷, Tab 순서, 리뷰 r2 권장 4건(`docs/handoff.md` 8.9절). 머지 후 태그 `v0.6.1`은 사람 지시로만
 0d. (0.6.0) 심볼: 커밋·push 후 PR(사람 지시, 기준 브랜치 확정), ZWCAD H14-1(블록 정의·INSERT·BYBLOCK 색)·H14-2(한글·공백 블록 이름), 새로 그려서 만들기·관리 창 스크린샷, 기준점 클릭 방식 필요 여부, 라이브러리 손상·동시 실행(`docs/handoff.md` 8.8절), 머지 후 태그 `v0.6.0`은 사람 지시로만
 0c. (0.5.0) 손 도구: 커밋·push 후 PR(사람 지시, 기준 `feature/more-edit-tools`, 앞 브랜치 머지 순서 확인), 사람 확인 Q-34·커서 모양·S-6 단추 필요 여부·재시작 시 꺼짐(`docs/handoff.md` 8.7절), 머지 후 태그 `v0.5.0`은 사람 지시로만
 0b. (0.4.0) 문자 추가·끌어서 이동: 커밋·push 후 PR(사람 지시, 기준 `feature/i18n-language`), ZWCAD 표시 H5-1~3·Windows 창·영어 번역·AC-227 성능, 끌기 화면·성능·Q-33(`docs/handoff.md` 8.6절), 머지 후 태그 `v0.4.0`은 사람 지시로만

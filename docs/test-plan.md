@@ -864,7 +864,68 @@ ui-guide 12절 기존 ID에 더해 아래가 필요하다(없으면 시각 트�
 | 단위 ② 만들기 창·S-14 관리·새로 그려서 만들기·접근성·문구 | 같은 파일 `UserSymbolUiTests` | AC-309~319·322·323 |
 | 사람 확인 | ZWCAD에서 저장한 DWG 열기(H14-1·H14-2) | 미실행 |
 
-### 1.12 레이어 필터 시험 추적 (F-47, AC-367~AC-389, 23개, auto dev, 2026-12-24)
+### 1.12 앱 자체 파일 창 시험 추적 (F-45, S-15, AC-325~AC-341, 0.6.1, auto dev, 2026-12-23)
+AC 17개 각각의 자동 시험 이름을 적었다. 시험 본문은 코드가 원본이다. 파일은 Core `tests/IdpDrawingTool.Core.Tests/FileBrowsingTests.cs`, Desktop `tests/IdpDrawingTool.Desktop.Tests/FileDialogTests.cs`이고, 이름 앞에 `S15_`가 붙은 시험도 있다. 시험 Trait `AC`/`AC2`는 한 시험에 두 AC가 붙을 수 있다(예: AC-325 시험에 AC-337 표기).
+
+| AC | 자동 시험 (Core 또는 Desktop, 이름 일부) | 상태 |
+|---|---|---|
+| 325 열기 모드 기본·창 구성·기본 선택창 미호출 | Desktop `AC325_Window_OpenModeHasControls_FocusOnList_EnterOpens_EscCancels` | 자동 |
+| 326 목록 정렬·확장자 필터·숨김 제외 | Core `AC326_Initialize_ListsFoldersAndDwgOnly`, `AC326_ReadAsync_HidesHiddenFolders`, `AC326_ReadAsync_ShowsFoldersFirstThenDwgOnly_CaseInsensitive_NaturalOrder` | 자동 (숨김 폴더 표시 여부는 8.9 #88) |
+| 327 탐색·상위·드라이브 목록 | Core `AC327_ActivateFolder_EntersAndUpReturns_RootShowsDrives`, Desktop `AC327_Window_BackspaceGoesUp_AndDriveSelectionNavigates` | 자동 |
+| 328 경로 입력·따옴표·잘못된 경로 | Core `AC328_Resolve_ExistingDwgIsFile_OthersAreInvalid`, `AC328_Resolve_FolderAndQuotedPaths`, Desktop `AC328_GoPath_FolderMoves_FileOpens_BadPathKeepsFolderAndShowsError` | 자동 |
+| 329 무응답 경로 비차단·시한 | Core `AC329_ReadAsync_TimesOut_WhenTimeoutIsZero`, `AC329_ResolveAsync_HangingProbe_ReturnsTimedOutWithoutWaiting`, `AC329_SplitNewFileAsync_ExistingParent_ReturnsParentAndName`, Desktop `AC329_GoPath_HangingPath_DoesNotBlockUi_ThenShowsTimeout` | 자동 (Windows 실제 UNC는 8.9 #86) |
+| 330 파일 선택·열기 단추 활성 | Desktop `AC330_Confirm_DisabledUntilFileSelected_ThenReturnsPath` | 자동 |
+| 331 마지막 폴더 기억·폴백 | Desktop `AC331_LastFolderStore_SavesOnlyFolderPath_AndSurvivesBrokenFile`, `AC331_LastFolderStore_WritesViaTempFile_NoLeftover`, `AC331_Initialize_FallsBackSilentlyToNextCandidateThenDrives`, `AC331_Initialize_UserNavigationDuringInit_IsNotOverwritten` | 자동 |
+| 332 저장 모드·CSV 목록 | Desktop `AC332_Save_ClickingListedFileFillsName_AndCsvListsOnlyCsv` | 자동 |
+| 333 확장자 자동·예약 이름 | Core `AC333_Check`·`AC333_Check_RejectsReservedNamesAndExtensionOnly`·`AC333_Check_AllowsNamesThatOnlyLookReserved`·`AC333_WithExtension`, Desktop `AC333_Save_AddsExtension_RejectsInvalidName` | 자동 |
+| 334 덮어쓰기 확인은 기존 저장 흐름 | 새 시험 이름 없음(기존 저장 흐름 시험 `SaveFlowTests`가 근거) | 간접. 사람 확인 권장 |
+| 335 접근 불가 폴더·안내 유지 | Core `AC335_ReadAsync_MissingFolder_ReturnsNotFound`, `AC335_ReadAsync_DeniedFolder_ReturnsDeniedWithoutCrash`, Desktop `AC335_Navigate_Missing_ShowsReasonAndKeepsPreviousFolder` | 자동 (빈 이동식 드라이브는 8.9 #87) |
+| 336 대량 목록·취소·이전 읽기 무효 | Core `AC336_ReadAsync_5000Files_FinishesQuickly_AndCancels`, `AC336_NewNavigationCancelsPreviousRead` | 자동 (성능 수치는 참고) |
+| 337 키보드·Tab 순서·접근성 | Desktop 시작 포커스 등 `FileDialogTests.cs`의 Trait `AC-337` 일부. **Tab 순서 시험 없음** | 부분 (8.9 #91) |
+| 338 마우스 회귀·개인 PC 10회 | 자동 시험 없음(수동) | 사람 확인 (8.9 #85) |
+| 339 화면 언어 전환·키 집합 | Desktop `AC339_LanguageSwitch_UpdatesOpenWindowTextsAndTitle`, `AC339_Strings_BothLanguagesHaveAllKeys_AndTitleFollowsMode` | 자동 |
+| 340 호출부·인터페이스 유지 | Desktop `AC340_AppComposition_UsesInAppDialog_NotStorageProvider` | 자동 |
+| 341 정규화·UNC | Core `AC341_Resolve_NormalizesDotDot`, `AC341_Resolve_UncPath_IsNormalized_ByInjectedProbe` | 자동 (Windows에서만 전체 실행, 8.9 #89) |
+
+- 리뷰 r2 시점 자동 시험 1362개 통과(Core 586, Dwg 161, Desktop 615).
+
+### 1.13 POINT·SOLID 시험 추적 (F-46, AC-342~AC-366, AC-347a·AC-354a 보완, 0.6.2, auto dev, 2026-12-23)
+AC 25개 각각의 자동 시험 이름을 적었다. 파일은 Core `tests/IdpDrawingTool.Core.Tests/PointSolidCoreTests.cs`, Dwg `tests/IdpDrawingTool.Dwg.Tests/PointSolidTests.cs`, Desktop `tests/IdpDrawingTool.Desktop.Tests/PointSolidTests.cs`이다. 이름 앞 `S4_`·`S0_`는 Desktop 시험 묶음 표시다. 시험 본문은 코드가 원본이다.
+
+| AC | 자동 시험 (이름 일부) | 상태 |
+|---|---|---|
+| 342 지원 객체 14종·미지원 집계 제외 | Dwg `AC342_point_and_solid_are_read_as_supported_not_counted_as_skipped` | 자동 |
+| 343 점 표식(PDMODE·PDSIZE, 알 수 없는 값 십자) | Core `AC343_point_style_unknown_values_fall_back_and_known_ones_are_kept`, Dwg `AC343_unknown_pdmode_falls_back_to_cross_marker`, Desktop `S4_AC343_point_markers_follow_pdmode_and_size_and_none_draws_nothing` | 자동 (모양 육안은 8.10 #100) |
+| 344 솔리드 채움(DXF 순서 1-2-4-3, 삼각형) | Core `AC344_solid_outline_follows_dxf_order_1_2_4_3_and_triangle_has_three_points`, Desktop `S4_AC344_solid_is_filled_in_dxf_order_without_butterfly_and_triangle_and_degenerates_are_visible` | 자동 |
+| 345 TRACE(DXF를 Solid로 읽음) | Dwg `AC345_dxf_trace_is_read_by_acadsharp_as_solid_and_supported` | 부분. DXF만 확인, 실제 DWG TRACE는 8.10 #98 |
+| 346 색·표시 상태(숨김·잠금) | Core `AC346_hidden_layers_are_not_snapped_and_locked_layer_is_visible_but_not_editable` | 자동 |
+| 347 선택(점 5px, 솔리드 면 안, 창·교차) | Core `AC347_pick_point_by_tolerance_and_solid_by_interior_butterfly_ordered_correctly`, `AC347_window_selects_fully_inside_and_crossing_picks_straddling` | 자동 |
+| 347a 점 선택은 위치 5px(보완) | 위 `AC347_pick_point_by_tolerance…`에 포함 | 자동. 큰 표식에서 불편 여부는 8.10 #101 |
+| 348 속성 창(종류·레이어·색·좌표) | Desktop `S4_AC348_property_panel_shows_kind_name_position_and_vertices_in_both_languages` | 자동 |
+| 349 스냅(노드·꼭짓점, 중복 제외) | Core `AC349_snap_to_point_position_and_solid_vertices_without_duplicates` | 자동 |
+| 350 삭제·실행 취소(같은 핸들) | Core `AC350_delete_then_undo_restores_same_handle_and_properties` | 자동 |
+| 351 이동·복사 저장·재열기 | Dwg `AC351_move_copy_rotate_delete_are_saved_and_reopen_identically` | 자동 |
+| 352 회전·이동(꼭짓점 순서 유지) | Core `AC352_translate_and_rotate_keep_vertex_order_and_count` | 자동 |
+| 353 편집 없이 저장(두께·헤더 보존) | Dwg `AC353_save_without_edit_keeps_point_solid_thickness_and_header_style` | 자동 |
+| 354 정보 보존·경고 없이 저장 | Dwg `AC354_drawing_with_only_point_and_solid_saves_without_loss_warning_and_keeps_unknown_properties` | 자동 |
+| 354a 비정상 좌표는 미지원 집계(AC-81 경고 포함) | Dwg `AC359_non_finite_point_and_solid_are_skipped_and_counted_as_not_displayed`(집계 확인) | 자동 (8.10 #102) |
+| 355 ZWCAD 2024 열림 | 자동 시험 없음 | **수동**(8.10 #97) |
+| 356 비교(변경·추가·삭제·이름 "점"·"솔리드") | Core `AC356_compare_point_and_solid_changed_added_deleted_same_and_names_in_korean` | 자동 |
+| 357 성능(점 5만·솔리드 2만) | Desktop `S4_AC357_fifty_thousand_points_and_twenty_thousand_solids_repaint_within_budget` | 자동 (기준 PC 수치는 8.10 #99) |
+| 358 읽기 전용에서 편집 거부 | Core `AC358_read_only_session_rejects_every_edit_on_point_and_solid` | 자동 |
+| 359 비정상 입력·겹친 점 다수 | Dwg `AC359_non_finite_point_and_solid_are_skipped_and_counted_as_not_displayed`, Desktop `S4_AC359_thousands_of_overlapping_points_build_and_draw_quickly` | 자동 |
+| 360 PDMODE 1(점 없음)도 선택·스냅·삭제 | Core `AC360_pdmode_none_point_is_still_pickable_snappable_and_deletable` | 자동 |
+| 361 문구 키 집합(한국어·English) | Desktop `S0_AC361_point_and_solid_strings_exist_in_both_languages_with_same_keys` | 자동 |
+| 362 블록 안 점·솔리드(INSERT 변환) | Core `AC362_point_and_solid_inside_block_follow_insert_transform_and_are_not_picked_individually` | 자동 |
+| 363 측정(꼭짓점 스냅, 면적은 점 입력) | Core `AC363_snap_to_solid_vertex_for_measurement_but_area_by_clicking_inside_is_not_supported` | 자동 |
+| 364 레이어·색 변경 저장·재열기 | Dwg `AC364_layer_and_color_change_on_point_and_solid_survive_save_and_reopen` | 자동 |
+| 365 점·솔리드 없는 도면 회귀 | Dwg `AC365_drawing_without_point_or_solid_is_unchanged` | 자동 |
+| 366 표식 크기 일관성(윤곽 1픽셀, 반크기 최대 100픽셀) | Desktop `S4_AC366_marker_half_size_is_capped_at_100_pixels_and_negative_size_is_screen_percent` | 자동 |
+
+- 자동 시험 25개 중 AC-355만 수동이다. 사람 확인은 `docs/handoff.md` 8.10절(97~104번)이 원본이다.
+- 리뷰 r1 권장 반영(AC 시험 보강 R2) 후 시점 자동 시험 1391개 통과(Core 599, Dwg 170, Desktop 622, 팀장 직접 확인).
+
+### 1.14 레이어 필터 시험 추적 (F-47, AC-367~AC-389, 23개, auto dev, 2026-12-24)
 | 범위 | 시험 파일 | 비고 |
 |---|---|---|
 | 일괄 켜기·끄기 한 번 알림·원래 꺼짐·동결 제외 (Core) | `tests/IdpDrawingTool.Core.Tests/LayerVisibilityBatchTests.cs` | AC-373·374·377·381(모델 불변) |
@@ -1236,12 +1297,15 @@ devops가 만든 `scripts/test.sh`·`test.ps1`(솔루션의 xUnit 프로젝트 �
 | 6 | CI Windows 러너에서 test.ps1 실행(WindowsOnly 포함) | - | CI |
 | 6-2 | 새 편집 도구 ZWCAD 2024 확인(체크 H4-1·H4-2·H4-4·H4-5·H4-6, 호·회전·색선종류·치수 색): 절차·기록표 `docs/spikes/human-check-sp7-sp10.md`. 시험 연결 N-M01~N-M06(1.7.6절). 원본 목록 `docs/handoff.md` 8절(H4 항목 추가 필요 `[요청]`) | N-M01~N-M06 | 회사 PC |
 | 6-3 | 화면 언어(F-40) Windows 확인 5항목(전환 p95·메모리·글리프·배율·팝업)과 영어 번역 훑기·첫 실행 OS 언어·엑셀 CSV. 시험 연결 L-M01~L-M08(1.8.4절). 원본 목록 `docs/handoff.md` 8절(devops가 갱신) | L-M01~L-M08 | Windows PC |
+| 6-4 | POINT·SOLID(F-46) ZWCAD 2024 열림·DWG TRACE·PDMODE 표식 육안·기준 PC 성능(점 5만·솔리드 2만). 원본 목록 `docs/handoff.md` 8.10절(97~104번) | AC-355, AC-345, AC-357 | 회사 PC |
 | 7 | auto-dev-log의 가정 ①~⑧과 비교 결정(색·선종류만 바뀐 객체를 변경으로 볼지 등) 검토 | - | 사람 |
 
 ## 11. 변경 이력
 | 날짜 | 변경 내용 | 사유 |
 |---|---|---|
-| 2026-12-24 | **레이어 필터 시험 추적 추가(1.12절, auto dev, devops 2차).** AC-367~389 23개를 `LayerFilterTests.cs`(Desktop Headless)와 `LayerVisibilityBatchTests.cs`(Core)에 매핑. 시험 코드 변경 없음 | devops 2차(F-47) |
+| 2026-12-23 | **POINT·SOLID 시험 추적 추가(1.13절, auto dev, devops 2차).** AC-342~366 25개를 Core·Dwg·Desktop `PointSolid*` 시험에 매핑. 수동 1개(AC-355), 부분 1개(AC-345 DXF만), 사람 확인 목록은 handoff 8.10절 97~104번. 시험 코드 변경 없음 | devops 2차(F-46) |
+| 2026-12-23 | **앱 자체 파일 창 시험 추적 추가(1.12절, auto dev, devops 2차).** AC-325~341 17개를 Core `FileBrowsingTests.cs`·Desktop `FileDialogTests.cs`에 매핑. 자동 시험 이름 있음 15개(AC-334 간접), 부분 1개(AC-337 Tab 순서 없음), 수동 1개(AC-338). 시험 코드 변경 없음 | devops 2차(F-45, 0.6.1) |
+| 2026-12-24 | **레이어 필터 시험 추적 추가(1.14절, auto dev, devops 2차).** AC-367~389 23개를 `LayerFilterTests.cs`(Desktop Headless)와 `LayerVisibilityBatchTests.cs`(Core)에 매핑. 시험 코드 변경 없음 | devops 2차(F-47) |
 | 2026-12-14 | **손 도구 시험 추적 추가(1.10절, auto dev, devops 2차).** AC-257~282 26개를 `HandToolTests.cs`(Headless 18개 메서드)에 매핑. 자동 태그 21개, 미시험 3개(268·279·280), 사람 확인 2개(262 커서·277 성능). 시험 코드 변경 없음 | devops 2차(F-42) |
 | 2026-12-13 | **끌어서 이동 시험 추적 추가(1.9절, 마무리 문서 동기화).** AC-243~256 14개를 `DragMoveTests.cs`(Headless 22개)에 매핑, 사람 확인 항목을 handoff 8.6절 61~65번으로 연결. 시험 코드 변경 없음 | devops 2차(F-41) |
 | 2026-12-13 | **화면 언어 선택 시험 계획 추가(auto dev, 계획만).** 1.8절 신설: AC-177~AC-198 22개 전부 매핑(자동 51개: 단위 23·Headless 28, 사람 확인 8개 L-M01~L-M08), 한국어 문구 단정 AC 48개 영향 목록과 한국어 고정 방침(1.8.5), 시험 데이터·`Harness` 언어 지정·스파이크 `SP-11` 코드 이식 방침(1.8.6), 구현 단위 ①②③ 배분(1.8.7), 테스트 ID 요청(1.8.8). 5절 회귀 행·0.1절·10.2절 요약 추가. AC-1~176 시험·결과 변경 없음 | 팀장 지시(auto dev), requirements F-40·Q-31, architecture 5.10, ui-guide 4.0.2·9.2·11.7·12 |
