@@ -10,7 +10,7 @@ using IdpDrawingTool.Desktop.Services;
 
 namespace IdpDrawingTool.Desktop.ViewModels;
 
-public enum EditTool { None, Move, Copy, Line, ChangeLayer, Rotate, Circle, Arc, Text, Symbol, Polyline }
+public enum EditTool { None, Move, Copy, Line, ChangeLayer, Rotate, Circle, Arc, Text, Symbol, Polyline, Rectangle }
 
 public enum EditStage
 {
@@ -43,6 +43,10 @@ public enum EditStage
     /// <summary>폴리선(F-48): 첫 점 → 다음 점(반복).</summary>
     PolylineFirst,
     PolylineNext,
+
+    /// <summary>사각형(F-49): 첫 모서리 → 반대쪽 모서리.</summary>
+    RectFirst,
+    RectSecond,
 }
 
 /// <summary>
@@ -106,7 +110,8 @@ public sealed partial class EditController : ViewModelBase
     public bool NeedsPoint => Stage is EditStage.BasePoint or EditStage.TargetPoint or EditStage.FirstPoint or EditStage.NextPoint
         or EditStage.RotateAngle or EditStage.RotateEnd or EditStage.CircleCenter or EditStage.CircleRadius
         or EditStage.ArcStart or EditStage.ArcMid or EditStage.ArcEnd or EditStage.TextPosition or EditStage.SymbolPosition
-        or EditStage.PolylineFirst or EditStage.PolylineNext;
+        or EditStage.PolylineFirst or EditStage.PolylineNext
+        or EditStage.RectFirst or EditStage.RectSecond;
 
     /// <summary>입력 창에 처음 보일 높이: 직전에 쓴 값(앱 실행 중에만, AC-207) 또는 2.5.</summary>
     public double LastTextHeight => _lastTextHeight;
@@ -282,6 +287,8 @@ public sealed partial class EditController : ViewModelBase
                 EditStage.RotateEnd => Strings.Get("prompt.rotateEnd"),
                 EditStage.PolylineFirst => Strings.Get("prompt.polylineFirst"),
                 EditStage.PolylineNext => Strings.Get(_points.Count switch { 1 => "prompt.polylineNext1", 2 => "prompt.polylineNext2", _ => "prompt.polylineNext" }),
+                EditStage.RectFirst => Strings.Get("prompt.rectFirst"),
+                EditStage.RectSecond => Strings.Get("prompt.rectSecond"),
                 EditStage.CircleCenter => Strings.Get("prompt.circleCenter"),
                 EditStage.CircleRadius => Strings.Get("prompt.circleRadius"),
                 EditStage.ArcStart => Strings.Get("prompt.arcStart"),
@@ -312,6 +319,7 @@ public sealed partial class EditController : ViewModelBase
         EditTool.Text => "tool.text",
         EditTool.Symbol => "tool.symbol",
         EditTool.Polyline => "tool.polyline",
+        EditTool.Rectangle => "tool.rectangle",
         _ => "tool.changeLayer",
     });
 
@@ -369,6 +377,10 @@ public sealed partial class EditController : ViewModelBase
                 break;
             case EditTool.Polyline:
                 StartPolyline();
+                break;
+            case EditTool.Rectangle:
+                Stage = EditStage.RectFirst;
+                WarnIfCurrentLayerHidden();
                 break;
             case EditTool.Circle:
                 Stage = EditStage.CircleCenter;
@@ -672,6 +684,13 @@ public sealed partial class EditController : ViewModelBase
             case EditStage.PolylineFirst:
             case EditStage.PolylineNext:
                 return AddPolylinePoint(p);
+            case EditStage.RectFirst:
+                _base = p;
+                _lastInput = p;
+                Stage = EditStage.RectSecond;
+                break;
+            case EditStage.RectSecond:
+                return FinishRectangle(p);
             default:
                 return false;
         }
@@ -712,7 +731,7 @@ public sealed partial class EditController : ViewModelBase
         var reference = Stage switch
         {
             EditStage.BasePoint => (Point2?)new Point2(0, 0),
-            EditStage.TargetPoint or EditStage.CircleRadius => _base,
+            EditStage.TargetPoint or EditStage.CircleRadius or EditStage.RectSecond => _base,
             EditStage.NextPoint => _last,
             EditStage.ArcMid => _arcStart,
             EditStage.ArcEnd => _arcMid,
@@ -905,7 +924,7 @@ public sealed partial class EditController : ViewModelBase
     /// <summary>회전·원·호 도중 저장이 시작되었거나 읽기 전용이면 입력을 받지 않고 명령을 끝낸다(AC-130·AC-138·AC-146).</summary>
     private bool BlockedWhileSaving()
     {
-        if (Tool is not (EditTool.Rotate or EditTool.Circle or EditTool.Arc or EditTool.Text or EditTool.Symbol or EditTool.Polyline) || _d.IsEditAllowed)
+        if (Tool is not (EditTool.Rotate or EditTool.Circle or EditTool.Arc or EditTool.Text or EditTool.Symbol or EditTool.Polyline or EditTool.Rectangle) || _d.IsEditAllowed)
         {
             return false;
         }

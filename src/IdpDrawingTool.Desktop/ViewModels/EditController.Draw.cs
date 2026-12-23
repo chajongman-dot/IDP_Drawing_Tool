@@ -5,7 +5,7 @@ using IdpDrawingTool.Desktop.Services;
 namespace IdpDrawingTool.Desktop.ViewModels;
 
 /// <summary>
-/// 그리기 확장(F-48, architecture 5.17.2): 폴리선. 찍은 점은 여기에만 있고 끝낼 때 명령 하나로 모델에 넣는다
+/// 그리기 확장(F-48·F-49, architecture 5.17.2): 폴리선·사각형. 찍은 점은 여기에만 있고 끝낼 때 명령 하나로 모델에 넣는다
 /// (진행 중 점은 도면·실행 취소 기록·저장 파일에 없다, AC-397·398·423).
 /// </summary>
 public sealed partial class EditController
@@ -19,11 +19,19 @@ public sealed partial class EditController
     /// <summary>스냅에 쓰는 진행 중 꼭짓점. 폴리선이 아니면 null.</summary>
     public IReadOnlyList<Point2>? PendingPath => HasPendingPoints ? _points : null;
 
-    /// <summary>미리보기 경로: 확정 꼭짓점 + 커서(AC-399). 그릴 구간이 없으면 null. 모델에는 넣지 않는다.</summary>
+    /// <summary>
+    /// 미리보기 경로. 폴리선 = 확정 꼭짓점 + 커서(AC-399), 사각형 = 커서를 반대 모서리로 한 닫힌 경로(AC-404).
+    /// 그릴 것이 없으면 null. 모델에는 넣지 않는다.
+    /// </summary>
     public IReadOnlyList<Point2>? PreviewPath
     {
         get
         {
+            if (Stage == EditStage.RectSecond)
+            {
+                return Cursor is { } corner && RectangleGeometry.FromCorners(_base!.Value, corner) is { } r ? [.. r, r[0]] : null;
+            }
+
             if (!HasPendingPoints)
             {
                 return null;
@@ -37,6 +45,29 @@ public sealed partial class EditController
     /// <summary>닫기로 생길 마지막 구간(마지막 확정점 → 첫 점). 점 3개 이상일 때만.</summary>
     public (Point2 From, Point2 To)? PreviewClosingSegment =>
         HasPendingPoints && _points.Count >= 3 ? (_points[^1], _points[0]) : null;
+
+    /// <summary>둘째 모서리를 받아 닫힌 LWPOLYLINE 하나를 만든다(AC-401). 만들 수 없으면 그 단계에 머문다(AC-403).</summary>
+    private bool FinishRectangle(Point2 corner)
+    {
+        if (RectangleGeometry.FromCorners(_base!.Value, corner) is not { } vertices)
+        {
+            return Fail("err.RectangleDegenerate");
+        }
+
+        var result = _d.Session.Stack.Execute(new AddPolylineCommand(_d.Session, vertices, closed: true));
+        if (!result.IsSuccess)
+        {
+            return Fail(DrawErrorKey(result.Error));
+        }
+
+        var hidden = IsCurrentLayerHidden();
+        Reset();
+        NotifyChanged();
+        _d.RequestStatus(hidden
+            ? LocalizedText.Of("status.drawnHidden", ("kind", LocalizedText.Of("tool.rectangle")))
+            : LocalizedText.Of("status.rectangleDrawn", ("w", _d.FormatNumber(vertices[2].X - vertices[0].X)), ("h", _d.FormatNumber(vertices[2].Y - vertices[0].Y))));
+        return true;
+    }
 
     private void StartPolyline()
     {

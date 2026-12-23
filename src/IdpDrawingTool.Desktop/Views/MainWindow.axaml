@@ -129,6 +129,7 @@
         <MenuItem Header="{DynamicResource menu.edit.copy}" InputGesture="C" Command="{Binding StartEditCommand}" CommandParameter="Copy" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" />
         <MenuItem Header="{DynamicResource menu.edit.line}" InputGesture="L" Command="{Binding StartEditCommand}" CommandParameter="Line" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" />
         <MenuItem Header="{DynamicResource menu.edit.polyline}" InputGesture="P" Command="{Binding StartEditCommand}" CommandParameter="Polyline" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.Edit.Polyline" />
+        <MenuItem Header="{DynamicResource menu.edit.rectangle}" InputGesture="B" Command="{Binding StartEditCommand}" CommandParameter="Rectangle" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.Edit.Rectangle" />
         <MenuItem Header="{DynamicResource menu.edit.circle}" InputGesture="O" Command="{Binding StartEditCommand}" CommandParameter="Circle" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.Edit.Circle" />
         <MenuItem Header="{DynamicResource menu.edit.arc}" InputGesture="A" Command="{Binding StartEditCommand}" CommandParameter="Arc" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.Edit.Arc" />
         <MenuItem Header="{DynamicResource menu.edit.text}" InputGesture="T" Command="{Binding EditTextCommand}" IsEnabled="{Binding IsBarTextEnabled}" ToolTip.Tip="{Binding BarTextTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.Edit.Text" />
@@ -597,6 +598,9 @@
             </Button>
             <Button Classes="editbar" Classes.active="{Binding IsBarPolylineActive}" Command="{Binding StartEditCommand}" CommandParameter="Polyline" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarPolylineTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Polyline" AutomationProperties.Name="{DynamicResource tool.polyline}">
               <Grid><Path Classes="icon" Data="{StaticResource IconPolyline}" /><Border Classes="mark" /></Grid>
+            </Button>
+            <Button Classes="editbar" Classes.active="{Binding IsBarRectangleActive}" Command="{Binding StartEditCommand}" CommandParameter="Rectangle" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarRectangleTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Rectangle" AutomationProperties.Name="{DynamicResource tool.rectangle}">
+              <Grid><Path Classes="icon" Data="{StaticResource IconRectangle}" /><Border Classes="mark" /></Grid>
             </Button>
             <Button Classes="editbar" Classes.active="{Binding IsBarCircleActive}" Command="{Binding StartEditCommand}" CommandParameter="Circle" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarCircleTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Circle" AutomationProperties.Name="{DynamicResource tool.circle}">
               <Grid><Path Classes="icon" Data="{StaticResource IconCircle}" /><Border Classes="mark" /></Grid>

@@ -713,7 +713,7 @@ public class InteractiveToolTests
         Assert.Equal(["편집", "회전 / 원 / 호 / 문자 추가", "R / O / A / T", "S-4"], [rows[19].Category, rows[19].Action, rows[19].Keys, rows[19].Area]);
         Assert.Equal(["편집", "색·선종류 (창)", "Ctrl+Shift+L", "S-4"], [rows[22].Category, rows[22].Action, rows[22].Keys, rows[22].Area]);
         Assert.Equal("F1", rows[30].Keys);
-        Assert.Equal(["P", "Enter / C / U, Backspace"], [rows[31].Keys, rows[32].Keys]);
+        Assert.Equal(["P / B", "Enter / C / U, Backspace"], [rows[31].Keys, rows[32].Keys]);
         for (var i = 1; i <= 33; i++)
         {
             Assert.Contains("|", Strings.Get("shortcut." + i.ToString("00", System.Globalization.CultureInfo.InvariantCulture)), StringComparison.Ordinal);

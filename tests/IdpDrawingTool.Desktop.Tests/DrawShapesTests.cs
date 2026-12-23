@@ -16,7 +16,7 @@ using IdpDrawingTool.Desktop.Views;
 
 namespace IdpDrawingTool.Desktop.Tests;
 
-/// <summary>그리기 확장(F-48 폴리선) 화면 시험(test-plan 1.15). 가상 도면만 쓴다.</summary>
+/// <summary>그리기 확장(F-48 폴리선·F-49 사각형) 화면 시험(test-plan 1.15). 가상 도면만 쓴다.</summary>
 public class DrawShapesTests
 {
     private static DrawingModel Base() => Sample.Model([Sample.Line(1, 0, 0, 100, 0), Sample.Line(2, 0, 80, 100, 80)]);
@@ -635,6 +635,180 @@ public class DrawShapesTests
 
         Key_(canvas, Key.P, PhysicalKey.P);
         Assert.True(work.IsPolylineActive);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-401")]
+    [Trait("AC", "AC-421")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC401_Rectangle_BarMenuKey_TwoClicks_CreatesClosedPolyline_OneUndo()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        var button = h.Find<Button>("S4.EditBar.Rectangle");
+        var menu = h.Find<MenuItem>("S4.Menu.Edit.Rectangle");
+        Assert.Equal("B", menu.InputGesture!.ToString());
+        var background = d.Background;
+        foreach (var start in new Action[]
+        {
+            () => button.Command!.Execute(button.CommandParameter),
+            () => menu.Command!.Execute(menu.CommandParameter),
+            () => Press(h, Canvas(h), Key.B, PhysicalKey.B),
+            () => Press(h, Canvas(h), Key.None, PhysicalKey.B), // 한글 입력 상태
+        })
+        {
+            start();
+            Harness.Pump();
+            Assert.Equal((EditTool.Rectangle, EditStage.RectFirst), (d.Edit.Tool, d.Edit.Stage));
+            Assert.Contains("active", button.Classes);
+            Assert.Equal(Strings.Get("prompt.rectFirst"), d.Prompt);
+            d.Escape();
+        }
+
+        Press(h, Canvas(h), Key.B, PhysicalKey.B, RawInputModifiers.Control); // Ctrl+B는 배경색
+        Assert.False(d.Edit.IsActive);
+        Assert.NotEqual(background, d.Background);
+
+        var count = d.Model.ModelSpace.Count;
+        Press(h, Canvas(h), Key.B, PhysicalKey.B);
+        Click(h, Win(h, 10, 20));
+        Assert.Equal(Strings.Get("prompt.rectSecond"), d.Prompt);
+        Click(h, Win(h, 40, 50));
+        var p = Assert.Single(Polylines(d));
+        Assert.True(p.IsClosed);
+        Assert.Equal(4, p.Vertices.Count);
+        Assert.InRange(p.Vertices[0].Point.X, 9.5, 10.5);
+        Assert.InRange(p.Vertices[2].Point.Y, 49.5, 50.5);
+        Assert.False(d.Edit.IsActive);
+        Assert.True(d.IsDirty);
+        Assert.Equal(1, d.Session.Stack.UndoCount);
+        d.Undo();
+        Assert.Equal(count, d.Model.ModelSpace.Count);
+        d.Redo();
+        Assert.Equal(p.Handle, Assert.Single(Polylines(d)).Handle);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-402")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC402_RelativeSecondCorner_AndSnap()
+    {
+        using var h = await OpenedAsync(snap: true);
+        var d = h.Vm.Drawing!;
+        h.Vm.StartEditCommand.Execute("Rectangle");
+        Assert.True(h.Vm.SubmitInput("20,30"));
+        Assert.True(h.Vm.SubmitInput("@-10,-5"));
+        AssertPoints(Polylines(d)[0], (10, 25), (20, 25), (20, 30), (10, 30));
+        Assert.Equal(Strings.Format("status.rectangleDrawn", ("w", "10.000"), ("h", "5.000")), h.Vm.StatusMessage);
+
+        h.Vm.StartEditCommand.Execute("Rectangle");
+        var end = Win(h, 0, 0);
+        Click(h, new Point(end.X + 3, end.Y - 3)); // 기존 선의 끝점에 스냅
+        var far = Win(h, 100, 80);
+        Click(h, new Point(far.X - 3, far.Y + 3));
+        AssertPoints(Polylines(d)[1], (0, 0), (100, 0), (100, 80), (0, 80));
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-403")]
+    [Trait("AC", "AC-404")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC403_DegenerateStaysOnSecondCorner_PreviewHidden_EscCancels()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        var count = d.Model.ModelSpace.Count;
+        h.Vm.StartEditCommand.Execute("Rectangle");
+        Assert.True(d.Edit.SubmitPoint(new Point2(10, 10)));
+        foreach (var (x, y) in new[] { (10.0, 10.0), (10.001, 30.0), (30.0, 10.001) })
+        {
+            d.UpdateCursor(new Point2(x, y));
+            Assert.Null(d.Edit.PreviewPath);
+            Assert.False(d.Edit.SubmitPoint(new Point2(x, y)));
+            Assert.Equal(Strings.Get("err.RectangleDegenerate"), d.Edit.ErrorText);
+            Assert.Equal(EditStage.RectSecond, d.Edit.Stage);
+        }
+
+        d.UpdateCursor(new Point2(30, 20));
+        Assert.Equal(
+            [new Point2(10, 10), new Point2(30, 10), new Point2(30, 20), new Point2(10, 20), new Point2(10, 10)],
+            d.Edit.PreviewPath!);
+        Assert.Null(d.Edit.PreviewClosingSegment);
+        Press(h, Canvas(h), Key.Escape, PhysicalKey.Escape);
+        Assert.False(d.Edit.IsActive);
+        Assert.Null(d.Edit.PreviewPath);
+        Assert.Equal(count, d.Model.ModelSpace.Count);
+        Assert.Equal(0, d.Session.Stack.UndoCount);
+        Assert.False(d.IsDirty);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-422")]
+    [Trait("AC", "AC-423")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC422_Rectangle_LockedHidden_AndBlockedWhileSaving()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        var count = d.Model.ModelSpace.Count;
+        Assert.True(d.Session.SetCurrentLayer(Sample.Locked).IsSuccess);
+        h.Vm.StartEditCommand.Execute("Rectangle");
+        Points(d, (10, 10));
+        Assert.False(d.Edit.SubmitPoint(new Point2(30, 30)));
+        Assert.Equal(Strings.Get("err.LayerLocked.draw"), d.Edit.ErrorText);
+        Assert.Equal(EditStage.RectSecond, d.Edit.Stage);
+
+        Assert.True(d.Session.SetCurrentLayer(Sample.Off).IsSuccess);
+        h.Vm.StartEditCommand.Execute("Rectangle");
+        Assert.Equal(Strings.Get("prompt.warn.currentLayerHidden"), d.Edit.WarningText);
+        Points(d, (10, 10), (30, 30));
+        Assert.Equal(Strings.Format("status.drawnHidden", ("kind", Strings.Get("tool.rectangle"))), h.Vm.StatusMessage);
+
+        h.Vm.StartEditCommand.Execute("Rectangle");
+        Points(d, (40, 40));
+        d.IsSaving = true;
+        Assert.False(d.Edit.SubmitPoint(new Point2(50, 50)));
+        Assert.False(d.Edit.IsActive);
+        h.Vm.StartEditCommand.Execute("Rectangle");
+        Assert.False(d.Edit.IsActive);
+        d.IsSaving = false;
+        Assert.Equal(count + 1, d.Model.ModelSpace.Count);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("ko")]
+    [InlineData("en")]
+    [Trait("AC", "AC-424")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC424_Rectangle_StringsAndIds_AndWorkWindow(string language)
+    {
+        using var h = Harness.Create(language: language);
+        await h.Vm.OpenPathAsync(h.OpenFake("사각형.dwg", Sample.Doc(Base())));
+        Harness.Pump();
+        var name = language == "ko" ? "사각형" : "Rectangle";
+        var button = h.Find<Button>("S4.EditBar.Rectangle");
+        Assert.Equal(name, AutomationProperties.GetName(button));
+        Assert.Equal(Strings.Format("tip.editbar.format", ("name", name), ("key", "B")), ToolTip.GetTip(button));
+        Assert.Equal(name, h.Find<MenuItem>("S4.Menu.Edit.Rectangle").Header);
+        foreach (var key in new[] { "prompt.rectFirst", "prompt.rectSecond", "err.RectangleDegenerate", "status.rectangleDrawn" })
+        {
+            Assert.NotEqual(key, Strings.Get(key));
+        }
+
+        var library = new JsonSymbolLibraryStore(h.Paths.SymbolsFile, Serilog.Core.Logger.None);
+        var work = new SymbolWorkViewModel(new SymbolLibraryContext(library, h.Dialogs, () => h.Vm.Settings));
+        var window = new SymbolWorkWindow(work);
+        window.Show();
+        Harness.Pump();
+        var tool = window.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetAutomationId(b) == "S14.Work.Rectangle");
+        Assert.Equal(name, AutomationProperties.GetName(tool));
+        tool.Command!.Execute(tool.CommandParameter);
+        Harness.Pump();
+        Assert.True(work.IsRectangleActive);
+        Points(work.Drawing, (0, 0), (10, 5));
+        Assert.True(Assert.Single(Polylines(work.Drawing)).IsClosed);
+        Assert.False(work.IsRectangleActive);
         window.Close();
     }
 }

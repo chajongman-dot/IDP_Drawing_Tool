@@ -72,6 +72,22 @@ public class DrawShapesTests
         AssertSame(closed, after, closed.Layer);
     }
 
+    [Theory]
+    [Trait("AC", "AC-420")]
+    [InlineData(ACadVersion.AC1021, DwgVersion.AC1021)]
+    [InlineData(ACadVersion.AC1032, DwgVersion.AC1032)]
+    [InlineData(ACadVersion.AC1015, DwgVersion.AC1032)]
+    public async Task AC420_RoundTrip_Rectangle_PerVersion(ACadVersion source, DwgVersion target)
+    {
+        using var dir = new TempDir();
+        var doc = await OpenNew(dir, source);
+        var cmd = new AddPolylineCommand(doc.Edit, RectangleGeometry.FromCorners(new Point2(60.5, 41), new Point2(40, 20.25))!, closed: true);
+        Assert.True(doc.Edit.Stack.Execute(cmd).IsSuccess);
+        var rect = (PolylineEntity)doc.Model.Find(cmd.TouchedHandles.Single())!;
+
+        AssertSame(rect, await SaveAndReopen(doc, dir, target), rect.Layer);
+    }
+
     [Fact]
     [Trait("AC", "AC-420")]
     public async Task AC420_RoundTrip_PolylineAfterSaveMoveUndoRedo()

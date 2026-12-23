@@ -72,6 +72,7 @@ public sealed partial class SymbolWorkViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanDelete));
         OnPropertyChanged(nameof(IsLineActive));
         OnPropertyChanged(nameof(IsPolylineActive));
+        OnPropertyChanged(nameof(IsRectangleActive));
         OnPropertyChanged(nameof(IsCircleActive));
         OnPropertyChanged(nameof(IsArcActive));
         OnPropertyChanged(nameof(IsTextActive));
@@ -83,6 +84,8 @@ public sealed partial class SymbolWorkViewModel : ViewModelBase
     public bool IsLineActive => Drawing.Edit.Tool == EditTool.Line;
 
     public bool IsPolylineActive => Drawing.Edit.Tool == EditTool.Polyline;
+
+    public bool IsRectangleActive => Drawing.Edit.Tool == EditTool.Rectangle;
 
     public bool IsCircleActive => Drawing.Edit.Tool == EditTool.Circle;
 

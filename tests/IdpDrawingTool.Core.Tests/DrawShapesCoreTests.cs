@@ -7,7 +7,7 @@ using IdpDrawingTool.Core.Snapping;
 
 namespace IdpDrawingTool.Core.Tests;
 
-/// <summary>그리기 확장(F-48 폴리선) Core 시험(test-plan 1.15). 가상 도면만 쓴다.</summary>
+/// <summary>그리기 확장(F-48 폴리선·F-49 사각형) Core 시험(test-plan 1.15). 가상 도면만 쓴다.</summary>
 public class DrawShapesCoreTests
 {
     private static readonly Point2[] Abc = [new(0, 0), new(10, 0), new(10, 5)];
@@ -110,4 +110,28 @@ public class DrawShapesCoreTests
         Assert.Null(Find(0.2, 0.2, SnapModes.None, path));
         Assert.Equal(new Point2(3, 3), Find(3.1, 3, SnapModes.All, [new Point2(3, 3)])!.Point);
     }
+
+    [Theory]
+    [Trait("AC", "AC-401")]
+    [Trait("AC", "AC-402")]
+    [InlineData(0, 0, 10, 5)]
+    [InlineData(10, 5, 0, 0)]
+    [InlineData(0, 5, 10, 0)]
+    [InlineData(10, 0, 0, 5)]
+    public void AC401_RectangleFromCorners_SameVertexOrderForAnyDirection(double ax, double ay, double bx, double by) =>
+        Assert.Equal(
+            [new Point2(0, 0), new Point2(10, 0), new Point2(10, 5), new Point2(0, 5)],
+            RectangleGeometry.FromCorners(new Point2(ax, ay), new Point2(bx, by))!);
+
+    [Theory]
+    [Trait("AC", "AC-403")]
+    [InlineData(0, 0, false)]
+    [InlineData(0.001, 5, false)]
+    [InlineData(5, 0.001, false)]
+    [InlineData(-0.001, 5, false)]
+    [InlineData(double.NaN, 5, false)]
+    [InlineData(0.0011, 5, true)]
+    [InlineData(5, -0.0011, true)]
+    public void AC403_RectangleDegenerate_ReturnsNull(double dx, double dy, bool made) =>
+        Assert.Equal(made, RectangleGeometry.FromCorners(new Point2(5, 5), new Point2(5 + dx, 5 + dy)) is not null);
 }

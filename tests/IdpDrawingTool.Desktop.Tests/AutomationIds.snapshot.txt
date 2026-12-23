@@ -22,6 +22,7 @@ S4.EditBar.Hand
 S4.EditBar.Line
 S4.EditBar.Move
 S4.EditBar.Polyline
+S4.EditBar.Rectangle
 S4.EditBar.Redo
 S4.EditBar.Rotate
 S4.EditBar.Scroll
@@ -58,6 +59,7 @@ S4.Menu.Edit.Circle
 S4.Menu.Edit.CreateSymbol
 S4.Menu.Edit.DrawSymbol
 S4.Menu.Edit.Polyline
+S4.Menu.Edit.Rectangle
 S4.Menu.Edit.Redo
 S4.Menu.Edit.Rotate
 S4.Menu.Edit.Style

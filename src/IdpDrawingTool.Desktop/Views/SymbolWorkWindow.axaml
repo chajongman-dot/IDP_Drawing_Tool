@@ -20,6 +20,9 @@
         <Button Classes="editbar" Classes.active="{Binding IsPolylineActive}" Command="{Binding StartEditCommand}" CommandParameter="Polyline" ToolTip.Tip="{DynamicResource tool.polyline}" AutomationProperties.AutomationId="S14.Work.Polyline" AutomationProperties.Name="{DynamicResource tool.polyline}">
           <Grid><Path Classes="icon" Data="{StaticResource IconPolyline}" /><Border Classes="mark" /></Grid>
         </Button>
+        <Button Classes="editbar" Classes.active="{Binding IsRectangleActive}" Command="{Binding StartEditCommand}" CommandParameter="Rectangle" ToolTip.Tip="{DynamicResource tool.rectangle}" AutomationProperties.AutomationId="S14.Work.Rectangle" AutomationProperties.Name="{DynamicResource tool.rectangle}">
+          <Grid><Path Classes="icon" Data="{StaticResource IconRectangle}" /><Border Classes="mark" /></Grid>
+        </Button>
         <Button Classes="editbar" Classes.active="{Binding IsCircleActive}" Command="{Binding StartEditCommand}" CommandParameter="Circle" ToolTip.Tip="{DynamicResource tool.circle}" AutomationProperties.AutomationId="S14.Work.Circle" AutomationProperties.Name="{DynamicResource tool.circle}">
           <Grid><Path Classes="icon" Data="{StaticResource IconCircle}" /><Border Classes="mark" /></Grid>
         </Button>

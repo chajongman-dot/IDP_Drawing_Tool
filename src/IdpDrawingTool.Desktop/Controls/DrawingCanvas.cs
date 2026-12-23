@@ -431,7 +431,7 @@ public sealed class DrawingCanvas : Panel
         }
         else if (DrawToolOfKey(e) is { } drawTool && Drawing is { } drawVm && !drawVm.Edit.NeedsPoint)
         {
-            // 한 글자 단축키 R·O·A·P: 물리 키 기준(한글 입력 상태에서도), Ctrl·Alt·Cmd가 눌리면 무시, 텍스트 입력 중에는 가로채지 않는다.
+            // 한 글자 단축키 R·O·A·P·B: 물리 키 기준(한글 입력 상태에서도), Ctrl·Alt·Cmd가 눌리면 무시, 텍스트 입력 중에는 가로채지 않는다.
             _ = drawVm.Edit.Start(drawTool);
             e.Handled = true;
         }
@@ -500,7 +500,7 @@ public sealed class DrawingCanvas : Panel
         && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) == 0
         && e.Source is not TextBox;
 
-    /// <summary>한 글자 편집 단축키(R 회전, O 원, A 호, T 문자 추가, I 심볼 삽입, P 폴리선)인가. 물리 키로 판정하고 Ctrl·Alt·Meta 조합과 텍스트 상자 입력은 제외한다.</summary>
+    /// <summary>한 글자 편집 단축키(R 회전, O 원, A 호, T 문자 추가, I 심볼 삽입, P 폴리선, B 사각형)인가. 물리 키로 판정하고 Ctrl·Alt·Meta 조합과 텍스트 상자 입력은 제외한다.</summary>
     internal static EditTool? DrawToolOfKey(KeyEventArgs e)
     {
         if ((e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) != 0 || e.Source is TextBox)
@@ -516,6 +516,7 @@ public sealed class DrawingCanvas : Panel
             PhysicalKey.T => EditTool.Text,
             PhysicalKey.I => EditTool.Symbol,
             PhysicalKey.P => EditTool.Polyline,
+            PhysicalKey.B => EditTool.Rectangle,
             _ => e.Key switch
             {
                 Key.R => EditTool.Rotate,
@@ -524,6 +525,7 @@ public sealed class DrawingCanvas : Panel
                 Key.T => EditTool.Text,
                 Key.I => EditTool.Symbol,
                 Key.P => EditTool.Polyline,
+                Key.B => EditTool.Rectangle,
                 _ => null,
             },
         };

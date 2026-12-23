@@ -140,6 +140,7 @@
   <x:String x:Key="tool.copy">Copy</x:String>
   <x:String x:Key="tool.line">Line</x:String>
   <x:String x:Key="tool.polyline">Polyline</x:String>
+  <x:String x:Key="tool.rectangle">Rectangle</x:String>
   <x:String x:Key="tool.changeLayer">Change Layer</x:String>
   <x:String x:Key="tool.undo">Undo</x:String>
   <x:String x:Key="tool.redo">Redo</x:String>
@@ -289,6 +290,7 @@
   <x:String x:Key="menu.edit.copy">Copy</x:String>
   <x:String x:Key="menu.edit.line">Line</x:String>
   <x:String x:Key="menu.edit.polyline">Polyline</x:String>
+  <x:String x:Key="menu.edit.rectangle">Rectangle</x:String>
   <x:String x:Key="menu.edit.changeLayer">Change Layer…</x:String>
   <x:String x:Key="menu.compare">_Compare</x:String>
   <x:String x:Key="menu.compare.setup">Compare…</x:String>
@@ -563,7 +565,7 @@
   <x:String x:Key="shortcut.29">Compare|Show/hide Removed, Added, Changed, Unchanged|Ctrl+1 / Ctrl+2 / Ctrl+3 / Ctrl+4|S-6</x:String>
   <x:String x:Key="shortcut.30">Compare|Export to CSV|Ctrl+E|S-6</x:String>
   <x:String x:Key="shortcut.31">Help|Help|F1|All</x:String>
-  <x:String x:Key="shortcut.32">Edit|Polyline|P|S-4</x:String>
+  <x:String x:Key="shortcut.32">Edit|Polyline / Rectangle|P / B|S-4</x:String>
   <x:String x:Key="shortcut.33">Edit|Polyline end / close / undo point|Enter / C / U, Backspace|S-4</x:String>
   <x:String x:Key="tool.rotate">Rotate</x:String>
   <x:String x:Key="tool.circle">Circle</x:String>
@@ -598,6 +600,7 @@
   <x:String x:Key="err.LayerLocked.draw">Cannot draw on a locked layer. Change the current layer.</x:String>
   <x:String x:Key="err.polyline.samePoint">Same point. Specify a different point.</x:String>
   <x:String x:Key="err.polyline.closeNeedsThree">Closing needs at least 3 points.</x:String>
+  <x:String x:Key="err.RectangleDegenerate">Cannot create the rectangle. Pick the opposite corner again.</x:String>
   <x:String x:Key="err.EmptyTarget.locked">All selected objects are on locked layers, so {command} is not possible.</x:String>
   <x:String x:Key="err.EmptyTarget.locked.style">All selected objects are on locked layers, so they cannot be changed.</x:String>
   <x:String x:Key="err.styleNoTarget">There are no objects that can be changed.</x:String>
@@ -616,6 +619,9 @@
   <x:String x:Key="prompt.polylineNext2">Polyline · Next point (Enter end, U undo)</x:String>
   <x:String x:Key="prompt.polylineNext">Polyline · Next (Enter end, C close, U undo)</x:String>
   <x:String x:Key="prompt.placeholder.polyline">x,y · @dx,dy · C · U</x:String>
+  <x:String x:Key="prompt.rectFirst">Rectangle · Specify the first corner</x:String>
+  <x:String x:Key="prompt.rectSecond">Rectangle · Specify the opposite corner</x:String>
+  <x:String x:Key="status.rectangleDrawn">Drew a rectangle. {w} × {h}</x:String>
   <x:String x:Key="status.arcDrawn">Drew an arc. Radius {r}</x:String>
   <x:String x:Key="status.drawnHidden">Drew one {kind}, but the current layer is off or frozen, so it is not visible on screen.</x:String>
   <x:String x:Key="status.skippedLocked">Skipped objects on locked layers: {n}</x:String>

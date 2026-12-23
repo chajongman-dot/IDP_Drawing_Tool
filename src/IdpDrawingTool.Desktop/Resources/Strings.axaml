@@ -134,6 +134,7 @@
   <x:String x:Key="tool.copy">복사</x:String>
   <x:String x:Key="tool.line">선</x:String>
   <x:String x:Key="tool.polyline">폴리선</x:String>
+  <x:String x:Key="tool.rectangle">사각형</x:String>
   <x:String x:Key="tool.changeLayer">레이어 변경</x:String>
   <x:String x:Key="tool.undo">실행 취소</x:String>
   <x:String x:Key="tool.redo">다시 실행</x:String>
@@ -284,6 +285,7 @@
   <x:String x:Key="menu.edit.copy">복사</x:String>
   <x:String x:Key="menu.edit.line">선</x:String>
   <x:String x:Key="menu.edit.polyline">폴리선</x:String>
+  <x:String x:Key="menu.edit.rectangle">사각형</x:String>
   <x:String x:Key="menu.edit.changeLayer">레이어 변경…</x:String>
   <x:String x:Key="menu.compare">비교(_C)</x:String>
   <x:String x:Key="menu.compare.setup">비교…</x:String>
@@ -570,7 +572,7 @@
   <x:String x:Key="shortcut.29">비교|삭제·추가·변경·동일 표시 켜기/끄기|Ctrl+1 / Ctrl+2 / Ctrl+3 / Ctrl+4|S-6</x:String>
   <x:String x:Key="shortcut.30">비교|CSV로 내보내기|Ctrl+E|S-6</x:String>
   <x:String x:Key="shortcut.31">도움말|도움말|F1|전체</x:String>
-  <x:String x:Key="shortcut.32">편집|폴리선|P|S-4</x:String>
+  <x:String x:Key="shortcut.32">편집|폴리선 / 사각형|P / B|S-4</x:String>
   <x:String x:Key="shortcut.33">편집|폴리선 끝 / 닫기 / 점 되돌리기|Enter / C / U, Backspace|S-4</x:String>
   <!-- 단위 ④: 회전·원·호·색선종류 (ui-guide 11.3b) -->
   <x:String x:Key="tool.rotate">회전</x:String>
@@ -606,6 +608,7 @@
   <x:String x:Key="err.LayerLocked.draw">잠긴 레이어에는 그릴 수 없습니다. 현재 레이어를 바꾸세요.</x:String>
   <x:String x:Key="err.polyline.samePoint">같은 점입니다. 다른 점을 지정하세요.</x:String>
   <x:String x:Key="err.polyline.closeNeedsThree">닫으려면 점이 3개 이상 필요합니다.</x:String>
+  <x:String x:Key="err.RectangleDegenerate">사각형을 만들 수 없습니다. 반대쪽 모서리를 다시 지정하세요.</x:String>
   <x:String x:Key="err.EmptyTarget.locked">선택한 객체가 모두 잠긴 레이어에 있어 {command}할 수 없습니다.</x:String>
   <x:String x:Key="err.EmptyTarget.locked.style">선택한 객체가 모두 잠긴 레이어에 있어 바꿀 수 없습니다.</x:String>
   <x:String x:Key="err.styleNoTarget">바꿀 수 있는 객체가 없습니다.</x:String>
@@ -624,6 +627,9 @@
   <x:String x:Key="prompt.polylineNext2">폴리선 · 다음 점 (Enter 끝, U 되돌리기)</x:String>
   <x:String x:Key="prompt.polylineNext">폴리선 · 다음 점 (Enter 끝, C 닫기, U 되돌리기)</x:String>
   <x:String x:Key="prompt.placeholder.polyline">x,y · @dx,dy · C · U</x:String>
+  <x:String x:Key="prompt.rectFirst">사각형 · 첫 모서리를 지정하세요</x:String>
+  <x:String x:Key="prompt.rectSecond">사각형 · 반대쪽 모서리를 지정하세요</x:String>
+  <x:String x:Key="status.rectangleDrawn">사각형을 그렸습니다. {w} × {h}</x:String>
   <x:String x:Key="status.arcDrawn">호를 그렸습니다. 반지름 {r}</x:String>
   <x:String x:Key="status.drawnHidden">{kind} 1개를 그렸지만 현재 레이어가 꺼져 있거나 동결되어 화면에는 보이지 않습니다.</x:String>
   <x:String x:Key="status.skippedLocked">잠긴 레이어의 객체 {n}개는 제외했습니다.</x:String>
