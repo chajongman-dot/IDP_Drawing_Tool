@@ -4,7 +4,7 @@ using SkiaSharp;
 
 namespace IdpDrawingTool.Desktop.Rendering;
 
-public enum OpKind { Poly, Fill, Text }
+public enum OpKind { Poly, Fill, Text, Point }
 
 /// <summary>원시 도형 하나. 좌표는 <see cref="DisplayList.LocalOrigin"/>을 뺀 로컬 float(AC-13).</summary>
 public sealed class DisplayOp
@@ -30,15 +30,22 @@ public sealed class DisplayOp
     /// <summary>글자 공간(기준선 왼쪽 아래 = 원점, 단위 = 글자 높이 1.0의 도면 단위) → 로컬 좌표.</summary>
     public SKMatrix TextMatrix { get; init; } = SKMatrix.Identity;
 
+    /// <summary>Point: 점 스타일과 상관없이 1픽셀 점으로 그린다(한 점으로 겹친 솔리드).</summary>
+    public bool Dot { get; init; }
+
     public SKRect Bounds { get; init; }
 }
 
-public sealed record DisplayItem(Handle Handle, string Layer, int First, int Count, SKRect Bounds);
+/// <param name="Marker">화면 크기 표식(점)을 가진 항목: 도형 크기가 0이어도 LOD로 거르지 않는다.</param>
+public sealed record DisplayItem(Handle Handle, string Layer, int First, int Count, SKRect Bounds, bool Marker = false);
 
 /// <summary>화면에 그릴 원시 도형 모음(architecture 5.7). 선종류는 모두 실선, 선 굵기는 1픽셀(헤어라인)이다.</summary>
 public sealed class DisplayList
 {
     public static DisplayList Empty { get; } = new(new Point2(0, 0), [], [], null);
+
+    /// <summary>점 표식 모양·크기(도면 PDMODE·PDSIZE, F-46).</summary>
+    public PointStyle PointStyle { get; init; } = PointStyle.Fallback;
 
     public DisplayList(Point2 localOrigin, DisplayItem[] items, DisplayOp[] ops, Extents2? extents)
     {

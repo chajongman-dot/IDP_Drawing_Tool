@@ -5,7 +5,7 @@ using SkiaSharp;
 namespace IdpDrawingTool.Desktop.Rendering;
 
 /// <summary>
-/// 모형 공간 엔티티 → 표시 목록(architecture 5.7). 12종 객체를 원시 도형으로 푼다.
+/// 모형 공간 엔티티 → 표시 목록(architecture 5.7). 14종 객체(점·솔리드 포함, F-46)를 원시 도형으로 푼다.
 /// <c>[가정]</c> 블록 참조는 인스턴싱 없이 변환을 적용해 펼친다(깊이 32 제한, 도형 수 상한). 곡선 분할은 고정(원 180분할).
 /// </summary>
 public sealed class DisplayListBuilder
@@ -39,6 +39,7 @@ public sealed class DisplayListBuilder
         public double Height;
         public double Width;
         public Transform2 M = Transform2.Identity;
+        public bool Dot;
     }
 
     public static DisplayList Build(DrawingModel model, FontResolver fonts, ITextMetrics metrics, CancellationToken ct = default)
@@ -98,10 +99,11 @@ public sealed class DisplayListBuilder
             var b = bounds[i];
             outItems[i] = new DisplayItem(
                 items[i].E.Handle, items[i].E.Layer, first, outOps.Count - first,
-                new SKRect((float)(b.Min.X - ox), (float)(b.Min.Y - oy), (float)(b.Max.X - ox), (float)(b.Max.Y - oy)));
+                new SKRect((float)(b.Min.X - ox), (float)(b.Min.Y - oy), (float)(b.Max.X - ox), (float)(b.Max.Y - oy)),
+                items[i].Ops.Any(o => o.Kind == OpKind.Point));
         }
 
-        return new DisplayList(origin.Origin, outItems, [.. outOps], all);
+        return new DisplayList(origin.Origin, outItems, [.. outOps], all) { PointStyle = _model.PointStyle };
     }
 
     private static DisplayOp ToDisplay(WOp w, double ox, double oy)
@@ -141,7 +143,7 @@ public sealed class DisplayListBuilder
             pts[^1] = pts[0];
         }
 
-        return new DisplayOp { Kind = w.Kind, Points = pts, LoopLengths = w.Loops, Color = w.Color, Layer = w.Layer, Bounds = rect };
+        return new DisplayOp { Kind = w.Kind, Points = pts, LoopLengths = w.Loops, Color = w.Color, Layer = w.Layer, Dot = w.Dot, Bounds = rect };
     }
 
     private static Extents2 OpBounds(WOp w)
@@ -211,6 +213,12 @@ public sealed class DisplayListBuilder
             case DimensionEntity d:
                 EmitDimension(sink, t, d, color, effLayer, depth);
                 break;
+            case PointEntity pt:
+                AddPoint(sink, t.Apply(pt.Position), color, effLayer, dot: false);
+                break;
+            case SolidEntity so:
+                EmitSolid(sink, t, so, color, effLayer);
+                break;
             case InsertEntity ins:
                 EmitInsert(sink, t, ins, color, effLayer, depth);
                 break;
@@ -252,6 +260,52 @@ public sealed class DisplayListBuilder
         if (d.DefinitionPoints.Count >= 2)
         {
             Poly(sink, t, d.DefinitionPoints, false, color, layer);
+        }
+    }
+
+    private void AddPoint(List<WOp> sink, Point2 p, ResolvedColor color, string layer, bool dot)
+    {
+        if (!p.IsFinite)
+        {
+            return;
+        }
+
+        _opCount++;
+        sink.Add(new WOp { Kind = OpKind.Point, Pts = [p.X, p.Y], Color = color, Layer = layer, Dot = dot });
+    }
+
+    /// <summary>솔리드: DXF 순서(1-2-4-3) 윤곽을 윤곽선 없이 채운다. 한 직선·한 점으로 겹치면 선·점으로 그린다(AC-344).</summary>
+    private void EmitSolid(List<WOp> sink, Transform2 t, SolidEntity so, ResolvedColor color, string layer)
+    {
+        var pts = so.Outline.Select(t.Apply).ToList();
+        if (pts.Count < 3 || pts.Any(p => !p.IsFinite))
+        {
+            return;
+        }
+
+        double area2 = 0;
+        for (var i = 0; i < pts.Count; i++)
+        {
+            var a = pts[i];
+            var b = pts[(i + 1) % pts.Count];
+            area2 += (a.X * b.Y) - (b.X * a.Y);
+        }
+
+        var bounds = ExtentsOps.Of(pts);
+        var w = bounds.Max.X - bounds.Min.X;
+        var h = bounds.Max.Y - bounds.Min.Y;
+        if (Math.Abs(area2) > 1e-9 * ((w * w) + (h * h)))
+        {
+            _opCount++;
+            sink.Add(new WOp { Kind = OpKind.Fill, Pts = [.. pts.SelectMany(p => new[] { p.X, p.Y })], Loops = [pts.Count], Color = color, Layer = layer });
+        }
+        else if (w == 0 && h == 0)
+        {
+            AddPoint(sink, pts[0], color, layer, dot: true);
+        }
+        else
+        {
+            Poly(sink, Transform2.Identity, pts, false, color, layer);
         }
     }
 
