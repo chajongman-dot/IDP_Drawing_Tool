@@ -307,8 +307,12 @@ public partial class MainWindow : Window
         if (e.Key == Key.Down && e.KeyModifiers == KeyModifiers.None && LayerList.ItemCount > 0)
         {
             e.Handled = true;
-            LayerList.ContainerFromIndex(0)?.Focus();
-            if (LayerList.ContainerFromIndex(0) is null)
+            var first = LayerList.ContainerFromIndex(0);
+            if (first is not null)
+            {
+                first.Focus();
+            }
+            else
             {
                 LayerList.Focus();
             }

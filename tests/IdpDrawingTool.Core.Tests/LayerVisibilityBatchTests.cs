@@ -91,4 +91,18 @@ public class LayerVisibilityBatchTests
         Assert.False(after.IsFrozen);
         Assert.True(after.IsLocked);
     }
+
+    [Fact]
+    [Trait("AC", "AC-373")]
+    public void AC373_SameNameInHideAndShow_HideWins_AndChangedIsAccurate()
+    {
+        var view = new ViewVisibility();
+        var raised = 0;
+        view.Changed += (_, _) => raised++;
+        Assert.Equal(0, view.SetLayersHidden(["A"], ["A"]) - 1); // A만 숨겨져 1건
+        Assert.True(view.IsLayerHidden("A"));
+        Assert.Equal(1, raised);
+        Assert.Equal(0, view.SetLayersHidden(["A"], ["a"])); // 이미 숨김 상태: 변화 없음, 알림 없음
+        Assert.Equal(1, raised);
+    }
 }

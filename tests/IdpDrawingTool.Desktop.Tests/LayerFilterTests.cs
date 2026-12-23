@@ -626,4 +626,35 @@ public class LayerFilterTests
         Assert.DoesNotContain("wall", json, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("LayerFilter", json, StringComparison.OrdinalIgnoreCase);
     }
+
+    [AvaloniaFact]
+    [Trait("S", "S-4")]
+    [Trait("AC", "AC-373")]
+    [Trait("AC", "AC-378")]
+    public async Task S4_AC373_AC378_ThousandLayers_SearchTypingAndPickAll_FinishWithinLooseBound()
+    {
+        var layers = new List<Layer> { L("0") };
+        layers.AddRange(Enumerable.Range(0, 1000).Select(i => L("LY_" + i)));
+        var model = new DrawingModel(
+            new DrawingHeader(DwgVersion.AC1032, new DrawingUnits("Decimal", 3, "Degrees"), "0", new Handle(0x10000), "ANSI_949"),
+            layers, [Sample.Line(1, 0, 0, 10, 0, "LY_1")], null, null, null);
+        using var h = await OpenedAsync(model);
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        foreach (var t in new[] { "l", "ly", "ly_", "ly_9", "ly_99", string.Empty })
+        {
+            Type(h, t);
+        }
+
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(2), "search " + sw.Elapsed);
+        sw.Restart();
+        foreach (var l in h.Vm.Drawing!.Layers)
+        {
+            l.IsPicked = true;
+        }
+
+        Type(h, "ly_9");
+        Assert.Equal(1001, F(h).PickedCount);
+        Assert.Equal(1001 - F(h).MatchCount, F(h).OutsidePickedCount);
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(2), "pick " + sw.Elapsed);
+    }
 }

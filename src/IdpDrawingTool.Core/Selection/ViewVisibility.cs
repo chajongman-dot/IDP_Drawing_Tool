@@ -38,19 +38,20 @@ public sealed class ViewVisibility
     public int SetLayersHidden(IEnumerable<string> hide, IEnumerable<string>? show = null)
     {
         ArgumentNullException.ThrowIfNull(hide);
+        var hideSet = new HashSet<string>(hide, StringComparer.OrdinalIgnoreCase);
         var changed = 0;
         if (show is not null)
         {
             foreach (var l in show)
             {
-                if (_hiddenLayers.Remove(l))
+                if (!hideSet.Contains(l) && _hiddenLayers.Remove(l)) // 양쪽에 있으면 숨김이 이기므로 건드리지 않는다
                 {
                     changed++;
                 }
             }
         }
 
-        foreach (var l in hide)
+        foreach (var l in hideSet)
         {
             if (_hiddenLayers.Add(l))
             {

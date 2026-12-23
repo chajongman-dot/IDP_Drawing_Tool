@@ -19,12 +19,18 @@ public sealed partial class LayerFilterViewModel : ViewModelBase
     private readonly Action<LocalizedText> _status;
     private bool _suspendPicked;
 
+    // 1,000개 레이어에서도 Contains가 O(1)이 되도록 집합을 두고, 선택 수는 증분으로 갱신한다(리뷰 R1).
+    private readonly HashSet<LayerItemViewModel> _visibleSet;
+    private readonly HashSet<LayerItemViewModel> _picked = [];
+    private int _outsidePicked;
+
     public LayerFilterViewModel(ObservableCollection<LayerItemViewModel> all, ViewVisibility view, Action<LocalizedText> status)
     {
         _all = all;
         _view = view;
         _status = status;
         VisibleLayers = new ObservableCollection<LayerItemViewModel>(all);
+        _visibleSet = [.. all];
         foreach (var l in all)
         {
             l.PropertyChanged += OnItemChanged;
@@ -48,10 +54,10 @@ public sealed partial class LayerFilterViewModel : ViewModelBase
 
     public bool HasNoMatch => IsSearching && VisibleLayers.Count == 0;
 
-    public int PickedCount => _all.Count(l => l.IsPicked);
+    public int PickedCount => _picked.Count;
 
     /// <summary>목록에서 가려진 고른 레이어 수(AC-378).</summary>
-    public int OutsidePickedCount => _all.Count(l => l.IsPicked && !VisibleLayers.Contains(l));
+    public int OutsidePickedCount => _outsidePicked;
 
     public bool HasOutsidePicked => IsSearching && OutsidePickedCount > 0;
 
@@ -75,15 +81,16 @@ public sealed partial class LayerFilterViewModel : ViewModelBase
     private void Refilter()
     {
         var needle = SearchText.Trim();
-        var picked = _all.Where(l => l.IsPicked).ToList(); // 목록에서 빠지며 선택 상자가 해제하는 것을 되돌리려 기억한다(AC-378).
+        var picked = _picked; // 목록에서 빠지며 선택 상자가 해제하는 것을 되돌리려 기억한다(AC-378). 집합이 진실의 원본이다.
         var next = _all.Where(l => Matches(l, needle)).ToList();
+        var nextSet = new HashSet<LayerItemViewModel>(next);
         _suspendPicked = true;
         try
         {
             // 바뀐 만큼만 고쳐 1,000개 목록에서도 불필요한 다시 그리기를 줄인다.
             for (var i = VisibleLayers.Count - 1; i >= 0; i--)
             {
-                if (!next.Contains(VisibleLayers[i]))
+                if (!nextSet.Contains(VisibleLayers[i]))
                 {
                     VisibleLayers.RemoveAt(i);
                 }
@@ -107,13 +114,21 @@ public sealed partial class LayerFilterViewModel : ViewModelBase
             _suspendPicked = false;
         }
 
+        _visibleSet.Clear();
+        _visibleSet.UnionWith(nextSet);
+        _outsidePicked = _picked.Count(l => !_visibleSet.Contains(l));
         NotifyList();
     }
 
     private void OnItemChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (!_suspendPicked && e.PropertyName == nameof(LayerItemViewModel.IsPicked))
+        if (!_suspendPicked && e.PropertyName == nameof(LayerItemViewModel.IsPicked) && sender is LayerItemViewModel item)
         {
+            if (item.IsPicked ? _picked.Add(item) : _picked.Remove(item))
+            {
+                _outsidePicked += (_visibleSet.Contains(item) ? 0 : 1) * (item.IsPicked ? 1 : -1);
+            }
+
             NotifyList();
         }
     }
@@ -164,7 +179,7 @@ public sealed partial class LayerFilterViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanKeepPicked))]
     private void KeepPicked()
     {
-        var picked = _all.Where(l => l.IsPicked).ToList();
+        var picked = _all.Where(l => _picked.Contains(l)).ToList();
         if (!picked.Any(l => l.CanToggle))
         {
             _status(LocalizedText.Of("layerFilter.status.noneAvailable")); // 도면 표시는 바꾸지 않는다(AC-379).
