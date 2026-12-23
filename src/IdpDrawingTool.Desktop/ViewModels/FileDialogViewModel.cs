@@ -7,6 +7,8 @@ namespace IdpDrawingTool.Desktop.ViewModels;
 
 public enum FileDialogMode { Open, Save }
 
+public enum NavigateResult { Ok, Failed, Superseded }
+
 /// <summary>S-15 목록 한 줄. 날짜는 현재 문화권 형식으로 만든다.</summary>
 public sealed record FileDialogRow(string Name, string FullPath, bool IsFolder, string ModifiedText, string SizeText, string AutomationId)
 {
@@ -32,14 +34,16 @@ public sealed partial class FileDialogViewModel : ViewModelBase
 {
     private readonly string _extension;
     private readonly TimeSpan? _timeout;
+    private readonly IFileProbe? _probe;
     private CancellationTokenSource? _loading;
     private int _generation;
 
-    public FileDialogViewModel(FileDialogMode mode, string extension, string suggestedFileName = "", TimeSpan? timeout = null)
+    public FileDialogViewModel(FileDialogMode mode, string extension, string suggestedFileName = "", TimeSpan? timeout = null, IFileProbe? probe = null)
     {
         Mode = mode;
         _extension = extension;
         _timeout = timeout;
+        _probe = probe;
         _fileName = suggestedFileName;
         Drives = FolderReader.Drives();
     }
@@ -115,7 +119,13 @@ public sealed partial class FileDialogViewModel : ViewModelBase
     {
         foreach (var c in candidates)
         {
-            if (!string.IsNullOrWhiteSpace(c) && await NavigateAsync(c, silent: true).ConfigureAwait(true))
+            if (string.IsNullOrWhiteSpace(c))
+            {
+                continue;
+            }
+
+            // 사용자가 읽는 도중 직접 이동했으면(Superseded) 그 선택을 존중하고 초기화를 멈춘다.
+            if (await NavigateCoreAsync(c, silent: true).ConfigureAwait(true) != NavigateResult.Failed)
             {
                 return;
             }
@@ -125,7 +135,10 @@ public sealed partial class FileDialogViewModel : ViewModelBase
     }
 
     /// <summary>폴더로 이동. 실패하면 직전 폴더를 유지하고 오류를 보인다(silent면 보이지 않는다).</summary>
-    public async Task<bool> NavigateAsync(string folder, bool silent = false)
+    public async Task<bool> NavigateAsync(string folder, bool silent = false) =>
+        await NavigateCoreAsync(folder, silent).ConfigureAwait(true) == NavigateResult.Ok;
+
+    private async Task<NavigateResult> NavigateCoreAsync(string folder, bool silent)
     {
         _loading?.Cancel();
         var cts = _loading = new CancellationTokenSource();
@@ -151,7 +164,7 @@ public sealed partial class FileDialogViewModel : ViewModelBase
 
         if (gen != _generation)
         {
-            return false; // 더 새로운 이동이 시작됨(취소)
+            return NavigateResult.Superseded; // 더 새로운 이동이 시작됨(취소)
         }
 
         if (result.Status != FolderReadStatus.Ok)
@@ -159,15 +172,10 @@ public sealed partial class FileDialogViewModel : ViewModelBase
             if (!silent)
             {
                 ErrorKey = "s15.err.cannotOpen";
-                ErrorDetailKey = result.Status switch
-                {
-                    FolderReadStatus.Denied => "s15.err.reason.denied",
-                    FolderReadStatus.TimedOut => "s15.err.reason.timeout",
-                    _ => "s15.err.reason.notFound",
-                };
+                ShowCannotOpen(result.Status);
             }
 
-            return false;
+            return NavigateResult.Failed;
         }
 
         ErrorKey = null;
@@ -178,7 +186,18 @@ public sealed partial class FileDialogViewModel : ViewModelBase
         Entries = result.Entries.Select(FileDialogRow.From).ToList();
         OnPropertyChanged(nameof(ShowDrives));
         OnPropertyChanged(nameof(CanConfirm));
-        return true;
+        return NavigateResult.Ok;
+    }
+
+    private void ShowCannotOpen(FolderReadStatus status)
+    {
+        ErrorKey = "s15.err.cannotOpen";
+        ErrorDetailKey = status switch
+        {
+            FolderReadStatus.Denied => "s15.err.reason.denied",
+            FolderReadStatus.TimedOut => "s15.err.reason.timeout",
+            _ => "s15.err.reason.notFound",
+        };
     }
 
     public void ShowDriveList()
@@ -247,7 +266,40 @@ public sealed partial class FileDialogViewModel : ViewModelBase
     /// <summary>경로 입력칸 Enter(AC-328). 폴더면 이동, DWG 파일이면 열기 모드에서 바로 선택, 아니면 오류를 보이고 직전 폴더를 유지한다.</summary>
     public async Task GoPathAsync()
     {
-        var r = PathInput.Resolve(PathText, _extension);
+        // 존재 확인은 스레드 풀에서 시간 제한·취소로 돈다. 응답 없는 UNC에서도 창은 멈추지 않는다(AC-329).
+        _loading?.Cancel();
+        var cts = _loading = new CancellationTokenSource();
+        var gen = ++_generation;
+        IsLoading = true;
+        ErrorKey = null;
+        ResolvedPath r;
+        (string Parent, string Name)? split = null;
+        try
+        {
+            r = await PathInput.ResolveAsync(PathText, _extension, cts.Token, _timeout, _probe).ConfigureAwait(true);
+            if (gen == _generation && r.Kind == PathKind.Invalid && IsSave)
+            {
+                var (status, value) = await PathInput.SplitNewFileAsync(PathText, cts.Token, _timeout, _probe).ConfigureAwait(true);
+                split = value;
+                if (status == FolderReadStatus.TimedOut)
+                {
+                    r = new ResolvedPath(PathKind.TimedOut, r.FullPath);
+                }
+            }
+        }
+        finally
+        {
+            if (gen == _generation)
+            {
+                IsLoading = false;
+            }
+        }
+
+        if (gen != _generation || r.Kind == PathKind.Cancelled)
+        {
+            return; // 더 새로운 이동이 시작됨
+        }
+
         switch (r.Kind)
         {
             case PathKind.Folder:
@@ -258,15 +310,22 @@ public sealed partial class FileDialogViewModel : ViewModelBase
                 CloseRequested?.Invoke(this, EventArgs.Empty);
                 break;
             case PathKind.File:
-                await NavigateAsync(Path.GetDirectoryName(r.FullPath)!).ConfigureAwait(true);
-                FileName = Path.GetFileName(r.FullPath);
+                if (await NavigateAsync(Path.GetDirectoryName(r.FullPath)!).ConfigureAwait(true))
+                {
+                    FileName = Path.GetFileName(r.FullPath);
+                }
+
+                break;
+            case PathKind.TimedOut:
+                ShowCannotOpen(FolderReadStatus.TimedOut);
+                PathText = CurrentFolder ?? string.Empty;
                 break;
             default:
-                if (IsSave && TrySplitNewFile(r.FullPath, out var parent, out var name))
+                if (split is { } sp)
                 {
-                    if (await NavigateAsync(parent).ConfigureAwait(true))
+                    if (await NavigateAsync(sp.Parent).ConfigureAwait(true))
                     {
-                        FileName = name;
+                        FileName = sp.Name;
                     }
 
                     break;
@@ -276,27 +335,6 @@ public sealed partial class FileDialogViewModel : ViewModelBase
                 ErrorDetailKey = null;
                 PathText = CurrentFolder ?? string.Empty;
                 break;
-        }
-    }
-
-    private static bool TrySplitNewFile(string text, out string parent, out string name)
-    {
-        parent = name = string.Empty;
-        try
-        {
-            if (!Path.IsPathRooted(text))
-            {
-                return false;
-            }
-
-            var full = Path.GetFullPath(text);
-            parent = Path.GetDirectoryName(full) ?? string.Empty;
-            name = Path.GetFileName(full);
-            return parent.Length > 0 && name.Length > 0 && Directory.Exists(parent);
-        }
-        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException or IOException)
-        {
-            return false;
         }
     }
 
@@ -335,5 +373,11 @@ public sealed partial class FileDialogViewModel : ViewModelBase
 
     public event EventHandler? CloseRequested;
 
-    protected override void OnLanguageChangedCore() => OnPropertyChanged(nameof(Title));
+    protected override void OnLanguageChangedCore()
+    {
+        OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(ConfirmText));
+        OnPropertyChanged(nameof(ErrorText));
+        OnPropertyChanged(nameof(NameErrorText));
+    }
 }

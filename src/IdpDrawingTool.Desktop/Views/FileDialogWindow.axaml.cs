@@ -23,6 +23,13 @@ public partial class FileDialogWindow : Window
         DataContext = model;
         Title = model.Title;
         model.CloseRequested += (_, _) => Close();
+        model.PropertyChanged += (_, e) =>
+        {
+            if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(FileDialogViewModel.Title))
+            {
+                Title = model.Title; // 언어 전환 때 창 제목도 바꾼다(AC-339)
+            }
+        };
         Opened += (_, _) => Dispatcher.UIThread.Post(FocusStart, DispatcherPriority.Input);
     }
 

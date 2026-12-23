@@ -184,6 +184,53 @@ public enum PathKind
     Folder,
     File,
     Invalid,
+    TimedOut,
+    Cancelled,
+}
+
+/// <summary>경로 존재 확인. 응답 없는 네트워크 경로에서 오래 막힐 수 있어 시험은 느린 대역을 넣는다.</summary>
+public interface IFileProbe
+{
+    bool DirectoryExists(string path);
+
+    bool FileExists(string path);
+}
+
+public sealed class SystemFileProbe : IFileProbe
+{
+    public static readonly SystemFileProbe Instance = new();
+
+    public bool DirectoryExists(string path) => Directory.Exists(path);
+
+    public bool FileExists(string path) => File.Exists(path);
+}
+
+/// <summary>파일 시스템 확인을 스레드 풀에서 돌리고 시간 제한·취소로 돌아온다. 응답 없는 작업은 버려 두고 결과를 쓰지 않는다.</summary>
+public static class BoundedWork
+{
+    public static async Task<(FolderReadStatus Status, T? Value)> RunAsync<T>(Func<T> work, CancellationToken ct, TimeSpan? timeout = null)
+    {
+        using var timeoutCts = new CancellationTokenSource();
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timeoutCts.Token);
+        timeoutCts.CancelAfter(timeout ?? FolderReader.DefaultTimeout);
+        var task = Task.Run(work, CancellationToken.None);
+        try
+        {
+            await Task.WhenAny(task, Task.Delay(Timeout.Infinite, linked.Token)).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // 아래에서 상태로 바꾼다.
+        }
+
+        if (task.IsCompletedSuccessfully)
+        {
+            return (FolderReadStatus.Ok, task.Result);
+        }
+
+        _ = task.ContinueWith(static t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+        return (ct.IsCancellationRequested ? FolderReadStatus.Cancelled : FolderReadStatus.TimedOut, default);
+    }
 }
 
 public sealed record ResolvedPath(PathKind Kind, string FullPath);
@@ -202,9 +249,10 @@ public static class PathInput
         return t;
     }
 
-    /// <summary>절대 경로(드라이브·UNC)만 받는다. 상대 경로·빈 값·잘못된 문자는 Invalid.</summary>
-    public static ResolvedPath Resolve(string? text, string extension)
+    /// <summary>절대 경로(드라이브·UNC)만 받는다. 상대 경로·빈 값·잘못된 문자는 Invalid. 존재 확인이 동기라 UI 스레드에서 부르지 말 것(<see cref="ResolveAsync"/>).</summary>
+    public static ResolvedPath Resolve(string? text, string extension, IFileProbe? probe = null)
     {
+        probe ??= SystemFileProbe.Instance;
         var t = Clean(text);
         if (t.Length == 0 || t.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || !Path.IsPathRooted(t))
         {
@@ -214,12 +262,12 @@ public static class PathInput
         try
         {
             var full = Path.GetFullPath(t);
-            if (Directory.Exists(full))
+            if (probe.DirectoryExists(full))
             {
                 return new ResolvedPath(PathKind.Folder, full);
             }
 
-            if (full.EndsWith(extension, StringComparison.OrdinalIgnoreCase) && File.Exists(full))
+            if (full.EndsWith(extension, StringComparison.OrdinalIgnoreCase) && probe.FileExists(full))
             {
                 return new ResolvedPath(PathKind.File, full);
             }
@@ -230,6 +278,49 @@ public static class PathInput
         }
 
         return new ResolvedPath(PathKind.Invalid, t);
+    }
+
+    /// <summary>스레드 풀에서 해석한다. 시간 제한(기본 10초)을 넘으면 TimedOut, 취소되면 Cancelled(AC-329).</summary>
+    public static async Task<ResolvedPath> ResolveAsync(string? text, string extension, CancellationToken ct, TimeSpan? timeout = null, IFileProbe? probe = null)
+    {
+        var (status, value) = await BoundedWork.RunAsync(() => Resolve(text, extension, probe), ct, timeout).ConfigureAwait(false);
+        return status switch
+        {
+            FolderReadStatus.Ok => value!,
+            FolderReadStatus.Cancelled => new ResolvedPath(PathKind.Cancelled, Clean(text)),
+            _ => new ResolvedPath(PathKind.TimedOut, Clean(text)),
+        };
+    }
+
+    /// <summary>저장 모드: 아직 없는 파일의 전체 경로를 폴더와 이름으로 나눈다(폴더는 있어야 한다). 못 나누면 Value가 null.</summary>
+    public static async Task<(FolderReadStatus Status, (string Parent, string Name)? Value)> SplitNewFileAsync(
+        string? text, CancellationToken ct, TimeSpan? timeout = null, IFileProbe? probe = null)
+    {
+        probe ??= SystemFileProbe.Instance;
+        var t = Clean(text);
+        var (status, value) = await BoundedWork.RunAsync<(string, string)?>(
+            () =>
+            {
+                try
+                {
+                    if (t.Length == 0 || t.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || !Path.IsPathRooted(t))
+                    {
+                        return null;
+                    }
+
+                    var full = Path.GetFullPath(t);
+                    var parent = Path.GetDirectoryName(full) ?? string.Empty;
+                    var name = Path.GetFileName(full);
+                    return parent.Length > 0 && name.Length > 0 && probe.DirectoryExists(parent) ? (parent, name) : null;
+                }
+                catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException or IOException or UnauthorizedAccessException)
+                {
+                    return null;
+                }
+            },
+            ct,
+            timeout).ConfigureAwait(false);
+        return (status, value);
     }
 }
 
@@ -245,6 +336,10 @@ public static class SaveFileName
 {
     private static readonly char[] Forbidden = ['\\', '/', ':', '*', '?', '"', '<', '>', '|'];
 
+    private static readonly HashSet<string> Reserved = new(
+        ["CON", "PRN", "AUX", "NUL", .. Enumerable.Range(1, 9).Select(i => "COM" + i), .. Enumerable.Range(1, 9).Select(i => "LPT" + i)],
+        StringComparer.OrdinalIgnoreCase);
+
     public static FileNameProblem Check(string? name)
     {
         var t = (name ?? string.Empty).Trim();
@@ -253,7 +348,14 @@ public static class SaveFileName
             return FileNameProblem.Empty;
         }
 
-        return t.IndexOfAny(Forbidden) >= 0 || t.Any(char.IsControl) || t.TrimEnd('.', ' ').Length == 0 ? FileNameProblem.InvalidChars : FileNameProblem.None;
+        if (t.IndexOfAny(Forbidden) >= 0 || t.Any(char.IsControl) || t.TrimEnd('.', ' ').Length == 0)
+        {
+            return FileNameProblem.InvalidChars;
+        }
+
+        // Windows 예약 이름(CON, NUL, COM1 …)은 확장자가 붙어도 장치 이름이다. 확장자만 있는 이름(.dwg)은 저장 시점에 오류가 난다.
+        var stem = t.Split('.')[0].TrimEnd(' ');
+        return stem.Length == 0 || Reserved.Contains(stem) ? FileNameProblem.InvalidChars : FileNameProblem.None;
     }
 
     /// <summary>형식 확장자(예: ".dwg")로 끝나지 않으면 뒤에 붙인다(대소문자 무시). a.txt → a.txt.dwg.</summary>

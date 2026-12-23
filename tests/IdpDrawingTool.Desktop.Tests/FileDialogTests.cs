@@ -243,6 +243,134 @@ public sealed class FileDialogTests : IDisposable
         Assert.DoesNotContain("StorageProvider", src.Replace("(StorageProvider)", string.Empty).Replace("기본 선택창(StorageProvider)", string.Empty));
     }
 
+    private sealed class HangingProbe : IdpDrawingTool.Core.Files.IFileProbe, IDisposable
+    {
+        private readonly ManualResetEventSlim _gate = new(false);
+
+        public bool DirectoryExists(string path)
+        {
+            _gate.Wait(TimeSpan.FromSeconds(20));
+            return false;
+        }
+
+        public bool FileExists(string path) => DirectoryExists(path);
+
+        public void Dispose() => _gate.Set();
+    }
+
+    private sealed class MemStore : IdpDrawingTool.Core.Settings.ISettingsStore
+    {
+        public IdpDrawingTool.Core.Settings.AppSettings Load() => new();
+
+        public void Save(IdpDrawingTool.Core.Settings.AppSettings settings)
+        {
+        }
+    }
+
+    [AvaloniaFact]
+    [Trait("S", "S-15")]
+    [Trait("AC", "AC-329")]
+    public async Task S15_AC329_GoPath_HangingPath_DoesNotBlockUi_ThenShowsTimeout()
+    {
+        using var probe = new HangingProbe();
+        var vm = new FileDialogViewModel(FileDialogMode.Open, ".dwg", "", TimeSpan.FromMilliseconds(400), probe);
+        await vm.InitializeAsync([_root]);
+        vm.PathText = Path.Combine(_root, "hang");
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var task = vm.GoPathAsync();
+        Assert.False(task.IsCompleted); // 호출이 막히지 않고 바로 돌아온다
+        Assert.True(sw.Elapsed < TimeSpan.FromMilliseconds(300));
+        Assert.True(vm.IsLoading);
+        await task;
+        Assert.False(vm.IsLoading);
+        Assert.Contains(Strings.Get("s15.err.reason.timeout"), vm.ErrorText);
+        Assert.Equal(_root, vm.CurrentFolder);
+    }
+
+    [AvaloniaFact]
+    [Trait("S", "S-15")]
+    [Trait("AC", "AC-331")]
+    public async Task S15_AC331_Initialize_UserNavigationDuringInit_IsNotOverwritten()
+    {
+        var vm = new FileDialogViewModel(FileDialogMode.Open, ".dwg");
+        var init = vm.InitializeAsync([_root, Path.Combine(_root, "sub")]);
+        var user = vm.NavigateAsync(Path.Combine(_root, "sub"));
+        await Task.WhenAll(init, user);
+        Assert.Equal(Path.Combine(_root, "sub"), vm.CurrentFolder);
+        Assert.False(vm.ShowDrives);
+    }
+
+    [AvaloniaFact]
+    [Trait("S", "S-15")]
+    [Trait("AC", "AC-327")]
+    public async Task S15_AC327_Window_BackspaceGoesUp_AndDriveSelectionNavigates()
+    {
+        var vm = new FileDialogViewModel(FileDialogMode.Open, ".dwg");
+        await vm.InitializeAsync([Path.Combine(_root, "sub")]);
+        var win = new FileDialogWindow(vm);
+        win.Show();
+        Harness.Pump();
+        Find<ListBox>(win, "S15.List").RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Back });
+        await Harness.PumpUntil(() => vm.CurrentFolder == _root);
+
+        var drive = vm.Drives[0];
+        Find<ListBox>(win, "S15.Drives").SelectedItem = drive;
+        await Harness.PumpUntil(() => vm.CurrentFolder == drive);
+        win.Close();
+    }
+
+    [AvaloniaFact]
+    [Trait("S", "S-15")]
+    [Trait("AC", "AC-339")]
+    public async Task S15_AC339_LanguageSwitch_UpdatesOpenWindowTextsAndTitle()
+    {
+        var loc = new LocalizationService(
+            new MemStore(), new StartupInfo(new IdpDrawingTool.Core.Settings.AppSettings { Language = "ko" }, false),
+            System.Globalization.CultureInfo.GetCultureInfo("ko-KR"));
+        try
+        {
+            var vm = new FileDialogViewModel(FileDialogMode.Save, ".dwg", "a?b");
+            await vm.InitializeAsync([_root]);
+            await vm.NavigateAsync(Path.Combine(_root, "gone"));
+            var win = new FileDialogWindow(vm);
+            win.Show();
+            Harness.Pump();
+            var koConfirm = vm.ConfirmText;
+            var koTitle = win.Title;
+            var koErr = vm.ErrorText;
+            var koName = vm.NameErrorText;
+
+            loc.Set(AppLanguage.En);
+            Harness.Pump();
+
+            Assert.NotEqual(koConfirm, vm.ConfirmText);
+            Assert.NotEqual(koErr, vm.ErrorText);
+            Assert.NotEqual(koName, vm.NameErrorText);
+            Assert.NotEqual(koTitle, win.Title);
+            Assert.Equal("Save As", win.Title);
+            Assert.Equal(_root, vm.CurrentFolder); // 현재 폴더·입력값 유지
+            Assert.Equal("a?b", vm.FileName);
+            win.Close();
+        }
+        finally
+        {
+            loc.Set(AppLanguage.Ko);
+        }
+    }
+
+    [AvaloniaFact]
+    [Trait("S", "S-15")]
+    [Trait("AC", "AC-331")]
+    public void S15_AC331_LastFolderStore_WritesViaTempFile_NoLeftover()
+    {
+        var file = Path.Combine(_root, "s2", "lastfolder.json");
+        var store = new LastFolderStore(file);
+        store.Save(_root);
+        store.Save(Path.Combine(_root, "sub"));
+        Assert.Equal(Path.Combine(_root, "sub"), store.Load());
+        Assert.False(File.Exists(file + ".tmp"));
+    }
+
     private static string RepoRoot()
     {
         var d = new DirectoryInfo(AppContext.BaseDirectory);

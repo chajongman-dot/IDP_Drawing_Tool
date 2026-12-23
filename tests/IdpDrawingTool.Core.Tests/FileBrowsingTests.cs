@@ -160,4 +160,84 @@ public sealed class FileBrowsingTests : IDisposable
     [InlineData("...", FileNameProblem.InvalidChars)]
     [InlineData("도면 1", FileNameProblem.None)]
     public void S15_AC333_Check(string name, FileNameProblem expected) => Assert.Equal(expected, SaveFileName.Check(name));
+
+    private sealed class HangingProbe : IFileProbe, IDisposable
+    {
+        private readonly ManualResetEventSlim _gate = new(false);
+
+        public bool DirectoryExists(string path)
+        {
+            _gate.Wait(TimeSpan.FromSeconds(20));
+            return false;
+        }
+
+        public bool FileExists(string path) => DirectoryExists(path);
+
+        public void Dispose() => _gate.Set();
+    }
+
+    [Fact]
+    [Trait("AC", "AC-329")]
+    public async Task S15_AC329_ResolveAsync_HangingProbe_ReturnsTimedOutWithoutWaiting()
+    {
+        using var probe = new HangingProbe();
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var r = await PathInput.ResolveAsync(Path.Combine(_root, "unc"), ".dwg", CancellationToken.None, TimeSpan.FromMilliseconds(200), probe);
+        Assert.Equal(PathKind.TimedOut, r.Kind);
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(5), sw.Elapsed.ToString());
+
+        using var cts = new CancellationTokenSource();
+        var pending = PathInput.ResolveAsync(Path.Combine(_root, "unc"), ".dwg", cts.Token, TimeSpan.FromSeconds(30), probe);
+        await cts.CancelAsync();
+        Assert.Equal(PathKind.Cancelled, (await pending).Kind);
+
+        var split = await PathInput.SplitNewFileAsync(Path.Combine(_root, "new.dwg"), CancellationToken.None, TimeSpan.FromMilliseconds(200), probe);
+        Assert.Equal(FolderReadStatus.TimedOut, split.Status);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-329")]
+    public async Task S15_AC329_SplitNewFileAsync_ExistingParent_ReturnsParentAndName()
+    {
+        var r = await PathInput.SplitNewFileAsync(Path.Combine(_root, "new.dwg"), CancellationToken.None);
+        Assert.Equal((_root, "new.dwg"), r.Value);
+        Assert.Null((await PathInput.SplitNewFileAsync(Path.Combine(_root, "no", "new.dwg"), CancellationToken.None)).Value);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-341")]
+    public void S15_AC341_Resolve_UncPath_IsNormalized_ByInjectedProbe()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return; // UNC 정규화는 Windows 경로 규칙
+        }
+
+        var r = PathInput.Resolve("\"\\\\srv\\share\\a\\..\\b\"", ".dwg", new AlwaysDirProbe());
+        Assert.Equal(PathKind.Folder, r.Kind);
+        Assert.Equal("\\\\srv\\share\\b", r.FullPath);
+    }
+
+    private sealed class AlwaysDirProbe : IFileProbe
+    {
+        public bool DirectoryExists(string path) => true;
+
+        public bool FileExists(string path) => false;
+    }
+
+    [Theory]
+    [Trait("AC", "AC-333")]
+    [InlineData("CON")]
+    [InlineData("nul.dwg")]
+    [InlineData("COM1")]
+    [InlineData("lpt9.txt")]
+    [InlineData(".dwg")]
+    public void S15_AC333_Check_RejectsReservedNamesAndExtensionOnly(string name) => Assert.Equal(FileNameProblem.InvalidChars, SaveFileName.Check(name));
+
+    [Theory]
+    [Trait("AC", "AC-333")]
+    [InlineData("console")]
+    [InlineData("COM10")]
+    [InlineData("a.con")]
+    public void S15_AC333_Check_AllowsNamesThatOnlyLookReserved(string name) => Assert.Equal(FileNameProblem.None, SaveFileName.Check(name));
 }
