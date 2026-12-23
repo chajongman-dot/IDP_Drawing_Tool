@@ -180,7 +180,7 @@ public partial class I18nDictionaryTests(ITestOutputHelper output)
         keys.AddRange(new[] { "Black", "White" }.Select(v => "status.background." + v));
         keys.AddRange(new[] { "Endpoint", "Midpoint" }.Select(v => "status.snapKind." + v));
         keys.AddRange(Enumerable.Range(1, 9).Select(i => "dlg.style.aciName." + i));
-        keys.AddRange(Enumerable.Range(1, 31).Select(i => "shortcut." + i.ToString("00", CultureInfo.InvariantCulture)));
+        keys.AddRange(Enumerable.Range(1, 33).Select(i => "shortcut." + i.ToString("00", CultureInfo.InvariantCulture)));
         keys.AddRange(Enum.GetNames<ErrorCode>().Where(n => Ko.ContainsKey("error." + n)).Select(n => "error." + n));
         var bad = keys.Where(k => !Ko.ContainsKey(k) || !En.ContainsKey(k)).ToList();
         Assert.True(bad.Count == 0, string.Join(", ", bad));
@@ -193,7 +193,7 @@ public partial class I18nDictionaryTests(ITestOutputHelper output)
         }
 
         // 단축키 31행은 4칸(범주|동작|키|범위)이고 칸 수가 두 언어에서 같다.
-        for (var i = 1; i <= 31; i++)
+        for (var i = 1; i <= 33; i++)
         {
             var k = "shortcut." + i.ToString("00", CultureInfo.InvariantCulture);
             Assert.Equal(4, Ko[k].Split('|').Length);

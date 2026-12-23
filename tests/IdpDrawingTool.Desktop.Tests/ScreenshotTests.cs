@@ -31,6 +31,26 @@ public class ScreenshotTests
     }
 
     [AvaloniaFact]
+    [Trait("AC", "AC-399")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_Capture_PolylinePreview()
+    {
+        var h = Harness.Create();
+        using var host = h;
+        await h.Vm.OpenPathAsync(h.OpenFake("샘플-브래킷.dwg", Sample.Doc(Sample.TwelveKinds())));
+        var d = h.Vm.Drawing!;
+        h.Vm.StartEditCommand.Execute("Polyline");
+        foreach (var (x, y) in new[] { (15.0, 45.0), (35.0, 55.0), (55.0, 45.0), (60.0, 65.0) })
+        {
+            d.Edit.SubmitPoint(new Point2(x, y));
+        }
+
+        d.UpdateCursor(new Point2(30, 75));
+        await SaveAsync(h, "S-4-polyline.png");
+        Assert.True(d.Edit.HasPendingPoints);
+    }
+
+    [AvaloniaFact]
     [Trait("AC", "AC-63")]
     [Trait("AC", "AC-64")]
     public async Task S6_Capture_CompareResult()

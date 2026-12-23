@@ -26,6 +26,9 @@ public sealed class DrawingCanvas : Panel
     private Point? _panLast;
     private Point? _pressAt;
     private bool _pressShift;
+
+    /// <summary>직전 누름·놓기가 폴리선의 점 입력으로 쓰였는가(더블클릭 판정, AC-392).</summary>
+    private bool _polylinePress;
     private bool _space;
     private bool _dragCandidate;
     private bool _dragBlocked;
@@ -193,6 +196,16 @@ public sealed class DrawingCanvas : Panel
         }
         else if (props.IsLeftButtonPressed)
         {
+            if (e.ClickCount >= 2 && !_space && _polylinePress)
+            {
+                // 더블클릭의 첫 누름이 이미 그 위치를 점으로 냈다. 두 번째 누름은 점을 내지 않고 끝내기만 한다(AC-392).
+                // 첫 누름이 이미 명령을 끝냈어도 문자 수정 창은 열지 않는다.
+                _ = vm.Edit.FinishPolyline();
+                e.Handled = true;
+                return;
+            }
+
+            _polylinePress = false;
             if (e.ClickCount >= 2 && !_space && !vm.Edit.NeedsPoint && !vm.Measure.IsActive)
             {
                 vm.DoubleClick(vm.Viewport.ToWorld(p.X, p.Y)); // 문자 두 번 클릭 = 내용 수정(AC-97)
@@ -342,6 +355,7 @@ public sealed class DrawingCanvas : Panel
             }
             else
             {
+                _polylinePress = vm.Edit.Tool == EditTool.Polyline && vm.Edit.NeedsPoint;
                 vm.Click(to, _pressShift);
             }
         }
@@ -399,6 +413,10 @@ public sealed class DrawingCanvas : Panel
             _space = true;
             e.Handled = true;
         }
+        else if (Drawing is { Edit.Tool: EditTool.Polyline } drawing && HandlePolylineKey(drawing, e))
+        {
+            e.Handled = true;
+        }
         else if (IsHandKey(e) && Drawing is { } handVm)
         {
             // 한 글자 단축키 H(손 도구 켜기·끄기): Z와 같은 물리 키 규칙. 끌어서 이동 중에는 Esc만 받는다.
@@ -413,7 +431,7 @@ public sealed class DrawingCanvas : Panel
         }
         else if (DrawToolOfKey(e) is { } drawTool && Drawing is { } drawVm && !drawVm.Edit.NeedsPoint)
         {
-            // 한 글자 단축키 R·O·A: 물리 키 기준(한글 입력 상태에서도), Ctrl·Alt·Cmd가 눌리면 무시, 텍스트 입력 중에는 가로채지 않는다.
+            // 한 글자 단축키 R·O·A·P: 물리 키 기준(한글 입력 상태에서도), Ctrl·Alt·Cmd가 눌리면 무시, 텍스트 입력 중에는 가로채지 않는다.
             _ = drawVm.Edit.Start(drawTool);
             e.Handled = true;
         }
@@ -444,6 +462,32 @@ public sealed class DrawingCanvas : Panel
         }
     }
 
+    /// <summary>
+    /// 폴리선 진행 중의 키(AC-393·397): C 닫기, U·Backspace 마지막 점 되돌리기. 글자 키는 물리 키 기준(한글 입력 상태 포함).
+    /// C는 이 동안 복사 단축키가 아니다.
+    /// </summary>
+    private static bool HandlePolylineKey(DrawingViewModel vm, KeyEventArgs e)
+    {
+        if (e.KeyModifiers != KeyModifiers.None || e.Source is TextBox)
+        {
+            return false;
+        }
+
+        if (e.PhysicalKey == PhysicalKey.C || e.Key == Key.C)
+        {
+            _ = vm.Edit.ClosePolyline();
+            return true;
+        }
+
+        if (e.PhysicalKey == PhysicalKey.U || e.Key == Key.U || e.Key == Key.Back)
+        {
+            _ = vm.Edit.UndoPoint();
+            return true;
+        }
+
+        return false;
+    }
+
     /// <summary>손 도구 켜기·끄기 키(H)인가. 물리 키로 판정하고 Ctrl·Alt·Meta 조합과 텍스트 상자 입력은 제외한다.</summary>
     internal static bool IsHandKey(KeyEventArgs e) =>
         (e.PhysicalKey == PhysicalKey.H || e.Key == Key.H)
@@ -456,7 +500,7 @@ public sealed class DrawingCanvas : Panel
         && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) == 0
         && e.Source is not TextBox;
 
-    /// <summary>한 글자 편집 단축키(R 회전, O 원, A 호, T 문자 추가, I 심볼 삽입)인가. 물리 키로 판정하고 Ctrl·Alt·Meta 조합과 텍스트 상자 입력은 제외한다.</summary>
+    /// <summary>한 글자 편집 단축키(R 회전, O 원, A 호, T 문자 추가, I 심볼 삽입, P 폴리선)인가. 물리 키로 판정하고 Ctrl·Alt·Meta 조합과 텍스트 상자 입력은 제외한다.</summary>
     internal static EditTool? DrawToolOfKey(KeyEventArgs e)
     {
         if ((e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) != 0 || e.Source is TextBox)
@@ -471,6 +515,7 @@ public sealed class DrawingCanvas : Panel
             PhysicalKey.A => EditTool.Arc,
             PhysicalKey.T => EditTool.Text,
             PhysicalKey.I => EditTool.Symbol,
+            PhysicalKey.P => EditTool.Polyline,
             _ => e.Key switch
             {
                 Key.R => EditTool.Rotate,
@@ -478,6 +523,7 @@ public sealed class DrawingCanvas : Panel
                 Key.A => EditTool.Arc,
                 Key.T => EditTool.Text,
                 Key.I => EditTool.Symbol,
+                Key.P => EditTool.Polyline,
                 _ => null,
             },
         };

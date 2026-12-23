@@ -360,3 +360,77 @@ public sealed class ChangeColorLinetypeCommand : IEditCommand
         _originals = [.. _originals.Select(o => o.WithHandles(h => CommandHelpers.Map(map, h)))];
     }
 }
+
+/// <summary>
+/// 폴리선 그리기(F-48, AC-391·AC-393, architecture 5.17.1). 사각형도 같은 명령을 쓴다. 객체 하나 = 실행 취소 한 단계.
+/// 새 객체는 임시 핸들의 직선 구간 LWPOLYLINE(BYLAYER, bulge 0)이다. 닫힘이면 시작점을 중복해 넣지 않는다.
+/// </summary>
+public sealed class AddPolylineCommand : IEditCommand
+{
+    /// <summary>이웃 꼭짓점이 이 거리 이하면 같은 점으로 본다(AC-395).</summary>
+    public const double SamePointTolerance = 0.001;
+
+    private readonly EditSession _session;
+    private readonly Point2[] _vertices;
+    private readonly bool _closed;
+    private readonly string _layer;
+    private PolylineEntity? _polyline;
+
+    public AddPolylineCommand(EditSession session, IReadOnlyList<Point2> vertices, bool closed)
+    {
+        _session = session ?? throw new ArgumentNullException(nameof(session));
+        _vertices = [.. vertices ?? throw new ArgumentNullException(nameof(vertices))];
+        _closed = closed;
+        _layer = session.CurrentLayer;
+    }
+
+    public string Name => "AddPolyline";
+
+    public IReadOnlyCollection<Handle> TouchedHandles => _polyline is null ? [] : [_polyline.Handle];
+
+    public EditResult Execute(DrawingModel model)
+    {
+        if (_vertices.Length < (_closed ? 3 : 2) || _vertices.Any(v => !v.IsFinite))
+        {
+            return EditResult.Rejected(ErrorCode.InvalidArgument);
+        }
+
+        var segments = _closed ? _vertices.Length : _vertices.Length - 1;
+        for (var i = 0; i < segments; i++)
+        {
+            var a = _vertices[i];
+            var b = _vertices[(i + 1) % _vertices.Length];
+            if (Math.Sqrt(((a.X - b.X) * (a.X - b.X)) + ((a.Y - b.Y) * (a.Y - b.Y))) <= SamePointTolerance + 1e-9)
+            {
+                return EditResult.Rejected(ErrorCode.DegenerateGeometry);
+            }
+        }
+
+        if (ExtendedHelpers.CheckCurrentLayer(model, _layer, out var layer) is { } error)
+        {
+            return EditResult.Rejected(error);
+        }
+
+        _polyline ??= new PolylineEntity(
+            _session.NewTempId(), layer!.Name, CadColor.ByLayer, "ByLayer",
+            _vertices.Select(v => new PolylineVertex(v, 0)).ToArray(), _closed, PolylineSource.LightWeight, 0);
+        model.ModelSpace.Add(_polyline);
+        return EditResult.Ok(TouchedHandles);
+    }
+
+    public void Undo(DrawingModel model)
+    {
+        if (_polyline is not null)
+        {
+            model.ModelSpace.RemoveHandles([_polyline.Handle]);
+        }
+    }
+
+    public void RemapHandles(IReadOnlyDictionary<Handle, Handle> map)
+    {
+        if (_polyline is not null)
+        {
+            _polyline = _polyline with { Handle = CommandHelpers.Map(map, _polyline.Handle) };
+        }
+    }
+}

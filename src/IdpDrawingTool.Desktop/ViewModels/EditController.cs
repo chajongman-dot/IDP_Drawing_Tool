@@ -10,7 +10,7 @@ using IdpDrawingTool.Desktop.Services;
 
 namespace IdpDrawingTool.Desktop.ViewModels;
 
-public enum EditTool { None, Move, Copy, Line, ChangeLayer, Rotate, Circle, Arc, Text, Symbol }
+public enum EditTool { None, Move, Copy, Line, ChangeLayer, Rotate, Circle, Arc, Text, Symbol, Polyline }
 
 public enum EditStage
 {
@@ -39,6 +39,10 @@ public enum EditStage
 
     /// <summary>심볼 연속 배치: 같은 설정으로 위치를 계속 받는다. 미리보기가 커서를 따라온다(Esc로 끝).</summary>
     SymbolPosition,
+
+    /// <summary>폴리선(F-48): 첫 점 → 다음 점(반복).</summary>
+    PolylineFirst,
+    PolylineNext,
 }
 
 /// <summary>
@@ -101,7 +105,8 @@ public sealed partial class EditController : ViewModelBase
 
     public bool NeedsPoint => Stage is EditStage.BasePoint or EditStage.TargetPoint or EditStage.FirstPoint or EditStage.NextPoint
         or EditStage.RotateAngle or EditStage.RotateEnd or EditStage.CircleCenter or EditStage.CircleRadius
-        or EditStage.ArcStart or EditStage.ArcMid or EditStage.ArcEnd or EditStage.TextPosition or EditStage.SymbolPosition;
+        or EditStage.ArcStart or EditStage.ArcMid or EditStage.ArcEnd or EditStage.TextPosition or EditStage.SymbolPosition
+        or EditStage.PolylineFirst or EditStage.PolylineNext;
 
     /// <summary>입력 창에 처음 보일 높이: 직전에 쓴 값(앱 실행 중에만, AC-207) 또는 2.5.</summary>
     public double LastTextHeight => _lastTextHeight;
@@ -244,6 +249,7 @@ public sealed partial class EditController : ViewModelBase
     public string InputPlaceholder => Stage switch
     {
         EditStage.RotateAngle or EditStage.RotateEnd => Strings.Get("prompt.placeholder.angle"),
+        EditStage.PolylineFirst or EditStage.PolylineNext => Strings.Get("prompt.placeholder.polyline"),
         EditStage.CircleRadius => Strings.Get("prompt.placeholder.radius"),
         _ => Strings.Get("label.pointInput"),
     };
@@ -274,6 +280,8 @@ public sealed partial class EditController : ViewModelBase
                 EditStage.BasePoint => Strings.Format("prompt.basePoint", ("command", cmd)),
                 EditStage.RotateAngle => Strings.Get("prompt.rotateAngle"),
                 EditStage.RotateEnd => Strings.Get("prompt.rotateEnd"),
+                EditStage.PolylineFirst => Strings.Get("prompt.polylineFirst"),
+                EditStage.PolylineNext => Strings.Get(_points.Count switch { 1 => "prompt.polylineNext1", 2 => "prompt.polylineNext2", _ => "prompt.polylineNext" }),
                 EditStage.CircleCenter => Strings.Get("prompt.circleCenter"),
                 EditStage.CircleRadius => Strings.Get("prompt.circleRadius"),
                 EditStage.ArcStart => Strings.Get("prompt.arcStart"),
@@ -303,6 +311,7 @@ public sealed partial class EditController : ViewModelBase
         EditTool.Arc => "tool.arc",
         EditTool.Text => "tool.text",
         EditTool.Symbol => "tool.symbol",
+        EditTool.Polyline => "tool.polyline",
         _ => "tool.changeLayer",
     });
 
@@ -357,6 +366,9 @@ public sealed partial class EditController : ViewModelBase
                 break;
             case EditTool.Line:
                 Stage = EditStage.FirstPoint;
+                break;
+            case EditTool.Polyline:
+                StartPolyline();
                 break;
             case EditTool.Circle:
                 Stage = EditStage.CircleCenter;
@@ -572,6 +584,10 @@ public sealed partial class EditController : ViewModelBase
             case EditStage.NextPoint:
                 Cancel();
                 break;
+            case EditStage.PolylineFirst:
+            case EditStage.PolylineNext:
+                _ = FinishPolyline();
+                break;
         }
     }
 
@@ -653,6 +669,9 @@ public sealed partial class EditController : ViewModelBase
                 break;
             case EditStage.NextPoint:
                 return AddSegment(p);
+            case EditStage.PolylineFirst:
+            case EditStage.PolylineNext:
+                return AddPolylinePoint(p);
             default:
                 return false;
         }
@@ -674,6 +693,11 @@ public sealed partial class EditController : ViewModelBase
             return false;
         }
 
+        if (Tool == EditTool.Polyline && SubmitPolylineWord(text) is { } handled)
+        {
+            return handled;
+        }
+
         if (Stage is EditStage.RotateAngle or EditStage.RotateEnd)
         {
             return SubmitAngleText(text);
@@ -692,6 +716,7 @@ public sealed partial class EditController : ViewModelBase
             EditStage.NextPoint => _last,
             EditStage.ArcMid => _arcStart,
             EditStage.ArcEnd => _arcMid,
+            EditStage.PolylineNext => _points[^1],
             _ => _lastInput,
         };
         var parsed = PointParser.Parse(text, reference);
@@ -880,7 +905,7 @@ public sealed partial class EditController : ViewModelBase
     /// <summary>회전·원·호 도중 저장이 시작되었거나 읽기 전용이면 입력을 받지 않고 명령을 끝낸다(AC-130·AC-138·AC-146).</summary>
     private bool BlockedWhileSaving()
     {
-        if (Tool is not (EditTool.Rotate or EditTool.Circle or EditTool.Arc or EditTool.Text or EditTool.Symbol) || _d.IsEditAllowed)
+        if (Tool is not (EditTool.Rotate or EditTool.Circle or EditTool.Arc or EditTool.Text or EditTool.Symbol or EditTool.Polyline) || _d.IsEditAllowed)
         {
             return false;
         }
@@ -1073,6 +1098,7 @@ public sealed partial class EditController : ViewModelBase
         _textDraft = null;
         _symbolDraft = null;
         _symbolTarget = null;
+        _points.Clear();
         ErrorText = null;
         WarningText = null;
         InputText = string.Empty;

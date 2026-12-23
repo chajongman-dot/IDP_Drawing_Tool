@@ -3,6 +3,7 @@
   <!-- 편집 도구 막대 아이콘(ui-guide S-4 "아이콘 정의"). 24x24, 선 아이콘, 선 굵기 1.5. 색은 사용처에서 토큰 브러시로 지정. -->
   <StreamGeometry x:Key="IconSelect">M5 3 L5 19 L9.5 14.8 L12.5 21 L15 19.8 L12 13.7 L18 13.2 Z</StreamGeometry>
   <StreamGeometry x:Key="IconLine">M5 19 L19 5 M3.5 17.5 H6.5 V20.5 H3.5 Z M17.5 3.5 H20.5 V6.5 H17.5 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconPolyline">M4 18 L9 8 L15 15 L20 6 M2.5 16.5 H5.5 V19.5 H2.5 Z M7.5 6.5 H10.5 V9.5 H7.5 Z M13.5 13.5 H16.5 V16.5 H13.5 Z M18.5 4.5 H21.5 V7.5 H18.5 Z</StreamGeometry>
   <StreamGeometry x:Key="IconMove">M12 3 V21 M3 12 H21 M9 6 L12 3 L15 6 M9 18 L12 21 L15 18 M6 9 L3 12 L6 15 M18 9 L21 12 L18 15</StreamGeometry>
   <StreamGeometry x:Key="IconCopy">M8 8 H20 V20 H8 Z M16 8 V4 H4 V16 H8</StreamGeometry>
   <StreamGeometry x:Key="IconDelete">M4 7 H20 M9 7 V4 H15 V7 M6 7 L7 20 H17 L18 7 M10 11 V16 M14 11 V16</StreamGeometry>

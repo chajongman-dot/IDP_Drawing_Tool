@@ -83,6 +83,8 @@ public sealed partial class DrawingViewModel : ViewModelBase
         Edit.Changed += (_, _) =>
         {
             OnPropertyChanged(nameof(Prompt));
+            OnPropertyChanged(nameof(CanUndo)); // 진행 중 점 되돌리기 가능 여부(AC-397)
+            OnPropertyChanged(nameof(CanRedo));
             OverlayInvalidated?.Invoke(this, EventArgs.Empty);
         };
         Measure.Changed += (_, _) =>
@@ -202,9 +204,9 @@ public sealed partial class DrawingViewModel : ViewModelBase
 
     public bool IsDirty => Session.IsDirty;
 
-    public bool CanUndo => IsEditAllowed && Session.Stack.CanUndo;
+    public bool CanUndo => IsEditAllowed && (Edit.HasPendingPoints || Session.Stack.CanUndo);
 
-    public bool CanRedo => IsEditAllowed && Session.Stack.CanRedo;
+    public bool CanRedo => IsEditAllowed && !Edit.HasPendingPoints && Session.Stack.CanRedo;
 
     /// <summary>"(다른 이름으로) 저장 형식 창에서 이 세션에 이미 .bak을 만든 경로"(안내 줄 숨김용).</summary>
     public HashSet<string> BackedUpPaths { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -376,7 +378,7 @@ public sealed partial class DrawingViewModel : ViewModelBase
         SnapResult? snap = null;
         if (world is { } w && (Measure.NeedsPoint || Edit.NeedsPoint || IsDragMoving) && SnapModes != SnapModes.None)
         {
-            snap = Snapper.Find(w, Viewport.ToWorldLength(10), SnapModes, DisplayFilter());
+            snap = Snapper.Find(w, Viewport.ToWorldLength(10), SnapModes, DisplayFilter(), Edit.PendingPath);
         }
 
         Edit.Cursor = snap?.Point ?? world;
@@ -400,7 +402,7 @@ public sealed partial class DrawingViewModel : ViewModelBase
         var tol = Viewport.ToWorldLength(5);
         if (Edit.NeedsPoint)
         {
-            var snapped = SnapModes != SnapModes.None ? Snapper.Find(world, Viewport.ToWorldLength(10), SnapModes, DisplayFilter()) : null;
+            var snapped = SnapModes != SnapModes.None ? Snapper.Find(world, Viewport.ToWorldLength(10), SnapModes, DisplayFilter(), Edit.PendingPath) : null;
             Edit.SubmitPoint(snapped?.Point ?? world);
             return;
         }
@@ -570,6 +572,11 @@ public sealed partial class DrawingViewModel : ViewModelBase
             return false;
         }
 
+        if (Edit.HasPendingPoints)
+        {
+            return Edit.UndoPoint(); // 진행 중 점만 되돌린다. 기존 실행 취소 기록은 그대로다(AC-397).
+        }
+
         if (!Edit.IsSymbolPlacing)
         {
             Edit.Cancel(); // 심볼 연속 배치 중 Ctrl+Z는 방금 배치만 취소하고 배치 상태를 유지한다(AC-291 [가정]).
@@ -580,6 +587,11 @@ public sealed partial class DrawingViewModel : ViewModelBase
 
     public bool Redo()
     {
+        if (Edit.HasPendingPoints)
+        {
+            return false; // 점을 찍는 동안에는 도면을 바꾸지 않는다.
+        }
+
         if (IsDragMoving)
         {
             return false; // 끌기 중에는 Esc만 받는다.

@@ -16,7 +16,7 @@ namespace IdpDrawingTool.Desktop.Tests;
 /// <summary>편집 도구 막대 15단추(S-4, AC-115·AC-173~AC-176): 신규 5단추(원·호·회전·색선종류·구역 확대)와 막대 스크롤. 가상 도면만 쓴다.</summary>
 public class EditBarNewButtonsTests
 {
-    private static readonly string[] Order = ["Select", "Hand", "Line", "Circle", "Arc", "Text", "Symbol", "Move", "Copy", "Rotate", "Delete", "ChangeLayer", "Style", "Undo", "Redo", "ZoomWindow", "Snap"];
+    private static readonly string[] Order = ["Select", "Hand", "Line", "Polyline", "Circle", "Arc", "Text", "Symbol", "Move", "Copy", "Rotate", "Delete", "ChangeLayer", "Style", "Undo", "Redo", "ZoomWindow", "Snap"];
 
     private static async Task<Harness> OpenedAsync(ReadOnlyReason? readOnly = null, DwgVersion version = DwgVersion.AC1032)
     {
@@ -45,17 +45,17 @@ public class EditBarNewButtonsTests
     [Trait("AC", "AC-173")]
     [Trait("AC", "AC-286")]
     [Trait("Plan", "N-U01")]
-    public async Task S4_AC286_Bar_HasSeventeenButtonsInSixGroups_FiveSeparators_Size32Gap2()
+    public async Task S4_AC286_Bar_HasEighteenButtonsInSixGroups_FiveSeparators_Size32Gap2()
     {
         using var h = await OpenedAsync();
         var panel = (Panel)Btn(h, "Select").GetVisualParent()!;
         var items = panel.Children.ToList();
-        Assert.Equal(17, items.OfType<Button>().Count());
+        Assert.Equal(18, items.OfType<Button>().Count());
         var seps = items.OfType<Border>().Where(b => b.Height == 1).ToList();
         Assert.Equal(5, seps.Count);
-        Assert.Equal(22, items.Count);
+        Assert.Equal(23, items.Count);
         Assert.Equal(2, ((StackPanel)panel).Spacing);
-        // 그룹 크기: 2 / 5 / 4 / 2 / 2 / 2 (문자 추가·수정 단추 하나 + 심볼 삽입 단추 하나, 17단추, AC-286)
+        // 그룹 크기: 2 / 6 / 4 / 2 / 2 / 2 (폴리선 F-48 + 문자 추가·수정 단추 하나 + 심볼 삽입 단추 하나, 18단추, AC-286)
         var sizes = new List<int>();
         var run = 0;
         foreach (var it in items)
@@ -72,7 +72,7 @@ public class EditBarNewButtonsTests
         }
 
         sizes.Add(run);
-        Assert.Equal([2, 5, 4, 2, 2, 2], sizes);
+        Assert.Equal([2, 6, 4, 2, 2, 2], sizes);
         Assert.Equal(Order, items.OfType<Button>().Select(b => Avalonia.Automation.AutomationProperties.GetAutomationId(b)![("S4.EditBar.".Length)..]).ToList());
         Assert.All(Order, n => Assert.Equal(32, Btn(h, n).Bounds.Width));
     }
@@ -94,9 +94,9 @@ public class EditBarNewButtonsTests
         Assert.Equal(40, h.Find<Border>("S4.EditBar").Bounds.Width);
         Assert.All(Order, n => Assert.Equal(32, Btn(h, n).Bounds.Height));
 
-        // 17단추(문자 추가·수정·심볼 삽입 단일 단추, AC-286): 1024×680 최소 창에서는 알림 띠 0줄이어도 스크롤이 생기지만
+        // 18단추(폴리선 F-48 포함, AC-286): 1024×680 최소 창에서는 알림 띠 0줄이어도 스크롤이 생기지만
         // 모든 단추가 스크롤로 닿는다(AC-200). 창이 충분히 크면 스크롤 없이 다 들어온다.
-        Assert.InRange(scroll.Extent.Height, 625, 660);
+        Assert.InRange(scroll.Extent.Height, 660, 690); // 18단추 실측 673
         h.Window.Height = 800;
         Harness.Pump();
         Assert.True(scroll.Extent.Height <= scroll.Viewport.Height + 0.5, $"{scroll.Extent.Height} vs {scroll.Viewport.Height}");
@@ -317,6 +317,9 @@ public class EditBarNewButtonsTests
         Harness.Pump();
         Assert.All(Order, n => Assert.True(Btn(h, n).Focusable, n));
         Btn(h, "Line").Focus();
+        h.Window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
+        Harness.Pump();
+        Assert.True(Btn(h, "Polyline").IsFocused);
         h.Window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
         Harness.Pump();
         Assert.True(Btn(h, "Circle").IsFocused);

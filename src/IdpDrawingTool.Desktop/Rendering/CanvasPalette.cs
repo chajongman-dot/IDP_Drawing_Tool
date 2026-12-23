@@ -36,6 +36,8 @@ public sealed class CanvasPalette
         SelectionDash = D("CadSelectionDash");
         SelectionGap = D("CadSelectionGap");
         PreviewDash = D("CadPreviewDash");
+        PreviewGhostDash = D("CadPreviewGhostDash");
+        PreviewGhostGap = D("CadPreviewGhostGap");
         HighlightWidth = (float)D("CadHighlightWidth");
         SnapMarkerSize = (float)D("CadSnapMarkerSize");
         SnapStroke = (float)D("CadSnapStroke");
@@ -100,6 +102,10 @@ public sealed class CanvasPalette
     public float SelectionGap { get; }
 
     public float PreviewDash { get; }
+
+    public float PreviewGhostDash { get; }
+
+    public float PreviewGhostGap { get; }
 
     public float HighlightWidth { get; }
 
