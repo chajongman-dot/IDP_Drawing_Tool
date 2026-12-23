@@ -89,9 +89,23 @@ internal static class ModelMapper
         var model = new DrawingModel(drawingHeader, layers, modelSpace, blocks, layouts, styles)
         {
             CurrentTextStyleName = ReadCurrentTextStyleName(document, styles),
+            PointStyle = ReadPointStyle(document),
             Linetypes = [.. document.LineTypes.Select(l => l.Name).Where(n => !IsBuiltInLinetype(n))],
         };
         return new MappedDocument(model, skipped, xrefs.Distinct(StringComparer.OrdinalIgnoreCase).ToList(), unread, fonts);
+    }
+
+    /// <summary>헤더의 PDMODE·PDSIZE(F-46). 읽기 실패·알 수 없는 값이면 십자 표식(<see cref="PointStyle.Fallback"/>).</summary>
+    private static PointStyle ReadPointStyle(CadDocument document)
+    {
+        try
+        {
+            return PointStyle.From(Convert.ToInt32(document.Header.PointDisplayMode, System.Globalization.CultureInfo.InvariantCulture), document.Header.PointDisplaySize);
+        }
+        catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException or NullReferenceException or ArgumentException or OverflowException or FormatException)
+        {
+            return PointStyle.Fallback;
+        }
     }
 
     /// <summary>헤더의 현재 문자 스타일 이름(F-31, architecture 5.11.3). 읽기 실패·목록에 없는 이름이면 null. 앱은 이 값을 쓰지 않는다(읽기 전용).</summary>
@@ -193,9 +207,31 @@ internal static class ModelMapper
             Cad.Hatch hatch => new HatchEntity(
                 h, layer, color, lt, hatch.Pattern?.Name ?? string.Empty, hatch.IsSolid, HatchLoops(hatch)),
             Cad.Dimension d => MapDimension(d, h, layer, color, lt),
+            Cad.Point pt => IsSane(pt.Location)
+                ? new PointEntity(h, layer, color, lt, P(pt.Location))
+                : new UnsupportedEntity(h, layer, color, lt, "POINT", null),
+            Cad.Solid so => MapSolid(so, h, layer, color, lt),
             Cad.Viewport => null,
             _ => new UnsupportedEntity(h, layer, color, lt, DxfName(e), Bounds(e)),
         };
+    }
+
+    /// <summary>좌표가 유한하고 극단 값(1e15 초과)이 아닌가. 아니면 그리기·선택에서 멈추지 않도록 건너뛴다(AC-359).</summary>
+    private static bool IsSane(Xyz p) =>
+        double.IsFinite(p.X) && double.IsFinite(p.Y) && Math.Abs(p.X) <= 1e15 && Math.Abs(p.Y) <= 1e15;
+
+    /// <summary>3번째·4번째 점이 같으면 삼각형(점 3개), 아니면 4개를 DXF 저장 순서대로 둔다.</summary>
+    private static Entity MapSolid(Cad.Solid so, Handle h, string layer, CadColor color, string lt)
+    {
+        if (!IsSane(so.FirstCorner) || !IsSane(so.SecondCorner) || !IsSane(so.ThirdCorner) || !IsSane(so.FourthCorner))
+        {
+            return new UnsupportedEntity(h, layer, color, lt, "SOLID", null); // 비정상 좌표는 건너뛰고 "표시하지 못한 객체"로 센다(AC-359).
+        }
+
+        var pts = so.ThirdCorner.X == so.FourthCorner.X && so.ThirdCorner.Y == so.FourthCorner.Y
+            ? new[] { P(so.FirstCorner), P(so.SecondCorner), P(so.ThirdCorner) }
+            : [P(so.FirstCorner), P(so.SecondCorner), P(so.ThirdCorner), P(so.FourthCorner)];
+        return new SolidEntity(h, layer, color, lt, pts);
     }
 
     internal static List<IReadOnlyList<Point2>> HatchLoops(Cad.Hatch hatch)

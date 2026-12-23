@@ -103,6 +103,8 @@ internal static partial class EntityWriter
             },
             InsertEntity ins => CreateInsert(doc, ins, ctx),
             HatchEntity h => CreateHatch(doc, h, source as Cad.Hatch, ctx),
+            PointEntity pt => new Cad.Point { Location = Z(pt.Position) },
+            SolidEntity so => ApplySolid(new Cad.Solid(), so),
             _ => throw new ApplyException(ErrorCode.InvalidTarget, $"cannot create {core.Kind}"),
         };
     }
@@ -182,6 +184,12 @@ internal static partial class EntityWriter
             case InsertEntity ins when target is Cad.Insert insert:
                 UpdateInsert(ins, insert);
                 break;
+            case PointEntity pt when target is Cad.Point point:
+                point.Location = Z(pt.Position, point.Location.Z);
+                break;
+            case SolidEntity so when target is Cad.Solid solid:
+                ApplySolid(solid, so);
+                break;
             case HatchEntity h when target is Cad.Hatch hatch:
                 UpdateHatch(h, hatch, ctx, snapshotKey);
                 break;
@@ -230,6 +238,17 @@ internal static partial class EntityWriter
         }
 
         return changed;
+    }
+
+    /// <summary>솔리드 꼭짓점을 맞춘다(기존 Z는 유지, 3점이면 4번째 = 3번째). 두께·법선은 건드리지 않는다.</summary>
+    private static Cad.Solid ApplySolid(Cad.Solid solid, SolidEntity so)
+    {
+        var v = so.Vertices;
+        solid.FirstCorner = Z(v[0], solid.FirstCorner.Z);
+        solid.SecondCorner = Z(v[1], solid.SecondCorner.Z);
+        solid.ThirdCorner = Z(v[2], solid.ThirdCorner.Z);
+        solid.FourthCorner = v.Count >= 4 ? Z(v[3], solid.FourthCorner.Z) : Z(v[2], solid.FourthCorner.Z);
+        return solid;
     }
 
     private static bool SameAngle(double a, double b) => Math.Abs(Math.IEEERemainder(a - b, 2 * Math.PI)) <= 1e-12;

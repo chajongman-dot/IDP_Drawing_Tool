@@ -170,6 +170,8 @@
   <x:String x:Key="label.entityKind.Insert">Block Reference</x:String>
   <x:String x:Key="label.entityKind.Hatch">Hatch</x:String>
   <x:String x:Key="label.entityKind.Dimension">Dimension</x:String>
+  <x:String x:Key="label.entityKind.Point">Point</x:String>
+  <x:String x:Key="label.entityKind.Solid">Solid</x:String>
   <x:String x:Key="label.entityKind.Unsupported">Other</x:String>
   <x:String x:Key="label.font.mapped">✓ Mapped</x:String>
   <x:String x:Key="label.font.default">⚠ Default substitute</x:String>
@@ -224,6 +226,8 @@
   <x:String x:Key="prop.text">Content</x:String>
   <x:String x:Key="prop.height">Height</x:String>
   <x:String x:Key="prop.insert">Insertion point</x:String>
+  <x:String x:Key="prop.position">Position</x:String>
+  <x:String x:Key="prop.vertex">Vertex</x:String>
   <x:String x:Key="prop.rotation">Rotation</x:String>
   <x:String x:Key="prop.blockName">Block name</x:String>
   <x:String x:Key="prop.scale">Scale</x:String>
@@ -670,6 +674,8 @@
   <x:String x:Key="entity.kind.Insert">Block Reference</x:String>
   <x:String x:Key="entity.kind.Hatch">Hatch</x:String>
   <x:String x:Key="entity.kind.Dimension">Dimension</x:String>
+  <x:String x:Key="entity.kind.Point">Point</x:String>
+  <x:String x:Key="entity.kind.Solid">Solid</x:String>
   <x:String x:Key="entity.kind.Unsupported">Other</x:String>
   <x:String x:Key="diff.summary.more">{first} and {k} more</x:String>
   <x:String x:Key="diff.summary.move">Moved (ΔX {dx}, ΔY {dy})</x:String>

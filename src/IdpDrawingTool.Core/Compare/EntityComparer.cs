@@ -73,6 +73,22 @@ internal sealed class EntityComparer(double tolerance, bool geometryOnly, Func<s
             case (HatchEntity x, HatchEntity y):
                 CompareHatch(x, y, changes);
                 break;
+            case (PointEntity x, PointEntity y):
+                if (!Near(x.Position, y.Position))
+                {
+                    changes.Add(new PropertyChange(PropertyKey.Geometry, P(x.Position), P(y.Position), SameShift([x.Position], [y.Position], tolerance)));
+                }
+
+                break;
+            case (SolidEntity x, SolidEntity y):
+                if (x.Vertices.Count != y.Vertices.Count || !PointsNear(x.Vertices, y.Vertices))
+                {
+                    changes.Add(new PropertyChange(
+                        PropertyKey.Geometry, P(x.Vertices[0]), P(y.Vertices[0]),
+                        x.Vertices.Count == y.Vertices.Count ? SameShift(x.Vertices, y.Vertices, tolerance) : null));
+                }
+
+                break;
             case (DimensionEntity x, DimensionEntity y):
                 CompareDimension(x, y, changes);
                 break;
@@ -117,6 +133,8 @@ internal sealed class EntityComparer(double tolerance, bool geometryOnly, Func<s
             InsertEntity i => i.Insert,
             HatchEntity h => Mean(h.BoundaryLoops.SelectMany(l => l)),
             DimensionEntity d => Mean(d.DefinitionPoints),
+            PointEntity pe => pe.Position,
+            SolidEntity so => Mean(so.Vertices),
             UnsupportedEntity u => u.Bounds is { } b ? b.Center() : new Point2(0, 0),
             _ => new Point2(0, 0),
         };

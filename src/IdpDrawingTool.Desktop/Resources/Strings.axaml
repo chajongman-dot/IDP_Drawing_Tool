@@ -164,6 +164,8 @@
   <x:String x:Key="label.entityKind.Insert">블록 참조</x:String>
   <x:String x:Key="label.entityKind.Hatch">해치</x:String>
   <x:String x:Key="label.entityKind.Dimension">치수</x:String>
+  <x:String x:Key="label.entityKind.Point">점</x:String>
+  <x:String x:Key="label.entityKind.Solid">솔리드</x:String>
   <x:String x:Key="label.entityKind.Unsupported">기타</x:String>
   <x:String x:Key="label.font.mapped">✓ 매핑됨</x:String>
   <x:String x:Key="label.font.default">⚠ 기본 대체</x:String>
@@ -218,6 +220,8 @@
   <x:String x:Key="prop.text">내용</x:String>
   <x:String x:Key="prop.height">높이</x:String>
   <x:String x:Key="prop.insert">삽입점</x:String>
+  <x:String x:Key="prop.position">위치</x:String>
+  <x:String x:Key="prop.vertex">꼭짓점</x:String>
   <x:String x:Key="prop.rotation">회전</x:String>
   <x:String x:Key="prop.blockName">블록 이름</x:String>
   <x:String x:Key="prop.scale">축척</x:String>
@@ -680,6 +684,8 @@
   <x:String x:Key="entity.kind.Insert">블록 참조</x:String>
   <x:String x:Key="entity.kind.Hatch">해치</x:String>
   <x:String x:Key="entity.kind.Dimension">치수</x:String>
+  <x:String x:Key="entity.kind.Point">점</x:String>
+  <x:String x:Key="entity.kind.Solid">솔리드</x:String>
   <x:String x:Key="entity.kind.Unsupported">기타</x:String>
   <x:String x:Key="diff.summary.more">{first} 외 {k}개</x:String>
   <x:String x:Key="diff.summary.move">위치 이동 (ΔX {dx}, ΔY {dy})</x:String>

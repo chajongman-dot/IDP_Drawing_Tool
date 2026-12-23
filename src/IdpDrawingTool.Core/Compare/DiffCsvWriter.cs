@@ -48,6 +48,8 @@ public sealed class KoreanDiffTextFormatter : IDiffTextFormatter
         EntityKind.Insert => "블록 참조",
         EntityKind.Hatch => "해치",
         EntityKind.Dimension => "치수",
+        EntityKind.Point => "점",
+        EntityKind.Solid => "솔리드",
         _ => "기타",
     };
 

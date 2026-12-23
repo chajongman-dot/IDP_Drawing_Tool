@@ -1,3 +1,4 @@
+using IdpDrawingTool.Core.Model;
 using IdpDrawingTool.Core.Settings;
 using IdpDrawingTool.Desktop.Controls;
 using SkiaSharp;
@@ -35,6 +36,9 @@ internal static class DisplayPainter
         var items = 0;
         var ops = 0;
         var pxMin = (float)(0.5 / ppu);
+        var markerPad = (float)(MaxMarkerHalfPx / ppu);
+        var markerVisible = new SKRect(visible.Left - markerPad, visible.Top - markerPad, visible.Right + markerPad, visible.Bottom + markerPad);
+        var pointStyle = display.PointStyle;
         canvas.Save();
         var m = SKMatrix.Identity;
         m.ScaleX = (float)ppu;
@@ -46,13 +50,13 @@ internal static class DisplayPainter
         {
             foreach (var item in display.Items)
             {
-                if (passOf(item) != pass || !item.Bounds.IntersectsWith(visible))
+                if (passOf(item) != pass || !item.Bounds.IntersectsWith(item.Marker ? markerVisible : visible))
                 {
                     continue;
                 }
 
-                // LOD: 0.5픽셀보다 작은 객체는 그리지 않는다.
-                if (item.Bounds.Width < pxMin && item.Bounds.Height < pxMin)
+                // LOD: 0.5픽셀보다 작은 객체는 그리지 않는다(점 표식은 크기 0이어도 그린다).
+                if (!item.Marker && item.Bounds.Width < pxMin && item.Bounds.Height < pxMin)
                 {
                     continue;
                 }
@@ -62,7 +66,7 @@ internal static class DisplayPainter
                 for (var i = item.First; i < item.First + item.Count; i++)
                 {
                     var op = display.Ops[i];
-                    if (!layerVisible(op.Layer) || !op.Bounds.IntersectsWith(visible))
+                    if (!layerVisible(op.Layer) || !op.Bounds.IntersectsWith(op.Kind == OpKind.Point ? markerVisible : visible))
                     {
                         continue;
                     }
@@ -88,6 +92,9 @@ internal static class DisplayPainter
                                 canvas.DrawPath(path, fill);
                             }
 
+                            break;
+                        case OpKind.Point:
+                            DrawPointMarker(canvas, op, pointStyle, vp, ppu, color, paint, fill);
                             break;
                         case OpKind.Text:
                             var scale = op.Height * ppu * Math.Sqrt((op.TextMatrix.ScaleX * op.TextMatrix.ScaleX) + (op.TextMatrix.SkewY * op.TextMatrix.SkewY));
@@ -115,6 +122,70 @@ internal static class DisplayPainter
 
         canvas.Restore();
         return (items, ops);
+    }
+
+    /// <summary>점 표식 최대 반크기(화면 픽셀). 전체 200픽셀(AC-366).</summary>
+    internal const float MaxMarkerHalfPx = 100;
+
+    /// <summary>점 표식 반크기(픽셀): PDSIZE 양수 = 도면 단위, 0 = 고정 6픽셀, 음수 = 화면 높이 %(최소 3픽셀). 최대 100(AC-366).</summary>
+    internal static double MarkerHalfPixels(PointStyle style, double ppu, double viewHeight)
+    {
+        var half = style.Size switch
+        {
+            > 0 => style.Size * ppu / 2,
+            < 0 => Math.Max(3, viewHeight * -style.Size / 100 / 2),
+            _ => 6,
+        };
+        return Math.Min(half, MaxMarkerHalfPx);
+    }
+
+    /// <summary>
+    /// 점 하나의 표식(F-46). 세계 좌표 변환 위에서 헤어라인으로 그리므로 크기를 픽셀/ppu 로 환산한다.
+    /// PDMODE 1(없음)은 그리지 않는다. 표식이 1픽셀 미만이면 1픽셀 점으로 그린다. 표식은 회전하지 않는다.
+    /// </summary>
+    private static void DrawPointMarker(SKCanvas canvas, DisplayOp op, PointStyle style, Viewport vp, double ppu, SKColor color, SKPaint stroke, SKPaint fill)
+    {
+        var x = op.Points[0].X;
+        var y = op.Points[0].Y;
+        var half = MarkerHalfPixels(style, ppu, vp.Height);
+        stroke.Color = color;
+        fill.Color = color;
+        if (op.Dot || (half < 0.5 && style.Base != 1))
+        {
+            canvas.DrawCircle(x, y, (float)(0.5 / ppu), fill);
+            return;
+        }
+
+        var h = (float)(half / ppu);
+        switch (style.Base)
+        {
+            case 0:
+                canvas.DrawCircle(x, y, (float)(1.5 / ppu), fill);
+                break;
+            case 2:
+                canvas.DrawLine(x - h, y, x + h, y, stroke);
+                canvas.DrawLine(x, y - h, x, y + h, stroke);
+                break;
+            case 3:
+                canvas.DrawLine(x - h, y - h, x + h, y + h, stroke);
+                canvas.DrawLine(x - h, y + h, x + h, y - h, stroke);
+                break;
+            case 4:
+                canvas.DrawLine(x, y, x, y + h, stroke);
+                break;
+            default:
+                break;
+        }
+
+        if (style.HasCircle)
+        {
+            canvas.DrawCircle(x, y, h, stroke);
+        }
+
+        if (style.HasSquare)
+        {
+            canvas.DrawRect(x - h, y - h, 2 * h, 2 * h, stroke);
+        }
     }
 
     /// <summary>미리보기: 표시 목록의 문자 도형만 현재 보기 위에 그린다(캔버스를 지우지 않는다, F-31 AC-217).</summary>
