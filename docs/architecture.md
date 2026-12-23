@@ -550,6 +550,7 @@ static class DiffCsvWriter { static void Write(CompareResult r, Stream output, I
 ### 5.6 선택·스냅·측정 (SEL / SNAP / MEAS)
 ```
 ViewVisibility { space (Model | Layout 이름); 레이어별 화면 숨김 (파일 상태와 분리); 비교 모드의 차이 종류별 표시 }
+  SetLayersHidden(hide, show?) → 바뀐 수   // F-47(AC-373): 여러 레이어 일괄 변경, 바뀐 것이 있으면 Changed 정확히 1회(1,000개도 다시 그리기 1회). 화면용: 모델·파일·실행 취소 목록 불변
 VisibilityFilter = 레이어 켜짐 && !동결 && !화면 숨김 && 현재 공간  (+ 선택 시 !잠금)   // [구현 반영] VisibilityFilter.ForDisplay(model, view) / ForSelection(model, view). 스냅은 잠긴 레이어도 대상(숨김·꺼짐·동결만 제외), 동률은 끝점 우선
 HitTester
   Handle? Pick(Point2 p, double tolWorld, VisibilityFilter f)        // 5px → tolWorld는 캔버스가 환산 (AC-23)

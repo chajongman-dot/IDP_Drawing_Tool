@@ -925,6 +925,16 @@ AC 25개 각각의 자동 시험 이름을 적었다. 파일은 Core `tests/IdpD
 - 자동 시험 25개 중 AC-355만 수동이다. 사람 확인은 `docs/handoff.md` 8.10절(97~104번)이 원본이다.
 - 리뷰 r1 권장 반영(AC 시험 보강 R2) 후 시점 자동 시험 1391개 통과(Core 599, Dwg 170, Desktop 622, 팀장 직접 확인).
 
+### 1.14 레이어 필터 시험 추적 (F-47, AC-367~AC-389, 23개, auto dev, 2026-12-24)
+| 범위 | 시험 파일 | 비고 |
+|---|---|---|
+| 일괄 켜기·끄기 한 번 알림·원래 꺼짐·동결 제외 (Core) | `tests/IdpDrawingTool.Core.Tests/LayerVisibilityBatchTests.cs` | AC-373·374·377·381(모델 불변) |
+| 검색·목록 규칙, 일괄 변경, 남기기, 선택 유지, 초기화, 비교·읽기 전용, 접근성·문구·패널 폭 (Desktop Headless) | `tests/IdpDrawingTool.Desktop.Tests/LayerFilterTests.cs` | 23개 AC 전부 태그 있음. AC-373·383은 두 번, 1,000개 레이어 시간 상한 포함 |
+| 사람 확인 | 체감 속도(106), 선택 표시·남기기(107), 비교(108), 저장·재열기(109), 패널 폭·낭독(110), 영어 문구(111), 정책 3가지(112) | 원본은 `docs/handoff.md` 8.11절 |
+
+- 검증 현황: Core 559, Dwg 161, Desktop 623 통과(Mac). Windows는 미실행.
+- 공백: AC-381의 "저장 후 다시 열기" 시험은 없다(모델 불변·저장 필요 표시 없음으로 대체). AC-385(키보드)·AC-388(폭)·AC-387(영어)은 Headless 한계로 사람 확인을 같이 본다.
+
 ## 2. 실패 경로·경계값
 (입력 검증 규칙은 ui-guide 6절, 권한 차이는 ui-guide 7절에서 옮겼다)
 
@@ -1295,6 +1305,7 @@ devops가 만든 `scripts/test.sh`·`test.ps1`(솔루션의 xUnit 프로젝트 �
 |---|---|---|
 | 2026-12-23 | **POINT·SOLID 시험 추적 추가(1.13절, auto dev, devops 2차).** AC-342~366 25개를 Core·Dwg·Desktop `PointSolid*` 시험에 매핑. 수동 1개(AC-355), 부분 1개(AC-345 DXF만), 사람 확인 목록은 handoff 8.10절 97~104번. 시험 코드 변경 없음 | devops 2차(F-46) |
 | 2026-12-23 | **앱 자체 파일 창 시험 추적 추가(1.12절, auto dev, devops 2차).** AC-325~341 17개를 Core `FileBrowsingTests.cs`·Desktop `FileDialogTests.cs`에 매핑. 자동 시험 이름 있음 15개(AC-334 간접), 부분 1개(AC-337 Tab 순서 없음), 수동 1개(AC-338). 시험 코드 변경 없음 | devops 2차(F-45, 0.6.1) |
+| 2026-12-24 | **레이어 필터 시험 추적 추가(1.14절, auto dev, devops 2차).** AC-367~389 23개를 `LayerFilterTests.cs`(Desktop Headless)와 `LayerVisibilityBatchTests.cs`(Core)에 매핑. 시험 코드 변경 없음 | devops 2차(F-47) |
 | 2026-12-14 | **손 도구 시험 추적 추가(1.10절, auto dev, devops 2차).** AC-257~282 26개를 `HandToolTests.cs`(Headless 18개 메서드)에 매핑. 자동 태그 21개, 미시험 3개(268·279·280), 사람 확인 2개(262 커서·277 성능). 시험 코드 변경 없음 | devops 2차(F-42) |
 | 2026-12-13 | **끌어서 이동 시험 추적 추가(1.9절, 마무리 문서 동기화).** AC-243~256 14개를 `DragMoveTests.cs`(Headless 22개)에 매핑, 사람 확인 항목을 handoff 8.6절 61~65번으로 연결. 시험 코드 변경 없음 | devops 2차(F-41) |
 | 2026-12-13 | **화면 언어 선택 시험 계획 추가(auto dev, 계획만).** 1.8절 신설: AC-177~AC-198 22개 전부 매핑(자동 51개: 단위 23·Headless 28, 사람 확인 8개 L-M01~L-M08), 한국어 문구 단정 AC 48개 영향 목록과 한국어 고정 방침(1.8.5), 시험 데이터·`Harness` 언어 지정·스파이크 `SP-11` 코드 이식 방침(1.8.6), 구현 단위 ①②③ 배분(1.8.7), 테스트 ID 요청(1.8.8). 5절 회귀 행·0.1절·10.2절 요약 추가. AC-1~176 시험·결과 변경 없음 | 팀장 지시(auto dev), requirements F-40·Q-31, architecture 5.10, ui-guide 4.0.2·9.2·11.7·12 |

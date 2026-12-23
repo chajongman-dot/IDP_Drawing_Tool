@@ -301,6 +301,24 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>레이어 검색 입력칸에서 아래 방향키 = 목록 첫 행으로(AC-385).</summary>
+    private void OnLayerSearchKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Down && e.KeyModifiers == KeyModifiers.None && LayerList.ItemCount > 0)
+        {
+            e.Handled = true;
+            var first = LayerList.ContainerFromIndex(0);
+            if (first is not null)
+            {
+                first.Focus();
+            }
+            else
+            {
+                LayerList.Focus();
+            }
+        }
+    }
+
     private async void OnRecentKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter && RecentList.SelectedItem is RecentItemViewModel item)

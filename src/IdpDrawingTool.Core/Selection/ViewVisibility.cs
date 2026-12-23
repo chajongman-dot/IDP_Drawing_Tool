@@ -30,6 +30,43 @@ public sealed class ViewVisibility
         }
     }
 
+    /// <summary>
+    /// 여러 레이어를 한 번에 바꾼다(F-47, AC-373): <paramref name="hide"/>는 숨기고 <paramref name="show"/>는 숨김을 푼다.
+    /// 실제로 바뀐 것이 있을 때만 <see cref="Changed"/>를 정확히 한 번 알린다. 두 목록에 같은 이름이 있으면 숨김이 이긴다.
+    /// </summary>
+    /// <returns>바뀐 레이어 수.</returns>
+    public int SetLayersHidden(IEnumerable<string> hide, IEnumerable<string>? show = null)
+    {
+        ArgumentNullException.ThrowIfNull(hide);
+        var hideSet = new HashSet<string>(hide, StringComparer.OrdinalIgnoreCase);
+        var changed = 0;
+        if (show is not null)
+        {
+            foreach (var l in show)
+            {
+                if (!hideSet.Contains(l) && _hiddenLayers.Remove(l)) // 양쪽에 있으면 숨김이 이기므로 건드리지 않는다
+                {
+                    changed++;
+                }
+            }
+        }
+
+        foreach (var l in hideSet)
+        {
+            if (_hiddenLayers.Add(l))
+            {
+                changed++;
+            }
+        }
+
+        if (changed > 0)
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        return changed;
+    }
+
     public void SetDiffKindHidden(DiffKind kind, bool hidden)
     {
         if (hidden ? _hiddenDiffKinds.Add(kind) : _hiddenDiffKinds.Remove(kind))

@@ -275,7 +275,36 @@
       <Border Classes="panel" IsVisible="{Binding IsLayerPanelVisible}" AutomationProperties.AutomationId="S4.Layers">
         <DockPanel>
           <TextBlock DockPanel.Dock="Top" Classes="section" Margin="{DynamicResource Pad2}" Text="{DynamicResource panel.layers}" ToolTip.Tip="{DynamicResource tip.layerVisibilityNotSaved}" />
-          <ListBox Name="LayerList" ItemsSource="{Binding Drawing.Layers}" AutomationProperties.AutomationId="S4.Layers.List">
+          <!-- 레이어 필터(F-47): 입력칸 → 단추 → 목록 순서로 Tab. 크기는 내용에 맞추고 좁으면 줄바꿈(AC-388). -->
+          <StackPanel DockPanel.Dock="Top" Margin="{DynamicResource Pad1}" Spacing="{DynamicResource Space1}" DataContext="{Binding Drawing.LayerFilter}" x:DataType="vm:LayerFilterViewModel" AutomationProperties.AutomationId="S4.Layers.Filter">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBox Name="LayerSearch" Text="{Binding SearchText, Mode=TwoWay}" Watermark="{DynamicResource layerFilter.search.placeholder}" KeyDown="OnLayerSearchKeyDown"
+                       AutomationProperties.Name="{DynamicResource layerFilter.search.name}" AutomationProperties.AutomationId="S4.Layers.Search">
+                <TextBox.KeyBindings>
+                  <KeyBinding Gesture="Escape" Command="{Binding ClearSearchCommand}" />
+                </TextBox.KeyBindings>
+              </TextBox>
+              <Button Grid.Column="1" Margin="4,0,0,0" Content="✕" IsVisible="{Binding IsSearching}" Command="{Binding ClearSearchCommand}" ToolTip.Tip="{DynamicResource layerFilter.search.clear}"
+                      AutomationProperties.Name="{DynamicResource layerFilter.search.clear}" AutomationProperties.AutomationId="S4.Layers.SearchClear" />
+            </Grid>
+            <WrapPanel>
+              <Button Margin="0,0,4,4" Content="{DynamicResource layerFilter.btn.showAll}" Command="{Binding ShowAllVisibleCommand}" ToolTip.Tip="{DynamicResource layerFilter.tip.showAll}" ToolTip.ShowOnDisabled="True"
+                      AutomationProperties.Name="{DynamicResource layerFilter.btn.showAll}" AutomationProperties.AutomationId="S4.Layers.ShowAll" />
+              <Button Margin="0,0,4,4" Content="{DynamicResource layerFilter.btn.hideAll}" Command="{Binding HideAllVisibleCommand}" ToolTip.Tip="{DynamicResource layerFilter.tip.hideAll}" ToolTip.ShowOnDisabled="True"
+                      AutomationProperties.Name="{DynamicResource layerFilter.btn.hideAll}" AutomationProperties.AutomationId="S4.Layers.HideAll" />
+              <Button Margin="0,0,4,4" Content="{DynamicResource layerFilter.btn.keepPicked}" Command="{Binding KeepPickedCommand}" ToolTip.Tip="{DynamicResource layerFilter.tip.keepPicked}" ToolTip.ShowOnDisabled="True"
+                      AutomationProperties.Name="{DynamicResource layerFilter.btn.keepPicked}" AutomationProperties.AutomationId="S4.Layers.KeepPicked" />
+            </WrapPanel>
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding CountText}" IsVisible="{Binding IsSearching}" AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="S4.Layers.Count" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding OutsidePickedText}" IsVisible="{Binding HasOutsidePicked}" AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="S4.Layers.OutsidePicked" />
+          </StackPanel>
+          <TextBlock DockPanel.Dock="Top" Classes="muted" TextWrapping="Wrap" Margin="{DynamicResource Pad2}" Text="{DynamicResource layerFilter.noMatch}" IsVisible="{Binding Drawing.LayerFilter.HasNoMatch}" AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="S4.Layers.NoMatch" />
+          <ListBox Name="LayerList" ItemsSource="{Binding Drawing.LayerFilter.VisibleLayers}" SelectionMode="Multiple" AutomationProperties.AutomationId="S4.Layers.List">
+            <ListBox.Styles>
+              <Style Selector="ListBoxItem" x:DataType="vm:LayerItemViewModel">
+                <Setter Property="IsSelected" Value="{Binding IsPicked, Mode=TwoWay}" />
+              </Style>
+            </ListBox.Styles>
             <ListBox.ContextMenu>
               <ContextMenu>
                 <MenuItem Header="{DynamicResource btn.setCurrentLayer}" Command="{Binding SetCurrentLayerFromListCommand}" CommandParameter="{Binding #LayerList.SelectedItem}" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Layers.Menu.SetCurrent" />
