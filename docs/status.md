@@ -4,7 +4,7 @@
 
 > **이 브랜치 요약 (2026-12-24, `feature/draw-tools`, 0.8.0, auto dev)**
 > - 그리기 확장 F-48 폴리선(P)·F-49 사각형(B)·F-50 원 2점·3점·F-51 호 중심·시작·끝(AC-390~424, US-47~50, Q-39·Q-41 가정). 구현·QA·리뷰 r1(차단 0, 권장 1은 문서로 처리, 참고 N1~N4 미수정, `docs/reviews/feature-draw-tools-r1.md`)·마무리 문서(VERSION 0.8.0, CHANGELOG, README, user-guide, PROJECT 2절, handoff 8.12절) 완료.
-> - 자동 시험 Core 657·Dwg 195·Desktop 712 통과(Mac). Windows 실행과 ZWCAD 2024 열림은 미확인(`docs/handoff.md` 8.12절 113~118번).
+> - 자동 시험 Core 657·Dwg 195·Desktop 721 통과(Mac). Windows 실행과 ZWCAD 2024 열림은 미확인(`docs/handoff.md` 8.12절 113~118번).
 > - PR #11(0.7.0)이 머지된 `main`에서 시작했다. PR 본문 `docs/reviews/pr-body-feature-draw-tools.md`. push와 PR 생성까지 하고 머지는 사람이 한다.
 >
 > **이전 작업(2026-12-13 인계용 요약)**

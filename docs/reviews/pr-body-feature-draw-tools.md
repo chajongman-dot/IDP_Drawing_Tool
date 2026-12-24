@@ -25,9 +25,15 @@
 
 ## 테스트 결과
 - Mac(.NET 10, Avalonia Headless)에서 `LOCKED_MODE=1 ./scripts/lint.sh && ./scripts/build.sh && ./scripts/test.sh`를 리뷰어(r1)가 실행해 종료 0, 빌드 경고 0을 확인했다.
-- 자동 시험: Core 657, Dwg 195, Desktop 712 통과, 실패 0.
-- 마무리 문서·버전 반영 뒤 팀장이 같은 명령을 다시 실행해 종료 0, Core 657·Dwg 195·Desktop 712 통과를 확인했다.
+- 자동 시험: Core 657, Dwg 195, Desktop 721 통과, 실패 0.
+- 마무리 문서·버전 반영 뒤 팀장이 같은 명령을 다시 실행해 종료 0, Core 657·Dwg 195·Desktop 721 통과를 확인했다.
 - **Windows에서 `.ps1`과 실제 창 조작은 실행하지 않았다.** GitHub Actions도 이번 PR에서 확인하지 않았다.
+
+## 추가 수정 (98c9d63, 사람 확인 요청 반영)
+- **닫힌 폴리선의 마지막 변이 화면에 안 그려지던 결함 수정.** 사각형의 왼쪽 변이 대표 사례이며, 열어 본 DWG의 닫힌 폴리선도 해당했다(0.1.0부터, `main`에도 있음). 저장 데이터는 정상이었다.
+- **사각형 끌어서 그리기 추가**(AC-425·426). 두 번 클릭 방식은 유지한다.
+- 리뷰 r2: 차단 0·권장 2(R2 반영, R1 시험 보강 미반영)·참고 3 (`docs/reviews/feature-draw-tools-r2.md`).
+- 확인 필요: 트랙패드 끌기, 실제 DWG의 닫힌 폴리선 표시(`docs/handoff.md` 8.12절 119·120번).
 
 ## 화면 스크린샷
 - `docs/screenshots/S-4-polyline.png`, `docs/screenshots/S-4-circle-mode.png` (Headless 캡처, 가상 도면). 사각형·호는 캡처가 없고 HTML 시안은 만들지 않았다.
