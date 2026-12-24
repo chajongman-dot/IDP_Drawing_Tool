@@ -193,7 +193,7 @@ public sealed class DisplayListBuilder
                 Poly(sink, t, ArcPoints(a.Center, a.Radius, a.StartAngle, Sweep(a.StartAngle, a.EndAngle)), false, color, effLayer);
                 break;
             case PolylineEntity p:
-                Poly(sink, t, PolylinePoints(p), false, color, effLayer);
+                Poly(sink, t, PolylinePoints(p), p.IsClosed, color, effLayer);
                 break;
             case EllipseEntity el:
                 Poly(sink, t, EllipsePoints(el), false, color, effLayer);

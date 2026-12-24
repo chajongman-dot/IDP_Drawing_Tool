@@ -29,6 +29,12 @@ public sealed class DrawingCanvas : Panel
 
     /// <summary>직전 누름·놓기가 폴리선의 점 입력으로 쓰였는가(더블클릭 판정, AC-392).</summary>
     private bool _polylinePress;
+
+    /// <summary>지금 누름이 사각형 모서리 지정인가(AC-426). 누를 때마다 다시 정한다.</summary>
+    private bool _rectPress;
+
+    /// <summary>지금 누름에서 끌어서 첫 모서리를 냈는가.</summary>
+    private bool _rectDragging;
     private bool _space;
     private bool _dragCandidate;
     private bool _dragBlocked;
@@ -225,6 +231,8 @@ public sealed class DrawingCanvas : Panel
                 _dragCandidate = start == DrawingViewModel.DragStart.Allowed;
                 _dragBlocked = start == DrawingViewModel.DragStart.Blocked;
                 _dragStarted = false;
+                _rectPress = vm.Edit.Stage is EditStage.RectFirst or EditStage.RectSecond;
+                _rectDragging = false;
             }
 
             e.Pointer.Capture(this);
@@ -257,6 +265,15 @@ public sealed class DrawingCanvas : Panel
             Cursor = MoveCursor;
             _overlay.InvalidateVisual();
             return;
+        }
+        else if (_pressAt is { } corner && _rectPress)
+        {
+            // 사각형 끌어서 그리기(AC-426): 4px 넘게 끌면 누른 점을 첫 모서리로 낸다. 선택 창은 만들지 않는다.
+            if (vm.Edit.Stage == EditStage.RectFirst && (Math.Abs(p.X - corner.X) > DragThreshold || Math.Abs(p.Y - corner.Y) > DragThreshold))
+            {
+                vm.Click(vm.Viewport.ToWorld(corner.X, corner.Y), _pressShift);
+                _rectDragging = vm.Edit.Stage == EditStage.RectSecond;
+            }
         }
         else if (_pressAt is { } dragFrom && (_dragCandidate || _dragBlocked) && !_overlay.Rubber.HasValue
             && (Math.Abs(p.X - dragFrom.X) >= DragThreshold || Math.Abs(p.Y - dragFrom.Y) >= DragThreshold))
@@ -294,6 +311,17 @@ public sealed class DrawingCanvas : Panel
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
     {
         base.OnPointerCaptureLost(e);
+        if (_pressAt is not null && _rectPress)
+        {
+            // [가정] 캡처 상실: 이 끌기로 낸 첫 모서리는 버리고 첫 모서리 단계로 돌아간다. 클릭으로 정한 첫 모서리는 유지한다.
+            _pressAt = null;
+            if (_rectDragging && Drawing is { Edit.Stage: EditStage.RectSecond } rect)
+            {
+                _ = rect.Edit.Start(EditTool.Rectangle);
+                _overlay.InvalidateVisual();
+            }
+        }
+
         if (_panLast is not null && Drawing is { IsHandMode: true })
         {
             _panLast = null; // 캡처 상실: 이동한 채로 끌기만 끝내고 손 도구는 유지(AC-266).
@@ -349,7 +377,16 @@ public sealed class DrawingCanvas : Panel
         {
             var from = vm.Viewport.ToWorld(start.X, start.Y);
             var to = vm.Viewport.ToWorld(p.X, p.Y);
-            if (_overlay.Rubber is not null)
+            if (_rectPress)
+            {
+                // 흔들림과 상관없이 놓은 점이 모서리다. 누른 동안 명령이 바뀌었으면 아무것도 하지 않는다.
+                _pressAt = null;
+                if (vm.Edit.Stage is EditStage.RectFirst or EditStage.RectSecond)
+                {
+                    vm.Click(to, _pressShift);
+                }
+            }
+            else if (_overlay.Rubber is not null)
             {
                 vm.SelectRectangle(from, to, _pressShift);
             }

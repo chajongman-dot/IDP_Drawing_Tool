@@ -831,6 +831,210 @@ public class DrawShapesTests
         window.Close();
     }
 
+    // ---- 닫힌 폴리선 표시(AC-425)와 사각형 끌어서 그리기(AC-426) ----
+
+    private static PolylineEntity Poly(ulong handle, bool closed, params (double X, double Y, double Bulge)[] v) =>
+        new(Sample.H(handle), Sample.Outline, CadColor.ByLayer, "ByLayer",
+            [.. v.Select(p => new PolylineVertex(new Point2(p.X, p.Y), p.Bulge))], closed, PolylineSource.LightWeight, 0);
+
+    private static async Task<(int Count, List<Point2> Points)> DrawnOpAsync(DrawingModel model)
+    {
+        using var h = await OpenedAsync(model: model);
+        var display = h.Vm.Drawing!.Display;
+        var op = Assert.Single(display.Ops);
+        return (op.Points.Length, [.. op.Points.Select(p => new Point2(Math.Round(p.X + display.LocalOrigin.X, 3), Math.Round(p.Y + display.LocalOrigin.Y, 3)))]);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-425")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC425_ClosedPolyline_DrawsClosingSide_OpenUnchanged()
+    {
+        (double, double, double)[] square = [(0, 0, 0), (10, 0, 0), (10, 5, 0), (0, 5, 0)];
+        var closed = await DrawnOpAsync(Sample.Model([Poly(1, true, square)]));
+        Assert.Equal([new(0, 0), new(10, 0), new(10, 5), new(0, 5), new(0, 0)], closed.Points);
+        var open = await DrawnOpAsync(Sample.Model([Poly(1, false, square)]));
+        Assert.Equal([new(0, 0), new(10, 0), new(10, 5), new(0, 5)], open.Points);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-425")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC425_ClosedPolyline_LastBulgeSegment_DrawnToStart()
+    {
+        var drawn = await DrawnOpAsync(Sample.Model([Poly(1, true, (0, 0, 0), (10, 0, 0), (10, 10, 0), (0, 10, 1))]));
+        Assert.Equal(new Point2(0, 0), drawn.Points[^1]);
+        Assert.True(drawn.Count > 10);
+        Assert.Equal(-5, drawn.Points.Min(p => p.X), 2);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-425")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC425_ClosedPolylineInsideBlock_DrawsClosingSide()
+    {
+        var block = new BlockDefinition("RECT", new Point2(0, 0), false, false, null,
+            new EntityCollection([Poly(0x901, true, (0, 0, 0), (10, 0, 0), (10, 5, 0), (0, 5, 0))]), Sample.H(0x900));
+        var insert = new InsertEntity(Sample.H(1), Sample.Outline, CadColor.ByLayer, "ByLayer", "RECT", new Point2(100, 0), new Vector2(1, 1), 0, []);
+        var drawn = await DrawnOpAsync(Sample.Model([insert], blocks: [block]));
+        Assert.Equal([new(100, 0), new(110, 0), new(110, 5), new(100, 5), new(100, 0)], drawn.Points);
+    }
+
+    private static (double X, double Y)[] Corners(PolylineEntity p) =>
+        [.. p.Vertices.Select(v => (Math.Round(v.Point.X), Math.Round(v.Point.Y)))];
+
+    private static DrawingViewModel StartRectangle(Harness h)
+    {
+        h.Vm.StartEditCommand.Execute("Rectangle");
+        Harness.Pump();
+        return h.Vm.Drawing!;
+    }
+
+    private static void Down(Harness h, Point p)
+    {
+        h.Window.MouseMove(p);
+        h.Window.MouseDown(p, MouseButton.Left);
+        Harness.Pump();
+    }
+
+    private static void Move(Harness h, Point p)
+    {
+        h.Window.MouseMove(p, RawInputModifiers.LeftMouseButton);
+        Harness.Pump();
+    }
+
+    private static void Up(Harness h, Point p)
+    {
+        h.Window.MouseUp(p, MouseButton.Left);
+        Harness.Pump();
+    }
+
+    private static (Point, Point)? Rubber(Harness h) => Canvas(h).Children.OfType<OverlayLayer>().Single().Rubber;
+
+    private static void LoseCapture(Harness h) =>
+        Canvas(h).RaiseEvent(new PointerCaptureLostEventArgs(Canvas(h), new Pointer(0, PointerType.Mouse, true)));
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-426")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC426_Rectangle_DragDrawsWithPreview_NoSelectionWindow()
+    {
+        using var h = await OpenedAsync();
+        var d = h.Vm.Drawing!;
+        d.Session.Selection.Set([Sample.H(2)]);
+        StartRectangle(h);
+        Down(h, Win(h, -5, -5));
+        Move(h, Win(h, 50, 10));
+        Move(h, Win(h, 105, 20));
+        Assert.Null(Rubber(h));
+        Assert.Equal(EditStage.RectSecond, d.Edit.Stage);
+        Assert.Equal(5, d.Edit.PreviewPath!.Count);
+        Up(h, Win(h, 105, 20));
+        Assert.Equal([(-5.0, -5.0), (105.0, -5.0), (105.0, 20.0), (-5.0, 20.0)], Corners(Assert.Single(Polylines(d))));
+        Assert.Equal([Sample.H(2)], d.Session.Selection.Handles);
+        Assert.False(d.Edit.IsActive);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-426")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC426_Rectangle_SmallJitterIsClick_SecondCornerShakeUsesReleasePoint()
+    {
+        using var h = await OpenedAsync();
+        var d = StartRectangle(h);
+        var first = Win(h, 10, 10);
+        Down(h, first);
+        Move(h, first + new Point(3, 0));
+        Assert.Equal(EditStage.RectFirst, d.Edit.Stage);
+        Up(h, first);
+        Assert.Equal(EditStage.RectSecond, d.Edit.Stage);
+        Down(h, Win(h, 40, 30));
+        Move(h, Win(h, 60, 50));
+        Assert.Null(Rubber(h));
+        Up(h, Win(h, 60, 50));
+        Assert.Equal([(10.0, 10.0), (60.0, 10.0), (60.0, 50.0), (10.0, 50.0)], Corners(Assert.Single(Polylines(d))));
+        Assert.Empty(d.Session.Selection.Handles);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-426")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC426_Rectangle_DragWithZeroHeight_ShowsErrorAndKeepsFirstCorner()
+    {
+        using var h = await OpenedAsync();
+        var d = StartRectangle(h);
+        Down(h, Win(h, 10, 10));
+        Move(h, Win(h, 60, 10));
+        Up(h, Win(h, 60, 10));
+        Assert.Equal(EditStage.RectSecond, d.Edit.Stage);
+        Assert.Equal(Strings.Get("err.RectangleDegenerate"), d.Edit.ErrorText);
+        Assert.Empty(Polylines(d));
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-426")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC426_Rectangle_CaptureLostDropsFirstCorner_EscCancels()
+    {
+        using var h = await OpenedAsync();
+        var d = StartRectangle(h);
+        Down(h, Win(h, 10, 10));
+        Move(h, Win(h, 60, 40));
+        LoseCapture(h);
+        Assert.Equal((EditTool.Rectangle, EditStage.RectFirst), (d.Edit.Tool, d.Edit.Stage));
+        Up(h, Win(h, 60, 40));
+        Assert.Equal(EditStage.RectFirst, d.Edit.Stage);
+
+        Down(h, Win(h, 10, 10));
+        Move(h, Win(h, 60, 40));
+        Press(h, Canvas(h), Key.Escape, PhysicalKey.Escape);
+        Up(h, Win(h, 60, 40));
+        Assert.False(d.Edit.IsActive);
+        Assert.Empty(Polylines(d));
+        Assert.Empty(d.Session.Selection.Handles);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-426")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC426_Rectangle_DragSnapsBothCorners()
+    {
+        using var h = await OpenedAsync(snap: true);
+        var d = StartRectangle(h);
+        Down(h, Win(h, 0, 0) + new Point(3, -3));
+        Move(h, Win(h, 50, 40));
+        Up(h, Win(h, 100, 80) + new Point(-3, 3));
+        var p = Assert.Single(Polylines(d));
+        AssertPoints(p, (0, 0), (100, 0), (100, 80), (0, 80));
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-426")]
+    [Trait("Screen", "S-14")]
+    public async Task S14_AC426_Rectangle_DragInWorkWindow()
+    {
+        using var h = Harness.Create();
+        var library = new JsonSymbolLibraryStore(h.Paths.SymbolsFile, Serilog.Core.Logger.None);
+        var work = new SymbolWorkViewModel(new SymbolLibraryContext(library, h.Dialogs, () => h.Vm.Settings));
+        var window = new SymbolWorkWindow(work);
+        window.Show();
+        Harness.Pump();
+        work.Drawing.SetSnapEnabled(false, new AppSettings());
+        var tool = window.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetAutomationId(b) == "S14.Work.Rectangle");
+        tool.Command!.Execute(tool.CommandParameter);
+        Harness.Pump();
+        var canvas = window.GetVisualDescendants().OfType<DrawingCanvas>().Single();
+        var from = canvas.TranslatePoint(new Point(100, 100), window)!.Value;
+        var to = from + new Point(80, 60);
+        window.MouseMove(from);
+        window.MouseDown(from, MouseButton.Left);
+        window.MouseMove(to, RawInputModifiers.LeftMouseButton);
+        window.MouseUp(to, MouseButton.Left);
+        Harness.Pump();
+        Assert.True(Assert.Single(Polylines(work.Drawing)).IsClosed);
+        window.Close();
+    }
+
     private static List<CircleEntity> Circles(DrawingViewModel d) => [.. d.Model.ModelSpace.OfType<CircleEntity>()];
 
     private static DrawingViewModel StartCircle(Harness h, CircleMode mode)

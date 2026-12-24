@@ -978,6 +978,8 @@ AC 25개 각각의 자동 시험 이름을 적었다. 파일은 Core `tests/IdpD
 | 422 | C·U | `AC422_AddPolyline_LockedLayer_Rejected`, `S4_AC422_LockedHiddenFrozenLayer` | 잠금: 점 유지·마지막 단계. 꺼짐·동결: 생성 + 시작 안내 |
 | 423 | U | `S4_AC423_Blocked_ReadOnlyUnsavableSavingLayout`, `S4_AC423_PendingPointsNotSaved` | 단추·메뉴·P/B/O/A·방식 선택. 점 찍는 중 저장 시작 시 점 폐기·파일 미포함 |
 | 424 | U | `S4_AC424_StringsAndIds_BothLanguages`, `S14_AC424_WorkWindow_DrawsPolylineRectangleAndModes` | ui-guide 11.3d 키 전부, 툴팁·접근성 이름·AutomationId, 언어 전환 중 패널 갱신, 작업 창 U·Backspace·실행 취소 단추(Ctrl+Z 없음 `[가정]`), 결과를 심볼로 저장 |
+| 425 | U | `S4_AC425_ClosedPolyline_DrawsClosingSide_OpenUnchanged`, `S4_AC425_ClosedPolyline_LastBulgeSegment_DrawnToStart`, `S4_AC425_ClosedPolylineInsideBlock_DrawsClosingSide` | 표시 목록의 점 확인 |
+| 426 | U | `S4_AC426_…` 5건, `S14_AC426_Rectangle_DragInWorkWindow` | 끌기·흔들림·폭 0·캡처 상실·Esc·스냅·작업 창 |
 
 - 동시 요청·빈 데이터: 빈 도면(객체 0개)에서 그리기, 저장 중 시작·저장 중 전환(423), 점 찍는 중 도면 닫기·새 도면 열기(398). 파일 시스템 권한은 읽기 전용(423)으로 덮는다.
 - `DrawModeMemory.Shared`는 프로세스 전역이다. `Harness`가 시험마다 새 인스턴스를 주입해야 한다. 아니면 방식 시험 뒤 기존 원·호 시험이 순서에 따라 깨진다.
