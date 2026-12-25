@@ -571,11 +571,37 @@ public sealed partial class MainWindowViewModel
     // ---- 도움말(S-11) ---------------------------------------------------------------
 
     [RelayCommand]
-    private Task ShowHelpAsync() => _dialogs.ShowHelpAsync(new HelpViewModel(0));
+    private Task ShowHelpAsync() => ShowHelpTabAsync(0);
 
     [RelayCommand]
-    private Task ShowShortcutsAsync() => _dialogs.ShowHelpAsync(new HelpViewModel(1));
+    private Task ShowShortcutsAsync() => ShowHelpTabAsync(1);
 
     [RelayCommand]
-    private Task ShowAboutAsync() => _dialogs.ShowHelpAsync(new HelpViewModel(2));
+    private Task ShowAboutAsync() => ShowHelpTabAsync(2);
+
+    /// <summary>사용 설명서를 기본 브라우저로 연다(F-59). 파일이 없거나 열 수 없으면 안내만 한다.</summary>
+    [RelayCommand]
+    private async Task ShowManualAsync()
+    {
+        var error = "error.manualMissing";
+        if (File.Exists(_manual.File))
+        {
+            try
+            {
+                _manualOpener.Open(_manual.File);
+                return;
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
+            {
+                _log.Warning(ex, "Manual open failed");
+                error = "error.manualOpen";
+            }
+        }
+
+        await _dialogs.ShowMessageAsync(new MessageDialogModel(
+            Strings.Get("error.manual.title"), MessageIcon.Warning, [Strings.Get(error)],
+            [new DialogButton("ok", Strings.Get("btn.ok"), true, true, "S11.ManualError.Ok")], "S11.ManualError"));
+    }
+
+    private Task ShowHelpTabAsync(int tab) => _dialogs.ShowHelpAsync(new HelpViewModel(tab) { OpenManual = () => ShowManualCommand.Execute(null) });
 }

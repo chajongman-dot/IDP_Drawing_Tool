@@ -30,6 +30,10 @@
   <x:String x:Key="menu.tools.snap">Snap On/Off</x:String>
   <x:String x:Key="menu.tools.measure">Measure</x:String>
   <x:String x:Key="menu.help.help">Help</x:String>
+  <x:String x:Key="menu.help.manual">User Manual</x:String>
+  <x:String x:Key="error.manual.title">Cannot open the user manual</x:String>
+  <x:String x:Key="error.manualMissing">The user manual file was not found. Extract the program again and check that the Manual folder is next to the program file.</x:String>
+  <x:String x:Key="error.manualOpen">The user manual could not be opened. Open manual.html in the Manual folder next to the program file with a web browser.</x:String>
   <x:String x:Key="menu.help.displayLimits">Display Limits</x:String>
   <x:String x:Key="error.UnsupportedVersion.title">Unsupported DWG Version</x:String>
   <x:String x:Key="error.UnsupportedVersion">{fileName} is in {version} format. This app can open only DWG 2000 to DWG 2018 files.</x:String>

@@ -24,6 +24,10 @@
   <x:String x:Key="menu.tools.snap">스냅 켜기/끄기</x:String>
   <x:String x:Key="menu.tools.measure">측정</x:String>
   <x:String x:Key="menu.help.help">도움말</x:String>
+  <x:String x:Key="menu.help.manual">사용 설명서</x:String>
+  <x:String x:Key="error.manual.title">사용 설명서를 열 수 없음</x:String>
+  <x:String x:Key="error.manualMissing">사용 설명서 파일을 찾을 수 없습니다. 프로그램 압축을 다시 풀고, 실행 파일 옆에 Manual 폴더가 있는지 확인하세요.</x:String>
+  <x:String x:Key="error.manualOpen">사용 설명서를 열지 못했습니다. 실행 파일 옆 Manual 폴더의 manual.html 파일을 인터넷 브라우저로 직접 여세요.</x:String>
   <x:String x:Key="menu.help.displayLimits">표시 제한 안내</x:String>
   <x:String x:Key="error.UnsupportedVersion.title">지원하지 않는 DWG 버전</x:String>
   <x:String x:Key="error.UnsupportedVersion">{fileName}은(는) {version} 형식입니다. 이 앱은 DWG 2000 ~ DWG 2018 형식만 열 수 있습니다.</x:String>

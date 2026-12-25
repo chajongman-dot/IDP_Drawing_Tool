@@ -24,6 +24,11 @@ public sealed class HelpViewModel
 
     public int SelectedTab { get; }
 
+    /// <summary>도움말 창의 [사용 설명서] 단추. 없으면 단추를 숨긴다.</summary>
+    public Action? OpenManual { get; init; }
+
+    public bool HasManual => OpenManual is not null;
+
     public string Version { get; }
 
     public string VersionText => Strings.Format("s11.appVersion", ("version", Version));

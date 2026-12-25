@@ -43,6 +43,8 @@ ZWCAD 없이 Windows PC에서 DWG 도면을 열어 보고, 같은 도면의 두 
 - **화면 언어(F-40)**: 화면 오른쪽 위에서 한국어 / English를 고르면 재시작 없이 바로 바뀌고 설정에 저장된다. 첫 실행은 Windows 표시 언어를 따른다. CSV 머리글·비교 종류 이름도 선택 언어를 따른다. 영어 사용자 매뉴얼은 이번 범위에서 제외했다(`docs/user-guide.md`는 한국어만).
 - **읽기 전용 규칙**: 핸들 관리값(HANDSEED)이 비정상인 파일은 열기·보기·비교만 되고 편집·저장이 막힌다.
 
+- **사용 설명서(F-59, 0.12.0)**: 앱의 **도움말 > 사용 설명서**에서 그림 있는 한국어 설명서를 기본 브라우저로 연다.
+
 ## 지원 범위와 제한
 | 항목 | 내용 |
 |---|---|
@@ -73,6 +75,7 @@ ZWCAD 없이 Windows PC에서 DWG 도면을 열어 보고, 같은 도면의 두 
 | 테스트 | `./scripts/test.sh` | `.\scripts\test.ps1` |
 | 배포 zip(win-x64) | `./scripts/publish.sh` | `.\scripts\publish.ps1` |
 | 버전 올리기 | `./scripts/bump-version.sh patch` | `.\scripts\bump-version.ps1 patch` |
+| 설명서 그림 다시 만들기 | `./scripts/manual.sh` | `.\scripts\manual.ps1` |
 
 - 환경변수: `NUGET_SOURCE_URL`(사내 NuGet 미러, 없으면 nuget.org), `CONFIGURATION`, `LOCKED_MODE=1`, `SKIP_VULN_CHECK=1`. 자세한 내용은 `PROJECT.md` 5절, `docs/handoff.md`.
 - 일부 테스트만: `./scripts/test.sh --filter "FullyQualifiedName~AC31"`.

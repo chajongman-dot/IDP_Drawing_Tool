@@ -373,6 +373,23 @@ internal sealed class FakeFolderOpener : IFolderOpener
     public void Open(string folder) => Opened.Add(folder);
 }
 
+internal sealed class FakeManualOpener : IManualOpener
+{
+    public List<string> Opened { get; } = [];
+
+    public Exception? Failure { get; set; }
+
+    public void Open(string file)
+    {
+        if (Failure is not null)
+        {
+            throw Failure;
+        }
+
+        Opened.Add(file);
+    }
+}
+
 internal sealed class FakeBudget : IMemoryBudget
 {
     public bool Within { get; set; } = true;
@@ -420,6 +437,11 @@ internal sealed class Harness : IDisposable
 
     public FakeFolderOpener Folders { get; } = new();
 
+    public FakeManualOpener Manual { get; } = new();
+
+    /// <summary>설명서 위치. 창을 만들기 전에 configure 로 바꾼다. 기본은 시험 출력 폴더의 설명서.</summary>
+    public ManualLocation ManualFile { get; set; } = ManualLocation.Default;
+
     public ManualTimeProvider Time { get; } = new();
 
     /// <summary>메모리 예산 시험 값: 기본은 예산 이내(보기 도면 유지).</summary>
@@ -466,6 +488,8 @@ internal sealed class Harness : IDisposable
             s.AddSingleton<IDialogService>(Dialogs);
             s.AddSingleton<IFileDialogService>(FileDialog);
             s.AddSingleton<IFolderOpener>(Folders);
+            s.AddSingleton<IManualOpener>(Manual);
+            s.AddSingleton(ManualFile);
             s.AddSingleton<TimeProvider>(Time);
             s.AddSingleton(new DrawModeMemory()); // 시험마다 새 방식 기억(test-plan 1.15.2)
             s.AddSingleton<IMemoryBudget>(Budget);

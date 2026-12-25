@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>도면 도구 사용 설명서</title>
+<style>
+  :root { --ink:#1f2937; --muted:#4b5563; --line:#d1d5db; --bg:#f3f4f6; --mark:#e8590c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.75 "Malgun Gothic","Apple SD Gothic Neo",sans-serif; }
+  main { max-width:900px; margin:0 auto; background:#fff; padding:32px 40px 64px; }
+  h1 { margin:0 0 4px; font-size:28px; }
+  h2 { margin:48px 0 12px; padding-bottom:6px; border-bottom:2px solid var(--ink); font-size:22px; }
+  h3 { margin:32px 0 8px; font-size:18px; }
+  p.lead { color:var(--muted); margin-top:0; }
+  a { color:#1d4ed8; }
+  nav { background:var(--bg); border-radius:8px; padding:12px 20px; }
+  nav ol { columns:2; margin:4px 0; }
+  figure { margin:16px 0; }
+  figure img { display:block; max-width:100%; height:auto; border:1px solid var(--line); border-radius:4px; }
+  figure img.tall { max-height:760px; width:auto; }
+  figure img.dlg { max-width:min(100%,520px); }
+  figcaption { color:var(--muted); font-size:14px; }
+  ol.marks { list-style:none; padding-left:0; counter-reset:m; }
+  ol.marks > li { counter-increment:m; position:relative; padding-left:36px; margin:6px 0; }
+  ol.marks > li::before { content:counter(m); position:absolute; left:0; top:2px; width:24px; height:24px; line-height:24px;
+    border-radius:50%; background:var(--mark); color:#fff; text-align:center; font-size:13px; font-weight:bold;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  table { width:100%; border-collapse:collapse; margin:12px 0; font-size:15px; }
+  th,td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--bg); }
+  kbd { display:inline-block; border:1px solid #9ca3af; border-bottom-width:2px; border-radius:4px; padding:0 6px; font:13px/1.6 Consolas,Menlo,monospace; background:#f9fafb; }
+  .note { border-left:4px solid var(--mark); background:#fff7ed; padding:8px 14px; margin:12px 0; }
+  @media (max-width:640px) { main { padding:20px 16px 48px; } nav ol { columns:1; } }
+</style>
+</head>
+<body>
+<main>
+<h1>도면 도구 사용 설명서</h1>
+<p class="lead">ZWCAD 없이 DWG 도면을 열어 보고, 개정본 두 개를 비교하고, 간단히 고쳐서 저장하는 프로그램입니다. 인터넷 연결이나 로그인은 필요 없습니다.<br>
+그림을 누르면 크게 볼 수 있습니다. 그림 속 주황색 번호는 바로 아래 설명의 번호와 같습니다. 그림의 도면은 설명용으로 만든 가상 도면입니다.</p>
+
+<nav aria-label="목차">
+<strong>목차</strong>
+<ol>
+<li><a href="#about">할 수 있는 일과 한계</a></li>
+<li><a href="#start">시작하기와 도면 열기</a></li>
+<li><a href="#screen">화면 구성</a></li>
+<li><a href="#view">도면 보기</a></li>
+<li><a href="#layers">레이어</a></li>
+<li><a href="#select">선택과 속성 보기</a></li>
+<li><a href="#measure">측정</a></li>
+<li><a href="#input">정확히 찍기: 스냅·직교·좌표</a></li>
+<li><a href="#draw">그리기</a></li>
+<li><a href="#text">문자</a></li>
+<li><a href="#symbol">심볼</a></li>
+<li><a href="#modify">수정 도구</a></li>
+<li><a href="#style">레이어·색·선종류 바꾸기</a></li>
+<li><a href="#undo">실행 취소</a></li>
+<li><a href="#compare">두 도면 비교</a></li>
+<li><a href="#save">저장</a></li>
+<li><a href="#settings">설정·언어·도움말</a></li>
+<li><a href="#shortcuts">단축키</a></li>
+<li><a href="#trouble">자주 나오는 안내와 해결</a></li>
+</ol>
+</nav>
+
+<h2 id="about">1. 할 수 있는 일과 한계</h2>
+<table>
+<tr><th>열 수 있는 파일</th><td>DWG 2000 ~ DWG 2018 형식. DXF는 열 수 없습니다.</td></tr>
+<tr><th>저장 형식</th><td>DWG 2007 ~ DWG 2018 형식. DWG 2000·2004 도면은 저장할 때 더 높은 형식으로 바뀝니다.</td></tr>
+<tr><th>표시하는 객체</th><td>2D 객체 14종: 선, 원, 호, 폴리선(2D), 타원, 스플라인, 문자(TEXT·MTEXT), 블록 참조, 해치, 치수, 점, 솔리드</td></tr>
+<tr><th>표시하지 않는 것</th><td>3D 객체, 이미지, OLE, 외부 참조(개수와 이름만 알림), 그 밖의 객체 종류(개수를 알림)</td></tr>
+<tr><th>선 표시</th><td>점선·일점쇄선도 화면에서는 실선으로 보입니다. 파일에는 그대로 남습니다. 선 굵기는 표시하지 않습니다.</td></tr>
+<tr><th>편집·비교</th><td>모형 공간에서만 됩니다. 배치(종이 공간)는 보기만 되고 비교하지 않습니다.</td></tr>
+<tr><th>없는 기능</th><td>인쇄·PDF 출력, 새 도면 만들기, 외부 참조 표시, 두 도면 겹쳐 보기, 축척(크기 바꾸기)</td></tr>
+</table>
+<div class="note">중요한 도면은 덮어쓰지 말고 <strong>다른 이름으로 저장</strong>한 뒤, 평소 쓰는 CAD(ZWCAD 등)에서 열어 확인하고 사용하세요.</div>
+
+<h2 id="start">2. 시작하기와 도면 열기</h2>
+<figure><a href="img/start.png"><img src="img/start.png" alt="시작 화면"></a></figure>
+<ol class="marks">
+<li><strong>도면 열기…</strong> (<kbd>Ctrl+O</kbd>). 도구 모음의 <strong>열기</strong>도 같습니다.</li>
+<li><strong>두 도면 비교…</strong> 개정본 두 개의 차이를 봅니다(<a href="#compare">15장</a>).</li>
+<li>DWG 파일을 여기로 <strong>끌어다 놓으면</strong> 열립니다. 한 번에 하나만 열리며 여러 개를 놓으면 첫 파일만 엽니다.</li>
+<li><strong>최근 파일</strong> 옆의 <strong>목록 지우기</strong>. 목록에서만 지워지고 파일은 그대로입니다. 최근 파일은 <strong>파일 &gt; 최근 파일</strong>에도 있습니다.</li>
+<li>화면 언어(<strong>한국어 / English</strong>)를 바로 바꿉니다.</li>
+</ol>
+<p>열기 창은 프로그램 안에 뜹니다. 폴더 목록에서 DWG를 누르고 <strong>열기</strong>(<kbd>Enter</kbd>)를 누르거나, 경로 칸에 파일의 전체 경로를 붙여 넣고 <kbd>Enter</kbd>를 누릅니다. 최상위 폴더에서 상위 폴더 단추(<kbd>Backspace</kbd>)를 누르면 드라이브 목록이 나옵니다. <kbd>Esc</kbd>는 취소이며, 창은 마지막으로 연 폴더에서 시작합니다.</p>
+
+<h2 id="screen">3. 화면 구성</h2>
+<figure><a href="img/main.png"><img src="img/main.png" alt="도면을 연 화면"></a></figure>
+<ol class="marks">
+<li><strong>메뉴</strong>: 파일, 편집, 보기, 도구, 비교, 도움말.</li>
+<li><strong>도구 모음</strong>: 열기, 비교, 저장, 현재 레이어 목록, 스냅, 측정, 전체 보기, 배경 검정·흰색.</li>
+<li><strong>레이어 패널</strong>: 레이어를 찾고 켜고 끕니다.</li>
+<li><strong>도면 화면</strong>: 도면이 보이고 점을 찍는 곳입니다.</li>
+<li><strong>편집 도구 막대</strong>: 선택, 그리기, 수정, 속성, 기록·보기 단추.</li>
+<li><strong>속성 패널</strong>: 선택한 객체의 정보와 측정 결과.</li>
+<li><strong>안내줄과 입력칸</strong>: 지금 무엇을 할 차례인지 알려 주고, 좌표·거리를 입력합니다.</li>
+<li><strong>상태 표시줄</strong>: 커서 좌표, 배율, 직교, 스냅, 파일 형식 등.</li>
+<li><strong>화면 언어</strong>.</li>
+</ol>
+<p>화면 위에 노란 알림이 나오면(표시하지 못한 객체, 대체한 글꼴 등) 내용을 확인한 뒤 <strong>×</strong>로 닫습니다.</p>
+
+<h3>편집 도구 막대</h3>
+<figure><a href="img/editbar.png"><img class="tall" src="img/editbar.png" alt="편집 도구 막대의 단추 번호"></a></figure>
+<ol class="marks">
+<li><strong>선택</strong>. 누르면 진행 중인 명령이 취소됩니다.</li>
+<li><strong>손 도구</strong> (<kbd>H</kbd>)</li>
+<li><strong>선</strong> (<kbd>L</kbd>)</li>
+<li><strong>폴리선</strong> (<kbd>P</kbd>)</li>
+<li><strong>사각형</strong> (<kbd>B</kbd>)</li>
+<li><strong>원</strong> (<kbd>O</kbd>)</li>
+<li><strong>호</strong> (<kbd>A</kbd>)</li>
+<li><strong>문자 추가·수정</strong> (<kbd>T</kbd>, <kbd>F2</kbd>)</li>
+<li><strong>심볼 삽입</strong> (<kbd>I</kbd>)</li>
+<li><strong>이동</strong> (<kbd>M</kbd>)</li>
+<li><strong>복사</strong> (<kbd>C</kbd>)</li>
+<li><strong>회전</strong> (<kbd>R</kbd>)</li>
+<li><strong>삭제</strong> (<kbd>Delete</kbd>)</li>
+<li><strong>대칭</strong> (<kbd>V</kbd>)</li>
+<li><strong>간격띄우기</strong> (<kbd>F</kbd>)</li>
+<li><strong>자르기</strong> (<kbd>X</kbd>)</li>
+<li><strong>연장</strong> (<kbd>E</kbd>)</li>
+<li><strong>레이어 변경</strong> (<kbd>Ctrl+L</kbd>)</li>
+<li><strong>색·선종류</strong> (<kbd>Ctrl+Shift+L</kbd>)</li>
+<li><strong>실행 취소</strong> (<kbd>Ctrl+Z</kbd>)</li>
+<li><strong>다시 실행</strong> (<kbd>Ctrl+Y</kbd>)</li>
+<li><strong>구역 확대</strong> (<kbd>Z</kbd>)</li>
+<li><strong>스냅</strong> 켜기/끄기 (<kbd>F3</kbd>)</li>
+</ol>
+<p>단추에 마우스를 올리면 이름과 단축키가 나오고, 흐린 단추는 쓸 수 없는 이유가 함께 나옵니다. <kbd>Tab</kbd>으로 막대에 들어가 화살표 키로 옮길 수도 있습니다. 한 글자 단축키(M, C, L 등)는 도면 화면에 포커스가 있을 때 동작합니다.</p>
+
+<h2 id="view">4. 도면 보기</h2>
+<table>
+<tr><th>하고 싶은 일</th><th>방법</th></tr>
+<tr><td>확대·축소</td><td>마우스 휠(커서 위치 기준). <strong>보기 &gt; 확대 / 축소</strong>(<kbd>Ctrl+=</kbd> / <kbd>Ctrl+-</kbd>)는 화면 가운데 기준.</td></tr>
+<tr><td>화면 이동</td><td>휠 버튼을 누른 채 끌기, 또는 <kbd>Space</kbd>를 누른 채 왼쪽 버튼으로 끌기.</td></tr>
+<tr><td>손 도구(화면 이동)</td><td><kbd>H</kbd> 또는 손 모양 단추. 켜진 동안 왼쪽 버튼으로 끌면 화면만 움직이고 객체는 바뀌지 않습니다. <kbd>Esc</kbd>, <strong>선택</strong> 단추, <kbd>H</kbd>로 끕니다.</td></tr>
+<tr><td>전체 보기</td><td><kbd>Home</kbd>, 휠 버튼 두 번 클릭, 도구 모음 <strong>전체 보기</strong>.</td></tr>
+<tr><td>구역 확대</td><td><kbd>Z</kbd> → 확대할 구역의 두 모서리를 끌었다 놓거나 두 번 클릭. <kbd>Esc</kbd>는 취소. 다른 편집 명령 중에는 먼저 끝내세요.</td></tr>
+<tr><td>배경 검정/흰색</td><td><kbd>Ctrl+B</kbd> 또는 <strong>배경 검정·흰색</strong>.</td></tr>
+<tr><td>글꼴 확인</td><td><strong>보기 &gt; 글꼴 대체 현황…</strong>. 도면의 SHX 글꼴은 설치된 다른 글꼴로 보여 주므로 문자 폭·위치가 조금 다를 수 있습니다.</td></tr>
+</table>
+
+<h2 id="layers">5. 레이어</h2>
+<figure><a href="img/layers.png"><img class="dlg" src="img/layers.png" alt="레이어 패널"></a></figure>
+<ol class="marks">
+<li><strong>레이어 이름 검색</strong>: 글자를 치면 이름에 그 글자가 있는 레이어만 남습니다. <kbd>Esc</kbd>로 지웁니다.</li>
+<li><strong>모두 켜기 / 모두 끄기</strong>: 목록에 보이는 레이어에 적용합니다. 도면에서 원래 꺼져 있거나 동결된 레이어는 모두 켜기로 켜지지 않습니다.</li>
+<li><strong>고른 레이어만 남기기</strong>: <kbd>Ctrl</kbd>·<kbd>Shift</kbd> 클릭으로 레이어를 고른 뒤 누르면 나머지가 모두 숨겨집니다.</li>
+<li>레이어 한 줄: 체크 표시로 켜고 끕니다. 자물쇠는 잠긴 레이어입니다. 오른쪽 클릭하면 "이 레이어만 표시" 등이 나옵니다.</li>
+</ol>
+<p>레이어를 켜고 끄는 것은 화면에서만 바뀌며 파일에 저장되지 않습니다. 끈 레이어의 객체는 선택되지 않고, 잠긴 레이어의 객체는 선택하거나 고칠 수 없습니다.</p>
+
+<h2 id="select">6. 선택과 속성 보기</h2>
+<figure><a href="img/select.png"><img src="img/select.png" alt="원을 선택하고 속성 확인"></a></figure>
+<ol class="marks">
+<li>객체를 클릭하면 선택되고 강조해 보입니다.</li>
+<li><strong>속성</strong> 패널에 종류, 레이어, 색, 선종류, 좌표·길이 등이 나옵니다.</li>
+</ol>
+<figure><a href="img/select-window.png"><img class="dlg" src="img/select-window.png" alt="끌어서 여러 객체 선택"></a></figure>
+<ol class="marks">
+<li>빈 곳에서 끌면 여러 객체를 한꺼번에 선택합니다.</li>
+</ol>
+<table>
+<tr><th>조작</th><th>결과</th></tr>
+<tr><td>클릭</td><td>객체를 선택에 <strong>더합니다</strong>(이미 고른 것은 그대로).</td></tr>
+<tr><td>왼쪽에서 오른쪽으로 끌기</td><td>창 선택: 상자 안에 <strong>완전히 들어온</strong> 객체.</td></tr>
+<tr><td>오른쪽에서 왼쪽으로 끌기</td><td>교차 선택: 상자에 <strong>걸치기만 해도</strong> 선택.</td></tr>
+<tr><td><kbd>Shift</kbd>+클릭 또는 끌기</td><td>선택에서 뺍니다.</td></tr>
+<tr><td><kbd>Ctrl+A</kbd></td><td>모두 선택.</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>진행 중인 명령이 있으면 그 명령을 끝내고, 없으면 선택을 모두 풉니다. 빈 곳 클릭으로는 풀리지 않습니다.</td></tr>
+</table>
+<p>점 객체는 점의 위치 근처(5픽셀 안)를 눌러야 선택되고, 솔리드는 채운 면 안을 누르면 선택됩니다.</p>
+
+<h2 id="measure">7. 측정</h2>
+<figure><a href="img/measure.png"><img src="img/measure.png" alt="거리 측정"></a></figure>
+<ol class="marks">
+<li><strong>측정</strong>(<strong>도구 &gt; 측정</strong>)을 눌러 <strong>거리 / 각도 / 두 선으로 / 면적</strong>을 고릅니다.</li>
+<li>안내줄 문구에 따라 점을 클릭합니다.</li>
+<li><strong>측정 결과</strong>가 속성 패널에 나오며 <strong>복사</strong>할 수 있습니다.</li>
+</ol>
+<p>면적은 닫힌 폴리선이나 원을 고르거나 점을 찍어 잽니다. 솔리드 면을 클릭해서는 면적을 잴 수 없습니다. <kbd>Esc</kbd>로 측정을 끝냅니다.</p>
+
+<h2 id="input">8. 정확히 찍기: 스냅·직교·좌표</h2>
+<h3>객체 스냅</h3>
+<figure><a href="img/snap.png"><img class="dlg" src="img/snap.png" alt="중심 스냅 표식"></a></figure>
+<ol class="marks">
+<li>커서를 가까이 가져가면 표식과 종류 이름이 나타납니다. 클릭하면 그 위치가 정확히 쓰입니다.</li>
+</ol>
+<p><kbd>F3</kbd>으로 전체를 켜고 끕니다. 종류는 끝점(■), 중점(△), 중심(○), 교차점(✕), 사분점(◇), 수직(∟), 접점(◯) 7가지이며, 처음에는 끝점·중점·중심·교차점이 켜져 있습니다. 상태 표시줄의 <strong>▾</strong> 또는 <strong>도구 &gt; 스냅 종류</strong>에서 고릅니다.</p>
+<h3>직교</h3>
+<p><kbd>F8</kbd>로 켜고 끕니다(처음에는 꺼짐). 켜면 직전 점에서 수평 또는 수직으로만 찍힙니다. <kbd>Shift</kbd>를 누르는 동안은 반대가 됩니다. 객체 스냅이 잡히면 스냅이 우선합니다. 비교 화면에서 <kbd>F8</kbd>은 다음 차이입니다.</p>
+<h3>좌표와 거리 입력</h3>
+<p>점을 찍는 단계에서 입력칸에 값을 쓰고 <kbd>Enter</kbd>를 누릅니다.</p>
+<table>
+<tr><th>입력</th><th>뜻</th></tr>
+<tr><td><kbd>100,50</kbd></td><td>절대 좌표 X 100, Y 50</td></tr>
+<tr><td><kbd>@20,0</kbd></td><td>직전 점에서 X 방향 20</td></tr>
+<tr><td><kbd>10&lt;90</kbd></td><td>원점에서 거리 10, 각도 90도(오른쪽이 0도, 반시계 방향이 +)</td></tr>
+<tr><td><kbd>@10&lt;90</kbd></td><td>직전 점에서 거리 10, 각도 90도</td></tr>
+<tr><td><kbd>25</kbd></td><td>직전 점에서 마지막으로 커서가 가리킨 방향으로 25. 선·폴리선의 다음 점, 이동·복사의 목표점, 호의 일부 단계에서 됩니다.</td></tr>
+</table>
+<h3>상태 표시줄</h3>
+<figure><a href="img/status.png"><img src="img/status.png" alt="상태 표시줄"></a></figure>
+<ol class="marks">
+<li>커서의 X·Y 좌표</li>
+<li><strong>직교</strong> 켜짐/꺼짐 (누르면 바뀜)</li>
+<li><strong>스냅</strong> 켜짐/꺼짐</li>
+<li>스냅 종류 고르기</li>
+<li>도면 파일 형식</li>
+<li><strong>표시 제한</strong> 안내 열기</li>
+</ol>
+
+<h2 id="draw">9. 그리기</h2>
+<p>도구를 고르고 안내줄에 따라 점을 찍습니다. 새 객체는 <strong>현재 레이어</strong>(도구 모음의 레이어 목록)에 만들어지며 잠긴 레이어에는 그릴 수 없습니다. 선·폴리선·사각형·원·호는 하나를 그려도 도구가 켜진 채라 계속 그릴 수 있습니다. 끝내려면 <kbd>Esc</kbd>(찍던 점은 버림), 첫 점 단계에서 <kbd>Enter</kbd>, <strong>선택</strong> 단추, 또는 다른 도구를 고릅니다. <kbd>Ctrl+Z</kbd>는 객체 하나씩 취소합니다.</p>
+
+<h3>선 (L)</h3>
+<figure><a href="img/line.png"><img src="img/line.png" alt="선 그리기"></a></figure>
+<ol class="marks">
+<li>첫 점을 찍고 다음 점을 계속 찍습니다. 점선은 미리보기입니다.</li>
+<li>안내줄. <kbd>Enter</kbd>를 누르면 이어 그리기를 끝내고 새 시작점을 기다립니다.</li>
+<li>좌표·거리 입력칸.</li>
+</ol>
+
+<h3>폴리선 (P)</h3>
+<figure><a href="img/polyline.png"><img src="img/polyline.png" alt="폴리선 그리기"></a></figure>
+<ol class="marks">
+<li>점을 차례로 찍습니다. 옅은 점선은 닫았을 때의 변입니다.</li>
+<li>안내줄의 <kbd>Enter</kbd>(또는 더블클릭)는 열린 채 끝내기, <kbd>C</kbd>는 닫기, <kbd>U</kbd>는 마지막 점 빼기.</li>
+<li>좌표·거리 입력칸. 빈 칸에서 <kbd>Backspace</kbd>나 <kbd>Ctrl+Z</kbd>도 마지막 점을 뺍니다.</li>
+</ol>
+<p>점이 2개 이상이어야 하며 닫으려면 3개 이상이어야 합니다. 직선 구간만 그립니다.</p>
+
+<h3>사각형 (B)</h3>
+<figure><a href="img/rectangle.png"><img src="img/rectangle.png" alt="사각형 그리기"></a></figure>
+<ol class="marks">
+<li>첫 모서리를 찍고 반대쪽 모서리를 찍습니다. 누른 채 끌었다가 놓아도 됩니다.</li>
+<li>안내줄.</li>
+<li>반대쪽 모서리를 <kbd>@40,20</kbd>처럼 크기로 입력할 수 있습니다.</li>
+</ol>
+<p>가로·세로가 나란한 닫힌 폴리선이 만들어집니다. 기울이거나 모서리를 둥글게 할 수는 없습니다.</p>
+
+<h3>원 (O)</h3>
+<figure><a href="img/circle.png"><img src="img/circle.png" alt="원 그리기"></a></figure>
+<ol class="marks">
+<li>미리보기. 방식에 따라 점을 찍습니다(그림은 3점 방식).</li>
+<li>방식: <strong>중심·반지름</strong>, <strong>2점</strong>(지름의 두 끝), <strong>3점</strong>. 명령 중에 <kbd>O</kbd>를 다시 눌러도 바뀝니다(찍던 점은 버림).</li>
+<li>안내줄.</li>
+<li>반지름이나 좌표 입력칸.</li>
+</ol>
+
+<h3>호 (A)</h3>
+<figure><a href="img/arc.png"><img src="img/arc.png" alt="호 그리기"></a></figure>
+<ol class="marks">
+<li>미리보기.</li>
+<li>방식: <strong>3점</strong>(시작점 → 통과하는 점 → 끝점) 또는 <strong>중심·시작·끝</strong>(시작점에서 반시계 방향). <kbd>A</kbd>를 다시 누르면 바뀝니다.</li>
+<li>안내줄.</li>
+<li>좌표·거리 입력칸.</li>
+</ol>
+<p>3점이 한 직선 위에 있으면 호를 만들 수 없으니 끝점을 다시 지정합니다.</p>
+
+<h2 id="text">10. 문자</h2>
+<figure><a href="img/text.png"><img class="dlg" src="img/text.png" alt="문자 입력 창"></a></figure>
+<ul>
+<li><strong>추가</strong>: <kbd>T</kbd>(또는 <strong>편집 &gt; 문자 추가·수정…</strong>, 막대 단추) → 위치를 찍고 입력 창에서 내용(256자 이하)·크기(높이, 처음 값 2.5)·문자 스타일·색·각도를 정하면 현재 레이어에 한 줄 문자가 생깁니다.</li>
+<li><strong>수정</strong>: 문자를 두 번 클릭하거나, 문자 하나를 선택하고 <kbd>F2</kbd>. 위치와 레이어는 이 창에서 바꾸지 않습니다. 여러 줄 문자(MTEXT)는 내용만 고칩니다.</li>
+<li><kbd>T</kbd>는 항상 새 문자 추가입니다.</li>
+<li><kbd>%%d</kbd> 같은 기호 표기는 입력한 글자 그대로 저장됩니다. CAD 프로그램에서는 °처럼 바뀌어 보일 수 있습니다.</li>
+</ul>
+
+<h2 id="symbol">11. 심볼</h2>
+<figure><a href="img/symbol.png"><img class="dlg" src="img/symbol.png" alt="심볼 창"></a></figure>
+<h3>심볼 넣기 (I)</h3>
+<ol>
+<li><kbd>I</kbd>, 막대의 심볼 단추, 또는 <strong>편집 &gt; 심볼 삽입…</strong>.</li>
+<li>목록에서 심볼(내장 10종 또는 내 심볼)을 고르고 <strong>크기 배율</strong>(0.001~1000), <strong>각도</strong>, <strong>레이어</strong>를 정한 뒤 <strong>확인</strong>.</li>
+<li>도면에서 위치를 찍거나 좌표를 입력합니다. 같은 설정으로 계속 넣을 수 있고 <kbd>Esc</kbd>로 끝냅니다.</li>
+</ol>
+<p>넣은 심볼을 두 번 클릭하면 배율·각도·레이어를 고칠 수 있습니다. 이동·복사·회전·삭제는 다른 객체와 같습니다.</p>
+<h3>내 심볼 만들기</h3>
+<figure><a href="img/symbol-create.png"><img class="dlg" src="img/symbol-create.png" alt="심볼 만들기 창"></a></figure>
+<ul>
+<li><strong>선택한 객체로</strong>: 선·원·호·폴리선·문자(TEXT) 1~1000개를 선택하고 <strong>편집 &gt; 심볼 만들기…</strong>. 이름(1~31자, 한글·영어·숫자·공백·_·-)과 기준점(처음 값은 선택 범위의 중심)을 정합니다. 치수·해치·여러 줄 문자·블록 참조는 제외됩니다.</li>
+<li><strong>새로 그려서</strong>: <strong>편집 &gt; 새로 그려서 심볼 만들기…</strong> 또는 심볼 창의 <strong>새로 그려서 만들기…</strong>. 빈 작업 창에서 그린 뒤 저장합니다. 기준점은 좌표(<kbd>x,y</kbd>)로 입력합니다.</li>
+<li><strong>관리</strong>: 심볼 창에서 내 심볼을 고르고 <strong>이름 바꾸기</strong> 또는 <strong>삭제</strong>. 이미 도면에 넣은 심볼은 그대로입니다. 이 작업은 실행 취소할 수 없습니다.</li>
+</ul>
+<p>내 심볼은 이 PC에 저장되어 모든 도면에서 쓸 수 있습니다. 색은 넣는 곳의 설정을 따르며 원본의 색·선종류는 남지 않습니다.</p>
+
+<h2 id="modify">12. 수정 도구</h2>
+<p>객체를 먼저 선택하고 도구를 고르거나, 도구를 고른 뒤 객체를 선택하고 <kbd>Enter</kbd>를 누릅니다. 잠긴 레이어의 객체는 제외됩니다.</p>
+
+<h3>이동 (M)·복사 (C)</h3>
+<figure><a href="img/move.png"><img src="img/move.png" alt="이동"></a></figure>
+<ol class="marks">
+<li>기준점을 찍습니다.</li>
+<li>미리보기를 보며 목표점을 찍습니다. <kbd>@dx,dy</kbd>나 거리로 입력해도 됩니다.</li>
+<li>안내줄.</li>
+</ol>
+<p><strong>끌어서 이동</strong>: 이미 선택한 객체를 누른 채 끌어 놓아도 이동합니다. 끄는 중에 <kbd>Esc</kbd>를 누르면 취소됩니다.</p>
+
+<h3>회전 (R)</h3>
+<figure><a href="img/rotate.png"><img src="img/rotate.png" alt="회전"></a></figure>
+<ol class="marks">
+<li>회전 기준점.</li>
+<li>각도를 입력합니다(<kbd>90</kbd>, <kbd>-45</kbd>. 반시계 방향이 +). 또는 마우스로 시작 방향과 끝 방향을 찍습니다.</li>
+<li>안내줄.</li>
+</ol>
+
+<h3>삭제</h3>
+<p>객체를 선택하고 <kbd>Delete</kbd> 또는 <strong>삭제</strong> 단추. <kbd>Ctrl+Z</kbd>로 되돌립니다.</p>
+
+<h3>대칭 (V)</h3>
+<figure><a href="img/mirror.png"><img src="img/mirror.png" alt="대칭"></a></figure>
+<ol class="marks">
+<li>대칭선의 첫 점과 둘째 점을 찍습니다.</li>
+<li><strong>원본을 지울까요?</strong> <strong>아니오</strong>(<kbd>Enter</kbd>)는 원본을 두고 반대편에 사본, <strong>예</strong>(<kbd>Y</kbd>)는 원본을 반대편으로 옮깁니다.</li>
+<li>안내줄.</li>
+</ol>
+<p>선·원·호·폴리선·점·솔리드·문자에 쓸 수 있습니다(문자는 뒤집히지 않고 읽을 수 있게 놓입니다). 타원·스플라인·블록 참조(심볼)·해치·치수는 제외되고 개수를 알려 줍니다.</p>
+
+<h3>간격띄우기 (F)</h3>
+<p>원본과 일정하게 떨어진 새 객체를 만듭니다. 원본은 그대로입니다.</p>
+<figure><a href="img/offset.png"><img src="img/offset.png" alt="간격띄우기"></a></figure>
+<ol class="marks">
+<li>방식: <strong>거리</strong> 또는 <strong>통과점</strong>. <kbd>F</kbd>를 다시 눌러도 바뀝니다.</li>
+<li>원본 객체를 클릭합니다.</li>
+<li>만들 쪽을 클릭합니다(클릭 전에 미리보기가 보입니다).</li>
+<li>안내줄.</li>
+</ol>
+<ul>
+<li><strong>거리</strong>: 거리를 입력하고 <kbd>Enter</kbd>(빈 칸에서 <kbd>Enter</kbd>는 직전 거리) → 객체 클릭 → 만들 쪽 클릭.</li>
+<li><strong>통과점</strong>: 객체 클릭 → 새 선이 지나가야 할 점을 찍습니다.</li>
+<li>선·원·호·폴리선에 쓸 수 있습니다. 결과가 뒤집히거나 사라지거나 서로 꼬이면 만들지 않습니다. 꼭짓점이 5,000개를 넘는 폴리선은 할 수 없고, 모서리는 뾰족하게 이어집니다.</li>
+</ul>
+
+<h3>자르기 (X)</h3>
+<figure><a href="img/trim.png"><img src="img/trim.png" alt="자르기"></a></figure>
+<ol class="marks">
+<li>없앨 부분에 커서를 올리면 미리 보이고, 클릭하면 다른 객체와 만나는 곳까지 잘립니다.</li>
+<li>안내줄. <kbd>Shift</kbd>를 누른 채 클릭하면 연장이 됩니다.</li>
+</ol>
+
+<h3>연장 (E)</h3>
+<figure><a href="img/extend.png"><img src="img/extend.png" alt="연장"></a></figure>
+<ol class="marks">
+<li>늘일 선의 끝 쪽을 가리킵니다.</li>
+<li>처음 만나는 객체까지 늘어날 부분이 미리 보입니다. 클릭해 확정합니다.</li>
+<li>안내줄. <kbd>Shift</kbd>를 누른 채 클릭하면 자르기가 됩니다.</li>
+</ol>
+<p>자르기·연장은 경계를 따로 고르지 않고 화면에 보이는 선·원·호·폴리선을 모두 경계로 씁니다(잠긴 레이어 포함). 자를 수 있는 것은 선·호·원·폴리선(폭이 없는 2D 경량 폴리선), 늘일 수 있는 것은 선·호·열린 폴리선입니다. 객체가 아주 많은 도면에서는 느릴 수 있습니다. 연관 해치·치수는 자동으로 따라 바뀌지 않습니다.</p>
+
+<h2 id="style">13. 레이어·색·선종류 바꾸기</h2>
+<p><strong>레이어 변경</strong>: 객체를 선택하고 <kbd>Ctrl+L</kbd>(막대 <strong>레이어 변경</strong>) → 옮길 레이어를 고릅니다.</p>
+<figure><a href="img/style.png"><img class="dlg" src="img/style.png" alt="색·선종류 창"></a></figure>
+<p><strong>색·선종류</strong>: 객체를 선택하고 <kbd>Ctrl+Shift+L</kbd> → 색(ACI 번호, 팔레트, BYLAYER, BYBLOCK)과 선종류를 고르고 <strong>적용</strong>. 바꾸지 않을 항목은 <strong>변경 안 함</strong>으로 둡니다. 선종류는 이 프로그램에서 실선으로 보이지만 파일에는 저장됩니다.</p>
+
+<h2 id="undo">14. 실행 취소</h2>
+<p><kbd>Ctrl+Z</kbd>는 실행 취소, <kbd>Ctrl+Y</kbd>(또는 <kbd>Ctrl+Shift+Z</kbd>)는 다시 실행입니다. 저장한 뒤에도 되며 최대 100단계입니다. 레이어 켜고 끄기, 화면 확대·이동, 내 심볼 관리는 실행 취소 대상이 아닙니다.</p>
+
+<h2 id="compare">15. 두 도면 비교</h2>
+<p>같은 도면을 고친 <strong>개정본끼리</strong> 비교할 때 가장 정확합니다. 전혀 다른 도면은 대부분 "삭제"와 "추가"로 나옵니다.</p>
+<figure><a href="img/compare-setup.png"><img class="dlg" src="img/compare-setup.png" alt="두 도면 비교 창"></a></figure>
+<ol>
+<li><kbd>Ctrl+Shift+C</kbd>(도구 모음 <strong>비교</strong>)로 창을 엽니다.</li>
+<li><strong>A 기준 도면(이전)</strong>과 <strong>B 대상 도면(이후)</strong>를 <strong>찾아보기…</strong>로 고릅니다. <strong>A·B 바꾸기</strong>도 됩니다. 같은 파일은 고를 수 없습니다.</li>
+<li>옵션: <strong>좌표 허용 오차</strong>(이보다 작은 위치 차이는 같다고 봄), <strong>기하만 비교</strong>(색·선종류 차이 무시), <strong>비교 제외 레이어</strong>(쉼표로 구분).</li>
+<li><strong>비교</strong>를 누릅니다. 보고 있던 도면은 닫히며, 저장하지 않은 변경은 먼저 저장할지 묻습니다.</li>
+</ol>
+<figure><a href="img/compare.png"><img src="img/compare.png" alt="비교 결과 화면"></a></figure>
+<ol class="marks">
+<li><strong>이전 차이</strong>(<kbd>Shift+F8</kbd>) / <strong>다음 차이</strong>(<kbd>F8</kbd>).</li>
+<li>삭제·추가·변경·동일 표시를 켜고 끕니다(<kbd>Ctrl+1</kbd>~<kbd>4</kbd>).</li>
+<li>A 기준(이전) 도면.</li>
+<li>B 대상(이후) 도면. 두 화면은 확대·이동이 함께 움직입니다.</li>
+<li>차이 목록. 행을 누르면 그 위치로 이동하고 아래에 자세한 내용이 나옵니다. 종류·레이어로 거를 수 있고 <strong>레이어 차이</strong> 탭도 있습니다.</li>
+<li><strong>CSV로 내보내기…</strong>(<kbd>Ctrl+E</kbd>).</li>
+<li><strong>비교 닫기</strong>(<kbd>Ctrl+W</kbd>).</li>
+</ol>
+<p><strong>− 삭제</strong>는 A에만, <strong>+ 추가</strong>는 B에만 있는 객체이고, <strong>~ 변경</strong>은 양쪽에 있지만 달라진 객체입니다. 파일을 고친 뒤에는 <kbd>F5</kbd>(<strong>다시 비교</strong>)를 누릅니다.</p>
+
+<h2 id="save">16. 저장</h2>
+<ul>
+<li><kbd>Ctrl+S</kbd> <strong>저장</strong>: 도면을 덮어씁니다. <kbd>Ctrl+Shift+S</kbd> <strong>다른 이름으로 저장…</strong>: 새 파일로 저장하고 원본은 바꾸지 않습니다. <strong>.dwg</strong>는 자동으로 붙습니다.</li>
+<li>임시 파일에 먼저 쓰고 다시 읽어 확인한 뒤 바꾸므로, 저장에 실패하면 원본은 그대로입니다.</li>
+<li>덮어쓰면 처음 한 번 원본을 <strong>파일이름.dwg.bak</strong>으로 보관합니다.</li>
+<li>프로그램이 읽지 못한 정보가 있으면 "저장 시 사라질 수 있습니다"라고 알려 줍니다. 원본을 지키려면 다른 이름으로 저장하세요.</li>
+<li>"저장하는 중…" 동안에는 편집·열기·닫기가 잠깁니다. 저장하지 않은 도면을 닫거나 끝낼 때는 저장할지 묻습니다.</li>
+<li>해치·스플라인을 복사한 뒤 저장 전에 그 사본을 다시 복사하면 일부 모양 정보가 빠질 수 있습니다. 저장한 뒤 다시 복사하세요.</li>
+</ul>
+<figure><a href="img/save-version.png"><img class="dlg" src="img/save-version.png" alt="저장 형식 선택 창"></a></figure>
+<p>DWG 2000·2004 도면은 한글을 보존할 수 없는 형식이라 저장할 때 <strong>저장 형식 선택</strong> 창이 나옵니다. 처음 값은 DWG 2018 형식입니다.</p>
+<h3>읽기 전용으로 열리는 경우</h3>
+<p>파일 내부의 객체 번호 정보가 올바르지 않으면 읽기 전용으로 열립니다. 보기·측정·비교만 되며, 상태 표시줄의 <strong>읽기 전용</strong>을 누르면 이유가 나옵니다. CAD 프로그램에서 다시 저장하면 편집할 수 있게 될 수 있습니다.</p>
+
+<h2 id="settings">17. 설정·언어·도움말</h2>
+<figure><a href="img/settings.png"><img class="dlg" src="img/settings.png" alt="설정 창의 편집 항목"></a></figure>
+<p><strong>파일 &gt; 설정…</strong>(<kbd>Ctrl+,</kbd>)에서 바꿉니다.</p>
+<table>
+<tr><th>항목</th><th>내용</th></tr>
+<tr><td>글꼴 매핑</td><td>도면의 글꼴 이름에 대신 쓸 글꼴을 지정합니다. 도면을 다시 열면 적용됩니다.</td></tr>
+<tr><td>화면</td><td>화면 언어, 배경색. 화면 언어는 고르는 즉시 바뀌며 [취소]로 되돌려지지 않습니다.</td></tr>
+<tr><td>비교</td><td>좌표 허용 오차, 기하만 비교.</td></tr>
+<tr><td>편집</td><td>직교 모드, 스냅 켜짐과 종류.</td></tr>
+<tr><td>최근 파일</td><td>최근 파일 목록 관리.</td></tr>
+</table>
+<p><strong>화면 언어</strong>는 오른쪽 위에서도 바꿉니다. <kbd>Alt+L</kbd>로 그곳에 포커스를 옮긴 뒤 방향키와 <kbd>Space</kbd>/<kbd>Enter</kbd>로 고릅니다. 이 설명서는 한국어판만 있습니다.</p>
+<p><strong>도움말</strong> 메뉴: <strong>도움말</strong>(<kbd>F1</kbd>), <strong>사용 설명서</strong>(이 문서), <strong>표시 제한 안내</strong>, <strong>단축키 목록</strong>, <strong>정보</strong>.</p>
+
+<h2 id="shortcuts">18. 단축키</h2>
+<table>
+<tr><th>범주</th><th>기능</th><th>키</th><th>쓰는 곳</th></tr>
+<tr data-shortcut="01"><td>파일</td><td data-col="action">열기</td><td data-col="keys">Ctrl+O</td><td>어디서나</td></tr>
+<tr data-shortcut="02"><td>파일</td><td data-col="action">저장</td><td data-col="keys">Ctrl+S</td><td>도면</td></tr>
+<tr data-shortcut="03"><td>파일</td><td data-col="action">다른 이름으로 저장</td><td data-col="keys">Ctrl+Shift+S</td><td>도면</td></tr>
+<tr data-shortcut="04"><td>파일</td><td data-col="action">도면 닫기 / 비교 닫기</td><td data-col="keys">Ctrl+W</td><td>도면·비교</td></tr>
+<tr data-shortcut="05"><td>파일</td><td data-col="action">설정</td><td data-col="keys">Ctrl+,</td><td>어디서나</td></tr>
+<tr data-shortcut="06"><td>파일</td><td data-col="action">끝내기</td><td data-col="keys">Alt+F4</td><td>어디서나</td></tr>
+<tr data-shortcut="07"><td>보기</td><td data-col="action">확대·축소(커서 기준)</td><td data-col="keys">마우스 휠</td><td>도면·비교</td></tr>
+<tr data-shortcut="08"><td>보기</td><td data-col="action">화면 이동</td><td data-col="keys">휠 버튼 끌기, Space+왼쪽 끌기</td><td>도면·비교</td></tr>
+<tr data-shortcut="09"><td>보기</td><td data-col="action">전체 보기</td><td data-col="keys">Home, 휠 버튼 두 번 클릭</td><td>도면·비교</td></tr>
+<tr data-shortcut="10"><td>보기</td><td data-col="action">구역 확대(두 모서리를 끌거나 두 번 클릭, Esc 취소)</td><td data-col="keys">Z</td><td>도면·비교</td></tr>
+<tr data-shortcut="11"><td>보기</td><td data-col="action">확대 / 축소(화면 가운데 기준)</td><td data-col="keys">Ctrl+= / Ctrl+-</td><td>도면·비교</td></tr>
+<tr data-shortcut="12"><td>보기</td><td data-col="action">배경 검정/흰색</td><td data-col="keys">Ctrl+B</td><td>도면·비교</td></tr>
+<tr data-shortcut="13"><td>선택</td><td data-col="action">선택 / 창 선택 / 교차 선택</td><td data-col="keys">클릭 / 왼→오른 끌기 / 오른→왼 끌기</td><td>도면</td></tr>
+<tr data-shortcut="14"><td>선택</td><td data-col="action">선택에서 빼기</td><td data-col="keys">Shift+클릭</td><td>도면</td></tr>
+<tr data-shortcut="15"><td>선택</td><td data-col="action">모두 선택</td><td data-col="keys">Ctrl+A</td><td>도면</td></tr>
+<tr data-shortcut="16"><td>선택</td><td data-col="action">선택 해제 / 명령 취소</td><td data-col="keys">Esc</td><td>도면</td></tr>
+<tr data-shortcut="17"><td>편집</td><td data-col="action">실행 취소 / 다시 실행</td><td data-col="keys">Ctrl+Z / Ctrl+Y, Ctrl+Shift+Z</td><td>도면</td></tr>
+<tr data-shortcut="18"><td>편집</td><td data-col="action">삭제</td><td data-col="keys">Delete</td><td>도면</td></tr>
+<tr data-shortcut="19"><td>편집</td><td data-col="action">이동 / 복사 / 선</td><td data-col="keys">M / C / L</td><td>도면</td></tr>
+<tr data-shortcut="20"><td>편집</td><td data-col="action">회전 / 원 / 호 / 문자 추가</td><td data-col="keys">R / O / A / T</td><td>도면</td></tr>
+<tr data-shortcut="21"><td>편집</td><td data-col="action">문자 수정</td><td data-col="keys">F2, 문자 두 번 클릭</td><td>도면</td></tr>
+<tr data-shortcut="22"><td>편집</td><td data-col="action">레이어 변경</td><td data-col="keys">Ctrl+L</td><td>도면</td></tr>
+<tr data-shortcut="23"><td>편집</td><td data-col="action">색·선종류 (창)</td><td data-col="keys">Ctrl+Shift+L</td><td>도면</td></tr>
+<tr data-shortcut="24"><td>편집</td><td data-col="action">확인(선택 끝내기, 선 그리기 끝내기, 입력 확정)</td><td data-col="keys">Enter</td><td>도면</td></tr>
+<tr data-shortcut="25"><td>편집</td><td data-col="action">스냅 켜기/끄기</td><td data-col="keys">F3</td><td>도면</td></tr>
+<tr data-shortcut="26"><td>비교</td><td data-col="action">비교 설정 열기</td><td data-col="keys">Ctrl+Shift+C</td><td>시작·도면·비교</td></tr>
+<tr data-shortcut="27"><td>비교</td><td data-col="action">다시 비교</td><td data-col="keys">F5</td><td>비교</td></tr>
+<tr data-shortcut="28"><td>비교</td><td data-col="action">다음 차이 / 이전 차이</td><td data-col="keys">F8 / Shift+F8</td><td>비교</td></tr>
+<tr data-shortcut="29"><td>비교</td><td data-col="action">삭제·추가·변경·동일 표시 켜기/끄기</td><td data-col="keys">Ctrl+1 / Ctrl+2 / Ctrl+3 / Ctrl+4</td><td>비교</td></tr>
+<tr data-shortcut="30"><td>비교</td><td data-col="action">CSV로 내보내기</td><td data-col="keys">Ctrl+E</td><td>비교</td></tr>
+<tr data-shortcut="31"><td>도움말</td><td data-col="action">도움말</td><td data-col="keys">F1</td><td>어디서나</td></tr>
+<tr data-shortcut="32"><td>편집</td><td data-col="action">폴리선 / 사각형</td><td data-col="keys">P / B</td><td>도면</td></tr>
+<tr data-shortcut="33"><td>편집</td><td data-col="action">폴리선 끝 / 닫기 / 점 되돌리기</td><td data-col="keys">Enter / C / U, Backspace</td><td>도면</td></tr>
+<tr data-shortcut="34"><td>편집</td><td data-col="action">원·호 방식 바꾸기</td><td data-col="keys">O / A</td><td>도면</td></tr>
+<tr data-shortcut="35"><td>편집</td><td data-col="action">직교 모드 (Shift: 잠시 반전)</td><td data-col="keys">F8</td><td>도면</td></tr>
+<tr data-shortcut="36"><td>편집</td><td data-col="action">대칭 / 간격띄우기 / 자르기 / 연장</td><td data-col="keys">V / F / X / E</td><td>도면</td></tr>
+<tr data-shortcut="37"><td>편집</td><td data-col="action">자르기↔연장 임시 전환</td><td data-col="keys">Shift+클릭</td><td>도면</td></tr>
+<tr><td>보기</td><td>손 도구(화면 이동)</td><td>H</td><td>도면·비교</td></tr>
+<tr><td>편집</td><td>심볼 삽입</td><td>I</td><td>도면</td></tr>
+<tr><td>화면</td><td>화면 언어로 이동</td><td>Alt+L</td><td>어디서나</td></tr>
+</table>
+
+<h2 id="trouble">19. 자주 나오는 안내와 해결</h2>
+<table>
+<tr><th>안내</th><th>원인</th><th>해결</th></tr>
+<tr><td>지원하지 않는 DWG 버전</td><td>더 오래되었거나 새로운 형식, 또는 DXF</td><td>CAD 프로그램에서 DWG 2018 이하로 다시 저장해 엽니다.</td></tr>
+<tr><td>열 수 없는 파일</td><td>파일 손상, 확장자만 DWG</td><td>다른 프로그램에서 열리는지 확인하고 복구한 파일을 씁니다.</td></tr>
+<tr><td>파일 사용 중</td><td>다른 프로그램이 파일을 쓰는 중</td><td>그 프로그램에서 닫은 뒤 다시 열거나 저장합니다. 저장은 다른 이름으로도 할 수 있습니다.</td></tr>
+<tr><td>파일을 찾을 수 없음</td><td>파일을 옮기거나 지움</td><td>위치를 확인합니다. 최근 파일에서 연 경우 목록에서 빠집니다.</td></tr>
+<tr><td>큰 파일</td><td>200MB 초과</td><td>계속 열 수 있지만 느리거나 메모리가 부족할 수 있습니다.</td></tr>
+<tr><td>시간 초과</td><td>여는 데 2분을 넘김</td><td>다른 프로그램을 닫고 다시 시도합니다.</td></tr>
+<tr><td>메모리 부족</td><td>큰 도면, 특히 비교</td><td>다른 프로그램을 닫고 다시 시도합니다.</td></tr>
+<tr><td>읽기 전용 도면</td><td>16장의 읽기 전용 사유</td><td>보기·측정·비교만 하거나, CAD에서 다시 저장한 파일을 엽니다.</td></tr>
+<tr><td>한글이 ?로 보임</td><td>오래된 형식의 문자 코드 또는 대체 글꼴</td><td>글꼴 대체 현황을 확인하고 설정의 글꼴 매핑을 지정한 뒤 다시 엽니다. 파일에 ?로 저장된 글자는 되살릴 수 없습니다.</td></tr>
+<tr><td>저장 실패 / 저장할 수 없음</td><td>디스크 공간·권한, 읽기 전용 파일, 저장 중 내부 오류</td><td>다른 이름으로 저장합니다. 내부 오류 안내면 도면을 닫고 다시 엽니다(저장하지 않은 편집은 사라짐).</td></tr>
+<tr><td>같은 파일입니다 / 기준 도면(A)을 열 수 없습니다</td><td>같은 파일 선택, 형식·파일 문제</td><td>서로 다른 DWG를 고르고 각 칸 아래 안내를 따릅니다.</td></tr>
+<tr><td>좌표는 x,y, @dx,dy, 거리&lt;각도 형식입니다.</td><td>입력 형식이 틀림</td><td>8장의 형식으로 다시 입력합니다.</td></tr>
+<tr><td>방향을 정할 수 없습니다</td><td>거리만 입력했는데 커서 방향이 없음</td><td>원하는 방향으로 커서를 옮긴 뒤 다시 입력합니다.</td></tr>
+<tr><td>잠긴 레이어에는 그릴 수 없습니다</td><td>현재 레이어가 잠김</td><td>도구 모음에서 현재 레이어를 바꿉니다.</td></tr>
+<tr><td>현재 레이어가 꺼져 있어 보이지 않음</td><td>꺼진 레이어에 그림</td><td>레이어를 켜거나 현재 레이어를 바꿉니다.</td></tr>
+<tr><td>문자 객체 하나를 선택하세요.</td><td>문자가 아닌 객체 또는 여러 개를 고르고 수정</td><td>문자 하나만 선택합니다.</td></tr>
+<tr><td>이 거리로는 간격띄우기를 할 수 없습니다</td><td>결과가 뒤집히거나 꼬임</td><td>거리를 줄이거나 반대쪽을 고릅니다.</td></tr>
+<tr><td>간격띄우기를 지원하지 않는 객체입니다</td><td>타원·스플라인·블록·문자·해치·치수 등</td><td>선·원·호·폴리선을 고릅니다.</td></tr>
+<tr><td>자를 경계가 없습니다 / 연장할 경계가 없습니다</td><td>실제로 만나는 객체가 없음</td><td>경계가 될 선을 먼저 그립니다.</td></tr>
+<tr><td>내 심볼을 불러오지 못했습니다</td><td>내 심볼 파일 손상 또는 더 새 버전</td><td>내장 심볼은 쓸 수 있습니다. 복구가 필요하면 담당자에게 문의합니다.</td></tr>
+<tr><td>예기치 않은 오류</td><td>프로그램 오류</td><td>다시 시도하고, 계속되면 <strong>로그 폴더 열기</strong>의 로그 파일을 담당자에게 전달합니다.</td></tr>
+</table>
+</main>
+</body>
+</html>

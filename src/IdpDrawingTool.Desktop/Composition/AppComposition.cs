@@ -47,6 +47,8 @@ public static class AppComposition
         services.AddSingleton<ISymbolLibraryStore>(sp => new JsonSymbolLibraryStore(paths.SymbolsFile, sp.GetRequiredService<ILogger>(), sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IDrawingFileService, AcadDrawingFileService>();
         services.AddSingleton<IFolderOpener, ShellFolderOpener>();
+        services.AddSingleton<IManualOpener, ShellManualOpener>();
+        services.AddSingleton(ManualLocation.Default);
         services.AddSingleton<MainWindowAccessor>();
         services.AddSingleton<ILastFolderStore>(new LastFolderStore(paths.LastFolderFile));
         services.AddSingleton<IFileDialogService>(sp => new Views.InAppFileDialogService(
