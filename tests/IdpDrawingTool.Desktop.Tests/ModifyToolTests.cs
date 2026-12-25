@@ -248,3 +248,73 @@ public partial class ModifyToolTests
         Assert.Equal(80, ((LineEntity)d.Model.ModelSpace.First()).End.X, 9);
     }
 }
+
+public partial class ModifyToolTests
+{
+    private static readonly string[] Tools = ["Mirror", "Offset", "Trim", "Extend"];
+
+    [AvaloniaFact]
+    public async Task AC496_AC498_ModifyTools_StartFromBar_PressedState_SwitchAndEsc()
+    {
+        using var h = await OpenedAsync(null, Sample.Line(1, 0, 0, 50, 0));
+        var d = h.Vm.Drawing!;
+        foreach (var tool in Tools)
+        {
+            var button = h.Find<Button>("S4.EditBar." + tool);
+            Assert.True(button.IsEffectivelyEnabled);
+            button.Command!.Execute(button.CommandParameter);
+            Harness.Pump();
+            Assert.Equal(tool, d.Edit.Tool.ToString());
+            Assert.Contains("active", button.Classes);
+        }
+
+        d.Escape();
+        Assert.False(d.Edit.IsActive);
+        Assert.Equal(0, d.Session.Stack.UndoCount);
+    }
+
+    [AvaloniaFact]
+    public async Task AC497_ReadOnly_ModifyTools_Disabled_NoChange()
+    {
+        using var h = await OpenedAsync(ReadOnlyReason.HandleSeedInvalid, Sample.Line(1, 0, 0, 50, 0));
+        var d = h.Vm.Drawing!;
+        foreach (var tool in Tools)
+        {
+            Assert.False(h.Find<Button>("S4.EditBar." + tool).IsEffectivelyEnabled);
+            _ = Start(h, tool);
+            Assert.False(d.Edit.IsActive);
+        }
+
+        Assert.Single(d.Model.ModelSpace);
+    }
+
+    [AvaloniaFact]
+    public async Task AC463_Offset_Preview_FollowsCursorSide()
+    {
+        using var h = await OpenedAsync(null, new CircleEntity(Sample.H(1), Sample.Outline, CadColor.ByLayer, "ByLayer", new Point2(0, 0), 10));
+        var d = Start(h, "Offset");
+        _ = d.Edit.SubmitText("2");
+        _ = d.Edit.SubmitPoint(new Point2(10, 0));
+        d.UpdateCursor(new Point2(20, 0));
+        Assert.Equal(12, Assert.Single(d.Edit.Preview!.Curves).Radius);
+        d.UpdateCursor(new Point2(1, 0));
+        Assert.Equal(8, Assert.Single(d.Edit.Preview!.Curves).Radius);
+        Assert.Single(d.Model.ModelSpace);
+    }
+
+    [AvaloniaFact]
+    public void AC499_ModifyStrings_ExistInBothLanguages()
+    {
+        using var h = Harness.Create();
+        foreach (var key in new[] { "tool.mirror", "menu.edit.offset", "tool.trim", "tool.extend", "prompt.trim", "prompt.extend", "err.extend.closed" })
+        {
+            var korean = Strings.Get(key);
+            _ = h.Localization.Set(AppLanguage.En);
+            Harness.Pump();
+            Assert.NotEqual(key, Strings.Get(key));
+            Assert.NotEqual(korean, Strings.Get(key));
+            _ = h.Localization.Set(AppLanguage.Ko);
+            Harness.Pump();
+        }
+    }
+}
