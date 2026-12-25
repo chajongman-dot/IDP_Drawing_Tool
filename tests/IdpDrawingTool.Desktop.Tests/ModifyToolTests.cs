@@ -166,3 +166,45 @@ public partial class ModifyToolTests
         Assert.Equal((2, 0), (d.Model.ModelSpace.Count, d.Session.Stack.UndoCount));
     }
 }
+
+public partial class ModifyToolTests
+{
+    private static Entity Vertical(ulong h, double x, string layer = Sample.Outline) => Sample.Line(h, x, -20, x, 20, layer);
+
+    [AvaloniaFact]
+    public async Task AC473_AC484_Trim_LockedBoundary_ToolStays_UndoKeepsTool_PreviewRemoved()
+    {
+        using var h = await OpenedAsync(null, Sample.Line(1, 0, 0, 100, 0), Vertical(2, 30, Sample.Locked), Vertical(3, 70));
+        var d = h.Vm.Drawing!;
+        Press(h, Key.X, PhysicalKey.X);
+        Assert.Equal(EditStage.TrimPick, d.Edit.Stage);
+        d.UpdateCursor(new Point2(50, 0));
+        Assert.Equal(PreviewKind.Removed, d.Edit.Preview!.Kind);
+        d.Click(new Point2(50, 0), shift: false);
+        Assert.Equal(4, d.Model.ModelSpace.Count);
+        Assert.Equal((EditTool.Trim, EditStage.TrimPick, 1), (d.Edit.Tool, d.Edit.Stage, d.Session.Stack.UndoCount));
+        Assert.True(d.Undo());
+        Assert.Equal(3, d.Model.ModelSpace.Count);
+        Assert.Equal(EditTool.Trim, d.Edit.Tool);
+        d.Edit.Enter();
+        Assert.False(d.Edit.IsActive);
+    }
+
+    [AvaloniaFact]
+    public async Task AC475_AC485_Trim_Errors_DoNotChangeDrawing()
+    {
+        using var h = await OpenedAsync(
+            null,
+            Sample.Line(1, 0, 0, 100, 0),
+            Sample.Line(2, 0, 40, 100, 40, Sample.Locked),
+            new PointEntity(Sample.H(3), Sample.Outline, CadColor.ByLayer, "ByLayer", new Point2(50, 80)));
+        var d = Start(h, "Trim");
+        foreach (var (at, key) in new[] { (new Point2(50, 0), "err.trim.noBoundary"), (new Point2(50, 40), "err.modify.locked"), (new Point2(50, 80), "err.trim.unsupported") })
+        {
+            Assert.False(d.Edit.SubmitPoint(at));
+            Assert.Equal(Strings.Get(key), d.Edit.ErrorText);
+        }
+
+        Assert.Equal((3, 0), (d.Model.ModelSpace.Count, d.Session.Stack.UndoCount));
+    }
+}

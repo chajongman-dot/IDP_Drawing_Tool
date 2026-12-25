@@ -624,6 +624,7 @@ public sealed class DrawingCanvas : Panel
             PhysicalKey.B => EditTool.Rectangle,
             PhysicalKey.V => EditTool.Mirror,
             PhysicalKey.F => EditTool.Offset,
+            PhysicalKey.X => EditTool.Trim,
             _ => e.Key switch
             {
                 Key.R => EditTool.Rotate,
@@ -635,6 +636,7 @@ public sealed class DrawingCanvas : Panel
                 Key.B => EditTool.Rectangle,
                 Key.V => EditTool.Mirror,
                 Key.F => EditTool.Offset,
+                Key.X => EditTool.Trim,
                 _ => null,
             },
         };

@@ -16,7 +16,7 @@ namespace IdpDrawingTool.Desktop.Tests;
 /// <summary>편집 도구 막대 15단추(S-4, AC-115·AC-173~AC-176): 신규 5단추(원·호·회전·색선종류·구역 확대)와 막대 스크롤. 가상 도면만 쓴다.</summary>
 public class EditBarNewButtonsTests
 {
-    private static readonly string[] Order = ["Select", "Hand", "Line", "Polyline", "Rectangle", "Circle", "Arc", "Text", "Symbol", "Move", "Copy", "Rotate", "Delete", "Mirror", "Offset", "ChangeLayer", "Style", "Undo", "Redo", "ZoomWindow", "Snap"];
+    private static readonly string[] Order = ["Select", "Hand", "Line", "Polyline", "Rectangle", "Circle", "Arc", "Text", "Symbol", "Move", "Copy", "Rotate", "Delete", "Mirror", "Offset", "Trim", "ChangeLayer", "Style", "Undo", "Redo", "ZoomWindow", "Snap"];
 
     private static async Task<Harness> OpenedAsync(ReadOnlyReason? readOnly = null, DwgVersion version = DwgVersion.AC1032)
     {
@@ -50,7 +50,7 @@ public class EditBarNewButtonsTests
         using var h = await OpenedAsync();
         var bar = h.Find<Border>("S4.EditBar");
         var groups = bar.GetVisualDescendants().OfType<WrapPanel>().ToList();
-        Assert.Equal([2, 7, 6, 2, 4], groups.Select(g => g.Children.Count));
+        Assert.Equal([2, 7, 7, 2, 4], groups.Select(g => g.Children.Count));
         Assert.Equal(Order, groups.SelectMany(g => g.Children).Select(b => Avalonia.Automation.AutomationProperties.GetAutomationId(b)!["S4.EditBar.".Length..]));
         string[] keys = ["select", "draw", "modify", "props", "history"];
         Assert.Equal(keys.Select(k => Strings.Get("editbar.group." + k)), groups.Select(g => Avalonia.Automation.AutomationProperties.GetName(g)));

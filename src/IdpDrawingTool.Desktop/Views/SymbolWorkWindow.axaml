@@ -49,6 +49,9 @@
         <Button Classes="editbar" Classes.active="{Binding IsOffsetActive}" Command="{Binding StartEditCommand}" CommandParameter="Offset" ToolTip.Tip="{DynamicResource tool.offset}" AutomationProperties.AutomationId="S14.Work.Offset" AutomationProperties.Name="{DynamicResource tool.offset}">
           <Grid><Path Classes="icon" Data="{StaticResource IconOffset}" /><Border Classes="mark" /></Grid>
         </Button>
+        <Button Classes="editbar" Classes.active="{Binding IsTrimActive}" Command="{Binding StartEditCommand}" CommandParameter="Trim" ToolTip.Tip="{DynamicResource tool.trim}" AutomationProperties.AutomationId="S14.Work.Trim" AutomationProperties.Name="{DynamicResource tool.trim}">
+          <Grid><Path Classes="icon" Data="{StaticResource IconTrim}" /><Border Classes="mark" /></Grid>
+        </Button>
         <Button Classes="editbar" Command="{Binding DeleteSelectedCommand}" IsEnabled="{Binding CanDelete}" ToolTip.Tip="{DynamicResource tool.delete}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S14.Work.Delete" AutomationProperties.Name="{DynamicResource tool.delete}">
           <Grid><Path Classes="icon" Data="{StaticResource IconDelete}" /><Border Classes="mark" /></Grid>
         </Button>

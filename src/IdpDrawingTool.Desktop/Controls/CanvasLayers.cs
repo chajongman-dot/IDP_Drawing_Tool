@@ -211,12 +211,36 @@ public sealed class OverlayLayer : Control
         }
     }
 
-    /// <summary>다듬기 미리보기: 간격띄우기 결과는 편집 미리보기 점선.</summary>
-    private static void DrawModify(SKCanvas canvas, DrawingViewModel vm, ModifyPreview preview, SKPaint rubber)
+    /// <summary>
+    /// 다듬기 미리보기(AC-483, 색만으로 구분하지 않는다): 간격띄우기는 편집 미리보기 점선, 없어질 부분은 비교 삭제 색의
+    /// 굵은 점선(2/4)과 커서 옆 X, 늘어날 부분은 굵은 점선(4/4)과 새 끝의 빈 사각형.
+    /// </summary>
+    private static void DrawModify(SKCanvas canvas, DrawingViewModel vm, ModifyPreview preview, SKPaint rubber, CanvasPalette pal, float cx, float cy)
     {
+        using var removed = Dashed(pal.DiffDeleted, 3, 2, 4);
+        using var extended = Dashed(pal.Preview, 2, pal.PreviewDash, pal.PreviewDash);
+        var paint = preview.Kind switch
+        {
+            PreviewKind.Removed => removed,
+            PreviewKind.Extended => extended,
+            _ => rubber,
+        };
         foreach (var curve in preview.Curves)
         {
-            DrawCurve(canvas, vm, curve, rubber);
+            DrawCurve(canvas, vm, curve, paint);
+        }
+
+        using var solid = new SKPaint { Color = paint.Color, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2 };
+        if (preview.Kind == PreviewKind.Removed)
+        {
+            var (x, y) = (cx + 14, cy - 14);
+            canvas.DrawLine(x - 5, y - 5, x + 5, y + 5, solid);
+            canvas.DrawLine(x - 5, y + 5, x + 5, y - 5, solid);
+        }
+        else if (preview.Mark is { } mark)
+        {
+            var (x, y) = vm.Viewport.ToScreen(mark);
+            canvas.DrawRect((float)x - 4, (float)y - 4, 8, 8, solid);
         }
     }
 
@@ -286,7 +310,7 @@ public sealed class OverlayLayer : Control
         var (cx, cy) = vm.Viewport.ToScreen(cursor);
         if (edit.Preview is { } modify)
         {
-            DrawModify(canvas, vm, modify, rubber);
+            DrawModify(canvas, vm, modify, rubber, pal, (float)cx, (float)cy);
         }
 
         if (edit.PreviewFrom is { } from)

@@ -84,6 +84,28 @@ public sealed class HitTester
         return result;
     }
 
+    /// <summary>
+    /// 자르기·연장의 경계(AC-473): <paramref name="area"/>와 겹치는 최상위 선·원·호·폴리선 중 <paramref name="filter"/>로 보이는 것.
+    /// 대상 자신은 뺀다. 교차점은 여기서 계산하지 않는다(AC-487).
+    /// </summary>
+    public IReadOnlyList<Curve2> Boundaries(Extents2 area, VisibilityFilter filter, Handle exclude)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        var result = new List<Curve2>();
+        foreach (var item in _index.Query(area))
+        {
+            if (item.Entity.Handle != exclude && CurveParts.Supports(item.Entity) && filter.IsVisible(item.Entity))
+            {
+                result.AddRange(CurveParts.Of(item.Entity));
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>모형 공간 객체 전체의 경계 상자. 객체가 없으면 null.</summary>
+    public Extents2? DrawingBounds => _index.Bounds;
+
     private List<Prim> VisiblePrims(Entity e, VisibilityFilter filter)
     {
         var prims = new List<Prim>();

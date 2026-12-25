@@ -14,14 +14,14 @@ public sealed partial class EditController
     private Point2? _mirrorB;
     private Handle? _offsetTarget;
 
-    public bool IsModifyTool => Tool is EditTool.Mirror or EditTool.Offset;
+    public bool IsModifyTool => Tool is EditTool.Mirror or EditTool.Offset or EditTool.Trim;
 
     /// <summary>새 작업을 시작하기 전의 단계인가(작업 도면 저장 가능 조건).</summary>
-    public bool IsModifyIdle => IsModifyTool && (Stage is EditStage.OffsetDistance or EditStage.OffsetPick
+    public bool IsModifyIdle => IsModifyTool && (Stage is EditStage.OffsetDistance or EditStage.OffsetPick or EditStage.TrimPick
         || (Stage == EditStage.SelectObjects && _d.Session.Selection.Count == 0));
 
     /// <summary>이 단계의 점에 객체 스냅·직교를 적용하는가. 객체를 고르거나 값을 답하는 단계는 받은 점 그대로다.</summary>
-    public bool UsesSnap => Stage is not (EditStage.MirrorErase or EditStage.OffsetDistance or EditStage.OffsetPick or EditStage.OffsetSide);
+    public bool UsesSnap => Stage is not (EditStage.MirrorErase or EditStage.OffsetDistance or EditStage.OffsetPick or EditStage.OffsetSide or EditStage.TrimPick);
 
     /// <summary>"원본을 지울까요?" 확인 패널 표시 조건.</summary>
     public bool IsMirrorErase => Stage == EditStage.MirrorErase;
@@ -161,8 +161,58 @@ public sealed partial class EditController
                 return result is null ? null : new ModifyPreview(PreviewKind.Offset, CurveParts.Of(result), null);
             }
 
+            if (Stage == EditStage.TrimPick && _d.PickObject(c, out _) is { } picked && _d.Model.Find(picked) is { } target
+                && PlanModify(target, c).Plan is { } plan)
+            {
+                return new ModifyPreview(PreviewKind.Removed, plan.Preview, null);
+            }
+
             return null;
         }
+    }
+
+    private ModifyOutcome PlanModify(Entity target, Point2 pick) =>
+        TrimGeometry.SearchArea(target) is { } area
+            ? TrimGeometry.Trim(target, pick, _d.Boundaries(area, target.Handle))
+            : ModifyFailure.Unsupported;
+
+    /// <summary>자르기 클릭 한 번: 대상을 고르고 계획을 세워 명령 하나로 적용한다. 도구는 유지한다(AC-484).</summary>
+    private bool ApplyPick(Point2 p)
+    {
+        ErrorText = null;
+        if (_d.PickObject(p, out var locked) is not { } handle)
+        {
+            return locked ? Fail("err.modify.locked") : false;
+        }
+
+        var target = _d.Model.Find(handle)!;
+        var outcome = PlanModify(target, p);
+        if (outcome.Plan is not { } plan)
+        {
+            return Fail(outcome.Failure == ModifyFailure.NoBoundary ? "err.trim.noBoundary" : "err.trim.unsupported");
+        }
+
+        // 새 조각은 원본을 복제하고(Clone), 원을 대신하는 호는 새로 만들어 물려받는다(Inherit).
+        var kind = plan.Removed is null ? DeriveKind.Clone : DeriveKind.Inherit;
+        var command = new ModifyEntitiesCommand(
+            _d.Session,
+            "Trim",
+            replace: plan.Kept is { } kept ? [kept] : null,
+            add: plan.Added.Select(a => new DerivedEntity(a, handle, kind)),
+            remove: plan.Removed is { } removed ? [removed] : null);
+        if (!_d.Session.Stack.Execute(command).IsSuccess)
+        {
+            return Fail("prompt.error.editFailed");
+        }
+
+        if (plan.Removed is { } gone)
+        {
+            _d.Session.Selection.Remove(gone);
+        }
+
+        RearmModify();
+        _d.RequestStatus(LocalizedText.Of("status.trimDone"));
+        return true;
     }
 
     private Entity? Offset(Entity source, Point2 p) =>
@@ -227,6 +277,8 @@ public sealed partial class EditController
     {
         switch (Stage)
         {
+            case EditStage.TrimPick:
+                return ApplyPick(p);
             case EditStage.OffsetPick:
                 return PickOffsetTarget(p);
             case EditStage.OffsetSide:
@@ -359,9 +411,12 @@ public sealed partial class EditController
         var tool = Tool;
         Reset();
         Tool = tool;
-        Stage = tool == EditTool.Offset
-            ? FirstOffsetStage(distanceKnown: _d.DrawModes.OffsetDistance is not null)
-            : EditStage.SelectObjects;
+        Stage = tool switch
+        {
+            EditTool.Offset => FirstOffsetStage(distanceKnown: _d.DrawModes.OffsetDistance is not null),
+            EditTool.Trim => EditStage.TrimPick,
+            _ => EditStage.SelectObjects,
+        };
         NotifyChanged();
     }
 }

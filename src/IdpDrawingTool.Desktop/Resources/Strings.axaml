@@ -972,4 +972,11 @@
   <x:String x:Key="err.offset.unsupported">간격띄우기를 지원하지 않는 객체입니다.</x:String>
   <x:String x:Key="err.offset.impossible">이 거리로는 간격띄우기를 할 수 없습니다.</x:String>
   <x:String x:Key="err.offset.onSource">원본 위의 점입니다. 다시 지정하세요.</x:String>
+  <x:String x:Key="tool.trim">자르기</x:String>
+  <x:String x:Key="menu.edit.trim">자르기</x:String>
+  <x:String x:Key="prompt.trim">자르기 · 없앨 부분 클릭 (Shift 연장)</x:String>
+  <x:String x:Key="status.trimDone">잘랐습니다</x:String>
+  <x:String x:Key="err.trim.unsupported">자를 수 없는 객체입니다.</x:String>
+  <x:String x:Key="err.trim.noBoundary">자를 경계가 없습니다.</x:String>
+  <x:String x:Key="err.modify.locked">잠긴 레이어의 객체는 바꿀 수 없습니다.</x:String>
 </ResourceDictionary>

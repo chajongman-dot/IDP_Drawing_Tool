@@ -179,3 +179,85 @@ public partial class ModifyRoundTripTests
         Assert.Equal(source, Assert.Single(reopened.Model.ModelSpace));
     }
 }
+
+public partial class ModifyRoundTripTests
+{
+    private static ModifyEntitiesCommand Apply(DrawingDocument doc, Handle handle, ModifyPlan plan) => new(
+        doc.Edit,
+        "Modify",
+        replace: plan.Kept is { } kept ? [kept] : null,
+        add: plan.Added.Select(a => new DerivedEntity(a, handle, plan.Removed is null ? DeriveKind.Clone : DeriveKind.Inherit)),
+        remove: plan.Removed is { } removed ? [removed] : null);
+
+    private static Curve2 Cut(double x) => Curve2.Segment(new(x, -100), new(x, 100));
+
+    [Fact]
+    public async Task AC486_TrimSplit_FewerAndMoreVertices_KeptHandleXData_NewHandleForPiece()
+    {
+        using var dir = new TempDir();
+        var doc = await Open(dir, cad => Attach(cad, Lw(cad, closed: false, 0, (0, 0, 0), (10, 0, 0), (20, 0, 1), (30, 0, 0), (40, 0, 0))));
+        var source = (PolylineEntity)doc.Model.ModelSpace.Single();
+        var command = Apply(doc, source.Handle, TrimGeometry.Trim(source, new(15, 0), [Cut(12), Cut(25)]).Plan!);
+        Run(doc, command);
+        var expected = doc.Model.ModelSpace.Cast<PolylineEntity>().ToList();
+        Assert.Equal(3, expected[0].Vertices.Count);
+
+        var reopened = await SaveAndReopen(doc, dir);
+        var after = reopened.Model.ModelSpace.Cast<PolylineEntity>().ToList();
+        Assert.Equal(2, after.Count);
+        Assert.Equal(2, after.Select(e => e.Handle).Distinct().Count());
+        var kept = (PolylineEntity)reopened.Model.Find(source.Handle)!;
+        Assert.Equal(expected[0].Vertices, kept.Vertices);
+        var piece = after.Single(p => p.Handle != source.Handle);
+        Assert.Equal(command.Added.Single().Handle, piece.Handle);
+        Assert.Equal(expected[1].Vertices, piece.Vertices);
+        Assert.Equal((5d, false), (piece.Elevation, piece.IsClosed));
+        Assert.Equal("keep-me", XDataOf(Read(dir, source.Handle)));
+        Assert.Equal(2.5, Read(dir, piece.Handle).LineTypeScale);
+
+        // 정점 수가 늘어나는 방향: 실행 취소 후 다시 저장하면 원래 정점 목록과 조각 삭제.
+        Assert.True(reopened.Edit.Stack.UndoCount == 0 && doc.Edit.Stack.Undo().IsSuccess);
+        var restored = await SaveAndReopen(doc, dir);
+        Assert.Equal(source.Vertices, ((PolylineEntity)Assert.Single(restored.Model.ModelSpace)).Vertices);
+        Assert.Equal(source.Handle, restored.Model.ModelSpace.Single().Handle);
+    }
+
+    [Fact]
+    public async Task AC486_ClosedPolylineBecomesOpen_And_CircleBecomesArc()
+    {
+        using var dir = new TempDir();
+        var doc = await Open(dir, cad =>
+        {
+            Lw(cad, closed: true, 0, (0, 0, 0), (10, 0, 0), (10, 10, 0), (0, 10, 0));
+            var circle = new Cad.Circle { Center = new XYZ(50, 0, 9), Radius = 10, LineTypeScale = 4 };
+            cad.Entities.Add(circle);
+        });
+        var square = doc.Model.ModelSpace.OfType<PolylineEntity>().Single();
+        var round = doc.Model.ModelSpace.OfType<CircleEntity>().Single();
+        Run(doc, Apply(doc, square.Handle, TrimGeometry.Trim(square, new(5, 0), [Cut(3), Cut(7) with { B = new(7, 5) }]).Plan!));
+        var toArc = Apply(doc, round.Handle, TrimGeometry.Trim(round, new(60, 0), [Cut(55)]).Plan!);
+        Run(doc, toArc);
+
+        var reopened = await SaveAndReopen(doc, dir);
+        var open = (PolylineEntity)reopened.Model.Find(square.Handle)!;
+        Assert.False(open.IsClosed);
+        Assert.Equal(6, open.Vertices.Count);
+        Assert.Null(reopened.Model.Find(round.Handle));
+        var arc = (ArcEntity)reopened.Model.Find(toArc.Added.Single().Handle)!;
+        Assert.Equal(10, arc.Radius);
+        var file = (Cad.Arc)Read(dir, arc.Handle);
+        Assert.Equal((9d, 4d), (file.Center.Z, file.LineTypeScale));
+    }
+
+    [Fact]
+    public async Task AC485_WidthPolyline_VertexCountChange_FailsSave_NotSilently()
+    {
+        using var dir = new TempDir();
+        var doc = await Open(dir, cad => Lw(cad, closed: false, 0.5, (0, 0, 0), (10, 0, 0), (20, 0, 0)));
+        var source = (PolylineEntity)doc.Model.ModelSpace.Single();
+        Run(doc, new ModifyEntitiesCommand(doc.Edit, "Modify", replace: [source with { Vertices = [.. source.Vertices.Take(2)] }]));
+        var result = await Service.SaveAsync(doc, TestSupport.Overwrite(dir.File("modify.dwg"), DwgVersion.AC1032), CancellationToken.None);
+        Assert.IsType<SaveResult.Failure>(result);
+        Assert.Equal(3, ((Cad.LwPolyline)Read(dir, source.Handle)).Vertices.Count);
+    }
+}

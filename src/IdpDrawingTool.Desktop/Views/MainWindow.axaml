@@ -156,6 +156,7 @@
         <MenuItem Header="{DynamicResource menu.edit.rotate}" InputGesture="R" Command="{Binding StartEditCommand}" CommandParameter="Rotate" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.Edit.Rotate" />
         <MenuItem Header="{DynamicResource menu.edit.mirror}" InputGesture="V" Command="{Binding StartEditCommand}" CommandParameter="Mirror" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.Edit.Mirror" />
         <MenuItem Header="{DynamicResource menu.edit.offset}" InputGesture="F" Command="{Binding StartEditCommand}" CommandParameter="Offset" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.Edit.Offset" />
+        <MenuItem Header="{DynamicResource menu.edit.trim}" InputGesture="X" Command="{Binding StartEditCommand}" CommandParameter="Trim" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.Edit.Trim" />
         <MenuItem Header="{DynamicResource menu.edit.changeLayer}" InputGesture="Ctrl+L" Command="{Binding StartEditCommand}" CommandParameter="ChangeLayer" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding EditToolTip}" ToolTip.ShowOnDisabled="True" />
         <MenuItem Header="{DynamicResource menu.edit.style}" InputGesture="Ctrl+Shift+L" Command="{Binding ShowStyleCommand}" IsEnabled="{Binding IsBarStyleEnabled}" ToolTip.Tip="{Binding BarStyleTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.Menu.Edit.Style" />
       </MenuItem>
@@ -728,6 +729,9 @@
               </Button>
               <Button Classes="editbar" Classes.active="{Binding IsBarOffsetActive}" Command="{Binding StartEditCommand}" CommandParameter="Offset" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarOffsetTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Offset" AutomationProperties.Name="{DynamicResource tool.offset}">
                 <Grid><Path Classes="icon" Data="{StaticResource IconOffset}" /><Border Classes="mark" /></Grid>
+              </Button>
+              <Button Classes="editbar" Classes.active="{Binding IsBarTrimActive}" Command="{Binding StartEditCommand}" CommandParameter="Trim" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarTrimTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Trim" AutomationProperties.Name="{DynamicResource tool.trim}">
+                <Grid><Path Classes="icon" Data="{StaticResource IconTrim}" /><Border Classes="mark" /></Grid>
               </Button>
             </WrapPanel>
             <Border Classes="bargroupline" />

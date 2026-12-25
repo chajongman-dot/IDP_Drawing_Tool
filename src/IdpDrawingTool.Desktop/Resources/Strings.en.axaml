@@ -962,4 +962,11 @@
   <x:String x:Key="err.offset.unsupported">This object cannot be offset.</x:String>
   <x:String x:Key="err.offset.impossible">Cannot offset with this distance.</x:String>
   <x:String x:Key="err.offset.onSource">The point is on the source. Pick again.</x:String>
+  <x:String x:Key="tool.trim">Trim</x:String>
+  <x:String x:Key="menu.edit.trim">Trim</x:String>
+  <x:String x:Key="prompt.trim">Trim · Click part to cut (Shift: extend)</x:String>
+  <x:String x:Key="status.trimDone">Trimmed</x:String>
+  <x:String x:Key="err.trim.unsupported">This object cannot be trimmed.</x:String>
+  <x:String x:Key="err.trim.noBoundary">No boundary to trim at.</x:String>
+  <x:String x:Key="err.modify.locked">Objects on locked layers cannot change.</x:String>
 </ResourceDictionary>
