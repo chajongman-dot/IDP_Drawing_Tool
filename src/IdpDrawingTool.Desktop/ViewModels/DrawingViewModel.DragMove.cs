@@ -86,7 +86,7 @@ public sealed partial class DrawingViewModel
         }
 
         UpdateCursor(cursorWorld);
-        var target = HoverSnap?.Point ?? cursorWorld;
+        var target = PointerTarget ?? cursorWorld; // 스냅, 없으면 직교(누른 점 기준, AC-438)
         DragDelta = target - origin;
         NotifyDragChanged();
     }

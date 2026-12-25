@@ -61,6 +61,7 @@ public partial class MainWindow : Window
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
         ConfigureDraftingStatus();
+        ShiftKeys.Attach(this, () => vm.Drawing);
         SizeChanged += (_, e) =>
         {
             vm.SetWindowWidth(e.NewSize.Width);

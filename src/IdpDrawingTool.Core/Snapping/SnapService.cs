@@ -63,7 +63,8 @@ public sealed class SnapService
     /// 커서에서 가장 가까운 후보. 거리가 같으면 끝점이 중점보다 앞선다. 후보가 없으면 null.
     /// 잠긴 레이어의 객체에도 스냅한다(선택이 아니므로 표시 필터만 본다).
     /// </summary>
-    public SnapResult? Find(Point2 cursor, double tolWorld, SnapModes modes, VisibilityFilter filter, IReadOnlyList<Point2>? pendingPath = null)
+    public SnapResult? Find(
+        Point2 cursor, double tolWorld, SnapModes modes, VisibilityFilter filter, IReadOnlyList<Point2>? pendingPath = null, Point2? from = null)
     {
         ArgumentNullException.ThrowIfNull(filter);
         if (modes == SnapModes.None || !cursor.IsFinite || !double.IsFinite(tolWorld) || tolWorld < 0)

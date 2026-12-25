@@ -418,7 +418,7 @@ public sealed class OverlayLayer : Control
 
         if (vm.Measure.IsActive && CursorScreen is { } cur)
         {
-            var end = vm.HoverSnap is { } s ? vm.Viewport.ToScreen(s.Point) : (cur.X, cur.Y);
+            var end = vm.PointerTarget is { } target ? vm.Viewport.ToScreen(target) : (cur.X, cur.Y);
             pts.Add(new SKPoint((float)end.Item1, (float)end.Item2));
         }
 

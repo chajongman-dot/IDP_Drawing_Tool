@@ -372,15 +372,6 @@ public sealed partial class DrawingViewModel : ViewModelBase
         OverlayInvalidated?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>커서가 캔버스 위에 있으면 마지막 위치를 다시 계산한다.</summary>
-    public void RefreshCursor()
-    {
-        if (CursorWorld is { } w)
-        {
-            UpdateCursor(w);
-        }
-    }
-
     public void SetCurrentLayerMarker() => UpdateCurrentLayer();
 
     private void UpdateCurrentLayer()
@@ -398,12 +389,14 @@ public sealed partial class DrawingViewModel : ViewModelBase
     {
         CursorWorld = world;
         SnapResult? snap = null;
-        if (world is { } w && (Measure.NeedsPoint || Edit.NeedsPoint || IsDragMoving) && SnapModes != SnapModes.None)
+        PointerTarget = null;
+        if (world is { } w)
         {
-            snap = Snapper.Find(w, Viewport.ToWorldLength(10), SnapModes, DisplayFilter(), Edit.PendingPath);
+            LastPointerWorld = w;
+            PointerTarget = Resolve(w, EffectiveOrtho, out snap);
         }
 
-        Edit.Cursor = snap?.Point ?? world;
+        Edit.Cursor = PointerTarget;
 
         if (snap != HoverSnap)
         {
@@ -424,15 +417,13 @@ public sealed partial class DrawingViewModel : ViewModelBase
         var tol = Viewport.ToWorldLength(5);
         if (Edit.NeedsPoint)
         {
-            var snapped = SnapModes != SnapModes.None ? Snapper.Find(world, Viewport.ToWorldLength(10), SnapModes, DisplayFilter(), Edit.PendingPath) : null;
-            Edit.SubmitPoint(snapped?.Point ?? world);
+            Edit.SubmitPoint(Resolve(world, EffectiveOrtho, out _));
             return;
         }
 
         if (Measure.NeedsPoint)
         {
-            var snap = SnapModes != SnapModes.None ? Snapper.Find(world, Viewport.ToWorldLength(10), SnapModes, DisplayFilter()) : null;
-            Measure.AddPoint(snap?.Point ?? world);
+            Measure.AddPoint(Resolve(world, EffectiveOrtho, out _));
             return;
         }
 

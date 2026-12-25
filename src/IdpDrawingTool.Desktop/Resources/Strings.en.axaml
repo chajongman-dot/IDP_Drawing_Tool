@@ -922,4 +922,5 @@
   <x:String x:Key="menu.tools.snapKinds">Snap Types</x:String>
   <x:String x:Key="s8.ortho">Ortho mode</x:String>
   <x:String x:Key="snap.allHint">F3 turns all snaps on or off</x:String>
+  <x:String x:Key="shortcut.35">Edit|Ortho mode (Shift: invert)|F8|S-4</x:String>
 </ResourceDictionary>

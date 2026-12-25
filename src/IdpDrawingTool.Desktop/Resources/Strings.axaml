@@ -932,4 +932,5 @@
   <x:String x:Key="menu.tools.snapKinds">스냅 종류</x:String>
   <x:String x:Key="s8.ortho">직교 모드</x:String>
   <x:String x:Key="snap.allHint">F3 전체 켜기·끄기</x:String>
+  <x:String x:Key="shortcut.35">편집|직교 모드 (Shift: 잠시 반전)|F8|S-4</x:String>
 </ResourceDictionary>

@@ -172,6 +172,29 @@ public sealed partial class EditController : ViewModelBase
         }
     }
 
+    /// <summary>직전 점(architecture 5.18.2 표): 스냅의 수직·접점 기준, 직접 거리의 기준. 첫 점·기준점 단계에는 없다.</summary>
+    public Point2? LastPoint => Stage switch
+    {
+        EditStage.NextPoint => _last,
+        EditStage.PolylineNext => _points.Count > 0 ? _points[^1] : null,
+        EditStage.TargetPoint or EditStage.RotateAngle or EditStage.RotateEnd or EditStage.CircleRadius
+            or EditStage.RectSecond or EditStage.ArcCenterStart => _base,
+        EditStage.CircleP2 => _circleP1,
+        EditStage.CircleP3 => _circleP2,
+        EditStage.ArcMid => _arcStart,
+        EditStage.ArcEnd => _arcMid,
+        EditStage.ArcCenterEnd => _arcStart,
+        _ => null,
+    };
+
+    /// <summary>직교 기준점. 사각형 둘째 모서리에는 없고(AC-439), 중심·시작·끝 호의 끝점은 중심 기준이다(AC-437).</summary>
+    public Point2? OrthoBase => Stage switch
+    {
+        EditStage.RectSecond => null,
+        EditStage.ArcCenterEnd => _base,
+        _ => LastPoint,
+    };
+
     /// <summary>미리보기 고무줄 선의 시작점(이동·복사의 기준점, 선의 마지막 점).</summary>
     public Point2? PreviewFrom => Stage switch
     {
