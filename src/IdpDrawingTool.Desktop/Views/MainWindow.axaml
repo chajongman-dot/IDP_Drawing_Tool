@@ -583,73 +583,87 @@
         </ContentControl>
       </Grid>
 
-      <!-- 편집 도구 막대(F-38): 캔버스와 속성 패널 사이. 도면이 열린 S-4에서만 보인다. 단추는 기존 Command에 바인딩한다. -->
-      <Border Name="EditBar" Grid.Column="3" Width="40" Background="{DynamicResource BrushBackground}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1,0,0,0"
+      <!-- 편집 도구 막대(F-38): 묶음 이름 + 두 칸 흐름 배치(AC-432). 단추를 더할 때는 해당 WrapPanel에 넣으면 된다. 캔버스와 속성 패널 사이. 도면이 열린 S-4에서만 보인다. 단추는 기존 Command에 바인딩한다. -->
+      <Border Name="EditBar" Grid.Column="3" Width="76" Background="{DynamicResource BrushBackground}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1,0,0,0"
               IsVisible="{Binding IsEditBarVisible}" AutomationProperties.AutomationId="S4.EditBar" AutomationProperties.Name="{DynamicResource editbar.title}">
         <ScrollViewer Name="EditBarScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AutomationProperties.AutomationId="S4.EditBar.Scroll">
-          <StackPanel Name="EditBarPanel" Spacing="2" Margin="{DynamicResource Pad1}" KeyboardNavigation.TabNavigation="Once" XYFocus.NavigationModes="Keyboard">
-            <Button Name="EditBarSelect" Classes="editbar" Classes.active="{Binding IsBarSelectActive}" ToolTip.Tip="{Binding BarSelectTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Select" AutomationProperties.Name="{DynamicResource tool.select}" Click="OnEditBarSelect">
-              <Grid><Path Classes="icon" Data="{StaticResource IconSelect}" /><Border Classes="mark" /></Grid>
-            </Button>
-            <Button Classes="editbar" Classes.active="{Binding IsHandActive}" Command="{Binding ToggleHandCommand}" IsEnabled="{Binding IsHandEnabled}" ToolTip.Tip="{Binding BarHandTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Hand" AutomationProperties.Name="{DynamicResource tool.hand}">
-              <Grid><Path Classes="icon" Data="{StaticResource IconHand}" /><Border Classes="mark" /></Grid>
-            </Button>
-            <Border Height="1" Margin="0,4" Background="{DynamicResource BrushBorder}" />
-            <Button Classes="editbar" Classes.active="{Binding IsBarLineActive}" Command="{Binding StartEditCommand}" CommandParameter="Line" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarLineTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Line" AutomationProperties.Name="{DynamicResource tool.line}">
-              <Grid><Path Classes="icon" Data="{StaticResource IconLine}" /><Border Classes="mark" /></Grid>
-            </Button>
-            <Button Classes="editbar" Classes.active="{Binding IsBarPolylineActive}" Command="{Binding StartEditCommand}" CommandParameter="Polyline" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarPolylineTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Polyline" AutomationProperties.Name="{DynamicResource tool.polyline}">
-              <Grid><Path Classes="icon" Data="{StaticResource IconPolyline}" /><Border Classes="mark" /></Grid>
-            </Button>
-            <Button Classes="editbar" Classes.active="{Binding IsBarRectangleActive}" Command="{Binding StartEditCommand}" CommandParameter="Rectangle" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarRectangleTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Rectangle" AutomationProperties.Name="{DynamicResource tool.rectangle}">
-              <Grid><Path Classes="icon" Data="{StaticResource IconRectangle}" /><Border Classes="mark" /></Grid>
-            </Button>
-            <Button Classes="editbar" Classes.active="{Binding IsBarCircleActive}" Command="{Binding StartEditCommand}" CommandParameter="Circle" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarCircleTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Circle" AutomationProperties.Name="{DynamicResource tool.circle}">
-              <Grid><Path Classes="icon" Data="{StaticResource IconCircle}" /><Border Classes="mark" /></Grid>
-            </Button>
-            <Button Classes="editbar" Classes.active="{Binding IsBarArcActive}" Command="{Binding StartEditCommand}" CommandParameter="Arc" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarArcTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Arc" AutomationProperties.Name="{DynamicResource tool.arc}">
-              <Grid><Path Classes="icon" Data="{StaticResource IconArc}" /><Border Classes="mark" /></Grid>
-            </Button>
-            <Button Classes="editbar" Classes.active="{Binding IsBarTextActive}" Command="{Binding EditTextCommand}" IsEnabled="{Binding IsBarTextEnabled}" ToolTip.Tip="{Binding BarTextTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Text" AutomationProperties.Name="{DynamicResource tool.text}">
-              <Grid><Path Classes="icon" Data="{StaticResource IconAddText}" /><Border Classes="mark" /></Grid>
-            </Button>
-            <Button Classes="editbar" Classes.active="{Binding IsBarSymbolActive}" Command="{Binding StartEditCommand}" CommandParameter="Symbol" IsEnabled="{Binding IsBarSymbolEnabled}" ToolTip.Tip="{Binding BarSymbolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Symbol" AutomationProperties.Name="{DynamicResource tool.symbol}">
-              <Grid><Path Classes="icon" Data="{StaticResource IconSymbol}" /><Border Classes="mark" /></Grid>
-            </Button>
-            <Border Height="1" Margin="0,4" Background="{DynamicResource BrushBorder}" />
-            <Button Classes="editbar" Classes.active="{Binding IsBarMoveActive}" Command="{Binding StartEditCommand}" CommandParameter="Move" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarMoveTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Move" AutomationProperties.Name="{DynamicResource tool.move}">
-              <Grid><Path Classes="icon" Data="{StaticResource IconMove}" /><Border Classes="mark" /></Grid>
-            </Button>
-            <Button Classes="editbar" Classes.active="{Binding IsBarCopyActive}" Command="{Binding StartEditCommand}" CommandParameter="Copy" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarCopyTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Copy" AutomationProperties.Name="{DynamicResource tool.copy}">
-              <Grid><Path Classes="icon" Data="{StaticResource IconCopy}" /><Border Classes="mark" /></Grid>
-            </Button>
-            <Button Classes="editbar" Classes.active="{Binding IsBarRotateActive}" Command="{Binding StartEditCommand}" CommandParameter="Rotate" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarRotateTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Rotate" AutomationProperties.Name="{DynamicResource tool.rotate}">
-              <Grid><Path Classes="icon" Data="{StaticResource IconRotate}" /><Border Classes="mark" /></Grid>
-            </Button>
-            <Button Classes="editbar" Command="{Binding DeleteSelectedCommand}" IsEnabled="{Binding IsBarDeleteEnabled}" ToolTip.Tip="{Binding BarDeleteTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Delete" AutomationProperties.Name="{DynamicResource tool.delete}">
-              <Grid><Path Classes="icon" Data="{StaticResource IconDelete}" /><Border Classes="mark" /></Grid>
-            </Button>
-            <Border Height="1" Margin="0,4" Background="{DynamicResource BrushBorder}" />
-            <Button Classes="editbar" Classes.active="{Binding IsBarChangeLayerActive}" Command="{Binding StartEditCommand}" CommandParameter="ChangeLayer" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarChangeLayerTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.ChangeLayer" AutomationProperties.Name="{DynamicResource tool.changeLayer}">
-              <Grid><Path Classes="icon" Data="{StaticResource IconChangeLayer}" /><Border Classes="mark" /></Grid>
-            </Button>
-            <Button Classes="editbar" Command="{Binding ShowStyleCommand}" IsEnabled="{Binding IsBarStyleEnabled}" ToolTip.Tip="{Binding BarStyleTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Style" AutomationProperties.Name="{DynamicResource tool.style}">
-              <Grid><Path Classes="icon" Data="{StaticResource IconStyle}" /><Border Classes="mark" /></Grid>
-            </Button>
-            <Border Height="1" Margin="0,4" Background="{DynamicResource BrushBorder}" />
-            <Button Classes="editbar" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" ToolTip.Tip="{Binding BarUndoTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Undo" AutomationProperties.Name="{DynamicResource tool.undo}">
-              <Grid><Path Classes="icon" Data="{StaticResource IconUndo}" /><Border Classes="mark" /></Grid>
-            </Button>
-            <Button Classes="editbar" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" ToolTip.Tip="{Binding BarRedoTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Redo" AutomationProperties.Name="{DynamicResource tool.redo}">
-              <Grid><Path Classes="icon" Data="{StaticResource IconRedo}" /><Border Classes="mark" /></Grid>
-            </Button>
-            <Border Height="1" Margin="0,4" Background="{DynamicResource BrushBorder}" />
-            <Button Classes="editbar" Classes.active="{Binding IsZoomWindowActive}" Command="{Binding StartZoomWindowCommand}" IsEnabled="{Binding IsZoomWindowEnabled}" ToolTip.Tip="{Binding ZoomWindowTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.ZoomWindow" AutomationProperties.Name="{DynamicResource tool.zoomWindow}">
-              <Grid><Path Classes="icon" Data="{StaticResource IconZoomWindow}" /><Border Classes="mark" /></Grid>
-            </Button>
-            <ToggleButton Classes="editbar" IsChecked="{Binding Drawing.IsSnapOn, Mode=OneWay}" Command="{Binding ToggleSnapCommand}" ToolTip.Tip="{Binding BarSnapTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Snap" AutomationProperties.Name="{DynamicResource menu.tools.snap}">
-              <Grid><Path Classes="icon" Data="{StaticResource IconSnap}" /><Border Classes="mark" /></Grid>
-            </ToggleButton>
+          <StackPanel Name="EditBarPanel" Spacing="2" Margin="{DynamicResource Pad1}" KeyboardNavigation.TabNavigation="Once">
+            <TextBlock Classes="bargroup" Text="{DynamicResource editbar.group.select}" AutomationProperties.AutomationId="S4.EditBar.Group.Select" />
+            <WrapPanel Classes="bargroup" AutomationProperties.Name="{DynamicResource editbar.group.select}">
+              <Button Name="EditBarSelect" Classes="editbar" Classes.active="{Binding IsBarSelectActive}" ToolTip.Tip="{Binding BarSelectTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Select" AutomationProperties.Name="{DynamicResource tool.select}" Click="OnEditBarSelect">
+                <Grid><Path Classes="icon" Data="{StaticResource IconSelect}" /><Border Classes="mark" /></Grid>
+              </Button>
+              <Button Classes="editbar" Classes.active="{Binding IsHandActive}" Command="{Binding ToggleHandCommand}" IsEnabled="{Binding IsHandEnabled}" ToolTip.Tip="{Binding BarHandTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Hand" AutomationProperties.Name="{DynamicResource tool.hand}">
+                <Grid><Path Classes="icon" Data="{StaticResource IconHand}" /><Border Classes="mark" /></Grid>
+              </Button>
+            </WrapPanel>
+            <Border Classes="bargroupline" />
+            <TextBlock Classes="bargroup" Text="{DynamicResource editbar.group.draw}" AutomationProperties.AutomationId="S4.EditBar.Group.Draw" />
+            <WrapPanel Classes="bargroup" AutomationProperties.Name="{DynamicResource editbar.group.draw}">
+              <Button Classes="editbar" Classes.active="{Binding IsBarLineActive}" Command="{Binding StartEditCommand}" CommandParameter="Line" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarLineTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Line" AutomationProperties.Name="{DynamicResource tool.line}">
+                <Grid><Path Classes="icon" Data="{StaticResource IconLine}" /><Border Classes="mark" /></Grid>
+              </Button>
+              <Button Classes="editbar" Classes.active="{Binding IsBarPolylineActive}" Command="{Binding StartEditCommand}" CommandParameter="Polyline" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarPolylineTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Polyline" AutomationProperties.Name="{DynamicResource tool.polyline}">
+                <Grid><Path Classes="icon" Data="{StaticResource IconPolyline}" /><Border Classes="mark" /></Grid>
+              </Button>
+              <Button Classes="editbar" Classes.active="{Binding IsBarRectangleActive}" Command="{Binding StartEditCommand}" CommandParameter="Rectangle" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarRectangleTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Rectangle" AutomationProperties.Name="{DynamicResource tool.rectangle}">
+                <Grid><Path Classes="icon" Data="{StaticResource IconRectangle}" /><Border Classes="mark" /></Grid>
+              </Button>
+              <Button Classes="editbar" Classes.active="{Binding IsBarCircleActive}" Command="{Binding StartEditCommand}" CommandParameter="Circle" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarCircleTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Circle" AutomationProperties.Name="{DynamicResource tool.circle}">
+                <Grid><Path Classes="icon" Data="{StaticResource IconCircle}" /><Border Classes="mark" /></Grid>
+              </Button>
+              <Button Classes="editbar" Classes.active="{Binding IsBarArcActive}" Command="{Binding StartEditCommand}" CommandParameter="Arc" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarArcTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Arc" AutomationProperties.Name="{DynamicResource tool.arc}">
+                <Grid><Path Classes="icon" Data="{StaticResource IconArc}" /><Border Classes="mark" /></Grid>
+              </Button>
+              <Button Classes="editbar" Classes.active="{Binding IsBarTextActive}" Command="{Binding EditTextCommand}" IsEnabled="{Binding IsBarTextEnabled}" ToolTip.Tip="{Binding BarTextTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Text" AutomationProperties.Name="{DynamicResource tool.text}">
+                <Grid><Path Classes="icon" Data="{StaticResource IconAddText}" /><Border Classes="mark" /></Grid>
+              </Button>
+              <Button Classes="editbar" Classes.active="{Binding IsBarSymbolActive}" Command="{Binding StartEditCommand}" CommandParameter="Symbol" IsEnabled="{Binding IsBarSymbolEnabled}" ToolTip.Tip="{Binding BarSymbolTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Symbol" AutomationProperties.Name="{DynamicResource tool.symbol}">
+                <Grid><Path Classes="icon" Data="{StaticResource IconSymbol}" /><Border Classes="mark" /></Grid>
+              </Button>
+            </WrapPanel>
+            <Border Classes="bargroupline" />
+            <TextBlock Classes="bargroup" Text="{DynamicResource editbar.group.modify}" AutomationProperties.AutomationId="S4.EditBar.Group.Modify" />
+            <WrapPanel Classes="bargroup" AutomationProperties.Name="{DynamicResource editbar.group.modify}">
+              <Button Classes="editbar" Classes.active="{Binding IsBarMoveActive}" Command="{Binding StartEditCommand}" CommandParameter="Move" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarMoveTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Move" AutomationProperties.Name="{DynamicResource tool.move}">
+                <Grid><Path Classes="icon" Data="{StaticResource IconMove}" /><Border Classes="mark" /></Grid>
+              </Button>
+              <Button Classes="editbar" Classes.active="{Binding IsBarCopyActive}" Command="{Binding StartEditCommand}" CommandParameter="Copy" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarCopyTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Copy" AutomationProperties.Name="{DynamicResource tool.copy}">
+                <Grid><Path Classes="icon" Data="{StaticResource IconCopy}" /><Border Classes="mark" /></Grid>
+              </Button>
+              <Button Classes="editbar" Classes.active="{Binding IsBarRotateActive}" Command="{Binding StartEditCommand}" CommandParameter="Rotate" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarRotateTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Rotate" AutomationProperties.Name="{DynamicResource tool.rotate}">
+                <Grid><Path Classes="icon" Data="{StaticResource IconRotate}" /><Border Classes="mark" /></Grid>
+              </Button>
+              <Button Classes="editbar" Command="{Binding DeleteSelectedCommand}" IsEnabled="{Binding IsBarDeleteEnabled}" ToolTip.Tip="{Binding BarDeleteTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Delete" AutomationProperties.Name="{DynamicResource tool.delete}">
+                <Grid><Path Classes="icon" Data="{StaticResource IconDelete}" /><Border Classes="mark" /></Grid>
+              </Button>
+            </WrapPanel>
+            <Border Classes="bargroupline" />
+            <TextBlock Classes="bargroup" Text="{DynamicResource editbar.group.props}" AutomationProperties.AutomationId="S4.EditBar.Group.Props" />
+            <WrapPanel Classes="bargroup" AutomationProperties.Name="{DynamicResource editbar.group.props}">
+              <Button Classes="editbar" Classes.active="{Binding IsBarChangeLayerActive}" Command="{Binding StartEditCommand}" CommandParameter="ChangeLayer" IsEnabled="{Binding IsEditEnabled}" ToolTip.Tip="{Binding BarChangeLayerTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.ChangeLayer" AutomationProperties.Name="{DynamicResource tool.changeLayer}">
+                <Grid><Path Classes="icon" Data="{StaticResource IconChangeLayer}" /><Border Classes="mark" /></Grid>
+              </Button>
+              <Button Classes="editbar" Command="{Binding ShowStyleCommand}" IsEnabled="{Binding IsBarStyleEnabled}" ToolTip.Tip="{Binding BarStyleTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Style" AutomationProperties.Name="{DynamicResource tool.style}">
+                <Grid><Path Classes="icon" Data="{StaticResource IconStyle}" /><Border Classes="mark" /></Grid>
+              </Button>
+            </WrapPanel>
+            <Border Classes="bargroupline" />
+            <TextBlock Classes="bargroup" Text="{DynamicResource editbar.group.history}" AutomationProperties.AutomationId="S4.EditBar.Group.History" />
+            <WrapPanel Classes="bargroup" AutomationProperties.Name="{DynamicResource editbar.group.history}">
+              <Button Classes="editbar" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" ToolTip.Tip="{Binding BarUndoTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Undo" AutomationProperties.Name="{DynamicResource tool.undo}">
+                <Grid><Path Classes="icon" Data="{StaticResource IconUndo}" /><Border Classes="mark" /></Grid>
+              </Button>
+              <Button Classes="editbar" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" ToolTip.Tip="{Binding BarRedoTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Redo" AutomationProperties.Name="{DynamicResource tool.redo}">
+                <Grid><Path Classes="icon" Data="{StaticResource IconRedo}" /><Border Classes="mark" /></Grid>
+              </Button>
+              <Button Classes="editbar" Classes.active="{Binding IsZoomWindowActive}" Command="{Binding StartZoomWindowCommand}" IsEnabled="{Binding IsZoomWindowEnabled}" ToolTip.Tip="{Binding ZoomWindowTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.ZoomWindow" AutomationProperties.Name="{DynamicResource tool.zoomWindow}">
+                <Grid><Path Classes="icon" Data="{StaticResource IconZoomWindow}" /><Border Classes="mark" /></Grid>
+              </Button>
+              <ToggleButton Classes="editbar" IsChecked="{Binding Drawing.IsSnapOn, Mode=OneWay}" Command="{Binding ToggleSnapCommand}" ToolTip.Tip="{Binding BarSnapTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S4.EditBar.Snap" AutomationProperties.Name="{DynamicResource menu.tools.snap}">
+                <Grid><Path Classes="icon" Data="{StaticResource IconSnap}" /><Border Classes="mark" /></Grid>
+              </ToggleButton>
+            </WrapPanel>
           </StackPanel>
         </ScrollViewer>
       </Border>

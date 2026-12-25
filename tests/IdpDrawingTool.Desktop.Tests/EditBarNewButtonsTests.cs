@@ -42,46 +42,66 @@ public class EditBarNewButtonsTests
 
     [AvaloniaFact]
     [Trait("AC", "AC-115")]
-    [Trait("AC", "AC-173")]
     [Trait("AC", "AC-286")]
+    [Trait("AC", "AC-432")]
     [Trait("Plan", "N-U01")]
-    public async Task S4_AC286_Bar_HasNineteenButtonsInSixGroups_FiveSeparators_Size32Gap2()
+    public async Task S4_AC432_Bar_HasNineteenButtonsInFiveNamedGroups_TwoColumns()
     {
         using var h = await OpenedAsync();
-        var panel = (Panel)Btn(h, "Select").GetVisualParent()!;
-        var items = panel.Children.ToList();
-        Assert.Equal(19, items.OfType<Button>().Count());
-        var seps = items.OfType<Border>().Where(b => b.Height == 1).ToList();
-        Assert.Equal(5, seps.Count);
-        Assert.Equal(24, items.Count);
-        Assert.Equal(2, ((StackPanel)panel).Spacing);
-        // 그룹 크기: 2 / 7 / 4 / 2 / 2 / 2 (폴리선 F-48·사각형 F-49 + 문자 추가·수정 단추 하나 + 심볼 삽입 단추 하나, 19단추, AC-286)
-        var sizes = new List<int>();
-        var run = 0;
-        foreach (var it in items)
-        {
-            if (it is Border)
-            {
-                sizes.Add(run);
-                run = 0;
-            }
-            else
-            {
-                run++;
-            }
-        }
+        var bar = h.Find<Border>("S4.EditBar");
+        var groups = bar.GetVisualDescendants().OfType<WrapPanel>().ToList();
+        Assert.Equal([2, 7, 4, 2, 4], groups.Select(g => g.Children.Count));
+        Assert.Equal(Order, groups.SelectMany(g => g.Children).Select(b => Avalonia.Automation.AutomationProperties.GetAutomationId(b)!["S4.EditBar.".Length..]));
+        string[] keys = ["select", "draw", "modify", "props", "history"];
+        Assert.Equal(keys.Select(k => Strings.Get("editbar.group." + k)), groups.Select(g => Avalonia.Automation.AutomationProperties.GetName(g)));
+        Assert.Equal(4, bar.GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("bargroupline")));
+        Assert.All(Order, n => Assert.Equal(new Size(32, 32), Btn(h, n).Bounds.Size));
+        Assert.All(groups, g => Assert.Equal(Btn(h, "Select").Bounds.X, g.Children[0].Bounds.X));
+        Assert.All(groups, g => Assert.Equal(g.Children[0].Bounds.Y, g.Children[1].Bounds.Y)); // 첫 줄에 두 단추
+    }
 
-        sizes.Add(run);
-        Assert.Equal([2, 7, 4, 2, 2, 2], sizes);
-        Assert.Equal(Order, items.OfType<Button>().Select(b => Avalonia.Automation.AutomationProperties.GetAutomationId(b)![("S4.EditBar.".Length)..]).ToList());
-        Assert.All(Order, n => Assert.Equal(32, Btn(h, n).Bounds.Width));
+    [AvaloniaTheory]
+    [InlineData(AppLanguage.Ko)]
+    [InlineData(AppLanguage.En)]
+    [Trait("AC", "AC-433")]
+    public async Task S4_AC433_Bar_NoScrollAt680And800_GroupNamesNotClipped(AppLanguage language)
+    {
+        using var h = await OpenedAsync();
+        try
+        {
+            _ = h.Localization.Set(language);
+            h.Window.Width = 1024;
+            h.Vm.Notices.Clear();
+            var scroll = h.Find<ScrollViewer>("S4.EditBar.Scroll");
+            foreach (var height in new[] { 680, 800 })
+            {
+                h.Window.Height = height;
+                Harness.Pump(6);
+                Assert.True(scroll.Extent.Height <= scroll.Viewport.Height + 0.5, $"{height}: {scroll.Extent.Height} vs {scroll.Viewport.Height}");
+                Assert.All(Order, n => Assert.InRange(Btn(h, n).TranslatePoint(new Point(0, 32), scroll)!.Value.Y, 32, scroll.Viewport.Height + 0.5));
+            }
+
+            var labels = scroll.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("bargroup")).ToList();
+            Assert.Equal(5, labels.Count);
+            var room = ((Control)labels[0].GetVisualParent()!).Bounds.Width;
+            Assert.All(labels, t =>
+            {
+                var free = new TextBlock { Text = t.Text, FontSize = t.FontSize, FontFamily = t.FontFamily };
+                free.Measure(Size.Infinity);
+                Assert.True(free.DesiredSize.Width <= room, $"{t.Text}: {free.DesiredSize.Width} > {room}");
+            });
+        }
+        finally
+        {
+            _ = h.Localization.Set(AppLanguage.Ko);
+        }
     }
 
     [AvaloniaFact]
     [Trait("AC", "AC-115")]
     [Trait("AC", "AC-173")]
     [Trait("Plan", "N-U02")]
-    public async Task S4_AC115_Bar_IsScrollViewer_NoScrollWhenTall_ScrollsWithThreeNotices_At1024x680()
+    public async Task S4_AC115_Bar_IsScrollViewer_NoScrollAt1024x680_ScrollsWithNotices()
     {
         using var h = await OpenedAsync();
         h.Window.Width = 1024;
@@ -91,26 +111,16 @@ public class EditBarNewButtonsTests
         var scroll = h.Find<ScrollViewer>("S4.EditBar.Scroll");
         Assert.Equal(ScrollBarVisibility.Auto, scroll.VerticalScrollBarVisibility);
         Assert.Equal(ScrollBarVisibility.Disabled, scroll.HorizontalScrollBarVisibility);
-        Assert.Equal(40, h.Find<Border>("S4.EditBar").Bounds.Width);
+        Assert.Equal(76, h.Find<Border>("S4.EditBar").Bounds.Width);
         Assert.All(Order, n => Assert.Equal(32, Btn(h, n).Bounds.Height));
 
-        // 19단추(폴리선 F-48·사각형 F-49 포함, AC-286): 1024×680 최소 창에서는 알림 띠 0줄이어도 스크롤이 생기지만
-        // 모든 단추가 스크롤로 닿는다(AC-200). 창이 충분히 크면 스크롤 없이 다 들어온다.
-        Assert.InRange(scroll.Extent.Height, 695, 720); // 19단추 실측 707
-        h.Window.Height = 820; // 19단추: 높이 800에서는 작업 공간 700 < 막대 707이라 7 DIP 스크롤된다(실측, test-plan 1.15.2)
-        Harness.Pump();
+        // 두 칸 배치(AC-433): 알림 띠 0줄이면 1024×680 최소 창에서도 스크롤이 없다.
         Assert.True(scroll.Extent.Height <= scroll.Viewport.Height + 0.5, $"{scroll.Extent.Height} vs {scroll.Viewport.Height}");
-        h.Window.Height = 680;
-        Harness.Pump();
-        scroll.ScrollToEnd();
-        Harness.Pump();
-        var last = Btn(h, "Snap");
-        Assert.InRange(last.TranslatePoint(new Point(0, last.Bounds.Height), scroll)!.Value.Y, 0, scroll.Viewport.Height + 0.5);
 
-        // 알림 3줄: 막대가 잘리지 않고 스크롤로 마지막(스냅)까지 도달한다.
-        Notices(h, 3);
+        // 알림 6줄: 막대가 잘리지 않고 스크롤로 마지막(스냅)까지 도달한다.
+        Notices(h, 6);
         Harness.Pump();
-        Assert.True(scroll.Extent.Height > scroll.Viewport.Height, "알림 띠 3줄에서는 스크롤이 생겨야 한다");
+        Assert.True(scroll.Extent.Height > scroll.Viewport.Height, "알림 띠 6줄에서는 스크롤이 생겨야 한다");
         scroll.ScrollToEnd();
         Harness.Pump();
         var snap = Btn(h, "Snap");
@@ -128,7 +138,7 @@ public class EditBarNewButtonsTests
         h.Window.Width = 1024;
         h.Window.Height = 680;
         h.Vm.Notices.Clear();
-        Notices(h, 3);
+        Notices(h, 6);
         var scroll = h.Find<ScrollViewer>("S4.EditBar.Scroll");
         Assert.Equal(0, scroll.Offset.Y);
         Btn(h, "Snap").Focus();
@@ -312,6 +322,7 @@ public class EditBarNewButtonsTests
     [AvaloniaFact]
     [Trait("AC", "AC-119")]
     [Trait("AC", "AC-175")]
+    [Trait("AC", "AC-434")]
     [Trait("Plan", "N-U06")]
     public async Task S4_AC119_Keyboard_ArrowsWalkAllFifteen_SkippingDisabled_EnterStartsCommand()
     {
@@ -320,18 +331,20 @@ public class EditBarNewButtonsTests
         Harness.Pump();
         Assert.All(Order, n => Assert.True(Btn(h, n).Focusable, n));
         Btn(h, "Line").Focus();
-        h.Window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
-        Harness.Pump();
-        Assert.True(Btn(h, "Polyline").IsFocused);
-        h.Window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
-        Harness.Pump();
-        Assert.True(Btn(h, "Rectangle").IsFocused);
-        h.Window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
-        Harness.Pump();
-        Assert.True(Btn(h, "Circle").IsFocused);
-        h.Window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
-        Harness.Pump();
-        Assert.True(Btn(h, "Arc").IsFocused);
+        foreach (var (key, physical, expected) in new[]
+        {
+            (Key.Down, PhysicalKey.ArrowDown, "Rectangle"),
+            (Key.Right, PhysicalKey.ArrowRight, "Circle"),
+            (Key.Down, PhysicalKey.ArrowDown, "Arc"),  // 문자는 선(LINE) 선택에서 비활성이라 같은 줄의 옆 칸으로
+            (Key.Down, PhysicalKey.ArrowDown, "Move"), // 심볼 줄 전체가 비활성이라 다음 줄로
+            (Key.Right, PhysicalKey.ArrowRight, "Copy"),
+        })
+        {
+            h.Window.KeyPress(key, RawInputModifiers.None, physical, null);
+            Harness.Pump();
+            Assert.True(Btn(h, expected).IsFocused, expected);
+        }
+
         Btn(h, "Rotate").Focus();
         h.Window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
         h.Window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
@@ -389,7 +402,7 @@ public class EditBarNewButtonsTests
         Harness.Pump();
         Assert.False(h.Vm.IsPropertyPanelVisible);
         Assert.True(h.IsEffectivelyVisible("S4.EditBar"));
-        Assert.Equal(40, h.Find<Border>("S4.EditBar").Bounds.Width);
+        Assert.Equal(76, h.Find<Border>("S4.EditBar").Bounds.Width);
     }
 
     [AvaloniaFact]

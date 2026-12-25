@@ -44,12 +44,12 @@ public class EditBarTests
     [Trait("AC", "AC-115")]
     [Trait("AC", "AC-173")]
     [Trait("Plan", "N-U01")]
-    public async Task S4_AC115_Bar_IsBetweenCanvasAndPropertyPanel_Width40_ButtonsInDesignOrder()
+    public async Task S4_AC115_Bar_IsBetweenCanvasAndPropertyPanel_Width76_ButtonsInDesignOrderTwoColumns()
     {
         using var h = await OpenedAsync();
         var bar = h.Find<Border>("S4.EditBar");
         Assert.True(bar.IsEffectivelyVisible);
-        Assert.Equal(40, bar.Bounds.Width);
+        Assert.Equal(76, bar.Bounds.Width);
         Assert.Equal(Strings.Get("editbar.title"), Avalonia.Automation.AutomationProperties.GetName(bar));
         var canvas = h.Find<DrawingCanvas>("Canvas.Main");
         var props = h.Find<Border>("S4.Props");
@@ -57,9 +57,11 @@ public class EditBarTests
         Assert.True(X(canvas) + canvas.Bounds.Width <= X(bar) + 0.5);
         Assert.True(X(bar) + bar.Bounds.Width <= X(props) + 4.5);
 
-        var ys = Order.Select(n => Btn(h, n).TranslatePoint(default, h.Window)!.Value.Y).ToList();
-        Assert.Equal(ys.OrderBy(y => y), ys);
-        Assert.Equal(Order.Length, ys.Distinct().Count());
+        // 읽는 순서(위→아래, 같은 줄은 왼쪽→오른쪽)가 설계 순서와 같다(AC-432).
+        var at = Order.Select(n => Btn(h, n).TranslatePoint(default, h.Window)!.Value).ToList();
+        Assert.Equal(at.OrderBy(p => p.Y).ThenBy(p => p.X), at);
+        Assert.Equal(Order.Length, at.Distinct().Count());
+        Assert.Equal(2, at.Select(p => p.X).Distinct().Count());
         Assert.All(Order, n => Assert.Equal(32, Btn(h, n).Bounds.Height));
     }
 
@@ -366,18 +368,25 @@ public class EditBarTests
     public async Task S4_AC119_Keyboard_TabEntersBarOnce_AllButtonsFocusable()
     {
         using var h = await OpenedAsync();
-        var panel = Btn(h, "Select").GetVisualParent() as Panel;
-        Assert.NotNull(panel);
-        Assert.Equal(KeyboardNavigationMode.Once, KeyboardNavigation.GetTabNavigation(panel!));
+        var panel = Btn(h, "Select").GetVisualAncestors().OfType<StackPanel>().First(p => p.Name == "EditBarPanel");
+        Assert.Equal(KeyboardNavigationMode.Once, KeyboardNavigation.GetTabNavigation(panel));
         Assert.All(Order, n => Assert.True(Btn(h, n).Focusable, n));
         Btn(h, "Select").Focus();
         Assert.True(Btn(h, "Select").IsFocused);
-        h.Window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
+        void Arrow(Key key, PhysicalKey physical, string expected)
+        {
+            h.Window.KeyPress(key, RawInputModifiers.None, physical, null);
+            Harness.Pump();
+            Assert.True(Btn(h, expected).IsFocused, expected);
+        }
+
+        Arrow(Key.Right, PhysicalKey.ArrowRight, "Hand");
+        Arrow(Key.Down, PhysicalKey.ArrowDown, "Polyline");
+        Arrow(Key.Left, PhysicalKey.ArrowLeft, "Line");
+        Arrow(Key.Up, PhysicalKey.ArrowUp, "Select");
+        h.Window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
         Harness.Pump();
-        Assert.True(Btn(h, "Hand").IsFocused);
-        h.Window.KeyPress(Key.Up, RawInputModifiers.None, PhysicalKey.ArrowUp, null);
-        Harness.Pump();
-        Assert.True(Btn(h, "Select").IsFocused);
+        Assert.DoesNotContain(Order, n => Btn(h, n).IsFocused); // Tab 한 번으로 막대를 벗어난다
     }
 
     [AvaloniaFact]
