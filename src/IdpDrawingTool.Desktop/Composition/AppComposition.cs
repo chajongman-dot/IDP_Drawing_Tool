@@ -35,7 +35,8 @@ public static class AppComposition
 
         var services = new ServiceCollection();
         services.AddSingleton(paths);
-        services.AddSingleton<ILogger>(log);
+        // 인스턴스를 그대로 넘기면 컨테이너가 닫지 않는다. 팩터리로 넘겨 종료 때 로그 파일을 닫게 한다.
+        services.AddSingleton<ILogger>(_ => log);
         services.AddSingleton<ISettingsStore>(store);
         services.AddSingleton(new StartupInfo(settings, store.ResetOccurred));
         services.AddSingleton(new UiCulture(System.Globalization.CultureInfo.CurrentUICulture));

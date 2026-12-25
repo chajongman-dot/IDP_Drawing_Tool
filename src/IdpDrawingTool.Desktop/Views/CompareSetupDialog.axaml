@@ -19,7 +19,7 @@
     <TextBlock Text="{DynamicResource s5.fileA}" FontWeight="SemiBold" />
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Name="RowA">
       <TextBox Text="{Binding FileA, Mode=OneWay}" IsReadOnly="True" Classes.invalid="{Binding FailedA}" Watermark="{DynamicResource s5.pickA}" AutomationProperties.AutomationId="S5.FileA" />
-      <Button Grid.Column="1" Content="{DynamicResource btn.browse}" Command="{Binding BrowseACommand}" AutomationProperties.AutomationId="S5.FileA.Browse" />
+      <Button Grid.Column="1" MinWidth="96" HorizontalContentAlignment="Center" Content="{DynamicResource btn.browse}" Command="{Binding BrowseACommand}" AutomationProperties.AutomationId="S5.FileA.Browse" />
     </Grid>
     <TextBlock Name="StatusA" Text="{Binding StateA.Text}" IsVisible="{Binding StateA.HasMessage}" TextWrapping="Wrap" AutomationProperties.AutomationId="S5.FileA.Status" />
     <!-- 바꾸기 -->
@@ -28,7 +28,7 @@
     <TextBlock Text="{DynamicResource s5.fileB}" FontWeight="SemiBold" />
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Name="RowB">
       <TextBox Text="{Binding FileB, Mode=OneWay}" IsReadOnly="True" Classes.invalid="{Binding FailedB}" Watermark="{DynamicResource s5.pickB}" AutomationProperties.AutomationId="S5.FileB" />
-      <Button Grid.Column="1" Content="{DynamicResource btn.browse}" Command="{Binding BrowseBCommand}" AutomationProperties.AutomationId="S5.FileB.Browse" />
+      <Button Grid.Column="1" MinWidth="96" HorizontalContentAlignment="Center" Content="{DynamicResource btn.browse}" Command="{Binding BrowseBCommand}" AutomationProperties.AutomationId="S5.FileB.Browse" />
     </Grid>
     <TextBlock Name="StatusB" Text="{Binding StateB.Text}" IsVisible="{Binding StateB.HasMessage}" TextWrapping="Wrap" AutomationProperties.AutomationId="S5.FileB.Status" />
     <TextBlock Text="{Binding SameFileError}" Foreground="{DynamicResource BrushDanger}" IsVisible="{Binding SameFileError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" AutomationProperties.AutomationId="S5.SameFile.Error" />
