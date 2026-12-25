@@ -45,7 +45,7 @@ public class EditBarNewButtonsTests
     [Trait("AC", "AC-286")]
     [Trait("AC", "AC-432")]
     [Trait("Plan", "N-U01")]
-    public async Task S4_AC432_Bar_HasNineteenButtonsInFiveNamedGroups_TwoColumns()
+    public async Task S4_AC432_Bar_HasTwentyThreeButtonsInFiveNamedGroups_TwoColumns()
     {
         using var h = await OpenedAsync();
         var bar = h.Find<Border>("S4.EditBar");

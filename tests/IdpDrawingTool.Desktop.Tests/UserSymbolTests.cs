@@ -301,7 +301,7 @@ public class UserSymbolUiTests
 
     [AvaloniaFact]
     [Trait("AC", "AC-309")]
-    public async Task S14_AC309_MenuItems_EnabledBySelectionAndReadOnly_BarHasNineteenButtons()
+    public async Task S14_AC309_MenuItems_EnabledBySelectionAndReadOnly_BarHasTwentyThreeButtons()
     {
         using var h = await OpenedAsync();
         var create = h.Find<MenuItem>("S4.Menu.Edit.CreateSymbol");
