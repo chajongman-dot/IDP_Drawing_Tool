@@ -434,26 +434,72 @@ public sealed class OverlayLayer : Control
         }
 
         var (x, y) = vm.Viewport.ToScreen(snap.Point);
+        var cx = (float)x;
+        var cy = (float)y;
         var half = pal.SnapMarkerSize / 2;
         using var paint = new SKPaint { Color = pal.Snap, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = pal.SnapStroke };
-        if (snap.Kind == Core.Snapping.SnapKind.Endpoint)
+        using var shape = SnapShape(snap.Kind, cx, cy, half);
+        canvas.DrawPath(shape, paint);
+
+        // 색만으로 구분하지 않는다: 기호 옆에 종류 이름. 캔버스 오른쪽·위 가장자리에서 잘리면 왼쪽·아래로 뒤집는다.
+        using var text = new SKPaint { Color = pal.Snap, IsAntialias = true, TextSize = 12, Typeface = SnapTypeface.Value };
+        var name = Strings.Get("status.snapKind." + snap.Kind);
+        var width = text.MeasureText(name);
+        var tx = cx + half + 4 + width > vm.Viewport.Width ? cx - half - 4 - width : cx + half + 4;
+        var ty = cy - half - 12 < 0 ? cy + half + 12 : cy - half;
+        canvas.DrawText(name, tx, ty, text);
+    }
+
+    private static readonly Lazy<SKTypeface> SnapTypeface = new(() => SKFontManager.Default.MatchCharacter('점') ?? SKTypeface.Default);
+
+    /// <summary>종류별 도형(ui-guide S-4 "스냅 표식"). 크기 12, 채우기 없음.</summary>
+    private static SKPath SnapShape(Core.Snapping.SnapKind kind, float x, float y, float half)
+    {
+        var path = new SKPath();
+        var (l, t, r, b) = (x - half, y - half, x + half, y + half);
+        switch (kind)
         {
-            canvas.DrawRect((float)x - half, (float)y - half, pal.SnapMarkerSize, pal.SnapMarkerSize, paint); // □ 끝점
-        }
-        else
-        {
-            using var tri = new SKPath();
-            tri.MoveTo((float)x, (float)y - half);
-            tri.LineTo((float)x + half, (float)y + half);
-            tri.LineTo((float)x - half, (float)y + half);
-            tri.Close();
-            canvas.DrawPath(tri, paint); // △ 중점
+            case Core.Snapping.SnapKind.Endpoint:
+                path.AddRect(new SKRect(l, t, r, b));
+                break;
+            case Core.Snapping.SnapKind.Midpoint:
+                path.MoveTo(x, t);
+                path.LineTo(r, b);
+                path.LineTo(l, b);
+                path.Close();
+                break;
+            case Core.Snapping.SnapKind.Center:
+                path.AddCircle(x, y, half);
+                break;
+            case Core.Snapping.SnapKind.Intersection:
+                path.MoveTo(l, t);
+                path.LineTo(r, b);
+                path.MoveTo(r, t);
+                path.LineTo(l, b);
+                break;
+            case Core.Snapping.SnapKind.Quadrant:
+                path.MoveTo(x, t);
+                path.LineTo(r, y);
+                path.LineTo(x, b);
+                path.LineTo(l, y);
+                path.Close();
+                break;
+            case Core.Snapping.SnapKind.Perpendicular:
+                path.MoveTo(l, t);
+                path.LineTo(l, b);
+                path.LineTo(r, b);
+                path.MoveTo(l, y);
+                path.LineTo(x, y);
+                path.LineTo(x, b);
+                break;
+            default: // 접점: 원 + 원 위에 닿는 가로선
+                path.AddCircle(x, y + (half / 4), half * 0.75f);
+                path.MoveTo(l, y - (half / 2));
+                path.LineTo(r, y - (half / 2));
+                break;
         }
 
-        // 색만으로 구분하지 않는다: 기호 옆에 글자(끝점·중점).
-        using var font = new SKFont(SKTypeface.Default, 12);
-        using var text = new SKPaint { Color = pal.Snap, IsAntialias = true };
-        canvas.DrawText(Strings.Get("status.snapKind." + snap.Kind), (float)x + half + 4, (float)y - half, font, text);
+        return path;
     }
 
     private void DrawRubber(SKCanvas canvas, CanvasPalette pal)

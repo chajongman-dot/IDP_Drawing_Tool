@@ -1,0 +1,85 @@
+using IdpDrawingTool.Core.Geometry;
+using IdpDrawingTool.Core.Model;
+using IdpDrawingTool.Core.Selection;
+using IdpDrawingTool.Core.Snapping;
+using static IdpDrawingTool.Core.Tests.Ents;
+
+namespace IdpDrawingTool.Core.Tests;
+
+/// <summary>객체 스냅 추가(F-53, AC-444~450). 가상 도면만.</summary>
+public class PrecisionSnapTests
+{
+    private static SnapResult? Find(DrawingModel m, double x, double y, SnapModes modes = SnapModes.All, Point2? from = null, double tol = 1) =>
+        new SnapService(m).Find(new Point2(x, y), tol, modes, VisibilityFilter.ForDisplay(m, null), from: from);
+
+    private static void Assert2(SnapResult? r, SnapKind kind, double x, double y)
+    {
+        Assert.NotNull(r);
+        Assert.Equal(kind, r!.Kind);
+        Assert.Equal(x, r.Point.X, 3);
+        Assert.Equal(y, r.Point.Y, 3);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-444")]
+    public void AC444_Center_ByCenterPointOrByLine_CircleArcEllipsePolylineArc()
+    {
+        var m = Doc(Ci(1, 0, 0, 20), Ar(2, 100, 0, 50, 0, 90), El(3, 300, 0, 10, 0.5, 0, 2 * Math.PI), Pl(4, false, "0", (400, 0, 1), (420, 0, 0)));
+        Assert2(Find(m, 0.2, 0.2, SnapModes.Center), SnapKind.Center, 0, 0);
+        Assert2(Find(m, -20.3, 0, SnapModes.Center), SnapKind.Center, 0, 0); // 원 선 위
+        Assert2(Find(m, 100.2, 0.2, SnapModes.Center), SnapKind.Center, 100, 0); // 호 중심(경계 상자 밖)
+        Assert2(Find(m, 300.2, 0, SnapModes.Center), SnapKind.Center, 300, 0);
+        Assert2(Find(m, 410, 0.2, SnapModes.Center), SnapKind.Center, 410, 0);
+        Assert.Null(Find(m, 0.2, 0.2, SnapModes.Endpoint));
+    }
+
+    [Fact]
+    [Trait("AC", "AC-444")]
+    public void AC444_Center_InsideBlock_HiddenLayerExcluded_AndRebuiltAfterEdit()
+    {
+        var block = Blk("B", Ar(100, 0, 0, 10, 0, 90));
+        var m = Doc([Ins(1, "B", 50, 50, sx: 2, sy: 2), Ar(2, 200, 0, 30, 0, 90, "OFF")], [block], null);
+        var s = new SnapService(m);
+        var f = VisibilityFilter.ForDisplay(m, null);
+        Assert2(s.Find(new Point2(50.2, 50), 1, SnapModes.Center, f), SnapKind.Center, 50, 50);
+        Assert.Null(s.Find(new Point2(200, 0), 1, SnapModes.Center, f));
+        m.ModelSpace.Add(Ar(3, 500, 500, 40, 0, 90));
+        Assert2(s.Find(new Point2(500, 500), 1, SnapModes.Center, f), SnapKind.Center, 500, 500);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-446")]
+    public void AC446_Quadrant_InSweepOnly_NonUniformBlockExcluded()
+    {
+        var m = Doc(Ci(1, 0, 0, 10), Ar(2, 100, 0, 10, 45, 135));
+        foreach (var (x, y) in new[] { (10.0, 0.0), (0.0, 10.0), (-10.0, 0.0), (0.0, -10.0) })
+        {
+            Assert2(Find(m, x + 0.2, y + 0.2, SnapModes.Quadrant), SnapKind.Quadrant, x, y);
+        }
+
+        Assert2(Find(m, 100, 10.2, SnapModes.Quadrant), SnapKind.Quadrant, 100, 10);
+        Assert.Null(Find(m, 110, 0, SnapModes.Quadrant));
+        var block = Blk("B", Ci(100, 0, 0, 10));
+        var squashed = Doc([Ins(1, "B", 0, 0, sx: 2, sy: 1)], [block], null);
+        Assert.Null(Find(squashed, 20, 0, SnapModes.Quadrant));
+        Assert2(Find(squashed, 0, 0, SnapModes.Center), SnapKind.Center, 0, 0);
+        var mirrored = Doc([Ins(1, "B2", 0, 0, sx: -1, sy: 1)], [Blk("B2", Ar(100, 0, 0, 10, -45, 45))], null);
+        Assert2(Find(mirrored, -10, 0, SnapModes.Quadrant), SnapKind.Quadrant, -10, 0);
+        Assert.Null(Find(mirrored, 10, 0, SnapModes.Quadrant));
+    }
+
+    [Fact]
+    [Trait("AC", "AC-450")]
+    public void AC450_Priority_WithinOnePixel_KindWins_OtherwiseNearest_PointBeatsOnLine()
+    {
+        // 끝점 (0,0)과 중심 (0.05,0): 1px(= tol/10 = 0.1) 이내면 끝점.
+        var m = Doc(Ln(1, 0, 0, 0, 50), Ci(2, 0.05, 0, 30));
+        Assert2(Find(m, 0.05, 0), SnapKind.Endpoint, 0, 0);
+        // 1px 넘게 가까우면 거리 순.
+        var far = Doc(Ln(1, 0, 0, 0, 50), Ci(2, 0.5, 0, 30));
+        Assert2(Find(far, 0.5, 0), SnapKind.Center, 0.5, 0);
+        // 점 후보가 원 선 위 중심보다 앞선다.
+        var line = Doc(Ci(1, 0, 0, 10), Ln(2, 10.5, 0, 40, 0));
+        Assert2(Find(line, 10, 0, SnapModes.Endpoint | SnapModes.Center), SnapKind.Endpoint, 10.5, 0);
+    }
+}

@@ -42,12 +42,16 @@ public static class SnapModesExtensions
 }
 
 /// <summary>
-/// 객체 스냅 후보 계산(architecture 5.6, AC-87). 1차는 끝점·중점만(Q-27). 선·호·폴리선 구간·열린 타원의 끝점과 중점이며
-/// 블록 내부 객체는 변환을 적용한 점이다. 원·전체 타원은 후보가 없다. 허용 거리는 10 DIP 를 도면 단위로 환산해 넘긴다.
+/// 객체 스냅 후보 계산(architecture 5.6·5.18). 점 후보(끝점·중점·중심·교차점·사분점)와 곡선 후보(수직·접점·선 위에서 잡은 중심)를
+/// 모두 모은 뒤 우선순위(AC-450)로 하나를 고른다. 블록 내부 객체는 변환을 적용한다. 허용 거리는 10 DIP 를 도면 단위로 환산해 넘긴다.
 /// </summary>
 public sealed class SnapService
 {
     private readonly SceneIndex _index;
+
+    /// <summary>경계 상자 밖에 있을 수 있는 호 중심(X 정렬). 모델이 바뀌면 다시 만든다.</summary>
+    private List<FarCenter>? _centers;
+    private long _centersVersion = -1;
 
     public SnapService(DrawingModel model, ITextMetrics? metrics = null)
         : this(new SceneIndex(model, metrics))
@@ -60,7 +64,8 @@ public sealed class SnapService
     }
 
     /// <summary>
-    /// 커서에서 가장 가까운 후보. 거리가 같으면 끝점이 중점보다 앞선다. 후보가 없으면 null.
+    /// 우선순위(AC-450): 점 후보 중 가장 가까운 것(1픽셀 = <paramref name="tolWorld"/>/10 이내는 끝점 &gt; 교차점 &gt; 중점 &gt; 중심 &gt; 사분점),
+    /// 없으면 원·호의 선 위에서 잡은 중심. 후보가 없으면 null.
     /// 잠긴 레이어의 객체에도 스냅한다(선택이 아니므로 표시 필터만 본다).
     /// </summary>
     public SnapResult? Find(
@@ -72,8 +77,7 @@ public sealed class SnapService
             return null;
         }
 
-        SnapResult? best = null;
-        var bestDist = double.PositiveInfinity;
+        var found = new Candidates(cursor, tolWorld, modes);
         var query = new Extents2(new Point2(cursor.X - tolWorld, cursor.Y - tolWorld), new Point2(cursor.X + tolWorld, cursor.Y + tolWorld));
         foreach (var item in _index.Query(query))
         {
@@ -82,67 +86,90 @@ public sealed class SnapService
                 continue;
             }
 
-            var points = new List<(Point2 P, SnapKind K)>();
-            Collect(item.Entity, Transform2.Identity, item.Entity.Layer, filter, [], points);
-            foreach (var (p, kind) in points)
-            {
-                Consider(p, kind, item.Entity.Handle);
-            }
+            found.Source = item.Entity.Handle;
+            Collect(item.Entity, Transform2.Identity, item.Entity.Layer, filter, [], found);
         }
 
         if (pendingPath is { Count: > 0 })
         {
             // 지금 그리는 폴리선의 꼭짓점·구간 중점(AC-400). 아직 객체가 아니므로 레이어 필터 대상이 아니다.
-            Consider(pendingPath[0], SnapKind.Endpoint, Handle.None);
+            found.Source = Handle.None;
+            found.Point(pendingPath[0], SnapKind.Endpoint);
             for (var i = 1; i < pendingPath.Count; i++)
             {
-                Consider(pendingPath[i], SnapKind.Endpoint, Handle.None);
-                Consider(Mid(pendingPath[i - 1], pendingPath[i]), SnapKind.Midpoint, Handle.None);
+                found.Point(pendingPath[i], SnapKind.Endpoint);
+                found.Point(Mid(pendingPath[i - 1], pendingPath[i]), SnapKind.Midpoint);
             }
         }
 
-        return best;
-
-        void Consider(Point2 p, SnapKind kind, Handle source)
+        if (modes.HasFlag(SnapModes.Center))
         {
-            if (!ModeAllows(modes, kind))
-            {
-                return;
-            }
-
-            var d = Math.Sqrt(((p.X - cursor.X) * (p.X - cursor.X)) + ((p.Y - cursor.Y) * (p.Y - cursor.Y)));
-            if (d <= tolWorld && (d < bestDist || (d == bestDist && best is not null && kind == SnapKind.Endpoint && best.Kind == SnapKind.Midpoint)))
-            {
-                best = new SnapResult(p, kind, source);
-                bestDist = d;
-            }
+            AddFarCenters(found, filter);
         }
-    }
 
-    private static bool ModeAllows(SnapModes modes, SnapKind kind) =>
-        kind == SnapKind.Endpoint ? modes.HasFlag(SnapModes.Endpoint) : modes.HasFlag(SnapModes.Midpoint);
+        return found.Best();
+    }
 
     private static Point2 Mid(Point2 a, Point2 b) => new((a.X + b.X) / 2, (a.Y + b.Y) / 2);
 
-    private static void AddSegment(List<(Point2, SnapKind)> sink, Transform2 t, Point2 a, Point2 b)
+    private static void AddSegment(Candidates sink, Transform2 t, Point2 a, Point2 b)
     {
         var ta = t.Apply(a);
         var tb = t.Apply(b);
-        sink.Add((ta, SnapKind.Endpoint));
-        sink.Add((tb, SnapKind.Endpoint));
-        sink.Add((Mid(ta, tb), SnapKind.Midpoint));
+        sink.Point(ta, SnapKind.Endpoint);
+        sink.Point(tb, SnapKind.Endpoint);
+        sink.Point(Mid(ta, tb), SnapKind.Midpoint);
+        sink.Curve(Curve2.Segment(ta, tb));
     }
 
-    private static void AddArc(List<(Point2, SnapKind)> sink, Transform2 t, Point2 c, double r, double start, double sweep)
+    /// <summary>닮음 변환(회전·균일 축척·거울)에서만 원·호가 원·호로 남는다. 변환 규칙은 <see cref="EntityShapes.AddArc"/>와 같다.</summary>
+    private static Curve2? WorldArc(Transform2 t, Point2 center, double radius, double start, double sweep)
+    {
+        if (!t.IsSimilarity)
+        {
+            return null;
+        }
+
+        var scale = Math.Sqrt((t.M11 * t.M11) + (t.M21 * t.M21));
+        var phi = Math.Atan2(t.M21, t.M11);
+        return Curve2.Arc(t.Apply(center), radius * scale, t.Determinant >= 0 ? start + phi : phi - (start + sweep), sweep);
+    }
+
+    /// <summary>사분점·중심(선 위 판정)·곡선. 비균일 축척 블록 안에서는 중심만(AC-446).</summary>
+    private static void AddRound(Candidates sink, Transform2 t, Point2 c, double r, double start, double sweep, bool centerOnLine)
+    {
+        sink.Point(t.Apply(c), SnapKind.Center);
+        if (WorldArc(t, c, r, start, sweep) is not { } arc)
+        {
+            return;
+        }
+
+        sink.Curve(arc, centerOnLine);
+        var o = arc.Center;
+        var q = arc.Radius;
+        foreach (var (angle, p) in new[]
+        {
+            (0.0, new Point2(o.X + q, o.Y)), (Math.PI / 2, new Point2(o.X, o.Y + q)),
+            (Math.PI, new Point2(o.X - q, o.Y)), (Math.PI * 3 / 2, new Point2(o.X, o.Y - q)),
+        })
+        {
+            if (CurveMath.InSweep(arc, angle))
+            {
+                sink.Point(p, SnapKind.Quadrant);
+            }
+        }
+    }
+
+    private static void AddArc(Candidates sink, Transform2 t, Point2 c, double r, double start, double sweep, bool centerOnLine)
     {
         Point2 At(double a) => new(c.X + (r * Math.Cos(a)), c.Y + (r * Math.Sin(a)));
-        sink.Add((t.Apply(At(start)), SnapKind.Endpoint));
-        sink.Add((t.Apply(At(start + sweep)), SnapKind.Endpoint));
-        sink.Add((t.Apply(At(start + (sweep / 2))), SnapKind.Midpoint));
+        sink.Point(t.Apply(At(start)), SnapKind.Endpoint);
+        sink.Point(t.Apply(At(start + sweep)), SnapKind.Endpoint);
+        sink.Point(t.Apply(At(start + (sweep / 2))), SnapKind.Midpoint);
+        AddRound(sink, t, c, r, start, sweep, centerOnLine);
     }
 
-    private void Collect(
-        Entity e, Transform2 t, string effectiveLayer, VisibilityFilter filter, List<string> stack, List<(Point2, SnapKind)> sink)
+    private void Collect(Entity e, Transform2 t, string effectiveLayer, VisibilityFilter filter, List<string> stack, Candidates sink)
     {
         switch (e)
         {
@@ -150,26 +177,34 @@ public sealed class SnapService
                 AddSegment(sink, t, l.Start, l.End);
                 break;
             case ArcEntity a:
-                AddArc(sink, t, a.Center, a.Radius, a.StartAngle, EntityShapes.ArcSweep(a.StartAngle, a.EndAngle));
+                AddArc(sink, t, a.Center, a.Radius, a.StartAngle, EntityShapes.ArcSweep(a.StartAngle, a.EndAngle), centerOnLine: true);
+                break;
+            case CircleEntity c:
+                AddRound(sink, t, c.Center, c.Radius, 0, Math.PI * 2, centerOnLine: true);
                 break;
             case PolylineEntity p:
                 CollectPolyline(p, t, sink);
                 break;
             case PointEntity pt:
-                sink.Add((t.Apply(pt.Position), SnapKind.Endpoint));
+                sink.Point(t.Apply(pt.Position), SnapKind.Endpoint);
                 break;
             case SolidEntity so:
                 foreach (var v in so.Vertices.Distinct())
                 {
-                    sink.Add((t.Apply(v), SnapKind.Endpoint));
+                    sink.Point(t.Apply(v), SnapKind.Endpoint);
                 }
 
                 break;
-            case EllipseEntity el when !EntityShapes.IsFullEllipse(el):
-                var end = el.EndParam <= el.StartParam ? el.EndParam + ArcPrim.TwoPi : el.EndParam;
-                sink.Add((t.Apply(EntityShapes.EllipsePoint(el, el.StartParam)), SnapKind.Endpoint));
-                sink.Add((t.Apply(EntityShapes.EllipsePoint(el, end)), SnapKind.Endpoint));
-                sink.Add((t.Apply(EntityShapes.EllipsePoint(el, (el.StartParam + end) / 2)), SnapKind.Midpoint));
+            case EllipseEntity el:
+                sink.Point(t.Apply(el.Center), SnapKind.Center);
+                if (!EntityShapes.IsFullEllipse(el))
+                {
+                    var end = el.EndParam <= el.StartParam ? el.EndParam + ArcPrim.TwoPi : el.EndParam;
+                    sink.Point(t.Apply(EntityShapes.EllipsePoint(el, el.StartParam)), SnapKind.Endpoint);
+                    sink.Point(t.Apply(EntityShapes.EllipsePoint(el, end)), SnapKind.Endpoint);
+                    sink.Point(t.Apply(EntityShapes.EllipsePoint(el, (el.StartParam + end) / 2)), SnapKind.Midpoint);
+                }
+
                 break;
             case InsertEntity ins when _index.Model.Blocks.TryGetValue(ins.BlockName, out var block)
                                        && stack.Count < EntityShapes.MaxBlockDepth && !stack.Contains(ins.BlockName, StringComparer.OrdinalIgnoreCase):
@@ -188,7 +223,7 @@ public sealed class SnapService
     }
 
     private void CollectChildren(
-        IEnumerable<Entity> children, Transform2 t, string parentLayer, VisibilityFilter filter, List<string> stack, List<(Point2, SnapKind)> sink)
+        IEnumerable<Entity> children, Transform2 t, string parentLayer, VisibilityFilter filter, List<string> stack, Candidates sink)
     {
         foreach (var child in children)
         {
@@ -200,7 +235,7 @@ public sealed class SnapService
         }
     }
 
-    private static void CollectPolyline(PolylineEntity p, Transform2 t, List<(Point2, SnapKind)> sink)
+    private static void CollectPolyline(PolylineEntity p, Transform2 t, Candidates sink)
     {
         var v = p.Vertices;
         if (v.Count < 2)
@@ -220,8 +255,193 @@ public sealed class SnapService
             else
             {
                 var arc = BulgeArc.From(a.Point, b, a.Bulge);
-                AddArc(sink, t, arc.Center, arc.Radius, arc.Start, arc.Sweep);
+                AddArc(sink, t, arc.Center, arc.Radius, arc.Start, arc.Sweep, centerOnLine: false);
             }
         }
+    }
+
+    // ---- 경계 상자 밖 중심 -----------------------------------------------------------
+
+    private readonly record struct FarCenter(Point2 Point, string[] Layers, Handle Source);
+
+    private void AddFarCenters(Candidates found, VisibilityFilter filter)
+    {
+        var space = _index.Model.ModelSpace;
+        if (_centers is null || _centersVersion != space.Version)
+        {
+            var list = new List<FarCenter>();
+            foreach (var e in space)
+            {
+                Centers(e, Transform2.Identity, [e.Layer], [], e.Handle, list);
+            }
+
+            list.Sort((a, b) => a.Point.X.CompareTo(b.Point.X));
+            _centers = list;
+            _centersVersion = space.Version;
+        }
+
+        var lo = 0;
+        var hi = _centers.Count;
+        var min = found.Cursor.X - found.Tolerance;
+        while (lo < hi)
+        {
+            var mid = (lo + hi) / 2;
+            if (_centers[mid].Point.X < min)
+            {
+                lo = mid + 1;
+            }
+            else
+            {
+                hi = mid;
+            }
+        }
+
+        for (var i = lo; i < _centers.Count && _centers[i].Point.X <= found.Cursor.X + found.Tolerance; i++)
+        {
+            var c = _centers[i];
+            if (c.Layers.All(filter.IsLayerDrawn))
+            {
+                found.Source = c.Source;
+                found.Point(c.Point, SnapKind.Center);
+            }
+        }
+    }
+
+    private void Centers(Entity e, Transform2 t, string[] layers, List<string> stack, Handle source, List<FarCenter> sink)
+    {
+        void Add(Point2 p)
+        {
+            var w = t.Apply(p);
+            if (w.IsFinite)
+            {
+                sink.Add(new FarCenter(w, layers, source));
+            }
+        }
+
+        void Children(IEnumerable<Entity> children, Transform2 local)
+        {
+            foreach (var child in children)
+            {
+                var layer = EntityShapes.EffectiveLayer(child.Layer, layers[^1]);
+                Centers(child, local, layer == layers[^1] ? layers : [.. layers, layer], stack, source, sink);
+            }
+        }
+
+        switch (e)
+        {
+            case ArcEntity a:
+                Add(a.Center);
+                break;
+            case CircleEntity c when stack.Count > 0: // 최상위 원의 중심은 경계 상자 안이라 질의로 잡힌다.
+                Add(c.Center);
+                break;
+            case EllipseEntity el:
+                Add(el.Center);
+                break;
+            case PolylineEntity p when p.Vertices.Count >= 2:
+                var v = p.Vertices;
+                for (var i = 0; i < (p.IsClosed ? v.Count : v.Count - 1); i++)
+                {
+                    var b = v[(i + 1) % v.Count].Point;
+                    if (v[i].Bulge != 0 && v[i].Point != b)
+                    {
+                        Add(BulgeArc.From(v[i].Point, b, v[i].Bulge).Center);
+                    }
+                }
+
+                break;
+            case InsertEntity ins when _index.Model.Blocks.TryGetValue(ins.BlockName, out var block)
+                                       && stack.Count < EntityShapes.MaxBlockDepth && !stack.Contains(ins.BlockName, StringComparer.OrdinalIgnoreCase):
+                stack.Add(ins.BlockName);
+                Children(block.Entities, t.Compose(Transform2.ForInsert(block.BasePoint, ins.Insert, ins.Scale, ins.Rotation)));
+                stack.RemoveAt(stack.Count - 1);
+                break;
+            case DimensionEntity d when d.BlockName.Length > 0 && _index.Model.Blocks.TryGetValue(d.BlockName, out var dimBlock)
+                                        && stack.Count < EntityShapes.MaxBlockDepth:
+                stack.Add(d.BlockName);
+                Children(dimBlock.Entities, t.Compose(d.BlockTransform()));
+                stack.RemoveAt(stack.Count - 1);
+                break;
+            default:
+                break;
+        }
+    }
+
+    // ---- 후보 모으기와 고르기 -------------------------------------------------------
+
+    private readonly record struct Hit(SnapResult Result, double Distance);
+
+    private sealed class Candidates(Point2 cursor, double tolerance, SnapModes modes)
+    {
+        private readonly List<Hit> _points = [];
+        private Hit? _onLine;
+
+        public Point2 Cursor => cursor;
+
+        public double Tolerance => tolerance;
+
+        /// <summary>지금 모으는 객체의 핸들.</summary>
+        public Handle Source { get; set; }
+
+        public void Point(Point2 p, SnapKind kind)
+        {
+            if (!modes.HasFlag(Flag(kind)))
+            {
+                return;
+            }
+
+            var d = CurveMath.Distance(p, cursor);
+            if (d <= tolerance)
+            {
+                _points.Add(new Hit(new SnapResult(p, kind, Source), d));
+            }
+        }
+
+        /// <summary>커서 허용 범위를 지나는 곡선만 쓴다.</summary>
+        public void Curve(Curve2 curve, bool centerOnLine = false)
+        {
+            if (!(centerOnLine && modes.HasFlag(SnapModes.Center)))
+            {
+                return;
+            }
+
+            var d = CurveMath.DistanceTo(curve, cursor);
+            if (d <= tolerance && (_onLine is not { } best || d < best.Distance))
+            {
+                _onLine = new Hit(new SnapResult(curve.Center, SnapKind.Center, Source), d);
+            }
+        }
+
+        public SnapResult? Best()
+        {
+            if (_points.Count == 0)
+            {
+                return _onLine?.Result;
+            }
+
+            var limit = _points.Min(h => h.Distance) + (tolerance / 10); // 1픽셀 이내는 같은 거리로 본다.
+            Hit? best = null;
+            foreach (var h in _points)
+            {
+                if (h.Distance <= limit && (best is not { } b || Rank(h.Result.Kind) < Rank(b.Result.Kind)
+                    || (Rank(h.Result.Kind) == Rank(b.Result.Kind) && h.Distance < b.Distance)))
+                {
+                    best = h;
+                }
+            }
+
+            return best!.Value.Result;
+        }
+
+        private static int Rank(SnapKind kind) => kind switch
+        {
+            SnapKind.Endpoint => 0,
+            SnapKind.Intersection => 1,
+            SnapKind.Midpoint => 2,
+            SnapKind.Center => 3,
+            _ => 4,
+        };
+
+        private static SnapModes Flag(SnapKind kind) => (SnapModes)(1 << (int)kind);
     }
 }
