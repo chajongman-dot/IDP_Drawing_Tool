@@ -36,6 +36,8 @@ public sealed partial class MainWindowViewModel
 
     public bool IsBarTrimActive => Drawing?.Edit.Tool == EditTool.Trim;
 
+    public bool IsBarExtendActive => Drawing?.Edit.Tool == EditTool.Extend;
+
     public bool IsBarCircleActive => Drawing?.Edit.Tool == EditTool.Circle;
 
     public bool IsBarArcActive => Drawing?.Edit.Tool == EditTool.Arc;
@@ -84,6 +86,8 @@ public sealed partial class MainWindowViewModel
     public string BarOffsetTip => Tip("tool.offset", "F", CommonReason());
 
     public string BarTrimTip => Tip("tool.trim", "X", CommonReason());
+
+    public string BarExtendTip => Tip("tool.extend", "E", CommonReason());
 
     public string BarCircleTip => Tip("tool.circle", "O", CommonReason());
 
@@ -143,6 +147,8 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(BarOffsetTip));
         OnPropertyChanged(nameof(IsBarTrimActive));
         OnPropertyChanged(nameof(BarTrimTip));
+        OnPropertyChanged(nameof(IsBarExtendActive));
+        OnPropertyChanged(nameof(BarExtendTip));
         OnPropertyChanged(nameof(IsBarCircleActive));
         OnPropertyChanged(nameof(IsBarArcActive));
         OnPropertyChanged(nameof(IsBarTextActive));

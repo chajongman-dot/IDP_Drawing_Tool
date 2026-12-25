@@ -22,6 +22,7 @@ public sealed partial class DrawingViewModel
             }
 
             _shiftHeld = value;
+            Edit.ShiftChanged();
             RefreshCursor();
         }
     }

@@ -477,6 +477,8 @@ public sealed partial class DrawingViewModel : ViewModelBase
     /// <summary>자르기·연장의 경계: 보이는 선·원·호·폴리선(잠긴 레이어 포함, AC-473).</summary>
     internal IReadOnlyList<Curve2> Boundaries(Extents2 area, Handle exclude) => Hits.Boundaries(area, DisplayFilter(), exclude);
 
+    internal Extents2? DrawingBounds => Hits.DrawingBounds;
+
     /// <summary>끌기로 만든 사각형 선택: 왼→오른 = 창, 오른→왼 = 교차(AC-24, AC-25).</summary>
     public void SelectRectangle(Point2 from, Point2 to, bool shift)
     {

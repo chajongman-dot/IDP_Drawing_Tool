@@ -10,7 +10,7 @@ using IdpDrawingTool.Desktop.Services;
 
 namespace IdpDrawingTool.Desktop.ViewModels;
 
-public enum EditTool { None, Move, Copy, Line, ChangeLayer, Rotate, Circle, Arc, Text, Symbol, Polyline, Rectangle, Mirror, Offset, Trim }
+public enum EditTool { None, Move, Copy, Line, ChangeLayer, Rotate, Circle, Arc, Text, Symbol, Polyline, Rectangle, Mirror, Offset, Trim, Extend }
 
 public enum EditStage
 {
@@ -71,6 +71,9 @@ public enum EditStage
 
     /// <summary>자르기(F-56): 클릭 한 번이 적용 한 번이다.</summary>
     TrimPick,
+
+    /// <summary>연장(F-57). Shift를 누른 동안은 자르기다.</summary>
+    ExtendPick,
 }
 
 /// <summary>
@@ -140,7 +143,7 @@ public sealed partial class EditController : ViewModelBase
         or EditStage.ArcCenter or EditStage.ArcCenterStart or EditStage.ArcCenterEnd
         or EditStage.MirrorFirst or EditStage.MirrorSecond or EditStage.MirrorErase
         or EditStage.OffsetDistance or EditStage.OffsetPick or EditStage.OffsetSide or EditStage.OffsetThrough
-        or EditStage.TrimPick;
+        or EditStage.TrimPick or EditStage.ExtendPick;
 
     /// <summary>입력 창에 처음 보일 높이: 직전에 쓴 값(앱 실행 중에만, AC-207) 또는 2.5.</summary>
     public double LastTextHeight => _lastTextHeight;
@@ -383,7 +386,7 @@ public sealed partial class EditController : ViewModelBase
                 EditStage.OffsetPick => Strings.Get("prompt.offsetPick"),
                 EditStage.OffsetSide => Strings.Get("prompt.offsetSide"),
                 EditStage.OffsetThrough => Strings.Get("prompt.offsetThrough"),
-                EditStage.TrimPick => Strings.Get("prompt.trim"),
+                EditStage.TrimPick or EditStage.ExtendPick => Strings.Get(IsTrimming ? "prompt.trim" : "prompt.extend"),
                 EditStage.TextDialog => Strings.Get("prompt.textDialog"),
                 EditStage.TextPosition => Strings.Get("prompt.textPosition"),
                 EditStage.SymbolDialog => Strings.Get("prompt.symbolDialog"),
@@ -420,6 +423,7 @@ public sealed partial class EditController : ViewModelBase
         EditTool.Mirror => "tool.mirror",
         EditTool.Offset => "tool.offset",
         EditTool.Trim => "tool.trim",
+        EditTool.Extend => "tool.extend",
         _ => "tool.changeLayer",
     });
 
@@ -504,6 +508,9 @@ public sealed partial class EditController : ViewModelBase
                 break;
             case EditTool.Trim:
                 Stage = EditStage.TrimPick;
+                break;
+            case EditTool.Extend:
+                Stage = EditStage.ExtendPick;
                 break;
             case EditTool.Text:
                 return StartText();
@@ -767,6 +774,7 @@ public sealed partial class EditController : ViewModelBase
                 break;
             case EditStage.OffsetPick:
             case EditStage.TrimPick:
+            case EditStage.ExtendPick:
                 Cancel();
                 break;
             case EditStage.PolylineFirst:
@@ -818,6 +826,7 @@ public sealed partial class EditController : ViewModelBase
             case EditStage.OffsetSide:
             case EditStage.OffsetThrough:
             case EditStage.TrimPick:
+            case EditStage.ExtendPick:
                 return SubmitModifyPoint(p);
             case EditStage.BasePoint:
                 _base = p;
@@ -1185,7 +1194,7 @@ public sealed partial class EditController : ViewModelBase
     /// <summary>회전·원·호 도중 저장이 시작되었거나 읽기 전용이면 입력을 받지 않고 명령을 끝낸다(AC-130·AC-138·AC-146).</summary>
     private bool BlockedWhileSaving()
     {
-        if (Tool is not (EditTool.Rotate or EditTool.Circle or EditTool.Arc or EditTool.Text or EditTool.Symbol or EditTool.Polyline or EditTool.Rectangle or EditTool.Mirror or EditTool.Offset or EditTool.Trim) || _d.IsEditAllowed)
+        if (Tool is not (EditTool.Rotate or EditTool.Circle or EditTool.Arc or EditTool.Text or EditTool.Symbol or EditTool.Polyline or EditTool.Rectangle or EditTool.Mirror or EditTool.Offset or EditTool.Trim or EditTool.Extend) || _d.IsEditAllowed)
         {
             return false;
         }

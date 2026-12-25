@@ -208,3 +208,43 @@ public partial class ModifyToolTests
         Assert.Equal((3, 0), (d.Model.ModelSpace.Count, d.Session.Stack.UndoCount));
     }
 }
+
+public partial class ModifyToolTests
+{
+    [AvaloniaFact]
+    public async Task AC479_AC482_AC483_Extend_Preview_ShiftTrims()
+    {
+        using var h = await OpenedAsync(null, Sample.Line(1, 0, 0, 50, 0), Vertical(2, 20), Vertical(3, 80));
+        var d = h.Vm.Drawing!;
+        Press(h, Key.E, PhysicalKey.E);
+        Assert.Equal(Strings.Get("prompt.extend"), d.Edit.PromptText);
+        d.UpdateCursor(new Point2(48, 0));
+        Assert.Equal(PreviewKind.Extended, d.Edit.Preview!.Kind);
+        Assert.Equal(new Point2(80, 0), d.Edit.Preview.Mark);
+        d.ShiftHeld = true;
+        Assert.Equal(Strings.Get("prompt.trim"), d.Edit.PromptText);
+        Assert.Equal(PreviewKind.Removed, d.Edit.Preview!.Kind);
+        d.ShiftHeld = false;
+        d.Click(new Point2(48, 0), shift: false);
+        Assert.Equal(80, ((LineEntity)d.Model.ModelSpace.First()).End.X, 9);
+        d.ShiftHeld = true;
+        d.Click(new Point2(50, 0), shift: true);
+        Assert.Equal(20, ((LineEntity)d.Model.ModelSpace.First()).End.X, 9);
+        Assert.Equal((EditTool.Extend, 2), (d.Edit.Tool, d.Session.Stack.UndoCount));
+    }
+
+    [AvaloniaFact]
+    public async Task AC480_AC481_Extend_Errors_And_TrimShiftExtends()
+    {
+        using var h = await OpenedAsync(null, Sample.Line(1, 0, 0, 50, 0), new CircleEntity(Sample.H(2), Sample.Outline, CadColor.ByLayer, "ByLayer", new Point2(200, 0), 5), Vertical(3, 80));
+        var d = Start(h, "Extend");
+        Assert.False(d.Edit.SubmitPoint(new Point2(205, 0)));
+        Assert.Equal(Strings.Get("err.extend.closed"), d.Edit.ErrorText);
+        Assert.False(d.Edit.SubmitPoint(new Point2(1, 0)));
+        Assert.Equal(Strings.Get("err.extend.noBoundary"), d.Edit.ErrorText);
+        _ = Start(h, "Trim");
+        d.ShiftHeld = true;
+        Assert.True(d.Edit.SubmitPoint(new Point2(48, 0)));
+        Assert.Equal(80, ((LineEntity)d.Model.ModelSpace.First()).End.X, 9);
+    }
+}

@@ -979,4 +979,13 @@
   <x:String x:Key="err.trim.unsupported">자를 수 없는 객체입니다.</x:String>
   <x:String x:Key="err.trim.noBoundary">자를 경계가 없습니다.</x:String>
   <x:String x:Key="err.modify.locked">잠긴 레이어의 객체는 바꿀 수 없습니다.</x:String>
+  <x:String x:Key="tool.extend">연장</x:String>
+  <x:String x:Key="menu.edit.extend">연장</x:String>
+  <x:String x:Key="prompt.extend">연장 · 늘일 끝 클릭 (Shift 자르기)</x:String>
+  <x:String x:Key="status.extendDone">연장했습니다</x:String>
+  <x:String x:Key="err.extend.unsupported">연장할 수 없는 객체입니다.</x:String>
+  <x:String x:Key="err.extend.closed">원·닫힌 폴리선은 연장할 수 없습니다.</x:String>
+  <x:String x:Key="err.extend.noBoundary">연장할 경계가 없습니다.</x:String>
+  <x:String x:Key="shortcut.36">편집|대칭 / 간격띄우기 / 자르기 / 연장|V / F / X / E|S-4</x:String>
+  <x:String x:Key="shortcut.37">편집|자르기↔연장 임시 전환|Shift+클릭|S-4</x:String>
 </ResourceDictionary>

@@ -14,14 +14,14 @@ public sealed partial class EditController
     private Point2? _mirrorB;
     private Handle? _offsetTarget;
 
-    public bool IsModifyTool => Tool is EditTool.Mirror or EditTool.Offset or EditTool.Trim;
+    public bool IsModifyTool => Tool is EditTool.Mirror or EditTool.Offset or EditTool.Trim or EditTool.Extend;
 
     /// <summary>새 작업을 시작하기 전의 단계인가(작업 도면 저장 가능 조건).</summary>
-    public bool IsModifyIdle => IsModifyTool && (Stage is EditStage.OffsetDistance or EditStage.OffsetPick or EditStage.TrimPick
+    public bool IsModifyIdle => IsModifyTool && (Stage is EditStage.OffsetDistance or EditStage.OffsetPick or EditStage.TrimPick or EditStage.ExtendPick
         || (Stage == EditStage.SelectObjects && _d.Session.Selection.Count == 0));
 
     /// <summary>이 단계의 점에 객체 스냅·직교를 적용하는가. 객체를 고르거나 값을 답하는 단계는 받은 점 그대로다.</summary>
-    public bool UsesSnap => Stage is not (EditStage.MirrorErase or EditStage.OffsetDistance or EditStage.OffsetPick or EditStage.OffsetSide or EditStage.TrimPick);
+    public bool UsesSnap => Stage is not (EditStage.MirrorErase or EditStage.OffsetDistance or EditStage.OffsetPick or EditStage.OffsetSide or EditStage.TrimPick or EditStage.ExtendPick);
 
     /// <summary>"원본을 지울까요?" 확인 패널 표시 조건.</summary>
     public bool IsMirrorErase => Stage == EditStage.MirrorErase;
@@ -161,22 +161,45 @@ public sealed partial class EditController
                 return result is null ? null : new ModifyPreview(PreviewKind.Offset, CurveParts.Of(result), null);
             }
 
-            if (Stage == EditStage.TrimPick && _d.PickObject(c, out _) is { } picked && _d.Model.Find(picked) is { } target
+            if (Stage is EditStage.TrimPick or EditStage.ExtendPick && _d.PickObject(c, out _) is { } picked && _d.Model.Find(picked) is { } target
                 && PlanModify(target, c).Plan is { } plan)
             {
-                return new ModifyPreview(PreviewKind.Removed, plan.Preview, null);
+                return new ModifyPreview(IsTrimming ? PreviewKind.Removed : PreviewKind.Extended, plan.Preview, plan.Mark);
             }
 
             return null;
         }
     }
 
-    private ModifyOutcome PlanModify(Entity target, Point2 pick) =>
-        TrimGeometry.SearchArea(target) is { } area
-            ? TrimGeometry.Trim(target, pick, _d.Boundaries(area, target.Handle))
-            : ModifyFailure.Unsupported;
+    /// <summary>지금 클릭이 자르기인가. Shift를 누른 동안은 자르기↔연장이 바뀐다(AC-482).</summary>
+    public bool IsTrimming => (Tool == EditTool.Trim) != _d.ShiftHeld;
 
-    /// <summary>자르기 클릭 한 번: 대상을 고르고 계획을 세워 명령 하나로 적용한다. 도구는 유지한다(AC-484).</summary>
+    /// <summary>Shift 상태가 바뀌면 안내 문구를 다시 읽게 한다.</summary>
+    internal void ShiftChanged()
+    {
+        if (Stage is EditStage.TrimPick or EditStage.ExtendPick)
+        {
+            ErrorText = null;
+            NotifyChanged();
+        }
+    }
+
+    private ModifyOutcome PlanModify(Entity target, Point2 pick)
+    {
+        if (IsTrimming)
+        {
+            return TrimGeometry.SearchArea(target) is { } area
+                ? TrimGeometry.Trim(target, pick, _d.Boundaries(area, target.Handle))
+                : ModifyFailure.Unsupported;
+        }
+
+        // 지원하지 않는 대상은 범위가 없고, 이유는 연장 함수가 정한다.
+        var drawing = _d.DrawingBounds ?? default;
+        var search = ExtendGeometry.SearchArea(target, pick, drawing);
+        return ExtendGeometry.Extend(target, pick, search is { } box ? _d.Boundaries(box, target.Handle) : [], drawing);
+    }
+
+    /// <summary>자르기·연장 클릭 한 번: 대상을 고르고 계획을 세워 명령 하나로 적용한다. 도구는 유지한다(AC-484).</summary>
     private bool ApplyPick(Point2 p)
     {
         ErrorText = null;
@@ -185,18 +208,26 @@ public sealed partial class EditController
             return locked ? Fail("err.modify.locked") : false;
         }
 
+        var trimming = IsTrimming;
         var target = _d.Model.Find(handle)!;
         var outcome = PlanModify(target, p);
         if (outcome.Plan is not { } plan)
         {
-            return Fail(outcome.Failure == ModifyFailure.NoBoundary ? "err.trim.noBoundary" : "err.trim.unsupported");
+            return Fail((trimming, outcome.Failure) switch
+            {
+                (true, ModifyFailure.NoBoundary) => "err.trim.noBoundary",
+                (true, _) => "err.trim.unsupported",
+                (false, ModifyFailure.NoBoundary) => "err.extend.noBoundary",
+                (false, ModifyFailure.Closed) => "err.extend.closed",
+                _ => "err.extend.unsupported",
+            });
         }
 
         // 새 조각은 원본을 복제하고(Clone), 원을 대신하는 호는 새로 만들어 물려받는다(Inherit).
         var kind = plan.Removed is null ? DeriveKind.Clone : DeriveKind.Inherit;
         var command = new ModifyEntitiesCommand(
             _d.Session,
-            "Trim",
+            trimming ? "Trim" : "Extend",
             replace: plan.Kept is { } kept ? [kept] : null,
             add: plan.Added.Select(a => new DerivedEntity(a, handle, kind)),
             remove: plan.Removed is { } removed ? [removed] : null);
@@ -211,7 +242,7 @@ public sealed partial class EditController
         }
 
         RearmModify();
-        _d.RequestStatus(LocalizedText.Of("status.trimDone"));
+        _d.RequestStatus(LocalizedText.Of(trimming ? "status.trimDone" : "status.extendDone"));
         return true;
     }
 
@@ -278,6 +309,7 @@ public sealed partial class EditController
         switch (Stage)
         {
             case EditStage.TrimPick:
+            case EditStage.ExtendPick:
                 return ApplyPick(p);
             case EditStage.OffsetPick:
                 return PickOffsetTarget(p);
@@ -415,6 +447,7 @@ public sealed partial class EditController
         {
             EditTool.Offset => FirstOffsetStage(distanceKnown: _d.DrawModes.OffsetDistance is not null),
             EditTool.Trim => EditStage.TrimPick,
+            EditTool.Extend => EditStage.ExtendPick,
             _ => EditStage.SelectObjects,
         };
         NotifyChanged();

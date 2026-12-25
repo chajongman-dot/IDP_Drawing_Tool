@@ -969,4 +969,13 @@
   <x:String x:Key="err.trim.unsupported">This object cannot be trimmed.</x:String>
   <x:String x:Key="err.trim.noBoundary">No boundary to trim at.</x:String>
   <x:String x:Key="err.modify.locked">Objects on locked layers cannot change.</x:String>
+  <x:String x:Key="tool.extend">Extend</x:String>
+  <x:String x:Key="menu.edit.extend">Extend</x:String>
+  <x:String x:Key="prompt.extend">Extend · Click end (Shift: trim)</x:String>
+  <x:String x:Key="status.extendDone">Extended</x:String>
+  <x:String x:Key="err.extend.unsupported">This object cannot be extended.</x:String>
+  <x:String x:Key="err.extend.closed">Cannot extend circles or closed polylines.</x:String>
+  <x:String x:Key="err.extend.noBoundary">No boundary to extend to.</x:String>
+  <x:String x:Key="shortcut.36">Edit|Mirror / Offset / Trim / Extend|V / F / X / E|S-4</x:String>
+  <x:String x:Key="shortcut.37">Edit|Switch trim / extend|Shift+click|S-4</x:String>
 </ResourceDictionary>

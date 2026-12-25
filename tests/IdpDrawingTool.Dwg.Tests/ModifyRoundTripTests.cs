@@ -261,3 +261,33 @@ public partial class ModifyRoundTripTests
         Assert.Equal(3, ((Cad.LwPolyline)Read(dir, source.Handle)).Vertices.Count);
     }
 }
+
+public partial class ModifyRoundTripTests
+{
+    [Fact]
+    public async Task AC479_AC486_Extend_LineAndArcEndPolyline_KeepHandleXData()
+    {
+        using var dir = new TempDir();
+        var doc = await Open(dir, cad =>
+        {
+            var line = new Cad.Line { StartPoint = new XYZ(0, 40, 6), EndPoint = new XYZ(10, 40, 6), LineTypeScale = 3 };
+            cad.Entities.Add(line);
+            Attach(cad, line);
+            Attach(cad, Lw(cad, closed: false, 0, (0, 0, 1), (20, 0, 0)));
+        });
+        var line = doc.Model.ModelSpace.OfType<LineEntity>().Single();
+        var pl = doc.Model.ModelSpace.OfType<PolylineEntity>().Single();
+        var area = new Extents2(new(-100, -100), new(100, 100));
+        var a = ExtendGeometry.Extend(line, new(9, 40), [Cut(30)], area).Plan!;
+        var b = ExtendGeometry.Extend(pl, new(19.9, -1), [Curve2.Segment(new(15, 5), new(25, 5))], area).Plan!;
+        Run(doc, new ModifyEntitiesCommand(doc.Edit, "Extend", replace: [a.Kept!, b.Kept!]));
+
+        var reopened = await SaveAndReopen(doc, dir);
+        Assert.Equal(30, ((LineEntity)reopened.Model.Find(line.Handle)!).End.X, 9);
+        var after = (PolylineEntity)reopened.Model.Find(pl.Handle)!;
+        Assert.Equal(((PolylineEntity)b.Kept!).Vertices, after.Vertices);
+        var file = (Cad.Line)Read(dir, line.Handle);
+        Assert.Equal((6d, 3d, "keep-me"), (file.EndPoint.Z, file.LineTypeScale, XDataOf(file)));
+        Assert.Equal("keep-me", XDataOf(Read(dir, pl.Handle)));
+    }
+}
