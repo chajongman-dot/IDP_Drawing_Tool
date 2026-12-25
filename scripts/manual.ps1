@@ -3,9 +3,15 @@
 # Drawings shown are synthetic (tests/IdpDrawingTool.Desktop.Tests/ManualCaptureTests.cs).
 . (Join-Path $PSScriptRoot '_common.ps1')
 
-$env:IDP_CAPTURE_DIR = Join-Path $RepoRoot 'src/IdpDrawingTool.Desktop/Manual/img'
-if (Test-Path $env:IDP_CAPTURE_DIR) { Remove-Item -Recurse -Force $env:IDP_CAPTURE_DIR }
+$imgDir = Join-Path $RepoRoot 'src/IdpDrawingTool.Desktop/Manual/img'
+# Capture into a temporary folder first so that a failed build keeps the current pictures.
+$env:IDP_CAPTURE_DIR = Join-Path ([IO.Path]::GetTempPath()) ('idp-manual-' + [Guid]::NewGuid().ToString('N'))
 & (Join-Path $PSScriptRoot 'test.ps1') '--filter' 'FullyQualifiedName~ManualCaptureTests'
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-Write-Info "manual images OK: $env:IDP_CAPTURE_DIR"
+if (-not (Test-Path (Join-Path $env:IDP_CAPTURE_DIR '*.png'))) { Write-Error 'no manual images were produced'; exit 1 }
+if (Test-Path $imgDir) { Remove-Item -Recurse -Force $imgDir }
+New-Item -ItemType Directory -Force $imgDir | Out-Null
+Copy-Item (Join-Path $env:IDP_CAPTURE_DIR '*.png') $imgDir
+Remove-Item -Recurse -Force $env:IDP_CAPTURE_DIR
+Write-Info "manual images OK: $imgDir"
 exit 0

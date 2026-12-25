@@ -1,7 +1,12 @@
 using System.Text.RegularExpressions;
+using Avalonia.Automation;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using IdpDrawingTool.Desktop.Services;
 using IdpDrawingTool.Desktop.ViewModels;
+using IdpDrawingTool.Desktop.Views;
 using Xunit;
 
 namespace IdpDrawingTool.Desktop.Tests;
@@ -39,6 +44,38 @@ public sealed class ManualTests
         Harness.Pump();
 
         Assert.Single(h.Manual.Opened);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-500")]
+    public async Task AC500_S11_help_dialog_manual_button_opens_manual()
+    {
+        using var h = Harness.Create();
+        await h.Vm.ShowHelpCommand.ExecuteAsync(null);
+        var dialog = new HelpDialog(h.Dialogs.HelpShown[^1], openLogFolder: null);
+        dialog.Show();
+        Harness.Pump();
+
+        var button = Assert.Single(dialog.GetLogicalDescendants().OfType<Button>(), b => AutomationProperties.GetAutomationId(b) == "S11.Manual");
+        Assert.True(button.IsVisible);
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Harness.Pump();
+
+        Assert.Single(h.Manual.Opened);
+        dialog.Close();
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-500")]
+    public void AC500_S4_help_menu_item_is_bound_to_show_manual_command()
+    {
+        using var h = Harness.Create();
+
+        var item = Assert.Single(
+            h.Window.GetLogicalDescendants().OfType<MenuItem>(),
+            m => AutomationProperties.GetAutomationId(m) == "S4.Menu.Help.Manual");
+
+        Assert.Same(h.Vm.ShowManualCommand, item.Command);
     }
 
     [AvaloniaFact]

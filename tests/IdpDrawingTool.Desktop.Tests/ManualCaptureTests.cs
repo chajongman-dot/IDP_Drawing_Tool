@@ -22,9 +22,9 @@ public class ManualCaptureTests
 {
     private const int Scale = 2;
 
+    /// <summary>시험이 아니라 설명서 그림 생성 도구다(scripts/manual.sh). 인수 조건 확인은 ManualTests가 한다.</summary>
     [AvaloniaFact]
-    [Trait("AC", "AC-502")]
-    public async Task S4_Manual_Capture()
+    public async Task ManualImages_Generate()
     {
         var dir = Environment.GetEnvironmentVariable("IDP_CAPTURE_DIR");
         if (string.IsNullOrEmpty(dir))
@@ -57,7 +57,7 @@ public class ManualCaptureTests
             Mark(h, "Canvas.Main", Side.TopInside),
             Mark(h, "S4.EditBar", Side.BottomInside),
             Mark(h, "S4.Props", Side.BottomInside),
-            new Target(Box(window, h.Find<Control>("S4.Prompt")).Inflate(new Thickness(4, 8, 380, 8)), Side.RightInside),
+            Mark(h, "S4.Prompt", Side.RightInside),
             new Target(new Rect(0, window.Bounds.Height - 24, 690, 24), Side.RightInside),
             Mark(h, "Main.Language", Side.Left));
 
@@ -82,12 +82,12 @@ public class ManualCaptureTests
         var canvas = CanvasBox(h);
         var props = Box(window, h.Find<Control>("S4.Props"));
         await ShootAsync(dir, "select", window, new Rect(canvas.X, canvas.Y, props.Right - canvas.X, canvas.Height),
-            new Target(World(h, 78, 38, 122, 82), Side.Left), new Target(new Rect(props.X, props.Y, props.Width, 250), Side.TopInside));
+            new Target(World(h, 78, 38, 122, 82), Side.TopInside), new Target(new Rect(props.X, props.Y, props.Width, 250), Side.TopInside));
         d.Session.Selection.Clear();
 
         // 끌어서 선택
         d.SelectRectangle(new Point2(10, 10), new Point2(50, 110), shift: false);
-        await ShootAsync(dir, "select-window", window, canvas, new Target(World(h, 10, 10, 50, 110), Side.TopInside));
+        await ShootAsync(dir, "select-window", window, canvas, new Target(World(h, 10, 10, 50, 110), Side.Top));
         d.Session.Selection.Clear();
 
         // 측정
@@ -102,9 +102,9 @@ public class ManualCaptureTests
         // 상태 표시줄
         d.UpdateCursor(new Point2(100, 60));
         Harness.Pump(); // 커서 좌표 글자 폭이 바뀐 뒤의 위치를 잰다.
-        await ShootAsync(dir, "status", window, new Rect(0, window.Bounds.Height - 58, 760, 58),
-            Mark(h, "S4.Status.Cursor", Side.Top), Mark(h, "S4.Status.Ortho", Side.Top), Mark(h, "S4.Status.Snap", Side.Top),
-            Mark(h, "S4.Status.SnapKinds", Side.Top), Mark(h, "S4.Status.Version", Side.Top), Mark(h, "S4.Status.DisplayLimits", Side.Top));
+        await ShootAsync(dir, "status", window, new Rect(0, window.Bounds.Height - 26, 760, 26), bottomPad: 34,
+            Mark(h, "S4.Status.Cursor", Side.Bottom), Mark(h, "S4.Status.Ortho", Side.Bottom), Mark(h, "S4.Status.Snap", Side.Bottom),
+            Mark(h, "S4.Status.SnapKinds", Side.Bottom), Mark(h, "S4.Status.Version", Side.Bottom), Mark(h, "S4.Status.DisplayLimits", Side.Bottom));
 
         // 스냅 표식
         h.Vm.StartEditCommand.Execute("Line");
@@ -226,7 +226,7 @@ public class ManualCaptureTests
         d.Click(new Point2(100, 82), shift: false);
         d.UpdateCursor(new Point2(100, 90));
         var mode = Panel("Panel");
-        await Modify("offset", new Target(Box(window, mode), Side.Right), new Target(World(h, 78, 38, 122, 82), Side.Left), new Target(World(h, 68, 28, 132, 92), Side.Right));
+        await Modify("offset", new Target(Box(window, mode), Side.Right), new Target(World(h, 78, 38, 122, 82), Side.TopInside), new Target(World(h, 68, 28, 132, 92), Side.Right));
         d.Escape();
 
         h.Vm.StartEditCommand.Execute("Trim");
@@ -308,10 +308,10 @@ public class ManualCaptureTests
         h.Vm.ZoomExtentsCommand.Execute(null);
         Harness.Pump();
         await ShootAsync(dir, "compare", h.Window, null,
-            Mark(h, "S6.Toolbar.PrevDiff", Side.Left, Span(h, "S6.Toolbar.PrevDiff", "S6.Toolbar.NextDiff")),
+            Mark(h, "S6.Toolbar.PrevDiff", Side.TopRight, Span(h, "S6.Toolbar.PrevDiff", "S6.Toolbar.NextDiff")),
             Mark(h, "S6.Toggle.Deleted", Side.Bottom, Span(h, "S6.Toggle.Deleted", "S6.Toggle.Unchanged")),
             Mark(h, "S6.HeaderA", Side.RightInside), Mark(h, "S6.HeaderB", Side.RightInside),
-            Mark(h, "S6.DiffList", Side.LeftInside), Mark(h, "S6.Toolbar.Export", Side.Bottom), Mark(h, "S6.Toolbar.Close", Side.Bottom));
+            Mark(h, "S6.DiffList", Side.LeftInside), Mark(h, "S6.Toolbar.Export", Side.Top), Mark(h, "S6.Toolbar.Close", Side.Top));
     }
 
     // ---- 가상 도면 ------------------------------------------------------------------
@@ -375,6 +375,7 @@ public class ManualCaptureTests
         RightInside,
         TopInside,
         BottomInside,
+        TopRight,
     }
 
     private sealed record Target(Rect Box, Side Side, bool Outline = true);
@@ -404,7 +405,11 @@ public class ManualCaptureTests
         dialog.Close();
     }
 
-    private static async Task ShootAsync(string dir, string name, Window window, Rect? crop, params Target[] targets)
+    private static Task ShootAsync(string dir, string name, Window window, Rect? crop, params Target[] targets) =>
+        ShootAsync(dir, name, window, crop, bottomPad: 0, targets);
+
+    /// <param name="bottomPad">화면 맨 아래 요소의 번호를 화면 밖에 두기 위한 흰 여백(논리 px).</param>
+    private static async Task ShootAsync(string dir, string name, Window window, Rect? crop, int bottomPad, params Target[] targets)
     {
         for (var i = 0; i < 6; i++)
         {
@@ -420,11 +425,12 @@ public class ManualCaptureTests
         using var full = SKBitmap.Decode(stream.ToArray());
         var area = (crop ?? new Rect(size)).Intersect(new Rect(size));
         var pixels = new SKRectI((int)(area.X * Scale), (int)(area.Y * Scale), (int)(area.Right * Scale), (int)(area.Bottom * Scale));
-        using var cut = new SKBitmap(pixels.Width, pixels.Height);
+        using var cut = new SKBitmap(pixels.Width, pixels.Height + (bottomPad * Scale));
         using (var canvas = new SKCanvas(cut))
         {
+            canvas.Clear(SKColors.White);
             canvas.DrawBitmap(full, pixels, new SKRect(0, 0, pixels.Width, pixels.Height));
-            Annotate(canvas, pixels.Width, pixels.Height, area, targets);
+            Annotate(canvas, cut.Width, cut.Height, area, targets);
         }
 
         using var data = cut.Encode(SKEncodedImageFormat.Png, 100);
@@ -457,6 +463,7 @@ public class ManualCaptureTests
                 Side.Left => (r.Left - gap, r.MidY),
                 Side.Right => (r.Right + gap, r.MidY),
                 Side.Top => (r.MidX, r.Top - gap),
+                Side.TopRight => (r.Right, r.Top - gap),
                 Side.Bottom => (r.MidX, r.Bottom + gap),
                 Side.LeftInside => (r.Left + gap, r.MidY),
                 Side.RightInside => (r.Right - gap, r.MidY),

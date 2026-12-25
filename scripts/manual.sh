@@ -4,7 +4,14 @@
 # Drawings shown are synthetic (tests/IdpDrawingTool.Desktop.Tests/ManualCaptureTests.cs).
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 
-export IDP_CAPTURE_DIR="$REPO_ROOT/src/IdpDrawingTool.Desktop/Manual/img"
-rm -rf "$IDP_CAPTURE_DIR"
+IMG_DIR="$REPO_ROOT/src/IdpDrawingTool.Desktop/Manual/img"
+# Capture into a temporary folder first so that a failed build keeps the current pictures.
+IDP_CAPTURE_DIR="$(mktemp -d)"
+export IDP_CAPTURE_DIR
+trap 'rm -rf "$IDP_CAPTURE_DIR"' EXIT
 "$REPO_ROOT/scripts/test.sh" --filter "FullyQualifiedName~ManualCaptureTests"
-info "manual images OK: $IDP_CAPTURE_DIR"
+ls "$IDP_CAPTURE_DIR"/*.png > /dev/null
+rm -rf "$IMG_DIR"
+mkdir -p "$IMG_DIR"
+cp "$IDP_CAPTURE_DIR"/*.png "$IMG_DIR/"
+info "manual images OK: $IMG_DIR"
