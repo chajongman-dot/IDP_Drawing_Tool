@@ -1416,6 +1416,7 @@ devops가 만든 `scripts/test.sh`·`test.ps1`(솔루션의 xUnit 프로젝트 �
 | 일시 | 종류 | 명령 | 통과 | 실패 | 건너뜀 | 비고 |
 |---|---|---|---|---|---|---|
 | **2026-12-25 (다듬기 F-55~F-58, 1.17)** | 합계 | `LOCKED_MODE=1 ./scripts/lint.sh && ./scripts/build.sh && ./scripts/test.sh` (Mac) | **1789** (Core 739 · Dwg 210 · Desktop 840) | 0 | 2 | 종료 0, 빌드 경고 0·오류 0. 건너뜀 2 = D-1.17-1·2 |
+| 2026-12-25 (다듬기, 리뷰 수정 b9ec2dd 뒤) | 합계 | 같은 명령 (Mac, 팀장 실행) | **1799** (Core 740 · Dwg 219 · Desktop 840) | 0 | 0 | 종료 0, 빌드 경고 0. D-1.17-1·2 해결, 건너뜀 해제 |
 | 2026-12-25 (다듬기 r1 수정) | 합계 | `LOCKED_MODE=1 ./scripts/lint.sh && ./scripts/build.sh && ./scripts/test.sh` (Mac) | **1799** (Core 740 · Dwg 219 · Desktop 840) | 0 | 0 | 종료 0, 빌드 경고 0. 리뷰 B1·R1·N1·Q1, D-1.17-1·2 수정 |
 | **2026-12-24 (그리기 확장 F-48~F-51, 1.15)** | 합계 | `LOCKED_MODE=1 ./scripts/lint.sh && ./scripts/build.sh && ./scripts/test.sh` (Mac) | **1562** (Core 657 · Dwg 195 · Desktop 710) | 0 | 0 | 종료 0, 빌드 경고 0·오류 0. QA 보강 전 1539. Windows·ZWCAD·기준 PC 성능 미실행, 상세 1.15.4 |
 | **2026-12-14 (손 도구 F-42, 0.5.0)** | 합계 | `./scripts/lint.sh` · `./scripts/build.sh` · `./scripts/test.sh` (Mac) | **1127** (Core 461 · Dwg 148 · Desktop 518) | 0 | 0 | 린트 종료 0, 빌드 경고 0·오류 0. 환경: Mac, Avalonia Headless. Windows·ZWCAD·기준 PC 성능은 미실행 |
