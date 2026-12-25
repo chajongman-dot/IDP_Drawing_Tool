@@ -28,7 +28,7 @@ public class DrawShapesTests
         Harness.Pump();
         if (!snap)
         {
-            h.Vm.Drawing!.SetSnapEnabled(false, new AppSettings());
+            h.Vm.Drawing!.SetSnapEnabled(false);
         }
 
         return h;
@@ -604,7 +604,7 @@ public class DrawShapesTests
         window.Show();
         Harness.Pump();
         var d = work.Drawing;
-        d.SetSnapEnabled(false, new AppSettings());
+        d.SetSnapEnabled(false);
         var button = window.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetAutomationId(b) == "S14.Work.Polyline");
         var canvas = window.GetVisualDescendants().OfType<DrawingCanvas>().Single();
         var input = window.GetVisualDescendants().OfType<TextBox>().Single(b => AutomationProperties.GetAutomationId(b) == "S14.Work.Input");
@@ -1021,7 +1021,7 @@ public class DrawShapesTests
         var window = new SymbolWorkWindow(work);
         window.Show();
         Harness.Pump();
-        work.Drawing.SetSnapEnabled(false, new AppSettings());
+        work.Drawing.SetSnapEnabled(false);
         var tool = window.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetAutomationId(b) == "S14.Work.Rectangle");
         tool.Command!.Execute(tool.CommandParameter);
         Harness.Pump();

@@ -103,7 +103,7 @@ public class ScreenshotTests
         d.Session.Selection.Set([Sample.H(2), Sample.H(3)]);
         h.Vm.StartEditCommand.Execute("Move");
         d.Edit.SubmitPoint(new Point2(40, 10));
-        d.SetSnapEnabled(true, h.Vm.Settings);
+        d.SetSnapEnabled(true);
         d.UpdateCursor(new Point2(60.2, 12));
         await SaveAsync(h, "S-4-editing.png");
         Assert.True(d.Edit.IsActive);

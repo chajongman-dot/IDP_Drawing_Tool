@@ -60,13 +60,15 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _paths = paths;
         _log = log;
         Settings = startup.Settings;
-        _symbolLibrary = new SymbolLibraryContext(symbolStore, dialogs, () => Settings) { DrawModes = drawModes };
+        Drafting = new DraftingSettings(Settings);
+        Drafting.Changed += OnDraftingChanged;
+        _symbolLibrary = new SymbolLibraryContext(symbolStore, dialogs, () => Settings) { DrawModes = drawModes, Drafting = Drafting };
         _localization.Settings = () => Settings;
         _localization.SettingsApplied = s => Settings = s;
         _localization.SaveFailed += OnLanguageSaveFailed;
         _propertyPanelUserCollapsed = Settings.Window.PropertyPanel.IsCollapsed;
         _layerPanelUserCollapsed = Settings.Window.LayerPanel.IsCollapsed;
-        _opener = new DrawingOpener(files, dialogs, recent, time, log, (doc, report) => new DrawingViewModel(doc, report, Settings));
+        _opener = new DrawingOpener(files, dialogs, recent, time, log, (doc, report) => new DrawingViewModel(doc, report, Settings, drafting: Drafting));
         _recent.Changed += (_, _) => RefreshRecent();
         RefreshRecent();
         if (startup.SettingsReset)
@@ -488,15 +490,35 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         TrySaveSettings(silent: false);
     }
 
+    /// <summary>직교·스냅 설정(상태 표시줄·메뉴·F3·F8 공용).</summary>
+    public DraftingSettings Drafting { get; }
+
     [RelayCommand]
     private void ToggleSnap()
     {
-        if (Drawing is { } d)
+        if (Drawing is not null)
         {
-            var on = d.SnapModes == Core.Snapping.SnapModes.None;
-            d.SetSnapEnabled(on, Settings);
-            SetStatus(LocalizedText.Of(on ? "status.snapOn" : "status.snapOff"));
+            Drafting.SnapEnabled = !Drafting.SnapEnabled;
+            SetStatus(LocalizedText.Of(Drafting.SnapEnabled ? "status.snapOn" : "status.snapOff"));
         }
+    }
+
+    [RelayCommand]
+    private void ToggleOrtho()
+    {
+        if (Drawing is not null)
+        {
+            Drafting.Ortho = !Drafting.Ortho;
+            SetStatus(LocalizedText.Of(Drafting.Ortho ? "status.orthoOn" : "status.orthoOff"));
+        }
+    }
+
+    /// <summary>바뀌면 즉시 저장한다(architecture 5.18.4). 저장 실패는 로그만.</summary>
+    private void OnDraftingChanged(object? sender, EventArgs e)
+    {
+        Settings = Drafting.ApplyTo(Settings);
+        Drawing?.OnDraftingChanged();
+        TrySaveSettings(silent: true);
     }
 
     [RelayCommand]

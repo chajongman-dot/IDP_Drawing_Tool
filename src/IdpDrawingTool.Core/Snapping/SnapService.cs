@@ -11,10 +11,15 @@ public enum SnapModes
     None = 0,
     Endpoint = 1,
     Midpoint = 2,
-    All = Endpoint | Midpoint,
+    Center = 4,
+    Intersection = 8,
+    Quadrant = 16,
+    Perpendicular = 32,
+    Tangent = 64,
+    All = Endpoint | Midpoint | Center | Intersection | Quadrant | Perpendicular | Tangent,
 }
 
-public enum SnapKind { Endpoint, Midpoint }
+public enum SnapKind { Endpoint, Midpoint, Center, Intersection, Quadrant, Perpendicular, Tangent }
 
 public sealed record SnapResult(Point2 Point, SnapKind Kind, Handle Source);
 
@@ -29,7 +34,10 @@ public static class SnapModesExtensions
             return SnapModes.None;
         }
 
-        return (d.Endpoint ? SnapModes.Endpoint : 0) | (d.Midpoint ? SnapModes.Midpoint : 0);
+        return (d.Endpoint ? SnapModes.Endpoint : 0) | (d.Midpoint ? SnapModes.Midpoint : 0)
+               | (d.Center ? SnapModes.Center : 0) | (d.Intersection ? SnapModes.Intersection : 0)
+               | (d.Quadrant ? SnapModes.Quadrant : 0) | (d.Perpendicular ? SnapModes.Perpendicular : 0)
+               | (d.Tangent ? SnapModes.Tangent : 0);
     }
 }
 

@@ -96,7 +96,7 @@
   <x:String x:Key="status.lockedPick">잠긴 레이어의 객체는 선택할 수 없습니다.</x:String>
   <x:String x:Key="status.zoomLimitIn">더 이상 확대할 수 없습니다.</x:String>
   <x:String x:Key="status.zoomLimitOut">더 이상 축소할 수 없습니다.</x:String>
-  <x:String x:Key="status.snapOn">스냅 켜짐(끝점·중점)</x:String>
+  <x:String x:Key="status.snapOn">스냅 켜짐</x:String>
   <x:String x:Key="status.snapOff">스냅 꺼짐</x:String>
   <x:String x:Key="prompt.dragMove">끌어서 이동: ΔX {dx}, ΔY {dy} (Esc 취소)</x:String>
   <x:String x:Key="status.dragMoveSkipped">잠긴 레이어 등으로 {n}개를 제외하고 {m}개를 이동했습니다.</x:String>
@@ -536,10 +536,8 @@
   <x:String x:Key="s8.background.black">검정</x:String>
   <x:String x:Key="s8.background.white">흰색</x:String>
   <x:String x:Key="s8.compareDefaults">비교 기본값</x:String>
-  <x:String x:Key="s8.snapStart">앱을 시작할 때의 스냅 상태</x:String>
+  <x:String x:Key="s8.snapStart">스냅·직교</x:String>
   <x:String x:Key="s8.snapEnabled">스냅 켜짐</x:String>
-  <x:String x:Key="s8.snapEndpoint">끝점</x:String>
-  <x:String x:Key="s8.snapMidpoint">중점</x:String>
   <x:String x:Key="s8.recentCleared">최근 파일 목록을 지웠습니다.</x:String>
 
 
@@ -918,4 +916,20 @@
   <x:String x:Key="s15.err.badPath">존재하지 않거나 열 수 없는 경로입니다. 폴더 또는 도면 파일 경로를 입력하세요.</x:String>
   <x:String x:Key="s15.err.nameEmpty">파일 이름을 입력하세요.</x:String>
   <x:String x:Key="s15.err.nameInvalid">파일 이름에 쓸 수 없는 문자가 있습니다. (\ / : * ? " &lt; &gt; |)</x:String>
+  <!-- 정확히 찍기(F-52~F-54) -->
+  <x:String x:Key="status.orthoOn">직교 켜짐</x:String>
+  <x:String x:Key="status.orthoOff">직교 꺼짐</x:String>
+  <x:String x:Key="status.snapKinds">스냅 종류</x:String>
+  <x:String x:Key="status.snapTip">스냅 (F3): {kinds}</x:String>
+  <x:String x:Key="status.snapNone">선택한 종류 없음</x:String>
+  <x:String x:Key="status.orthoTip">직교 (F8), Shift로 잠시 반전</x:String>
+  <x:String x:Key="status.snapKind.Center">중심</x:String>
+  <x:String x:Key="status.snapKind.Intersection">교차점</x:String>
+  <x:String x:Key="status.snapKind.Quadrant">사분점</x:String>
+  <x:String x:Key="status.snapKind.Perpendicular">수직</x:String>
+  <x:String x:Key="status.snapKind.Tangent">접점</x:String>
+  <x:String x:Key="menu.tools.ortho">직교 모드</x:String>
+  <x:String x:Key="menu.tools.snapKinds">스냅 종류</x:String>
+  <x:String x:Key="s8.ortho">직교 모드</x:String>
+  <x:String x:Key="snap.allHint">F3 전체 켜기·끄기</x:String>
 </ResourceDictionary>

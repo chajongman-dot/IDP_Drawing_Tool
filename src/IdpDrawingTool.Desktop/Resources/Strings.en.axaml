@@ -102,7 +102,7 @@
   <x:String x:Key="status.lockedPick">Cannot select objects on a locked layer.</x:String>
   <x:String x:Key="status.zoomLimitIn">Cannot zoom in any further.</x:String>
   <x:String x:Key="status.zoomLimitOut">Cannot zoom out any further.</x:String>
-  <x:String x:Key="status.snapOn">Snap on (endpoint, midpoint)</x:String>
+  <x:String x:Key="status.snapOn">Snap on</x:String>
   <x:String x:Key="status.snapOff">Snap off</x:String>
   <x:String x:Key="prompt.dragMove">Moving: ΔX {dx}, ΔY {dy} (Esc cancels)</x:String>
   <x:String x:Key="status.dragMoveSkipped">Moved {m} objects; {n} skipped (locked layer, etc.).</x:String>
@@ -531,10 +531,8 @@
   <x:String x:Key="s8.background.black">Black</x:String>
   <x:String x:Key="s8.background.white">White</x:String>
   <x:String x:Key="s8.compareDefaults">Compare defaults</x:String>
-  <x:String x:Key="s8.snapStart">Snap state at app start</x:String>
+  <x:String x:Key="s8.snapStart">Snap and ortho</x:String>
   <x:String x:Key="s8.snapEnabled">Snap on</x:String>
-  <x:String x:Key="s8.snapEndpoint">Endpoint</x:String>
-  <x:String x:Key="s8.snapMidpoint">Midpoint</x:String>
   <x:String x:Key="s8.recentCleared">Cleared the recent files list.</x:String>
   <x:String x:Key="s11.tab.limits">Display Limits</x:String>
   <x:String x:Key="s11.tab.shortcuts">Shortcuts</x:String>
@@ -908,4 +906,20 @@
   <x:String x:Key="s15.err.badPath">The path does not exist or cannot be opened. Enter a folder or drawing file path.</x:String>
   <x:String x:Key="s15.err.nameEmpty">Enter a file name.</x:String>
   <x:String x:Key="s15.err.nameInvalid">The file name contains characters that are not allowed. (\ / : * ? " &lt; &gt; |)</x:String>
+  <!-- 정확히 찍기(F-52~F-54) -->
+  <x:String x:Key="status.orthoOn">Ortho on</x:String>
+  <x:String x:Key="status.orthoOff">Ortho off</x:String>
+  <x:String x:Key="status.snapKinds">Snap types</x:String>
+  <x:String x:Key="status.snapTip">Snap (F3): {kinds}</x:String>
+  <x:String x:Key="status.snapNone">no types selected</x:String>
+  <x:String x:Key="status.orthoTip">Ortho (F8), hold Shift to invert</x:String>
+  <x:String x:Key="status.snapKind.Center">Center</x:String>
+  <x:String x:Key="status.snapKind.Intersection">Intersection</x:String>
+  <x:String x:Key="status.snapKind.Quadrant">Quadrant</x:String>
+  <x:String x:Key="status.snapKind.Perpendicular">Perpendicular</x:String>
+  <x:String x:Key="status.snapKind.Tangent">Tangent</x:String>
+  <x:String x:Key="menu.tools.ortho">Ortho Mode</x:String>
+  <x:String x:Key="menu.tools.snapKinds">Snap Types</x:String>
+  <x:String x:Key="s8.ortho">Ortho mode</x:String>
+  <x:String x:Key="snap.allHint">F3 turns all snaps on or off</x:String>
 </ResourceDictionary>

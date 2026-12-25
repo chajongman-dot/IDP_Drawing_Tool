@@ -307,12 +307,12 @@ public class EditBarTests
         using var h = await OpenedAsync();
         var d = h.Vm.Drawing!;
         var snap = (ToggleButton)Btn(h, "Snap");
-        d.SetSnapEnabled(true, h.Vm.Settings);
+        d.SetSnapEnabled(true);
         h.Vm.StartEditCommand.Execute("Line");
         Harness.Pump();
         Assert.True(snap.IsChecked);
         Assert.Equal(["Line"], Active(h));
-        d.SetSnapEnabled(false, h.Vm.Settings);
+        d.SetSnapEnabled(false);
         Harness.Pump();
         Assert.False(snap.IsChecked);
         Assert.Equal(["Line"], Active(h));

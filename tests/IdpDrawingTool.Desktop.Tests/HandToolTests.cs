@@ -22,7 +22,7 @@ public class HandToolTests
         var model = Sample.Model([Sample.Line(1, 0, 0, 100, 0), Sample.Line(2, 0, 50, 100, 50), Sample.Line(3, 0, 80, 100, 80)]);
         await h.Vm.OpenPathAsync(h.OpenFake("손.dwg", Sample.Doc(model, readOnly)));
         Harness.Pump();
-        h.Vm.Drawing!.SetSnapEnabled(false, new AppSettings());
+        h.Vm.Drawing!.SetSnapEnabled(false);
         return h;
     }
 

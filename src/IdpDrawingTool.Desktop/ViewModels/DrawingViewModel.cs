@@ -25,8 +25,9 @@ public sealed partial class DrawingViewModel : ViewModelBase
     private readonly SkiaTextMetrics _metrics;
     private bool _needsInitialFit = true;
 
-    public DrawingViewModel(DrawingDocument document, LoadReport report, AppSettings settings, Func<string, bool>? isFontInstalled = null)
+    public DrawingViewModel(DrawingDocument document, LoadReport report, AppSettings settings, Func<string, bool>? isFontInstalled = null, DraftingSettings? drafting = null)
     {
+        Drafting = drafting ?? new DraftingSettings(settings);
         Document = document;
         Report = report;
         _fonts = new FontResolver(settings, isFontInstalled);
@@ -34,7 +35,6 @@ public sealed partial class DrawingViewModel : ViewModelBase
         Visibility = new ViewVisibility();
         Viewport = new Viewport();
         Background = settings.Background;
-        SnapModes = SnapModesExtensions.FromSettings(settings.Snap);
         Display = DisplayListBuilder.Build(Model, _fonts, _metrics);
         Properties = new PropertyPanelViewModel(Model);
         Measure = new MeasureViewModel(Model);
@@ -173,9 +173,12 @@ public sealed partial class DrawingViewModel : ViewModelBase
 
     public FontResolver Fonts => _fonts;
 
-    public SnapModes SnapModes { get; private set; }
+    /// <summary>직교·스냅 설정(주 창과 공유).</summary>
+    public DraftingSettings Drafting { get; }
 
-    public bool IsSnapOn => SnapModes != SnapModes.None;
+    public SnapModes SnapModes => Drafting.Modes;
+
+    public bool IsSnapOn => Drafting.SnapEnabled;
 
     [ObservableProperty]
     private DisplayList _display = DisplayList.Empty;
@@ -292,7 +295,7 @@ public sealed partial class DrawingViewModel : ViewModelBase
         ? Strings.Format("status.cursor", ("x", Measure_Format(p.X)), ("y", Measure_Format(p.Y)))
         : Strings.Get("status.cursorNone");
 
-    public string SnapText => SnapModes == SnapModes.None ? Strings.Get("status.snapOff") : Strings.Get("status.snapOn");
+    public string SnapText => Drafting.SnapText;
 
     /// <summary>캔버스 가운데 안내 문구 키. 표시할 객체가 없거나 모든 레이어를 껐을 때(ui-guide S-4 상태).</summary>
     public string? CanvasMessageKey
@@ -353,14 +356,29 @@ public sealed partial class DrawingViewModel : ViewModelBase
 
     public void ShowAllLayers() => Visibility.ShowAll();
 
-    public void SetSnapEnabled(bool enabled, AppSettings defaults)
+    public void SetSnapEnabled(bool enabled)
     {
-        // 도구 모음·F3 변경은 이 세션에만 적용하고 설정 파일은 바꾸지 않는다(architecture 5.8).
-        SnapModes = enabled ? SnapModesExtensions.FromSettings(defaults.Snap with { Enabled = true }) : SnapModes.None;
+        Drafting.SnapEnabled = enabled;
+        OnDraftingChanged();
+    }
+
+    /// <summary>직교·스냅 설정이 바뀌었다: 명령·찍은 점·입력 글자는 두고 후보와 미리보기만 다시 만든다(AC-435·443).</summary>
+    public void OnDraftingChanged()
+    {
         HoverSnap = null;
         OnPropertyChanged(nameof(SnapText));
         OnPropertyChanged(nameof(IsSnapOn));
+        RefreshCursor();
         OverlayInvalidated?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>커서가 캔버스 위에 있으면 마지막 위치를 다시 계산한다.</summary>
+    public void RefreshCursor()
+    {
+        if (CursorWorld is { } w)
+        {
+            UpdateCursor(w);
+        }
     }
 
     public void SetCurrentLayerMarker() => UpdateCurrentLayer();

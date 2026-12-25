@@ -18,6 +18,16 @@ public sealed record SnapDefaults
     public bool Endpoint { get; init; } = true;
 
     public bool Midpoint { get; init; } = true;
+
+    public bool Center { get; init; } = true;
+
+    public bool Intersection { get; init; } = true;
+
+    public bool Quadrant { get; init; }
+
+    public bool Perpendicular { get; init; }
+
+    public bool Tangent { get; init; }
 }
 
 public sealed record WindowBounds(double X, double Y, double Width, double Height);
@@ -71,6 +81,9 @@ public sealed record AppSettings
     public CompareDefaults Compare { get; init; } = new();
 
     public SnapDefaults Snap { get; init; } = new();
+
+    /// <summary>직교 모드(F-52, AC-459). 이전 판 설정 파일에 없으면 꺼짐.</summary>
+    public bool Ortho { get; init; }
 
     public WindowLayout Window { get; init; } = new();
 
