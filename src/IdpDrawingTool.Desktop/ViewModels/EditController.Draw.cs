@@ -61,8 +61,7 @@ public sealed partial class EditController
         }
 
         var hidden = IsCurrentLayerHidden();
-        Reset();
-        NotifyChanged();
+        Rearm();
         _d.RequestStatus(hidden
             ? LocalizedText.Of("status.drawnHidden", ("kind", LocalizedText.Of("tool.rectangle")))
             : LocalizedText.Of("status.rectangleDrawn", ("w", _d.FormatNumber(vertices[2].X - vertices[0].X)), ("h", _d.FormatNumber(vertices[2].Y - vertices[0].Y))));
@@ -270,8 +269,7 @@ public sealed partial class EditController
         }
 
         var hidden = IsCurrentLayerHidden();
-        Reset();
-        NotifyChanged();
+        Rearm();
         _d.RequestStatus(hidden
             ? LocalizedText.Of("status.drawnHidden", ("kind", LocalizedText.Of("tool.arc")))
             : LocalizedText.Of("status.arcDrawn", ("r", _d.FormatNumber(geometry.Radius))));
@@ -348,7 +346,7 @@ public sealed partial class EditController
         return _points.Count < 3 ? Fail("err.polyline.closeNeedsThree") : ExecutePolyline(closed: true);
     }
 
-    /// <summary>열린 채 끝내기(Enter·더블클릭). 0점이면 조용히 끝내고 1점이면 안내 후 취소한다(AC-396).</summary>
+    /// <summary>열린 채 끝내기(Enter·더블클릭). 0점이면 도구를 끝내고 1점이면 안내 후 그 점을 버리고 도구는 유지한다(AC-396·428).</summary>
     public bool FinishPolyline()
     {
         if (Tool != EditTool.Polyline || BlockedWhileSaving())
@@ -358,10 +356,14 @@ public sealed partial class EditController
 
         if (_points.Count < 2)
         {
-            var one = _points.Count == 1;
-            Cancel();
-            if (one)
+            if (_points.Count == 0)
             {
+                Cancel();
+            }
+            else
+            {
+                _lastInput = _inputBeforeDraw; // 버린 점은 상대좌표 기준으로도 남기지 않는다.
+                Rearm();
                 _d.RequestStatus(LocalizedText.Of("status.polylineNeedsTwo"));
             }
 
@@ -398,8 +400,7 @@ public sealed partial class EditController
         }
 
         var hidden = IsCurrentLayerHidden();
-        Reset();
-        NotifyChanged();
+        Rearm();
         _d.RequestStatus(hidden
             ? LocalizedText.Of("status.drawnHidden", ("kind", LocalizedText.Of("tool.polyline")))
             : LocalizedText.Of(closed ? "status.polylineClosed" : "status.polylineDrawn", ("n", count)));

@@ -360,7 +360,7 @@ public class InteractiveToolTests
     [Trait("AC", "AC-133")]
     [Trait("AC", "AC-134")]
     [Trait("Plan", "N-T08")]
-    public async Task S4_AC133_Circle_CenterThenRadiusPoint_PreviewThenDraws_ReturnsToSelectMode()
+    public async Task S4_AC133_Circle_CenterThenRadiusPoint_PreviewThenDraws_ToolStays()
     {
         using var h = await OpenedAsync();
         var d = h.Vm.Drawing!;
@@ -384,7 +384,7 @@ public class InteractiveToolTests
         Assert.Equal(25, circle.Radius, 9);
         Assert.Equal(d.Session.CurrentLayer, circle.Layer);
         Assert.Equal(CadColor.ByLayer, circle.Color);
-        Assert.False(d.Edit.IsActive); // 한 개 그리면 선택 모드로 복귀
+        EditAsserts.Rearmed(d.Edit, EditTool.Circle); // 한 개 그린 뒤에도 원 도구 유지
         Assert.Equal(Strings.Format("status.circleDrawn", ("r", "25.000")), h.Vm.StatusMessage);
     }
 
@@ -434,7 +434,7 @@ public class InteractiveToolTests
         Assert.Equal(before, d.Model.ModelSpace.Count);
         Assert.False(d.CanUndo);
         Assert.True(h.Vm.SubmitInput("1000000000")); // 상한 포함
-        Assert.False(d.Edit.IsActive);
+        EditAsserts.Rearmed(d.Edit, EditTool.Circle);
     }
 
     [AvaloniaFact]
@@ -517,7 +517,7 @@ public class InteractiveToolTests
     [Trait("AC", "AC-139")]
     [Trait("AC", "AC-147")]
     [Trait("Plan", "N-T12")]
-    public async Task S4_AC139_CircleAndArc_OneObject_ThenSelectMode_UndoRedoKeepsHandleAndGeometry()
+    public async Task S4_AC139_CircleAndArc_OneObject_ToolStays_UndoRedoKeepsHandleAndGeometry()
     {
         using var h = await OpenedAsync();
         var d = h.Vm.Drawing!;
@@ -525,7 +525,7 @@ public class InteractiveToolTests
         h.Vm.StartEditCommand.Execute("Circle");
         d.Edit.SubmitPoint(new Point2(0, 0));
         d.Edit.SubmitPoint(new Point2(7, 0));
-        Assert.False(d.Edit.IsActive);
+        EditAsserts.Rearmed(d.Edit, EditTool.Circle);
         var circle = NewCircle(d, before)!;
         Assert.Equal(1, d.Session.Stack.UndoCount);
         d.Undo();
@@ -538,7 +538,7 @@ public class InteractiveToolTests
         d.Edit.SubmitPoint(new Point2(10, 0));
         d.Edit.SubmitPoint(new Point2(0, 10));
         d.Edit.SubmitPoint(new Point2(-10, 0));
-        Assert.False(d.Edit.IsActive);
+        EditAsserts.Rearmed(d.Edit, EditTool.Arc);
         var arc = d.Model.ModelSpace.OfType<ArcEntity>().First(a => a.Handle.IsTemporary);
         Assert.Equal(Strings.Format("status.arcDrawn", ("r", "10.000")), h.Vm.StatusMessage);
         Assert.Equal(2, d.Session.Stack.UndoCount);
@@ -638,7 +638,7 @@ public class InteractiveToolTests
 
         // 가능한 위치를 지정하면 같은 명령이 이어서 끝난다.
         Assert.True(d.Edit.SubmitPoint(new Point2(5, 5)));
-        Assert.False(d.Edit.IsActive);
+        EditAsserts.Rearmed(d.Edit, EditTool.Arc);
     }
 
     // ---- 단축키·시작 ------------------------------------------------------------------

@@ -267,6 +267,9 @@ public class EditBarNewButtonsTests
 
         h.Vm.StartEditCommand.Execute("Line");
         Harness.Pump();
+        Assert.True(Btn(h, "ZoomWindow").IsEnabled); // 그리기 도구 중에는 구역 확대로 바꿀 수 있다(AC-429)
+        h.Vm.StartEditCommand.Execute("Move");
+        Harness.Pump();
         Assert.False(Btn(h, "ZoomWindow").IsEnabled);
         Assert.StartsWith(Strings.Get("tip.editbar.zoomBusy"), Tip(Btn(h, "ZoomWindow")), StringComparison.Ordinal);
         d.Escape();

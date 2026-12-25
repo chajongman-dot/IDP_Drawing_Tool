@@ -205,8 +205,12 @@ public sealed class DrawingCanvas : Panel
             if (e.ClickCount >= 2 && !_space && _polylinePress)
             {
                 // 더블클릭의 첫 누름이 이미 그 위치를 점으로 냈다. 두 번째 누름은 점을 내지 않고 끝내기만 한다(AC-392).
-                // 첫 누름이 이미 명령을 끝냈어도 문자 수정 창은 열지 않는다.
-                _ = vm.Edit.FinishPolyline();
+                // 첫 누름이 이미 객체를 끝냈으면(남은 점 없음) 아무것도 하지 않는다: 도구를 끄거나 문자 수정 창을 열지 않는다(AC-428).
+                if (vm.Edit.HasPendingPoints)
+                {
+                    _ = vm.Edit.FinishPolyline();
+                }
+
                 e.Handled = true;
                 return;
             }
@@ -480,16 +484,26 @@ public sealed class DrawingCanvas : Panel
             _ = zoomVm.StartZoomWindow();
             e.Handled = true;
         }
-        else if (DrawToolOfKey(e) is { } drawTool && Drawing is { } drawVm && !drawVm.Edit.NeedsPoint)
+        else if (DrawToolOfKey(e) is { } drawTool && Drawing is { } drawVm)
         {
             // 한 글자 단축키 R·O·A·P·B: 물리 키 기준(한글 입력 상태에서도), Ctrl·Alt·Cmd가 눌리면 무시, 텍스트 입력 중에는 가로채지 않는다.
-            _ = drawVm.Edit.Start(drawTool);
+            // 명령 중에도 다른 도구로 바로 바꾼다(AC-429). 같은 도구 키는 찍은 점을 버리지 않는다.
+            if (drawVm.Edit.Tool != drawTool)
+            {
+                _ = drawVm.Edit.Start(drawTool);
+            }
+
             e.Handled = true;
         }
-        else if (e.KeyModifiers == KeyModifiers.None && Drawing is { } hot && e.Key is Key.M or Key.C or Key.L && !hot.Edit.NeedsPoint)
+        else if (e.KeyModifiers == KeyModifiers.None && Drawing is { } hot && e.Key is Key.M or Key.C or Key.L)
         {
             // 한 글자 단축키(M·C·L)는 캔버스에 포커스가 있을 때만(텍스트 상자 입력과 겹치지 않게). 읽기 전용이면 상태 표시줄 메시지만.
-            _ = hot.Edit.Start(e.Key == Key.M ? EditTool.Move : e.Key == Key.C ? EditTool.Copy : EditTool.Line);
+            var tool = e.Key == Key.M ? EditTool.Move : e.Key == Key.C ? EditTool.Copy : EditTool.Line;
+            if (hot.Edit.Tool != tool)
+            {
+                _ = hot.Edit.Start(tool);
+            }
+
             e.Handled = true;
         }
         else if (e.Key == Key.Delete && Drawing is { } del)
@@ -520,6 +534,12 @@ public sealed class DrawingCanvas : Panel
     private static bool HandlePolylineKey(DrawingViewModel vm, KeyEventArgs e)
     {
         if (e.KeyModifiers != KeyModifiers.None || e.Source is TextBox)
+        {
+            return false;
+        }
+
+        // 찍은 점이 없으면 C는 닫을 것이 없으므로 복사 단축키로 넘긴다(AC-429).
+        if (!vm.Edit.HasPendingPoints && (e.PhysicalKey == PhysicalKey.C || e.Key == Key.C))
         {
             return false;
         }

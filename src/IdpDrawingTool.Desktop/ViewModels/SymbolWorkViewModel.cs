@@ -55,7 +55,7 @@ public sealed partial class SymbolWorkViewModel : ViewModelBase
 
     public bool HasContent => Drawing.Model.ModelSpace.Count > 0;
 
-    public bool CanSave => HasContent && !Drawing.Edit.IsActive;
+    public bool CanSave => HasContent && (!Drawing.Edit.IsActive || Drawing.Edit.IsAwaitingFirstPoint);
 
     public bool CanUndo => Drawing.CanUndo;
 

@@ -39,7 +39,7 @@ public sealed partial class DrawingViewModel : ViewModelBase
         Properties = new PropertyPanelViewModel(Model);
         Measure = new MeasureViewModel(Model);
         Edit = new EditController(this);
-        ZoomTool = new ZoomWindowTool(() => true, () => Edit.IsActive, Viewport);
+        ZoomTool = new ZoomWindowTool(() => true, () => Edit.IsActive && !Edit.IsRepeatTool, Viewport);
         ZoomTool.Message += (_, m) => ZoomMessageRequested?.Invoke(this, m);
         ZoomTool.Changed += (_, _) =>
         {
@@ -157,6 +157,7 @@ public sealed partial class DrawingViewModel : ViewModelBase
         }
 
         EndHand();
+        Edit.EndRepeatTool(); // 그리기 도구 중 구역 확대 = 도구 바꾸기(AC-429). 그 밖의 편집 명령 중에는 시작하지 않는다(AC-169).
         if (ZoomTool.CanStart)
         {
             Measure.Cancel();
@@ -580,11 +581,7 @@ public sealed partial class DrawingViewModel : ViewModelBase
             return Edit.UndoPoint(); // 진행 중 점만 되돌린다. 기존 실행 취소 기록은 그대로다(AC-397).
         }
 
-        if (!Edit.IsSymbolPlacing)
-        {
-            Edit.Cancel(); // 심볼 연속 배치 중 Ctrl+Z는 방금 배치만 취소하고 배치 상태를 유지한다(AC-291 [가정]).
-        }
-
+        LeaveForHistory();
         return Session.Stack.Undo().IsSuccess;
     }
 
@@ -606,12 +603,24 @@ public sealed partial class DrawingViewModel : ViewModelBase
             return false;
         }
 
-        if (!Edit.IsSymbolPlacing)
+        LeaveForHistory();
+        return Session.Stack.Redo().IsSuccess;
+    }
+
+    /// <summary>
+    /// 실행 취소·다시 실행 전 명령 상태 정리. 그리기 도구는 진행 중 점만 버리고 첫 점 단계로 켜 둔다(AC-430).
+    /// 심볼 연속 배치는 배치 상태를 유지하고(AC-291 [가정]), 그 밖의 명령은 끝낸다.
+    /// </summary>
+    private void LeaveForHistory()
+    {
+        if (Edit.IsRepeatTool)
+        {
+            Edit.Rearm();
+        }
+        else if (!Edit.IsSymbolPlacing)
         {
             Edit.Cancel();
         }
-
-        return Session.Stack.Redo().IsSuccess;
     }
 
     /// <summary>현재 레이어 지정(Undo 대상 아님, AC-93). 꺼진 레이어면 알림 띠 요청.</summary>

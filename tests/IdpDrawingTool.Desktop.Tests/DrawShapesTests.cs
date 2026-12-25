@@ -147,7 +147,7 @@ public class DrawShapesTests
         AssertPoints(p, (10, 10), (30, 10), (30, 25));
         Assert.False(p.IsClosed);
         Assert.Equal(lines, d.Model.ModelSpace.OfType<LineEntity>().Count());
-        Assert.False(d.Edit.IsActive);
+        EditAsserts.Rearmed(d.Edit, EditTool.Polyline);
         Assert.Equal(Strings.Format("status.polylineDrawn", ("n", 3)), h.Vm.StatusMessage);
 
         // 입력 상자가 빈 상태의 Enter도 같다.
@@ -155,7 +155,7 @@ public class DrawShapesTests
         Points(d, (10, 40), (30, 40));
         Press(h, Input(h), Key.Enter, PhysicalKey.Enter);
         Assert.Equal(2, Polylines(d).Count);
-        Assert.False(d.Edit.IsActive);
+        EditAsserts.Rearmed(d.Edit, EditTool.Polyline);
     }
 
     [AvaloniaTheory]
@@ -188,7 +188,7 @@ public class DrawShapesTests
         h.Window.MouseDown(second, MouseButton.Left);
         h.Window.MouseUp(second, MouseButton.Left);
         Harness.Pump();
-        Assert.False(d.Edit.IsActive);
+        EditAsserts.Rearmed(d.Edit, EditTool.Polyline);
         Assert.Null(edited);
         var poly = Assert.Single(Polylines(d));
         Assert.Equal(onLastPoint ? 2 : 3, poly.Vertices.Count);
@@ -213,7 +213,7 @@ public class DrawShapesTests
         var p = Assert.Single(Polylines(d));
         Assert.True(p.IsClosed);
         AssertPoints(p, (10, 10), (30, 10), (30, 25));
-        Assert.False(d.Edit.IsActive);
+        EditAsserts.Rearmed(d.Edit, EditTool.Polyline);
         Assert.Equal(Strings.Format("status.polylineClosed", ("n", 3)), h.Vm.StatusMessage);
 
         Start(h);
@@ -313,7 +313,7 @@ public class DrawShapesTests
             Start(h);
             Points(d, (10, 10));
             finish();
-            Assert.False(d.Edit.IsActive);
+            EditAsserts.Rearmed(d.Edit, EditTool.Polyline);
             Assert.Equal(Strings.Get("status.polylineNeedsTwo"), h.Vm.StatusMessage);
         }
 
@@ -323,7 +323,7 @@ public class DrawShapesTests
         h.Window.MouseDown(p, MouseButton.Left);
         h.Window.MouseUp(p, MouseButton.Left);
         Harness.Pump();
-        Assert.False(d.Edit.IsActive);
+        EditAsserts.Rearmed(d.Edit, EditTool.Polyline);
         Assert.Equal(count, d.Model.ModelSpace.Count);
         Assert.Equal(0, d.Session.Stack.UndoCount);
         Assert.False(d.IsDirty);
@@ -630,7 +630,8 @@ public class DrawShapesTests
         Points(d, (10, 10), (0, 10));
         Key_(canvas, Key.C, PhysicalKey.C);
         Assert.True(Assert.Single(Polylines(d)).IsClosed);
-        Assert.False(work.IsPolylineActive);
+        Assert.True(work.IsPolylineActive); // 닫은 뒤에도 도구 유지
+        EditAsserts.Rearmed(d.Edit, EditTool.Polyline);
         Assert.True(work.CanSave);
 
         Key_(canvas, Key.P, PhysicalKey.P);
@@ -680,7 +681,7 @@ public class DrawShapesTests
         Assert.Equal(4, p.Vertices.Count);
         Assert.InRange(p.Vertices[0].Point.X, 9.5, 10.5);
         Assert.InRange(p.Vertices[2].Point.Y, 49.5, 50.5);
-        Assert.False(d.Edit.IsActive);
+        EditAsserts.Rearmed(d.Edit, EditTool.Rectangle);
         Assert.True(d.IsDirty);
         Assert.Equal(1, d.Session.Stack.UndoCount);
         d.Undo();
@@ -827,7 +828,8 @@ public class DrawShapesTests
         Assert.True(work.IsRectangleActive);
         Points(work.Drawing, (0, 0), (10, 5));
         Assert.True(Assert.Single(Polylines(work.Drawing)).IsClosed);
-        Assert.False(work.IsRectangleActive);
+        Assert.True(work.IsRectangleActive);
+        EditAsserts.Rearmed(work.Drawing.Edit, EditTool.Rectangle);
         window.Close();
     }
 
@@ -932,7 +934,7 @@ public class DrawShapesTests
         Up(h, Win(h, 105, 20));
         Assert.Equal([(-5.0, -5.0), (105.0, -5.0), (105.0, 20.0), (-5.0, 20.0)], Corners(Assert.Single(Polylines(d))));
         Assert.Equal([Sample.H(2)], d.Session.Selection.Handles);
-        Assert.False(d.Edit.IsActive);
+        EditAsserts.Rearmed(d.Edit, EditTool.Rectangle);
     }
 
     [AvaloniaFact]
@@ -1138,7 +1140,7 @@ public class DrawShapesTests
         Assert.True(h.Vm.SubmitInput("@10,0"));
         AssertCircle(Circles(d)[0], 5, 10, 5);
         Assert.Equal(Strings.Format("status.circleDrawn", ("r", "5.000")), h.Vm.StatusMessage);
-        Assert.False(d.Edit.IsActive);
+        EditAsserts.Rearmed(d.Edit, EditTool.Circle);
         Assert.Equal(1, d.Session.Stack.UndoCount);
 
         StartCircle(h, CircleMode.ThreePoint);
@@ -1378,7 +1380,7 @@ public class DrawShapesTests
         Assert.True(h.Vm.SubmitInput("20,23"));
         AssertArc(Assert.Single(Arcs(d)), 20, 20, 10, 0, 90);
         Assert.Equal(Strings.Format("status.arcDrawn", ("r", "10.000")), h.Vm.StatusMessage);
-        Assert.False(d.Edit.IsActive);
+        EditAsserts.Rearmed(d.Edit, EditTool.Arc);
         Assert.True(d.IsDirty);
         Assert.Equal(1, d.Session.Stack.UndoCount);
         d.Undo();
@@ -1647,9 +1649,9 @@ public class DrawShapesTests
             Assert.Single(Polylines(d));
         }
 
-        // 남은 점이 없으면 일반 실행 취소: 명령을 끝내고 직전 객체를 되돌린다.
+        // 남은 점이 없으면 일반 실행 취소: 직전 객체를 되돌리고 도구는 켜 둔다(AC-430).
         Press(h, Canvas(h), Key.Z, PhysicalKey.Z, RawInputModifiers.Control);
-        Assert.False(d.Edit.IsActive);
+        EditAsserts.Rearmed(d.Edit, EditTool.Polyline);
         Assert.Empty(Polylines(d));
         Assert.Equal((0, 1), (d.Session.Stack.UndoCount, d.Session.Stack.RedoCount));
     }
@@ -1718,7 +1720,7 @@ public class DrawShapesTests
             h.Vm.StartEditCommand.Execute(tool);
             Points(d, input);
             var made = d.Model.ModelSpace[^1];
-            Assert.False(d.Edit.IsActive);
+            EditAsserts.Rearmed(d.Edit, Enum.Parse<EditTool>(tool));
             Assert.True(d.IsDirty);
             Assert.Equal(undo + 1, d.Session.Stack.UndoCount);
             Assert.Empty(d.Session.Selection.Handles);

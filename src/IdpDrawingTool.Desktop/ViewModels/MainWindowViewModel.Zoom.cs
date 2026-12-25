@@ -16,7 +16,7 @@ public sealed partial class MainWindowViewModel
     public bool IsZoomWindowActive => Compare?.ZoomTool.IsActive ?? Drawing?.ZoomTool.IsActive ?? false;
 
     /// <summary>구역 확대 단추 활성: 도면(또는 비교)이 있고 편집 명령이 진행 중이 아닐 때. 읽기 전용·저장 중과 무관(AC-168).</summary>
-    public bool IsZoomWindowEnabled => Compare is not null || (Drawing is { } d && !d.Edit.IsActive);
+    public bool IsZoomWindowEnabled => Compare is not null || (Drawing is { } d && (!d.Edit.IsActive || d.Edit.IsRepeatTool));
 
     /// <summary>구역 확대 단추 툴팁: 비활성이면 이유 한 줄 + 이름(단축키).</summary>
     public string ZoomWindowTip
@@ -103,6 +103,7 @@ public sealed partial class MainWindowViewModel
             newValue.ZoomTool.Changed += OnZoomToolChanged;
             newValue.HandModeChanged += OnCompareHandChanged;
             Drawing?.EndHand(); // 비교 화면으로 들어가면 도면의 손 도구는 꺼진다(AC-263).
+            Drawing?.Edit.EndRepeatTool(); // 그리기 도구도 꺼진다(AC-431).
         }
 
         NotifyZoomState();

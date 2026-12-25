@@ -1013,6 +1013,20 @@ AC 25개 각각의 자동 시험 이름을 적었다. 파일은 Core `tests/IdpD
 - 기존 시험 갱신 확인: 단추 17→19, 그룹 `[2,7,4,2,2,2]`, 도움말 31→34행, ID 스냅샷은 추가만. 창 높이 800→820은 800에서 막대 707 > 작업 공간 700이라 필요한 변경이며 800 높이의 무스크롤을 요구하는 AC는 찾지 못했다(1024×680 스크롤 도달·알림 3줄 확인은 유지). 약화로 보지 않는다.
 - 공백: 배치 탭(423)은 화면에 배치 탭이 없어 시험 불가. 저장 시험은 가짜 파일 서비스 기준이고 실제 파일 왕복은 Dwg 층에서 따로 확인(화면→실파일 한 번에는 없음). 방식 패널 Tab 이동·낭독(405), 미리보기의 실제 그림(399·404·411·418은 ViewModel 값과 캡처만), 제목 `*` 표시(421은 `IsDirty`만), ZWCAD 열기(420), Windows 실행은 미검증. 커버리지는 측정하지 않았다.
 
+#### 1.15.5 그리기 도구 유지 (AC-427~AC-431, auto dev, 2026-12-25)
+파일: `tests/IdpDrawingTool.Desktop.Tests/StickyToolTests.cs`(Headless).
+
+| AC | 시험 |
+|---|---|
+| 427 | `S4_AC427_AfterObject_ToolStaysAtFirstPoint`(사각형·원 3방식·호 2방식), `S14_AC427_WorkWindow_ToolStays_AndSaveStaysAvailable` |
+| 428 | `S4_AC428_*`(선 Enter 두 번, 빈 입력 Enter, 폴리선 Enter·C·더블클릭·1점, 사각형 끌기 두 번, 상대좌표 기준) |
+| 429 | `S4_AC429_*`(단축키 전환, 같은 키·입력 상자 글자, 측정·손·구역 확대·이동·문자) |
+| 430 | `S4_AC430_UndoAtFirstPoint_RemovesLastObject_KeepsTool`(캔버스·입력 상자), `S4_AC430_UndoMidLine_…` |
+| 431 | `S4_AC431_EscSaveReplaceCloseReadOnly_TurnToolOff`, `S6_AC431_EnteringCompare_TurnsDrawToolOff` |
+
+- 기존 시험 갱신: "완료 뒤 명령 종료"를 확인하던 곳은 "같은 도구의 첫 점 단계·진행 중 점 없음"(`EditAsserts.Rearmed`)으로 바꿨다(AC-93·133·136·139·143·391~393·396·397·401·407·414·421·424·426). AC-175의 "명령 중 구역 확대 비활성"은 이동 명령으로 확인하고, 선 도구에서는 활성임을 더했다.
+- 사람 확인은 handoff 8.12의 121.
+
 ## 2. 실패 경로·경계값
 (입력 검증 규칙은 ui-guide 6절, 권한 차이는 ui-guide 7절에서 옮겼다)
 

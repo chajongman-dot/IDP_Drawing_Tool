@@ -403,9 +403,10 @@
   <x:String x:Key="prompt.basePoint">{command} · 기준점을 지정하세요 (변위는 @dx,dy로 입력)</x:String>
   <x:String x:Key="prompt.targetPoint">{command} · 목표점을 지정하세요 (기준점 {base})</x:String>
   <x:String x:Key="prompt.lineFirst">선 · 첫 점을 지정하세요</x:String>
-  <x:String x:Key="prompt.lineNext">선 · 다음 점을 지정하세요 (Enter 또는 Esc로 끝내기)</x:String>
+  <x:String x:Key="prompt.lineNext">선 · 다음 점을 지정하세요 (Enter 선 끝, Esc 도구 끝)</x:String>
   <x:String x:Key="prompt.selectLayerObjects">레이어를 바꿀 객체를 선택하세요</x:String>
   <x:String x:Key="prompt.hint.input">Enter 확인 · Esc 취소</x:String>
+  <x:String x:Key="prompt.hint.repeat">Enter·Esc 도구 끝내기</x:String>
   <x:String x:Key="prompt.warn.excludedKinds">선택한 객체 중 {command}할 수 없는 종류 {n}개({kinds})는 제외했습니다.</x:String>
   <x:String x:Key="prompt.error.noEditable">{command}할 수 있는 객체가 없습니다.</x:String>
   <x:String x:Key="prompt.error.zeroLine">길이가 0인 선은 만들 수 없습니다.</x:String>

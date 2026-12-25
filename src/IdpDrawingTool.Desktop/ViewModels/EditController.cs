@@ -340,7 +340,14 @@ public sealed partial class EditController : ViewModelBase
         }
     }
 
-    public string HintText => NeedsPoint ? Strings.Get("prompt.hint.input") : string.Empty;
+    public string HintText => IsAwaitingFirstPoint ? Strings.Get("prompt.hint.repeat") : NeedsPoint ? Strings.Get("prompt.hint.input") : string.Empty;
+
+    /// <summary>객체 하나를 완성해도 켜져 있는 그리기 도구인가(선·폴리선·사각형·원·호, AC-427).</summary>
+    public bool IsRepeatTool => Tool is EditTool.Line or EditTool.Polyline or EditTool.Rectangle or EditTool.Circle or EditTool.Arc;
+
+    /// <summary>그리기 도구가 켜져 있고 새 객체의 점을 하나도 찍지 않은 단계(Enter = 도구 끝내기, AC-428).</summary>
+    public bool IsAwaitingFirstPoint => IsRepeatTool && Stage is EditStage.FirstPoint or EditStage.PolylineFirst or EditStage.RectFirst
+        or EditStage.CircleCenter or EditStage.CircleP1 or EditStage.ArcStart or EditStage.ArcCenter;
 
     private string CommandName => Strings.Get(Tool switch
     {
@@ -610,7 +617,45 @@ public sealed partial class EditController : ViewModelBase
         return true;
     }
 
-    /// <summary>Enter: 객체 선택 끝내기, 선 그리기 끝내기.</summary>
+    /// <summary>
+    /// 같은 도구·방식의 첫 점 단계로 돌아간다(AC-427). 진행 중 점·입력·오류는 버리고, 직전 입력 점(상대좌표 기준)은 그대로 둔다.
+    /// </summary>
+    public void Rearm()
+    {
+        if (!IsRepeatTool)
+        {
+            return;
+        }
+
+        var tool = Tool;
+        Reset();
+        Tool = tool;
+        switch (tool)
+        {
+            case EditTool.Line:
+                Stage = EditStage.FirstPoint;
+                break;
+            case EditTool.Polyline:
+                StartPolyline();
+                break;
+            case EditTool.Rectangle:
+                Stage = EditStage.RectFirst;
+                WarnIfCurrentLayerHidden();
+                break;
+            case EditTool.Circle:
+                Stage = FirstCircleStage();
+                WarnIfCurrentLayerHidden();
+                break;
+            default:
+                Stage = FirstArcStage();
+                WarnIfCurrentLayerHidden();
+                break;
+        }
+
+        NotifyChanged();
+    }
+
+    /// <summary>Enter: 객체 선택 끝내기, 선 잇기 끝내기, 점이 없는 그리기 도구 끝내기.</summary>
     public void Enter()
     {
         switch (Stage)
@@ -628,11 +673,18 @@ public sealed partial class EditController : ViewModelBase
 
                 break;
             case EditStage.NextPoint:
-                Cancel();
+                Rearm();
                 break;
             case EditStage.PolylineFirst:
             case EditStage.PolylineNext:
                 _ = FinishPolyline();
+                break;
+            default:
+                if (IsAwaitingFirstPoint)
+                {
+                    Cancel();
+                }
+
                 break;
         }
     }
@@ -642,6 +694,15 @@ public sealed partial class EditController : ViewModelBase
     {
         Reset();
         NotifyChanged();
+    }
+
+    /// <summary>다른 도구(측정·구역 확대·문자 수정·비교 화면)로 넘어갈 때 그리기 도구를 끈다(AC-429·431). 다른 명령은 건드리지 않는다.</summary>
+    public void EndRepeatTool()
+    {
+        if (IsRepeatTool)
+        {
+            Cancel();
+        }
     }
 
     /// <summary>클릭·스냅으로 정한 점을 받는다.</summary>
@@ -757,6 +818,14 @@ public sealed partial class EditController : ViewModelBase
         if (Tool == EditTool.Polyline && SubmitPolylineWord(text) is { } handled)
         {
             return handled;
+        }
+
+        // 그리기 도구의 빈 입력 Enter = 캔버스 Enter(점이 없으면 도구 끝내기, 선 잇기 중이면 잇기 끝내기).
+        if ((IsAwaitingFirstPoint || Stage == EditStage.NextPoint) && string.IsNullOrWhiteSpace(text))
+        {
+            InputText = string.Empty;
+            Enter();
+            return true;
         }
 
         if (Stage is EditStage.RotateAngle or EditStage.RotateEnd)
@@ -1079,8 +1148,7 @@ public sealed partial class EditController : ViewModelBase
         }
 
         var hidden = IsCurrentLayerHidden();
-        Reset();
-        NotifyChanged();
+        Rearm();
         _d.RequestStatus(hidden
             ? LocalizedText.Of("status.drawnHidden", ("kind", LocalizedText.Of("tool.circle")))
             : LocalizedText.Of("status.circleDrawn", ("r", _d.FormatNumber(radius))));
@@ -1099,8 +1167,7 @@ public sealed partial class EditController : ViewModelBase
 
         var radius = ArcGeometry.FromThreePoints(start, mid, end, 0.001, AddCircleCommand.MaxRadius)?.Radius ?? 0;
         var hidden = IsCurrentLayerHidden();
-        Reset();
-        NotifyChanged();
+        Rearm();
         _d.RequestStatus(hidden
             ? LocalizedText.Of("status.drawnHidden", ("kind", LocalizedText.Of("tool.arc")))
             : LocalizedText.Of("status.arcDrawn", ("r", _d.FormatNumber(radius))));

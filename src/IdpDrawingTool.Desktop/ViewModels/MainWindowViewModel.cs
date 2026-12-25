@@ -505,6 +505,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         if (Drawing is { } d && Enum.TryParse<MeasureMode>(mode, out var m))
         {
             d.EndHand();
+            d.Edit.EndRepeatTool();
             d.Measure.Start(m);
         }
     }

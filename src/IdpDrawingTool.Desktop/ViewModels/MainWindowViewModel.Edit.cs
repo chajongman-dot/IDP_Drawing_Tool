@@ -127,6 +127,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
+        d.Edit.EndRepeatTool();
         if (d.RequestTextEdit())
         {
             d.EndHand(); // 문자 수정 창을 여는 시작 동작: 손 도구를 끈다(AC-263 (d)).

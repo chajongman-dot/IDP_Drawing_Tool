@@ -389,6 +389,17 @@ internal sealed class FakeBudget : IMemoryBudget
 }
 
 /// <summary>주 창과 가짜 서비스를 묶은 시험 도구. 설정·로그는 임시 폴더에 둔다.</summary>
+internal static class EditAsserts
+{
+    /// <summary>객체를 완성한 뒤 같은 그리기 도구가 첫 점 단계로 켜져 있다(AC-427).</summary>
+    public static void Rearmed(IdpDrawingTool.Desktop.ViewModels.EditController edit, IdpDrawingTool.Desktop.ViewModels.EditTool tool)
+    {
+        Xunit.Assert.Equal(tool, edit.Tool);
+        Xunit.Assert.True(edit.IsAwaitingFirstPoint, edit.Stage.ToString());
+        Xunit.Assert.Null(edit.PendingPath);
+    }
+}
+
 internal sealed class Harness : IDisposable
 {
     private Harness(string root)

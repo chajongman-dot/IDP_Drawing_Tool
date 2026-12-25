@@ -402,9 +402,10 @@
   <x:String x:Key="prompt.basePoint">{command} · Specify base point or @dx,dy</x:String>
   <x:String x:Key="prompt.targetPoint">{command} · Target point (from {base})</x:String>
   <x:String x:Key="prompt.lineFirst">Line · Specify the first point</x:String>
-  <x:String x:Key="prompt.lineNext">Line · Next point (Enter or Esc to end)</x:String>
+  <x:String x:Key="prompt.lineNext">Line · Next point (Enter end, Esc exit)</x:String>
   <x:String x:Key="prompt.selectLayerObjects">Select objects to change layer</x:String>
   <x:String x:Key="prompt.hint.input">Enter to confirm · Esc to cancel</x:String>
+  <x:String x:Key="prompt.hint.repeat">Enter or Esc: exit tool</x:String>
   <x:String x:Key="prompt.warn.excludedKinds">Excluded object types that cannot be used with {command} ({n}): {kinds}</x:String>
   <x:String x:Key="prompt.error.noEditable">{command}: no editable objects.</x:String>
   <x:String x:Key="prompt.error.zeroLine">Cannot create a line with zero length.</x:String>
