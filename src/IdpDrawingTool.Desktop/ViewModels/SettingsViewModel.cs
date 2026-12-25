@@ -46,6 +46,12 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _snapEnabled = settings.Snap.Enabled;
         _snapEndpoint = settings.Snap.Endpoint;
         _snapMidpoint = settings.Snap.Midpoint;
+        _snapCenter = settings.Snap.Center;
+        _snapIntersection = settings.Snap.Intersection;
+        _snapQuadrant = settings.Snap.Quadrant;
+        _snapPerpendicular = settings.Snap.Perpendicular;
+        _snapTangent = settings.Snap.Tangent;
+        _ortho = settings.Ortho;
         _defaultFont = AppSettings.IsBundledFont(settings.DefaultFont) ? AppSettings.DefaultFontName : settings.DefaultFont;
         FontChoices = [new FontChoice(AppSettings.DefaultFontName, LocalizedText.Of("font.bundled")), .. installedFonts.Select(f => new FontChoice(f, LocalizedText.Literal(f)))];
         foreach (var m in settings.FontMappings)
@@ -123,6 +129,24 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty]
     private bool _snapMidpoint;
+
+    [ObservableProperty]
+    private bool _snapCenter;
+
+    [ObservableProperty]
+    private bool _snapIntersection;
+
+    [ObservableProperty]
+    private bool _snapQuadrant;
+
+    [ObservableProperty]
+    private bool _snapPerpendicular;
+
+    [ObservableProperty]
+    private bool _snapTangent;
+
+    [ObservableProperty]
+    private bool _ortho;
 
     public bool IsBlack
     {
@@ -222,7 +246,18 @@ public sealed partial class SettingsViewModel : ViewModelBase
             DefaultFont = DefaultFont,
             Background = Background,
             Compare = new CompareDefaults { Tolerance = tol, GeometryOnly = GeometryOnly },
-            Snap = new SnapDefaults { Enabled = SnapEnabled, Endpoint = SnapEndpoint, Midpoint = SnapMidpoint },
+            Ortho = Ortho,
+            Snap = new SnapDefaults
+            {
+                Enabled = SnapEnabled,
+                Endpoint = SnapEndpoint,
+                Midpoint = SnapMidpoint,
+                Center = SnapCenter,
+                Intersection = SnapIntersection,
+                Quadrant = SnapQuadrant,
+                Perpendicular = SnapPerpendicular,
+                Tangent = SnapTangent,
+            },
         };
     }
 

@@ -77,9 +77,17 @@
       <!-- 편집 -->
       <StackPanel Name="PanelEdit" IsVisible="False" Spacing="{DynamicResource Space2}">
         <TextBlock Text="{DynamicResource s8.snapStart}" FontWeight="SemiBold" />
+        <CheckBox Content="{DynamicResource s8.ortho}" IsChecked="{Binding Ortho, Mode=TwoWay}" AutomationProperties.AutomationId="S8.Ortho" />
         <CheckBox Content="{DynamicResource s8.snapEnabled}" IsChecked="{Binding SnapEnabled, Mode=TwoWay}" AutomationProperties.AutomationId="S8.Snap.Enabled" />
-        <CheckBox Content="{DynamicResource s8.snapEndpoint}" IsChecked="{Binding SnapEndpoint, Mode=TwoWay}" AutomationProperties.AutomationId="S8.Snap.Endpoint" />
-        <CheckBox Content="{DynamicResource s8.snapMidpoint}" IsChecked="{Binding SnapMidpoint, Mode=TwoWay}" AutomationProperties.AutomationId="S8.Snap.Midpoint" />
+        <WrapPanel MaxWidth="360" HorizontalAlignment="Left">
+          <CheckBox MinWidth="170" Content="{DynamicResource status.snapKind.Endpoint}" IsChecked="{Binding SnapEndpoint, Mode=TwoWay}" AutomationProperties.AutomationId="S8.Snap.Endpoint" />
+          <CheckBox MinWidth="170" Content="{DynamicResource status.snapKind.Midpoint}" IsChecked="{Binding SnapMidpoint, Mode=TwoWay}" AutomationProperties.AutomationId="S8.Snap.Midpoint" />
+          <CheckBox MinWidth="170" Content="{DynamicResource status.snapKind.Center}" IsChecked="{Binding SnapCenter, Mode=TwoWay}" AutomationProperties.AutomationId="S8.Snap.Center" />
+          <CheckBox MinWidth="170" Content="{DynamicResource status.snapKind.Intersection}" IsChecked="{Binding SnapIntersection, Mode=TwoWay}" AutomationProperties.AutomationId="S8.Snap.Intersection" />
+          <CheckBox MinWidth="170" Content="{DynamicResource status.snapKind.Quadrant}" IsChecked="{Binding SnapQuadrant, Mode=TwoWay}" AutomationProperties.AutomationId="S8.Snap.Quadrant" />
+          <CheckBox MinWidth="170" Content="{DynamicResource status.snapKind.Perpendicular}" IsChecked="{Binding SnapPerpendicular, Mode=TwoWay}" AutomationProperties.AutomationId="S8.Snap.Perpendicular" />
+          <CheckBox MinWidth="170" Content="{DynamicResource status.snapKind.Tangent}" IsChecked="{Binding SnapTangent, Mode=TwoWay}" AutomationProperties.AutomationId="S8.Snap.Tangent" />
+        </WrapPanel>
       </StackPanel>
       <!-- 최근 파일 -->
       <StackPanel Name="PanelRecent" IsVisible="False" Spacing="{DynamicResource Space2}">

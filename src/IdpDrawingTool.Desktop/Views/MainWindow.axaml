@@ -40,6 +40,22 @@
     <KeyBinding Gesture="Ctrl+Shift+C" Command="{Binding StartCompareCommand}" />
   </Window.KeyBindings>
   <Window.Styles>
+    <!-- 상태 표시줄의 직교·스냅 글자 단추: 켜짐 = 옅은 primary 바탕 + 굵게, 꺼짐 = 투명 + 흐린 글자 -->
+    <Style Selector="Button.statustoggle">
+      <Setter Property="Padding" Value="4,0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="FontSize" Value="{DynamicResource FontXs}" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource BrushTextMuted}" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.statustoggle.on">
+      <Setter Property="Background" Value="{DynamicResource BrushPrimarySoft}" />
+      <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
     <!-- 화면 언어 컨트롤의 두 칸(4.0.2): 선택 칸은 primary 12% 바탕 + 굵게 + 앞에 ● -->
     <Style Selector="RadioButton.langseg">
       <Setter Property="Padding" Value="0" />
@@ -154,7 +170,17 @@
         <MenuItem Header="{DynamicResource menu.view.fontReport}" Command="{Binding ShowFontReportCommand}" IsEnabled="{Binding HasDrawing}" AutomationProperties.AutomationId="S4.Menu.View.FontReport" />
       </MenuItem>
       <MenuItem Header="{DynamicResource menu.tools}" AutomationProperties.AutomationId="S4.Menu.Tools">
-        <MenuItem Header="{DynamicResource menu.tools.snap}" InputGesture="F3" Command="{Binding ToggleSnapCommand}" IsEnabled="{Binding HasDrawing}" />
+        <MenuItem Header="{DynamicResource menu.tools.ortho}" InputGesture="F8" ToggleType="CheckBox" IsChecked="{Binding Drafting.Ortho, Mode=OneWay}" Command="{Binding ToggleOrthoCommand}" IsEnabled="{Binding HasDrawing}" AutomationProperties.AutomationId="S4.Menu.Tools.Ortho" />
+        <MenuItem Header="{DynamicResource menu.tools.snap}" InputGesture="F3" Command="{Binding ToggleSnapCommand}" IsEnabled="{Binding HasDrawing}" AutomationProperties.AutomationId="S4.Menu.Tools.Snap" />
+        <MenuItem Header="{DynamicResource menu.tools.snapKinds}" IsEnabled="{Binding HasDrawing}" AutomationProperties.AutomationId="S4.Menu.Tools.SnapKinds">
+          <MenuItem Header="{DynamicResource status.snapKind.Endpoint}" ToggleType="CheckBox" IsChecked="{Binding Drafting.Endpoint, Mode=TwoWay}" AutomationProperties.AutomationId="S4.Menu.Tools.SnapKinds.Endpoint" />
+          <MenuItem Header="{DynamicResource status.snapKind.Midpoint}" ToggleType="CheckBox" IsChecked="{Binding Drafting.Midpoint, Mode=TwoWay}" AutomationProperties.AutomationId="S4.Menu.Tools.SnapKinds.Midpoint" />
+          <MenuItem Header="{DynamicResource status.snapKind.Center}" ToggleType="CheckBox" IsChecked="{Binding Drafting.Center, Mode=TwoWay}" AutomationProperties.AutomationId="S4.Menu.Tools.SnapKinds.Center" />
+          <MenuItem Header="{DynamicResource status.snapKind.Intersection}" ToggleType="CheckBox" IsChecked="{Binding Drafting.Intersection, Mode=TwoWay}" AutomationProperties.AutomationId="S4.Menu.Tools.SnapKinds.Intersection" />
+          <MenuItem Header="{DynamicResource status.snapKind.Quadrant}" ToggleType="CheckBox" IsChecked="{Binding Drafting.Quadrant, Mode=TwoWay}" AutomationProperties.AutomationId="S4.Menu.Tools.SnapKinds.Quadrant" />
+          <MenuItem Header="{DynamicResource status.snapKind.Perpendicular}" ToggleType="CheckBox" IsChecked="{Binding Drafting.Perpendicular, Mode=TwoWay}" AutomationProperties.AutomationId="S4.Menu.Tools.SnapKinds.Perpendicular" />
+          <MenuItem Header="{DynamicResource status.snapKind.Tangent}" ToggleType="CheckBox" IsChecked="{Binding Drafting.Tangent, Mode=TwoWay}" AutomationProperties.AutomationId="S4.Menu.Tools.SnapKinds.Tangent" />
+        </MenuItem>
         <MenuItem Header="{DynamicResource menu.tools.measure}" IsEnabled="{Binding HasDrawing}">
           <MenuItem Header="{DynamicResource tool.measure.distance}" Command="{Binding StartMeasureCommand}" CommandParameter="Distance" AutomationProperties.AutomationId="S4.Menu.Tools.Distance" />
           <MenuItem Header="{DynamicResource tool.measure.angle}" Command="{Binding StartMeasureCommand}" CommandParameter="Angle" AutomationProperties.AutomationId="S4.Menu.Tools.Angle" />
@@ -252,7 +278,65 @@
         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="{DynamicResource Space3}" IsVisible="{Binding IsViewVisible}">
           <TextBlock Classes="mono" Text="{Binding Drawing.CursorText}" VerticalAlignment="Center" AutomationProperties.AutomationId="S4.Status.Cursor" />
           <TextBlock Classes="mono" Text="{Binding Drawing.ScaleText}" VerticalAlignment="Center" AutomationProperties.AutomationId="S4.Status.Scale" />
-          <TextBlock Text="{Binding Drawing.SnapText}" VerticalAlignment="Center" AutomationProperties.AutomationId="S4.Status.Snap" />
+          <StackPanel Name="DraftingStatus" Orientation="Horizontal" Spacing="{DynamicResource Space2}" VerticalAlignment="Center">
+            <Button Classes="statustoggle" Classes.on="{Binding Drafting.Ortho}" Content="{Binding Drafting.OrthoText}" Command="{Binding ToggleOrthoCommand}" ToolTip.Tip="{DynamicResource status.orthoTip}" AutomationProperties.AutomationId="S4.Status.Ortho" AutomationProperties.Name="{Binding Drafting.OrthoText}" />
+            <StackPanel Orientation="Horizontal">
+              <Button Classes="statustoggle" Classes.on="{Binding Drafting.SnapEnabled}" Content="{Binding Drafting.SnapText}" Command="{Binding ToggleSnapCommand}" ToolTip.Tip="{Binding Drafting.SnapTip}" AutomationProperties.AutomationId="S4.Status.Snap" AutomationProperties.Name="{Binding Drafting.SnapText}" />
+              <Button Name="SnapKindsButton" Classes="statustoggle" Width="20" Content="▾" ToolTip.Tip="{DynamicResource status.snapKinds}" AutomationProperties.AutomationId="S4.Status.SnapKinds" AutomationProperties.Name="{DynamicResource status.snapKinds}">
+                <Button.Flyout>
+                  <Flyout Placement="Top">
+                    <StackPanel Name="SnapKindsPanel" Spacing="{DynamicResource Space1}" AutomationProperties.AutomationId="S4.SnapKinds">
+                      <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12">
+                        <CheckBox Grid.Row="0" Grid.Column="0" IsChecked="{Binding Drafting.Endpoint, Mode=TwoWay}" AutomationProperties.AutomationId="S4.SnapKinds.Endpoint" AutomationProperties.Name="{DynamicResource status.snapKind.Endpoint}">
+                          <StackPanel Orientation="Horizontal" Spacing="4">
+                            <Path Width="12" Height="12" Stroke="{DynamicResource BrushText}" StrokeThickness="1.5" Data="M1,1 H11 V11 H1 Z" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource status.snapKind.Endpoint}" />
+                          </StackPanel>
+                        </CheckBox>
+                        <CheckBox Grid.Row="1" Grid.Column="0" IsChecked="{Binding Drafting.Midpoint, Mode=TwoWay}" AutomationProperties.AutomationId="S4.SnapKinds.Midpoint" AutomationProperties.Name="{DynamicResource status.snapKind.Midpoint}">
+                          <StackPanel Orientation="Horizontal" Spacing="4">
+                            <Path Width="12" Height="12" Stroke="{DynamicResource BrushText}" StrokeThickness="1.5" Data="M6,1 L11,11 L1,11 Z" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource status.snapKind.Midpoint}" />
+                          </StackPanel>
+                        </CheckBox>
+                        <CheckBox Grid.Row="2" Grid.Column="0" IsChecked="{Binding Drafting.Center, Mode=TwoWay}" AutomationProperties.AutomationId="S4.SnapKinds.Center" AutomationProperties.Name="{DynamicResource status.snapKind.Center}">
+                          <StackPanel Orientation="Horizontal" Spacing="4">
+                            <Path Width="12" Height="12" Stroke="{DynamicResource BrushText}" StrokeThickness="1.5" Data="M1,6 A5,5 0 1 1 11,6 A5,5 0 1 1 1,6 Z" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource status.snapKind.Center}" />
+                          </StackPanel>
+                        </CheckBox>
+                        <CheckBox Grid.Row="3" Grid.Column="0" IsChecked="{Binding Drafting.Intersection, Mode=TwoWay}" AutomationProperties.AutomationId="S4.SnapKinds.Intersection" AutomationProperties.Name="{DynamicResource status.snapKind.Intersection}">
+                          <StackPanel Orientation="Horizontal" Spacing="4">
+                            <Path Width="12" Height="12" Stroke="{DynamicResource BrushText}" StrokeThickness="1.5" Data="M1,1 L11,11 M11,1 L1,11" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource status.snapKind.Intersection}" />
+                          </StackPanel>
+                        </CheckBox>
+                        <CheckBox Grid.Row="0" Grid.Column="1" IsChecked="{Binding Drafting.Quadrant, Mode=TwoWay}" AutomationProperties.AutomationId="S4.SnapKinds.Quadrant" AutomationProperties.Name="{DynamicResource status.snapKind.Quadrant}">
+                          <StackPanel Orientation="Horizontal" Spacing="4">
+                            <Path Width="12" Height="12" Stroke="{DynamicResource BrushText}" StrokeThickness="1.5" Data="M6,0 L12,6 L6,12 L0,6 Z" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource status.snapKind.Quadrant}" />
+                          </StackPanel>
+                        </CheckBox>
+                        <CheckBox Grid.Row="1" Grid.Column="1" IsChecked="{Binding Drafting.Perpendicular, Mode=TwoWay}" AutomationProperties.AutomationId="S4.SnapKinds.Perpendicular" AutomationProperties.Name="{DynamicResource status.snapKind.Perpendicular}">
+                          <StackPanel Orientation="Horizontal" Spacing="4">
+                            <Path Width="12" Height="12" Stroke="{DynamicResource BrushText}" StrokeThickness="1.5" Data="M1,0 V11 H12 M1,5 H7 V11" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource status.snapKind.Perpendicular}" />
+                          </StackPanel>
+                        </CheckBox>
+                        <CheckBox Grid.Row="2" Grid.Column="1" IsChecked="{Binding Drafting.Tangent, Mode=TwoWay}" AutomationProperties.AutomationId="S4.SnapKinds.Tangent" AutomationProperties.Name="{DynamicResource status.snapKind.Tangent}">
+                          <StackPanel Orientation="Horizontal" Spacing="4">
+                            <Path Width="12" Height="12" Stroke="{DynamicResource BrushText}" StrokeThickness="1.5" Data="M1.5,7 A4.5,4.5 0 1 1 10.5,7 A4.5,4.5 0 1 1 1.5,7 Z M0,2.5 H12" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource status.snapKind.Tangent}" />
+                          </StackPanel>
+                        </CheckBox>
+                      </Grid>
+                      <TextBlock Classes="muted" Text="{DynamicResource snap.allHint}" />
+                    </StackPanel>
+                  </Flyout>
+                </Button.Flyout>
+              </Button>
+            </StackPanel>
+          </StackPanel>
           <TextBlock Text="{Binding Drawing.SelectionText}" VerticalAlignment="Center" AutomationProperties.AutomationId="S4.Status.Selection" />
           <TextBlock Text="{Binding Drawing.DecimalsText}" VerticalAlignment="Center" AutomationProperties.AutomationId="S4.Status.Decimals" />
           <TextBlock Text="{Binding Drawing.VersionText}" VerticalAlignment="Center" AutomationProperties.AutomationId="S4.Status.Version" />
@@ -378,7 +462,7 @@
           <Border Grid.Row="1" MinHeight="32" Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="0,1,0,0">
             <DockPanel Margin="8,0">
               <TextBox Name="PointInput" DockPanel.Dock="Right" Width="200" MinHeight="24" Margin="8,2,0,2" VerticalAlignment="Center"
-                       IsVisible="{Binding Drawing.Edit.NeedsPoint}" Text="{Binding Drawing.Edit.InputText, Mode=TwoWay}" Watermark="{Binding Drawing.Edit.InputPlaceholder}"
+                       IsVisible="{Binding Drawing.Edit.NeedsPoint}" Text="{Binding Drawing.Edit.InputText, Mode=TwoWay}" Watermark="{Binding Drawing.Edit.InputPlaceholder}" ToolTip.Tip="{DynamicResource prompt.tip.pointInput}"
                        KeyDown="OnPointInputKeyDown" AutomationProperties.AutomationId="S4.Prompt.Input" />
               <TextBlock DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource BrushDanger}"
                          Text="{Binding Drawing.Edit.ErrorText}" IsVisible="{Binding Drawing.Edit.ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"

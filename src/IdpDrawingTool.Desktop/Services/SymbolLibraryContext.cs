@@ -18,6 +18,11 @@ public sealed class SymbolLibraryContext(ISymbolLibraryStore store, IDialogServi
     /// <summary>작업 도면이 주 창과 같이 쓰는 그리기 방식 기억.</summary>
     public ViewModels.DrawModeMemory DrawModes { get; init; } = ViewModels.DrawModeMemory.Shared;
 
+    /// <summary>작업 도면이 주 창과 같이 쓰는 직교·스냅 설정. 주 창 밖에서 만들면 설정값으로 새로 만든다.</summary>
+    public ViewModels.DraftingSettings Drafting { get => _drafting ??= new ViewModels.DraftingSettings(Settings); init => _drafting = value; }
+
+    private ViewModels.DraftingSettings? _drafting;
+
     /// <summary>내장 심볼 표시 이름(한국어·영어 둘 다). 내 심볼 이름이 이와 같으면 거부한다(AC-313).</summary>
     public static IReadOnlyList<string> BuiltinNames()
     {

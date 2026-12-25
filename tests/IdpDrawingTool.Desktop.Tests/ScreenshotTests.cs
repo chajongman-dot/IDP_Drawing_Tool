@@ -103,10 +103,32 @@ public class ScreenshotTests
         d.Session.Selection.Set([Sample.H(2), Sample.H(3)]);
         h.Vm.StartEditCommand.Execute("Move");
         d.Edit.SubmitPoint(new Point2(40, 10));
-        d.SetSnapEnabled(true, h.Vm.Settings);
+        d.SetSnapEnabled(true);
         d.UpdateCursor(new Point2(60.2, 12));
         await SaveAsync(h, "S-4-editing.png");
         Assert.True(d.Edit.IsActive);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-451")]
+    [Trait("AC", "AC-458")]
+    public async Task S4_Capture_OrthoAndPerpendicularSnap()
+    {
+        var h = Harness.Create();
+        using var host = h;
+        await h.Vm.OpenPathAsync(h.OpenFake("샘플-도면.dwg", Sample.Doc(Sample.Model([Sample.Line(1, 0, 0, 100, 0), Sample.Line(2, 0, 0, 0, 60)]))));
+        h.Window.Width = 1024;
+        h.Window.Height = 680;
+        h.Vm.Drafting.Ortho = true;
+        h.Vm.Drafting.Perpendicular = true;
+        var d = h.Vm.Drawing!;
+        Harness.Pump(6);
+        d.ZoomExtents();
+        h.Vm.StartEditCommand.Execute("Line");
+        d.Edit.SubmitPoint(new Point2(40, 40));
+        d.UpdateCursor(new Point2(70, 0.3));
+        await SaveAsync(h, "S-4-precision-snap.png");
+        Assert.NotNull(d.HoverSnap);
     }
 
     private static DrawingModel TextCaptureModel()

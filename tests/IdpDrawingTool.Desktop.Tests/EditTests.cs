@@ -270,15 +270,16 @@ public class EditTests
     [AvaloniaFact]
     [Trait("AC", "AC-87")]
     [Trait("AC", "AC-88")]
-    public async Task S4_AC87_Snap_F3SessionOnly_EndpointSquareMidpointTriangle()
+    public async Task S4_AC87_Snap_F3SavedToSettings_EndpointSquareMidpointTriangle()
     {
         using var h = await OpenedAsync(model: Sample.Model([Sample.Line(1, 0, 0, 100, 0)]));
         var d = h.Vm.Drawing!;
         d.Viewport.SetSize(800, 600);
         d.ZoomExtents();
         h.Vm.ToggleSnapCommand.Execute(null);
-        Assert.Equal(d.IsSnapOn, !h.Vm.Settings.Snap.Enabled || d.IsSnapOn);
-        d.SetSnapEnabled(true, h.Vm.Settings);
+        Assert.False(d.IsSnapOn);
+        Assert.False(h.Vm.Settings.Snap.Enabled);
+        d.SetSnapEnabled(true);
         h.Vm.StartEditCommand.Execute("Line");
         d.UpdateCursor(new Point2(0.2, 0.1));
         Assert.Equal(Core.Snapping.SnapKind.Endpoint, d.HoverSnap!.Kind);
@@ -290,10 +291,12 @@ public class EditTests
         var drawn = d.Model.ModelSpace.OfType<LineEntity>().Single(l => l.Handle.IsTemporary);
         Assert.Equal(new Point2(50, 0), drawn.Start); // 스냅한 점에 정확히 붙는다.
 
-        d.SetSnapEnabled(false, h.Vm.Settings);
+        d.SetSnapEnabled(false);
         d.UpdateCursor(new Point2(0.2, 0.1));
         Assert.Null(d.HoverSnap);
-        Assert.Equal(h.Vm.Settings.Snap.Enabled, h.Vm.Settings.Snap.Enabled); // 설정 파일은 바뀌지 않는다.
+        Harness.Pump();
+        Assert.False(h.Vm.Settings.Snap.Enabled); // 바꾸면 즉시 저장한다(AC-459가 세션 한정 규칙을 대체).
+        Assert.False(new JsonSettingsStore(h.Paths.SettingsFile, Serilog.Core.Logger.None).Load().Snap.Enabled);
     }
 
     [AvaloniaFact]

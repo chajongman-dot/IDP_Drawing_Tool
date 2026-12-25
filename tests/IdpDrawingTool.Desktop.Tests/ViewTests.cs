@@ -129,7 +129,7 @@ public class ViewTests
         var square = new PolylineEntity(Sample.H(5), Sample.Outline, CadColor.ByLayer, "ByLayer", [new PolylineVertex(new Point2(0, 0), 0), new PolylineVertex(new Point2(10, 0), 0), new PolylineVertex(new Point2(10, 10), 0), new PolylineVertex(new Point2(0, 10), 0)], true, PolylineSource.LightWeight, 0);
         using var h = await OpenedAsync(model: Sample.Model([square, Sample.Line(6, 0, 20, 10, 20)]));
         var d = h.Vm.Drawing!;
-        d.SetSnapEnabled(false, new AppSettings());
+        d.SetSnapEnabled(false);
         h.Vm.StartMeasureCommand.Execute("Distance");
         d.Click(new Point2(0, 0), false);
         d.Click(new Point2(3, 4), false);
@@ -154,7 +154,7 @@ public class ViewTests
     {
         using var h = await OpenedAsync(model: Sample.Model([Sample.Line(1, 0, 0, 10, 0)]));
         var d = h.Vm.Drawing!;
-        d.SetSnapEnabled(false, new AppSettings());
+        d.SetSnapEnabled(false);
         h.Vm.StartMeasureCommand.Execute("Angle");
         d.Click(new Point2(0, 0), false); // 꼭짓점
         d.Click(new Point2(10, 0), false);

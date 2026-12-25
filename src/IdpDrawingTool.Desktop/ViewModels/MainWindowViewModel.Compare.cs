@@ -38,7 +38,18 @@ public sealed partial class MainWindowViewModel
     private Task StartCompareAsync() => RunCompareAsync(reuse: false);
 
     [RelayCommand]
-    private void NextDiff() => Compare?.NextDiffCommand.Execute(null);
+    private void NextDiff()
+    {
+        // F8은 비교 화면에서는 '다음 차이', 그 밖에서는 직교 전환이다(F-52). 메뉴·도구 모음의 '다음 차이'는 비교 화면에서만 켜진다.
+        if (Compare is { } compare)
+        {
+            compare.NextDiffCommand.Execute(null);
+        }
+        else
+        {
+            ToggleOrtho();
+        }
+    }
 
     [RelayCommand]
     private void PrevDiff() => Compare?.PrevDiffCommand.Execute(null);

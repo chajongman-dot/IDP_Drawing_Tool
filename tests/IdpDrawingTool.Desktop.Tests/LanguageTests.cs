@@ -310,13 +310,13 @@ public class LanguageTests
         var koStatus = h.Vm.StatusMessage;
 
         h.Localization.Set(AppLanguage.En);
-        Assert.Equal("Snap on (endpoint, midpoint)", text.ToString()); // 같은 객체가 새 언어를 돌려준다
+        Assert.Equal("Snap on", text.ToString()); // 같은 객체가 새 언어를 돌려준다
         Assert.Equal("레이어 10", literal.ToString());
         Assert.Contains("레이어 10", withArg.ToString(), StringComparison.Ordinal); // 도면 값은 번역하지 않는다
         Assert.NotEqual(koNotice, notice.Text);
         Assert.Equal("Only DWG files can be opened.", notice.Text);
         Assert.NotEqual(koStatus, h.Vm.StatusMessage);
-        Assert.Equal("Snap on (endpoint, midpoint)", h.Vm.StatusMessage);
+        Assert.Equal("Snap on", h.Vm.StatusMessage);
 
         h.Localization.Set(AppLanguage.Ko);
         Assert.Equal(koNotice, notice.Text);
@@ -583,7 +583,7 @@ public class LanguageTests
 
         h.Localization.Set(AppLanguage.En);
         Harness.Pump();
-        Assert.Equal("Snap on (endpoint, midpoint)", shown.Text);
+        Assert.Equal("Snap on", shown.Text);
         Assert.Equal("Only DWG files can be opened.", noticeBlock.Text);
 
         // 일시 안내가 끝나면 새 언어의 기본 상태.

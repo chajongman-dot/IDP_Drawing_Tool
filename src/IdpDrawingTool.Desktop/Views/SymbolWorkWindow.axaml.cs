@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using CommunityToolkit.Mvvm.Input;
 using IdpDrawingTool.Desktop.ViewModels;
 
 namespace IdpDrawingTool.Desktop.Views;
@@ -30,6 +31,10 @@ public partial class SymbolWorkWindow : Window
             Close();
         };
         Opened += (_, _) => WorkCanvas.Focus();
+        Closed += (_, _) => _model.Detach();
+        ShiftKeys.Attach(this, () => _model.Drawing);
+        KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.F8), Command = new RelayCommand(() => _model.Drawing.Drafting.Ortho = !_model.Drawing.Drafting.Ortho) });
+        KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.F3), Command = new RelayCommand(() => _model.Drawing.Drafting.SnapEnabled = !_model.Drawing.Drafting.SnapEnabled) });
     }
 
     protected override async void OnClosing(WindowClosingEventArgs e)

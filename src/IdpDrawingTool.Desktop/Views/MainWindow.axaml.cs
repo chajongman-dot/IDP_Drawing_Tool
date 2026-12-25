@@ -60,6 +60,8 @@ public partial class MainWindow : Window
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
+        ConfigureDraftingStatus();
+        ShiftKeys.Attach(this, () => vm.Drawing);
         SizeChanged += (_, e) =>
         {
             vm.SetWindowWidth(e.NewSize.Width);
@@ -147,6 +149,54 @@ public partial class MainWindow : Window
             _ => others.Where(o => o.Dy > 1).OrderBy(o => o.Dy).ThenBy(o => Math.Abs(o.Dx)),
         };
         next.Select(o => o.Button).FirstOrDefault()?.Focus(NavigationMethod.Directional);
+    }
+
+    private Control? _focusBeforeStatusPress;
+    private bool _statusPointerDown;
+
+    /// <summary>
+    /// 상태 표시줄의 직교·스냅 조작 뒤에도 명령·입력 글자를 이어 쓰게, 마우스로 누른 경우에만 포커스를 돌려놓는다.
+    /// 스냅 종류 목록의 Esc는 목록만 닫고 진행 중 명령은 둔다.
+    /// </summary>
+    private void ConfigureDraftingStatus()
+    {
+        DraftingStatus.AddHandler(PointerPressedEvent, (_, _) =>
+        {
+            _statusPointerDown = true;
+            _focusBeforeStatusPress = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control;
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        DraftingStatus.AddHandler(Button.ClickEvent, (_, e) =>
+        {
+            if (_statusPointerDown && e.Source is Button b && b != SnapKindsButton)
+            {
+                RestoreStatusFocus();
+            }
+        });
+        var flyout = (Flyout)SnapKindsButton.Flyout!;
+        flyout.Closed += (_, _) =>
+        {
+            if (_statusPointerDown)
+            {
+                RestoreStatusFocus();
+            }
+        };
+        ((Control)flyout.Content!).KeyBindings.Add(new KeyBinding
+        {
+            Gesture = new KeyGesture(Key.Escape),
+            Command = new CommunityToolkit.Mvvm.Input.RelayCommand(flyout.Hide),
+        });
+    }
+
+    private void RestoreStatusFocus()
+    {
+        var previous = _focusBeforeStatusPress;
+        _statusPointerDown = false;
+        _focusBeforeStatusPress = null;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            var target = previous is TextBox { IsEffectivelyVisible: true } ? previous : (Control)MainCanvas;
+            target.Focus();
+        });
     }
 
     private bool _editBarPointerDown;

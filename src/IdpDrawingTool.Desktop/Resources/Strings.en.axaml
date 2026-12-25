@@ -102,7 +102,7 @@
   <x:String x:Key="status.lockedPick">Cannot select objects on a locked layer.</x:String>
   <x:String x:Key="status.zoomLimitIn">Cannot zoom in any further.</x:String>
   <x:String x:Key="status.zoomLimitOut">Cannot zoom out any further.</x:String>
-  <x:String x:Key="status.snapOn">Snap on (endpoint, midpoint)</x:String>
+  <x:String x:Key="status.snapOn">Snap on</x:String>
   <x:String x:Key="status.snapOff">Snap off</x:String>
   <x:String x:Key="prompt.dragMove">Moving: ΔX {dx}, ΔY {dy} (Esc cancels)</x:String>
   <x:String x:Key="status.dragMoveSkipped">Moved {m} objects; {n} skipped (locked layer, etc.).</x:String>
@@ -414,7 +414,7 @@
   <x:String x:Key="prompt.warn.excludedKinds">Excluded object types that cannot be used with {command} ({n}): {kinds}</x:String>
   <x:String x:Key="prompt.error.noEditable">{command}: no editable objects.</x:String>
   <x:String x:Key="prompt.error.zeroLine">Cannot create a line with zero length.</x:String>
-  <x:String x:Key="prompt.error.pointFormat">Enter coordinates as x,y or @dx,dy.</x:String>
+  <x:String x:Key="prompt.error.pointFormat">Use x,y, @dx,dy or distance&lt;angle.</x:String>
   <x:String x:Key="prompt.error.noPrevPoint">No previous point. Enter x,y.</x:String>
   <x:String x:Key="prompt.error.tooLarge">The number is too large.</x:String>
   <x:String x:Key="prompt.error.layerLocked">Cannot draw: the current layer is locked.</x:String>
@@ -531,10 +531,8 @@
   <x:String x:Key="s8.background.black">Black</x:String>
   <x:String x:Key="s8.background.white">White</x:String>
   <x:String x:Key="s8.compareDefaults">Compare defaults</x:String>
-  <x:String x:Key="s8.snapStart">Snap state at app start</x:String>
+  <x:String x:Key="s8.snapStart">Snap and ortho</x:String>
   <x:String x:Key="s8.snapEnabled">Snap on</x:String>
-  <x:String x:Key="s8.snapEndpoint">Endpoint</x:String>
-  <x:String x:Key="s8.snapMidpoint">Midpoint</x:String>
   <x:String x:Key="s8.recentCleared">Cleared the recent files list.</x:String>
   <x:String x:Key="s11.tab.limits">Display Limits</x:String>
   <x:String x:Key="s11.tab.shortcuts">Shortcuts</x:String>
@@ -638,7 +636,7 @@
   <x:String x:Key="prompt.polylineNext1">Polyline · Next point (U undo)</x:String>
   <x:String x:Key="prompt.polylineNext2">Polyline · Next point (Enter end, U undo)</x:String>
   <x:String x:Key="prompt.polylineNext">Polyline · Next (Enter end, C close, U undo)</x:String>
-  <x:String x:Key="prompt.placeholder.polyline">x,y · @dx,dy · C · U</x:String>
+  <x:String x:Key="prompt.placeholder.polyline">dist · x,y · @dx,dy · C · U</x:String>
   <x:String x:Key="prompt.rectFirst">Rectangle · Specify the first corner</x:String>
   <x:String x:Key="prompt.rectSecond">Rectangle · Specify the opposite corner</x:String>
   <x:String x:Key="prompt.circle2First">Circle 2P · First end of diameter</x:String>
@@ -908,4 +906,26 @@
   <x:String x:Key="s15.err.badPath">The path does not exist or cannot be opened. Enter a folder or drawing file path.</x:String>
   <x:String x:Key="s15.err.nameEmpty">Enter a file name.</x:String>
   <x:String x:Key="s15.err.nameInvalid">The file name contains characters that are not allowed. (\ / : * ? " &lt; &gt; |)</x:String>
+  <!-- 정확히 찍기(F-52~F-54) -->
+  <x:String x:Key="status.orthoOn">Ortho on</x:String>
+  <x:String x:Key="status.orthoOff">Ortho off</x:String>
+  <x:String x:Key="status.snapKinds">Snap types</x:String>
+  <x:String x:Key="status.snapTip">Snap (F3): {kinds}</x:String>
+  <x:String x:Key="status.snapNone">no types selected</x:String>
+  <x:String x:Key="status.orthoTip">Ortho (F8), hold Shift to invert</x:String>
+  <x:String x:Key="status.snapKind.Center">Center</x:String>
+  <x:String x:Key="status.snapKind.Intersection">Intersection</x:String>
+  <x:String x:Key="status.snapKind.Quadrant">Quadrant</x:String>
+  <x:String x:Key="status.snapKind.Perpendicular">Perpendicular</x:String>
+  <x:String x:Key="status.snapKind.Tangent">Tangent</x:String>
+  <x:String x:Key="menu.tools.ortho">Ortho Mode</x:String>
+  <x:String x:Key="menu.tools.snapKinds">Snap Types</x:String>
+  <x:String x:Key="s8.ortho">Ortho mode</x:String>
+  <x:String x:Key="snap.allHint">F3 turns all snaps on or off</x:String>
+  <x:String x:Key="shortcut.35">Edit|Ortho mode (Shift: invert)|F8|S-4</x:String>
+  <x:String x:Key="prompt.placeholder.point">x,y · @dx,dy · d&lt;a</x:String>
+  <x:String x:Key="prompt.placeholder.distance">dist · x,y · @dx,dy · d&lt;a</x:String>
+  <x:String x:Key="prompt.tip.pointInput">x,y absolute · @dx,dy relative · distance&lt;angle (@ for from last point) · a single number is a distance toward the cursor (where available)</x:String>
+  <x:String x:Key="prompt.error.distance">Distance must be greater than 0.</x:String>
+  <x:String x:Key="prompt.error.noDirection">Cannot determine the direction.</x:String>
 </ResourceDictionary>

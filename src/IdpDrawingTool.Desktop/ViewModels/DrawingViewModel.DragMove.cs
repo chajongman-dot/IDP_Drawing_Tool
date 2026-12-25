@@ -15,6 +15,7 @@ public sealed partial class DrawingViewModel
 
     private Point2? _dragOrigin;
     private List<Handle> _dragTargets = [];
+    private HashSet<Handle>? _dragSnapExclude;
 
     public enum DragStart
     {
@@ -71,6 +72,7 @@ public sealed partial class DrawingViewModel
         }
 
         _dragTargets = targets;
+        _dragSnapExclude = [.. targets];
         _dragOrigin = pressWorld;
         DragDelta = new Vector2(0, 0);
         NotifyDragChanged();
@@ -86,7 +88,7 @@ public sealed partial class DrawingViewModel
         }
 
         UpdateCursor(cursorWorld);
-        var target = HoverSnap?.Point ?? cursorWorld;
+        var target = PointerTarget ?? cursorWorld; // 스냅, 없으면 직교(누른 점 기준, AC-438)
         DragDelta = target - origin;
         NotifyDragChanged();
     }
@@ -133,6 +135,7 @@ public sealed partial class DrawingViewModel
 
         _dragOrigin = null;
         _dragTargets = [];
+        _dragSnapExclude = null;
         DragDelta = new Vector2(0, 0);
         NotifyDragChanged();
     }

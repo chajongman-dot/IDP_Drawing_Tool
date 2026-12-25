@@ -557,6 +557,7 @@ public sealed partial class MainWindowViewModel
         }
 
         Settings = model.Build(Settings);
+        Drafting.Load(Settings);
         if (Drawing is { } d)
         {
             d.Background = Settings.Background;

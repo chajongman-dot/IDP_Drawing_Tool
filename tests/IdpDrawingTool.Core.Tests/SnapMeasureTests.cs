@@ -71,11 +71,13 @@ public class SnapMeasureTests
     [Trait("AC", "AC-87")]
     public void AC87_Snap_CircleAndFullEllipse_NoCandidates()
     {
+        // 끝점·중점 후보는 여전히 없다(중심·사분점은 F-53에서 따로, AC-444·446).
         var m = Doc(Ci(1, 0, 0, 10), El(2, 100, 0, 10, 0.5, 0, 2 * Math.PI));
         var s = new SnapService(m);
-        Assert.Null(s.Find(new Point2(10, 0), 1, SnapModes.All, Disp(m)));
-        Assert.Null(s.Find(new Point2(110, 0), 1, SnapModes.All, Disp(m)));
-        Assert.Null(s.Find(new Point2(0, 0), 1, SnapModes.All, Disp(m)));
+        const SnapModes EndMid = SnapModes.Endpoint | SnapModes.Midpoint;
+        Assert.Null(s.Find(new Point2(10, 0), 1, EndMid, Disp(m)));
+        Assert.Null(s.Find(new Point2(110, 0), 1, EndMid, Disp(m)));
+        Assert.Null(s.Find(new Point2(0, 0), 1, EndMid, Disp(m)));
     }
 
     [Fact]
@@ -132,10 +134,12 @@ public class SnapMeasureTests
     [Trait("AC", "AC-88")]
     public void AC88_SnapModes_FromSettings_EnabledAndKinds()
     {
-        Assert.Equal(SnapModes.All, SnapModesExtensions.FromSettings(new SnapDefaults()));
+        const SnapModes Initial = SnapModes.Endpoint | SnapModes.Midpoint | SnapModes.Center | SnapModes.Intersection; // AC-443 처음 기본
+        Assert.Equal(Initial, SnapModesExtensions.FromSettings(new SnapDefaults()));
+        Assert.Equal(SnapModes.All, SnapModesExtensions.FromSettings(new SnapDefaults { Quadrant = true, Perpendicular = true, Tangent = true }));
         Assert.Equal(SnapModes.None, SnapModesExtensions.FromSettings(new SnapDefaults { Enabled = false }));
-        Assert.Equal(SnapModes.Endpoint, SnapModesExtensions.FromSettings(new SnapDefaults { Midpoint = false }));
-        Assert.Equal(SnapModes.None, SnapModesExtensions.FromSettings(new SnapDefaults { Endpoint = false, Midpoint = false }));
+        Assert.Equal(Initial & ~SnapModes.Midpoint, SnapModesExtensions.FromSettings(new SnapDefaults { Midpoint = false }));
+        Assert.Equal(SnapModes.None, SnapModesExtensions.FromSettings(new SnapDefaults { Endpoint = false, Midpoint = false, Center = false, Intersection = false }));
     }
 
     [Fact]
