@@ -7,7 +7,8 @@
 ZWCAD 없이 Windows PC에서 DWG 도면을 열어 보고, 두 도면의 차이를 비교하고, 간단한 2D 편집 후 ZWCAD에서 열 수 있는 DWG로 저장하는 데스크톱 독립 앱.
 
 ## 2. 현재 단계
-현재 브랜치 `feature/modify-tools`(0.11.0, 다듬기 F-55 간격띄우기·F-56 자르기·F-57 연장·F-58 대칭, AC-461~499, auto dev): 구현·QA·리뷰 r1(차단 1 수정)·재리뷰 r2(차단 0)·마무리 문서 완료, PR 본문 준비(base `main`). 자동 시험 Core 740·Dwg 219·Desktop 840 통과(Mac, 팀장 실행, 건너뜀 0). 사람 확인은 `docs/handoff.md` 8.15절. 앞 브랜치 `feature/precision-input`(0.10.0, 정확히 찍기 F-52~F-54, 8.14절)과 `feature/toolbar-groups`(0.9.0, 8.13절)는 PR #14·#15로 `main`에 머지되었다. 그 앞 `feature/draw-tools`(0.8.0, 8.12절)도 `main`에 반영되어 있다.
+사용 설명서(F-59, `feature/manual`, 0.12.0, auto dev): 앱 도움말에서 여는 HTML 설명서 추가, PR #18 머지 대기.
+이전: `feature/modify-tools`(PR #17 머지, 0.11.0, 다듬기 F-55 간격띄우기·F-56 자르기·F-57 연장·F-58 대칭, AC-461~499, auto dev): 구현·QA·리뷰 r1(차단 1 수정)·재리뷰 r2(차단 0)·마무리 문서 완료, PR 본문 준비(base `main`). 자동 시험 Core 740·Dwg 219·Desktop 840 통과(Mac, 팀장 실행, 건너뜀 0). 사람 확인은 `docs/handoff.md` 8.15절. 앞 브랜치 `feature/precision-input`(0.10.0, 정확히 찍기 F-52~F-54, 8.14절)과 `feature/toolbar-groups`(0.9.0, 8.13절)는 PR #14·#15로 `main`에 머지되었다. 그 앞 `feature/draw-tools`(0.8.0, 8.12절)도 `main`에 반영되어 있다.
 (이전 기록, 상세는 docs/status.md) 구현·QA·코드 리뷰 완료, push·PR 대기(auto dev, 당시 브랜치 `feature/point-solid` 0.6.2, 미머지 선행 `feature/in-app-file-dialog` 위에 쌓임). POINT·SOLID 지원(F-46, AC-342~366, 지원 객체 12종→14종, 리뷰 r1 차단 0·권장 반영, 자동 시험 1391개 통과(Mac), 사람 확인 `docs/handoff.md` 8.10절 97~104번). 0.1.0(PR #1), 편집 도구 막대(`feature/edit-toolbar`), 새 편집 기능 5종(`feature/more-edit-tools`, 0.2.0), 화면 언어 한국어/English(`feature/i18n-language`, F-40, 0.3.0), 문자 추가·수정(`feature/add-text`, F-31, 0.4.0), 손 도구(`feature/hand-pan`, F-42, AC-257~282, 0.5.0, 편집 막대 16단추), 심볼(`feature/symbols`, 내장 심볼 F-43·사용자 심볼 F-44, AC-283~324, 0.6.0, 편집 막대 17단추)이 이 순서로 쌓여 있다. 끌어서 이동(F-41, AC-243~256)도 이 브랜치에 포함(선택 객체를 끌어 이동, 이동 명령 재사용). 자동 시험 1311개 통과(Mac, Core 553 + Dwg 161 + Desktop 597), 빌드 경고 0, 린트 서식 검사 통과(취약점 점검은 이 환경에서 외부 응답 오류로 미완료). 문자 추가·수정 AC-199~242 중 AC-222(ZWCAD 표시)는 사람 확인, AC-227(성능)은 미측정. 끌어서 이동은 끌기 화면·커서 모양, 성능(10,000개 1초, 미리보기 100ms) 미측정, Q-33(선택 안 된 객체를 바로 끄는 방식) 사람 결정 대기. 사람 확인 항목 대기(ZWCAD 2024 열림·핸들 유지·새 기능 결과, 문자 추가 H5-1~3, 수정 모드 화면·F2 선택 없음 동작·위치 변경 요구 여부, Windows 실제 창, 기준 PC 성능, 화면 언어 Windows 5항목·영어 번역 품질). 버전 0.6.0(미릴리스). 앱 자체 파일 열기·저장 창(`feature/in-app-file-dialog`, F-45 S-15, AC-325~341, 버전 0.6.1, 리뷰 r2 차단 0, 자동 시험 1362개 통과 보고, 원인 미규명 우회라 Windows 실사용 확인 필요, 사람 확인은 `docs/handoff.md` 8.9절). 심볼 사람 확인은 docs/handoff.md 8.8절(ZWCAD 블록 정의·BYBLOCK 색, 한글 블록 이름, 라이브러리 파일 등). 손 도구 사람 확인은 docs/handoff.md 8.7절(Q-34 등). 상세는 docs/status.md, docs/handoff.md 8절 레이어 필터(F-47, `feature/layer-filter`, 0.7.0, PR #11)는 구현·리뷰 r1(차단 0)·문서까지 끝나 머지 대기(auto dev).
 ## 3. 기술 스택
 (architecture 2절 결정. 패키지 버전 원본은 `Directory.Packages.props`, SDK는 `global.json`)
@@ -66,6 +67,7 @@ ZWCAD 없이 Windows PC에서 DWG 도면을 열어 보고, 두 도면의 차이�
 | 빌드 | `./scripts/build.sh` | `.\scripts\build.ps1` |
 | 배포 zip | `./scripts/publish.sh` (기본 win-x64) | `.\scripts\publish.ps1` |
 | 버전 올리기 | `./scripts/bump-version.sh patch` (minor, major, X.Y.Z) | `.\scripts\bump-version.ps1 patch` |
+| 설명서 그림 | `./scripts/manual.sh` | `.\scripts\manual.ps1` |
 
 - 테스트 일부만: `./scripts/test.sh --filter "FullyQualifiedName~AC31"` (추가 인자는 `dotnet test`로 전달). 결과 TRX는 `artifacts/test-results/`. 성능 측정 콘솔 `tests/IdpDrawingTool.PerfTests`는 `test`에 포함되지 않는다.
 - 산출물: `artifacts/publish/IdpDrawingTool-<버전>-win-x64/`, `artifacts/IdpDrawingTool-<버전>-win-x64.zip` (`artifacts/`는 커밋하지 않음). `THIRD-PARTY-NOTICES.md`가 앱 폴더에 함께 복사된다.

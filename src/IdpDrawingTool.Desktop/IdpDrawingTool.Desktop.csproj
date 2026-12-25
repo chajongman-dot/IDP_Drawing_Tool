@@ -39,6 +39,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- 사용 설명서(HTML, F-59). 빌드·publish 결과 폴더의 Manual/ 에 함께 복사한다. -->
+    <Content Include="Manual\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="IdpDrawingTool.Desktop.Tests" />
   </ItemGroup>
 </Project>

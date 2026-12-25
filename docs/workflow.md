@@ -39,6 +39,7 @@
 3. 팀장이 lint·build·test를 실행해 확인
 4. code-reviewer는 변경분(diff)만 리뷰, 차단이 있으면 2로
 5. README·CHANGELOG·사용자 매뉴얼 해당 부분만 갱신 → PR
+   (경량 경로가 아니어도) 새 기능은 앱 내 HTML 설명서(src/IdpDrawingTool.Desktop/Manual/)도 갱신한다. 화면이 바뀌면 scripts/manual.sh 로 그림을 다시 만든다.
 ```
 - architect·ui-designer·qa-tester(계획)·devops는 위 조건에서 벗어나는 변경이 있을 때만 호출한다.
 - 경량 경로로 진행했다는 사실과 이유를 `docs/auto-dev-log.md`(auto dev) 또는 PR 본문에 한 줄 남긴다.

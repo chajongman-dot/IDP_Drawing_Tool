@@ -2,6 +2,16 @@
 
 형식: 릴리스마다 추가 / 변경 / 수정 / 제거와 관련 F-n. 시맨틱 버전, 원본은 `VERSION`(`scripts/bump-version.*`). 태그(`vX.Y.Z`)는 사람이 머지한 뒤 지시할 때만 만든다.
 
+## [0.12.0] - 미릴리스 (PR 대기, 날짜는 릴리스 때 기입)
+브랜치 `feature/manual`, auto dev(경량 경로). 사람 확인은 `docs/handoff.md` 8.16절.
+
+### 추가
+- 앱 안의 사용 설명서(F-59, AC-500~503): 화면 그림에 번호를 붙인 한국어 HTML. **도움말 > 사용 설명서** 또는 도움말 창의 단추로 기본 브라우저에서 연다. 인터넷 없이 열리고 배포 zip의 `Manual/` 폴더에 들어간다.
+- `scripts/manual.sh`(`.ps1`): 설명서 그림을 가상 도면으로 다시 만든다.
+
+### 수정
+- 캔버스 커서 옆 값 라벨의 한글(예: 회전 각도)이 네모로 보이거나 바탕 상자가 글자보다 짧을 수 있던 문제.
+
 ## [0.11.0] - 미릴리스 (PR 대기, 날짜는 릴리스 때 기입)
 브랜치 `feature/modify-tools`(`main` 0.10.0 위), auto dev. 근거는 `docs/auto-dev-log.md` 2026-12-25(다듬기). 사람 확인은 `docs/handoff.md` 8.15절, 가정은 Q-43·Q-44(`docs/requirements.md`, `docs/ui-guide.md`).
 

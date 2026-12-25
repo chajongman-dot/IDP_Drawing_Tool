@@ -204,6 +204,7 @@
       </MenuItem>
       <MenuItem Header="{DynamicResource menu.help}" AutomationProperties.AutomationId="S4.Menu.Help">
         <MenuItem Header="{DynamicResource menu.help.help}" InputGesture="F1" Command="{Binding ShowHelpCommand}" AutomationProperties.AutomationId="S4.Menu.Help.Help" />
+        <MenuItem Header="{DynamicResource menu.help.manual}" Command="{Binding ShowManualCommand}" AutomationProperties.AutomationId="S4.Menu.Help.Manual" />
         <MenuItem Header="{DynamicResource menu.help.displayLimits}" Command="{Binding ShowHelpCommand}" />
         <MenuItem Header="{DynamicResource menu.help.shortcuts}" Command="{Binding ShowShortcutsCommand}" AutomationProperties.AutomationId="S4.Menu.Help.Shortcuts" />
         <MenuItem Header="{DynamicResource menu.help.about}" Command="{Binding ShowAboutCommand}" AutomationProperties.AutomationId="S4.Menu.Help.About" />

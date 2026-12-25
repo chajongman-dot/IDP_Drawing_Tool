@@ -26,5 +26,7 @@ public partial class HelpDialog : Window
 
     private void OnLogFolder(object? sender, RoutedEventArgs e) => _openLogFolder?.Invoke();
 
+    private void OnManual(object? sender, RoutedEventArgs e) => (DataContext as HelpViewModel)?.OpenManual?.Invoke();
+
     private void OnClose(object? sender, RoutedEventArgs e) => Close();
 }

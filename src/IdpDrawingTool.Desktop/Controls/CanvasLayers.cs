@@ -454,9 +454,9 @@ public sealed class OverlayLayer : Control
     /// <summary>커서 옆 값 라벨(cad-label 상자: 배경 반대색 바탕 + 글자).</summary>
     private static void DrawLabel(SKCanvas canvas, string text, float x, float y, CanvasPalette pal)
     {
-        using var font = new SKFont(SKTypeface.Default, 12);
-        using var fg = new SKPaint { Color = pal.LabelText, IsAntialias = true };
-        var width = fg.MeasureText(text) * (font.Size / fg.TextSize) + 8;
+        using var font = new SKFont(SnapTypeface.Value, 12); // 한글 안내(회전 각도·호 불가)가 네모로 보이지 않게 한글 글꼴
+        using var fg = new SKPaint { Color = pal.LabelText, IsAntialias = true, Typeface = SnapTypeface.Value, TextSize = 12 };
+        var width = fg.MeasureText(text) + 8;
         using var bg = new SKPaint { Color = pal.LabelBg, Style = SKPaintStyle.Fill };
         canvas.DrawRect(x, y - 13, width, 18, bg);
         canvas.DrawText(text, x + 4, y, font, fg);

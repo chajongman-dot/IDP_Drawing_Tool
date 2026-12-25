@@ -2080,6 +2080,7 @@ ko/en 같은 키. 영어 `prompt.*`·`err.*`·`status.*`는 44자 이하. `{d}`�
 ## 14. 변경 이력
 | 날짜 | 변경 내용 | 사유 | 영향받는 문서 |
 |---|---|---|---|
+| 2026-12-25 | **사용 설명서(F-59) 화면 규칙 추가 (auto dev, 상태 유지, 재승인 대상).** 도움말 메뉴·도움말 창의 "사용 설명서", 오류 안내, 문구 4개, AutomationId. | 요구 F-59·AC-500~503 | test-plan, frontend-dev, user-guide |
 | 2026-12-25 | **다듬기(F-55~F-58) 화면 규칙 추가 (auto dev, 상태 유지, 재승인 대상).** 수정 묶음 단추 4개(4→8), 메뉴, 키 V·F·X·E, 단계·입력·미리보기, 문구 11.3f, 아이콘 4개, AutomationId, Q-44. | 요구 F-55~F-58·AC-461~499, architecture 5.19 | frontend-dev, qa-tester(단추·도움말 행 수 시험), devops(user-guide·CHANGELOG·handoff) |
 | 2026-12-25 | **정확히 찍기(F-52~F-54) 화면 규칙 추가 (auto dev, 상태 유지, 재승인 대상).** 상태 표시줄 직교·스냅 단추와 종류 Flyout, F8(S-6에서는 다음 차이), 스냅 표식 7종, S-8 "스냅·직교", 입력 워터마크·오류, 문구 11.3e(목록 하단 snap.allHint 포함), 토글의 "세션에만 적용" 규칙 대체. 직교 단추는 막대에 넣지 않음. | F-52~F-54, AC-435~AC-460, architecture 5.18 | architecture(F8 충돌 규칙), test-plan, frontend-dev, qa-tester, user-guide |
 | 2026-12-25 | **편집 도구 막대를 두 칸 + 묶음 이름 배치로 변경 (auto dev, 상태 유지, 재승인 대상).** 너비 40→76, 묶음 5개, 방향키 규칙, 문구 `editbar.group.*`. | 사람 선택, AC-432~AC-434 | requirements, user-guide |
@@ -2099,3 +2100,9 @@ ko/en 같은 키. 영어 `prompt.*`·`err.*`·`status.*`는 44자 이하. `{d}`�
 ## F-46 POINT·SOLID 표시 (2026-12-23, auto dev)
 - 객체 종류 이름: 점(Point)·솔리드(Solid). S-4 속성 창 머리글 "점 (POINT)"·"솔리드 (SOLID)", 점은 `위치`(Position) 한 줄, 솔리드는 `꼭짓점 1~4`(3점이면 1~3) 줄. 문구 키 `prop.position`·`prop.vertex`·`label.entityKind.Point|Solid`·`entity.kind.Point|Solid`(한국어·English 같은 키). S-6 비교 목록·차이 CSV의 객체 종류 열도 같은 이름.
 - 캔버스 점 표식: 도면 PDMODE·PDSIZE를 따른다(architecture 5.16). 읽지 못하면 반폭 6픽셀 십자. 윤곽선 1픽셀, 최대 화면 200픽셀, 확대·축소에 따라 도면 단위 크기가 변한다. 선택하면 점 둘레에 점선 사각 강조(PDMODE 1에서도 보임). 솔리드는 윤곽선 없이 객체 색으로 채운다.
+
+## F-59 사용 설명서 (2026-12-25, auto dev)
+- 위치: 메뉴 **도움말 > 사용 설명서**(`S4.Menu.Help.Manual`, 도움말 항목 바로 아래)와 S-11 도움말 창의 **사용 설명서** 단추(`S11.Manual`). F1 동작은 바꾸지 않는다.
+- 동작: 실행 폴더의 `Manual/manual.html`을 기본 브라우저로 연다. 앱 안에 그리지 않는다. 화면 언어가 English여도 같은 한국어 설명서를 연다.
+- 오류: 파일이 없거나 열 수 없으면 안내 창(`S11.ManualError`, 제목 `error.manual.title`, 본문 `error.manualMissing` 또는 `error.manualOpen`, 확인 단추 하나). 앱은 계속 쓸 수 있다.
+- 문구 키: `menu.help.manual`, `error.manual.title`, `error.manualMissing`, `error.manualOpen`(한국어·English 같은 키).

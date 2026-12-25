@@ -18,6 +18,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly IDialogService _dialogs;
     private readonly IFileDialogService _fileDialogs;
     private readonly IFolderOpener _folders;
+    private readonly IManualOpener _manualOpener;
+    private readonly ManualLocation _manual;
     private readonly TimeProvider _time;
     private readonly AppPaths _paths;
     private readonly ILogger _log;
@@ -38,6 +40,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         IDialogService dialogs,
         IFileDialogService fileDialogs,
         IFolderOpener folders,
+        IManualOpener manualOpener,
+        ManualLocation manual,
         TimeProvider time,
         AppPaths paths,
         ILogger log,
@@ -56,6 +60,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _dialogs = dialogs;
         _fileDialogs = fileDialogs;
         _folders = folders;
+        _manualOpener = manualOpener;
+        _manual = manual;
         _time = time;
         _paths = paths;
         _log = log;

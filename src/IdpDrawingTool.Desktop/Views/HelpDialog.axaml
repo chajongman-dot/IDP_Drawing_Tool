@@ -9,6 +9,7 @@
         AutomationProperties.AutomationId="S11.Help">
   <DockPanel Margin="{DynamicResource Pad4}">
     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Space2}" Margin="0,8,0,0">
+      <Button Content="{DynamicResource menu.help.manual}" IsVisible="{Binding HasManual}" Click="OnManual" AutomationProperties.AutomationId="S11.Manual" />
       <Button Content="{DynamicResource btn.openLogFolder}" Click="OnLogFolder" AutomationProperties.AutomationId="S11.OpenLogFolder" />
       <Button Content="{DynamicResource btn.close}" IsDefault="True" IsCancel="True" Click="OnClose" AutomationProperties.AutomationId="S11.Close" />
     </StackPanel>
