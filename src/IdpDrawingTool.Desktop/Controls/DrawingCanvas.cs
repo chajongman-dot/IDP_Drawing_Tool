@@ -30,6 +30,9 @@ public sealed class DrawingCanvas : Panel
     /// <summary>직전 누름·놓기가 폴리선의 점 입력으로 쓰였는가(더블클릭 판정, AC-392).</summary>
     private bool _polylinePress;
 
+    /// <summary>직전 누름(끌기 제외)이 그리기 도구의 객체를 완성했다: 더블클릭의 두 번째 누름은 삼킨다(AC-428).</summary>
+    private bool _finishingPress;
+
     /// <summary>지금 누름이 사각형 모서리 지정인가(AC-426). 누를 때마다 다시 정한다.</summary>
     private bool _rectPress;
 
@@ -202,7 +205,7 @@ public sealed class DrawingCanvas : Panel
         }
         else if (props.IsLeftButtonPressed)
         {
-            if (e.ClickCount >= 2 && !_space && _polylinePress)
+            if (e.ClickCount >= 2 && !_space && (_polylinePress || _finishingPress))
             {
                 // 더블클릭의 첫 누름이 이미 그 위치를 점으로 냈다. 두 번째 누름은 점을 내지 않고 끝내기만 한다(AC-392).
                 // 첫 누름이 이미 객체를 끝냈으면(남은 점 없음) 아무것도 하지 않는다: 도구를 끄거나 문자 수정 창을 열지 않는다(AC-428).
@@ -216,6 +219,7 @@ public sealed class DrawingCanvas : Panel
             }
 
             _polylinePress = false;
+            _finishingPress = false;
             if (e.ClickCount >= 2 && !_space && !vm.Edit.NeedsPoint && !vm.Measure.IsActive)
             {
                 vm.DoubleClick(vm.Viewport.ToWorld(p.X, p.Y)); // 문자 두 번 클릭 = 내용 수정(AC-97)
@@ -387,7 +391,8 @@ public sealed class DrawingCanvas : Panel
                 _pressAt = null;
                 if (vm.Edit.Stage is EditStage.RectFirst or EditStage.RectSecond)
                 {
-                    vm.Click(to, _pressShift);
+                    var finished = ClickFinishesObject(vm, to);
+                    _finishingPress = finished && !_rectDragging;
                 }
             }
             else if (_overlay.Rubber is not null)
@@ -397,7 +402,7 @@ public sealed class DrawingCanvas : Panel
             else
             {
                 _polylinePress = vm.Edit.Tool == EditTool.Polyline && vm.Edit.NeedsPoint;
-                vm.Click(to, _pressShift);
+                _finishingPress = ClickFinishesObject(vm, to);
             }
         }
 
@@ -406,6 +411,14 @@ public sealed class DrawingCanvas : Panel
         _overlay.Rubber = null;
         e.Pointer.Capture(null);
         _overlay.InvalidateVisual();
+    }
+
+    /// <summary>클릭을 넘기고, 그리기 도구에서 그 클릭이 객체를 만들었는지 돌려준다.</summary>
+    private bool ClickFinishesObject(DrawingViewModel vm, Point2 world)
+    {
+        var before = vm.Session.Stack.UndoCount;
+        vm.Click(world, _pressShift);
+        return vm.Edit.IsRepeatTool && vm.Session.Stack.UndoCount > before;
     }
 
     protected override void OnPointerExited(PointerEventArgs e)
@@ -495,10 +508,9 @@ public sealed class DrawingCanvas : Panel
 
             e.Handled = true;
         }
-        else if (e.KeyModifiers == KeyModifiers.None && Drawing is { } hot && e.Key is Key.M or Key.C or Key.L)
+        else if (EditToolOfKey(e) is { } tool && Drawing is { } hot)
         {
             // 한 글자 단축키(M·C·L)는 캔버스에 포커스가 있을 때만(텍스트 상자 입력과 겹치지 않게). 읽기 전용이면 상태 표시줄 메시지만.
-            var tool = e.Key == Key.M ? EditTool.Move : e.Key == Key.C ? EditTool.Copy : EditTool.Line;
             if (hot.Edit.Tool != tool)
             {
                 _ = hot.Edit.Start(tool);
@@ -597,6 +609,29 @@ public sealed class DrawingCanvas : Panel
                 Key.I => EditTool.Symbol,
                 Key.P => EditTool.Polyline,
                 Key.B => EditTool.Rectangle,
+                _ => null,
+            },
+        };
+    }
+
+    /// <summary>한 글자 편집 단축키(M 이동, C 복사, L 선). 물리 키로도 판정하고(한글 입력 상태), 조합키와 텍스트 상자 입력은 제외한다.</summary>
+    private static EditTool? EditToolOfKey(KeyEventArgs e)
+    {
+        if (e.KeyModifiers != KeyModifiers.None || e.Source is TextBox)
+        {
+            return null;
+        }
+
+        return e.PhysicalKey switch
+        {
+            PhysicalKey.M => EditTool.Move,
+            PhysicalKey.C => EditTool.Copy,
+            PhysicalKey.L => EditTool.Line,
+            _ => e.Key switch
+            {
+                Key.M => EditTool.Move,
+                Key.C => EditTool.Copy,
+                Key.L => EditTool.Line,
                 _ => null,
             },
         };

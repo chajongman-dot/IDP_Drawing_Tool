@@ -440,4 +440,80 @@ public class StickyToolTests
         Assert.False(work.CanSave); // 그리는 중에는 저장 단추가 막힌다
         window.Close();
     }
+
+    private static void DoubleClickAt(Harness h, Point p)
+    {
+        Click(h, p);
+        h.Window.MouseDown(p, MouseButton.Left);
+        h.Window.MouseUp(p, MouseButton.Left);
+        Harness.Pump();
+    }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Tools))]
+    [Trait("AC", "AC-428")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC428_DoubleClickOnFinishingPoint_DoesNotStartNextObject(string tool, CircleMode circle, ArcMode arc, EditStage first, double[] pts)
+    {
+        _ = first;
+        using var h = await OpenedAsync();
+        var before = h.Vm.Drawing!.Model.ModelSpace.Count;
+        var d = Start(h, tool, new DrawModeMemory { Circle = circle, Arc = arc });
+        var points = Pairs(pts).Select(q => (X: q.X + 30, Y: q.Y + 30)).ToArray();
+        foreach (var (x, y) in points[..^1])
+        {
+            Click(h, Win(h, x, y));
+        }
+
+        DoubleClickAt(h, Win(h, points[^1].X, points[^1].Y));
+        Assert.Equal(before + 1, d.Model.ModelSpace.Count);
+        EditAsserts.Rearmed(d.Edit, Enum.Parse<EditTool>(tool));
+        Assert.Null(d.Edit.ErrorText);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-428")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC428_DoubleClick_OnLineSegmentEnd_Swallowed_FirstCornerKeepsOldBehaviour()
+    {
+        using var h = await OpenedAsync();
+        var d = Start(h, "Line");
+        Click(h, Win(h, 20, 20));
+        DoubleClickAt(h, Win(h, 60, 20));
+        Assert.Null(d.Edit.ErrorText);
+        Assert.Equal(EditStage.NextPoint, d.Edit.Stage);
+
+        // 객체가 아직 없는 첫 모서리의 두 번 클릭은 기존대로 둘째 점으로 처리된다(폭 0 안내).
+        Start(h, "Rectangle");
+        DoubleClickAt(h, Win(h, 40, 40));
+        Assert.Equal(EditStage.RectSecond, d.Edit.Stage);
+        Assert.Equal(Strings.Get("err.RectangleDegenerate"), d.Edit.ErrorText);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(PhysicalKey.M, EditTool.Move)]
+    [InlineData(PhysicalKey.C, EditTool.Copy)]
+    [InlineData(PhysicalKey.L, EditTool.Line)]
+    [Trait("AC", "AC-429")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC429_HangulIme_McL_UsePhysicalKey(PhysicalKey physical, EditTool expected)
+    {
+        using var h = await OpenedAsync();
+        var d = Start(h, "Rectangle");
+        Press(h, Canvas(h), Key.None, physical);
+        Assert.Equal(expected, d.Edit.Tool);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-429")]
+    [Trait("Screen", "S-4")]
+    public async Task S4_AC429_HangulIme_C_ClosesPolylineWithPoints()
+    {
+        using var h = await OpenedAsync();
+        var d = Start(h, "Polyline");
+        Points(d, (10, 10), (30, 10), (30, 30));
+        Press(h, Canvas(h), Key.None, PhysicalKey.C);
+        Assert.True(Assert.Single(d.Model.ModelSpace.OfType<PolylineEntity>()).IsClosed);
+        Assert.Equal(EditTool.Polyline, d.Edit.Tool);
+    }
 }
