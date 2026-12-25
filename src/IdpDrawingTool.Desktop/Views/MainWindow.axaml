@@ -40,6 +40,10 @@
     <KeyBinding Gesture="Ctrl+Shift+C" Command="{Binding StartCompareCommand}" />
   </Window.KeyBindings>
   <Window.Styles>
+    <!-- 상태 표시줄 줄 높이 고정(AC-191): Windows 에서 한글·영문 글꼴에 따라 1px 달라지지 않게 한다 -->
+    <Style Selector="DockPanel.statusbar TextBlock">
+      <Setter Property="LineHeight" Value="{DynamicResource StatusLineHeight}" />
+    </Style>
     <!-- 상태 표시줄의 직교·스냅 글자 단추: 켜짐 = 옅은 primary 바탕 + 굵게, 꺼짐 = 투명 + 흐린 글자 -->
     <Style Selector="Button.statustoggle">
       <Setter Property="Padding" Value="4,0" />
@@ -272,7 +276,7 @@
     <!-- 상태 표시줄 -->
     <Border DockPanel.Dock="Bottom" Height="{DynamicResource StatusbarHeight}" Background="{DynamicResource BrushBackground}"
             BorderBrush="{DynamicResource BrushBorder}" BorderThickness="0,1,0,0">
-      <DockPanel Margin="8,0" LastChildFill="False" TextElement.FontSize="{DynamicResource FontXs}">
+      <DockPanel Classes="statusbar" Margin="8,0" LastChildFill="False" TextElement.FontSize="{DynamicResource FontXs}">
         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="{DynamicResource Space3}" IsVisible="{Binding IsCompareOpen}">
           <TextBlock Classes="mono" Text="{Binding Compare.CursorText}" VerticalAlignment="Center" AutomationProperties.AutomationId="S6.Status.Cursor" />
           <TextBlock Text="{Binding Compare.PositionText}" VerticalAlignment="Center" AutomationProperties.AutomationId="S6.Status.Position" />
