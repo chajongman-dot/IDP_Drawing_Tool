@@ -81,6 +81,66 @@ public static class CurveMath
         return found;
     }
 
+    /// <summary><paramref name="from"/>에서 곡선에 내린 수선의 발 0~2개. 선분·호 범위 안만(연장선 제외). 원 중심에서는 없다.</summary>
+    public static IReadOnlyList<Point2> PerpendicularFeet(Point2 from, Curve2 c)
+    {
+        var found = new List<Point2>(2);
+        if (!c.IsArc)
+        {
+            var (rx, ry) = (c.B.X - c.A.X, c.B.Y - c.A.Y);
+            var length = Math.Sqrt((rx * rx) + (ry * ry));
+            if (length > 0)
+            {
+                var t = (((from.X - c.A.X) * rx) + ((from.Y - c.A.Y) * ry)) / (length * length);
+                if (InRange(t, length))
+                {
+                    found.Add(new Point2(c.A.X + (rx * t), c.A.Y + (ry * t)));
+                }
+            }
+
+            return found;
+        }
+
+        var d = Distance(from, c.Center);
+        if (d > 1e-9)
+        {
+            var (ux, uy) = ((from.X - c.Center.X) / d, (from.Y - c.Center.Y) / d);
+            foreach (var sign in new[] { 1.0, -1.0 })
+            {
+                var p = new Point2(c.Center.X + (sign * c.Radius * ux), c.Center.Y + (sign * c.Radius * uy));
+                if (OnSweep(c, p))
+                {
+                    found.Add(p);
+                }
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary><paramref name="from"/>에서 원·호에 그은 접선의 접점 0~2개. 점이 원 안이거나 원 위면 없다. 호는 범위 안만.</summary>
+    public static IReadOnlyList<Point2> TangentPoints(Point2 from, Curve2 arc)
+    {
+        var found = new List<Point2>(2);
+        var d = Distance(from, arc.Center);
+        if (!arc.IsArc || d <= arc.Radius + Tolerance)
+        {
+            return found;
+        }
+
+        var toward = Math.Atan2(from.Y - arc.Center.Y, from.X - arc.Center.X);
+        var open = Math.Acos(arc.Radius / d);
+        foreach (var angle in new[] { toward + open, toward - open })
+        {
+            if (InSweep(arc, angle))
+            {
+                found.Add(arc.PointAt(angle));
+            }
+        }
+
+        return found;
+    }
+
     private static Curve2 Shift(Curve2 c, Point2 o)
     {
         Point2 S(Point2 p) => new(p.X - o.X, p.Y - o.Y);

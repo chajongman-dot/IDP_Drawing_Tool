@@ -1,6 +1,7 @@
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using IdpDrawingTool.Core.Geometry;
 using IdpDrawingTool.Core.Model;
 using IdpDrawingTool.Desktop.ViewModels;
@@ -82,6 +83,64 @@ public class PrecisionOrthoTests
         d.Click(new Point2(10, 1), false);
         Assert.Equal(new Point2(0, 0), d.Edit.OrthoBase); // 끝점은 중심 기준
         Assert.Equal(new Point2(10, 0), d.Edit.LastPoint);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-447")]
+    [Trait("AC", "AC-449")]
+    public async Task AC447_AC449_Perpendicular_OnlyAfterFirstPoint_ClickUsesFoot()
+    {
+        using var h = await OpenedAsync(snap: true, ortho: false);
+        h.Vm.Drafting.Perpendicular = true;
+        var d = Start(h, "Line");
+        d.Viewport.SetSize(800, 600);
+        d.ZoomExtents();
+        d.UpdateCursor(new Point2(280, 200.05));
+        Assert.Null(d.HoverSnap);
+        d.Click(new Point2(230, 260), false);
+        d.Click(new Point2(280, 200.05), false);
+        Assert.Equal(new Point2(230, 200), Drawn(d).End);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-442")]
+    public async Task AC442_ShiftKey_HeldAndReleased_TogglesOrtho()
+    {
+        using var h = await OpenedAsync(ortho: false);
+        var d = Start(h, "Line");
+        d.Click(new Point2(0, 0), false);
+        d.UpdateCursor(new Point2(10, 3));
+        h.Window.KeyPress(Key.LeftShift, RawInputModifiers.Shift, PhysicalKey.ShiftLeft, null);
+        Harness.Pump();
+        Assert.Equal(new Point2(10, 0), d.Edit.Cursor);
+        h.Window.KeyRelease(Key.LeftShift, RawInputModifiers.None, PhysicalKey.ShiftLeft, null);
+        Harness.Pump();
+        Assert.Equal(new Point2(10, 3), d.Edit.Cursor);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-443")]
+    [Trait("AC", "AC-458")]
+    public async Task AC458_KindsFlyout_EscapeClosesOnlyFlyout_CommandStays()
+    {
+        using var h = await OpenedAsync();
+        var d = Start(h, "Line");
+        d.Click(new Point2(0, 0), false);
+        var button = h.Find<Avalonia.Controls.Button>("S4.Status.SnapKinds");
+        var flyout = (Avalonia.Controls.Flyout)button.Flyout!;
+        flyout.ShowAt(button);
+        Harness.Pump();
+        var box = ((Avalonia.Visual)flyout.Content!).GetVisualDescendants().OfType<Avalonia.Controls.CheckBox>()
+            .Single(c => Avalonia.Automation.AutomationProperties.GetAutomationId(c) == "S4.SnapKinds.Quadrant");
+        box.Focus();
+        box.IsChecked = true;
+        Harness.Pump();
+        Assert.True(h.Vm.Drafting.Quadrant);
+        var top = Avalonia.Controls.TopLevel.GetTopLevel(box)!;
+        top.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        Harness.Pump();
+        Assert.False(flyout.IsOpen);
+        Assert.Equal((EditTool.Line, EditStage.NextPoint), (d.Edit.Tool, d.Edit.Stage));
     }
 
     [AvaloniaFact]

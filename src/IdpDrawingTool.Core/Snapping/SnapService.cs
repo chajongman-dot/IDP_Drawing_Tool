@@ -68,7 +68,8 @@ public sealed class SnapService
 
     /// <summary>
     /// 우선순위(AC-450): 점 후보 중 가장 가까운 것(1픽셀 = <paramref name="tolWorld"/>/10 이내는 끝점 &gt; 교차점 &gt; 중점 &gt; 중심 &gt; 사분점),
-    /// 없으면 원·호의 선 위에서 잡은 중심. 후보가 없으면 null.
+    /// 없으면 수직 &gt; 접점, 그것도 없으면 원·호의 선 위에서 잡은 중심. 후보가 없으면 null.
+    /// <paramref name="from"/>은 직전 점이며 없으면 수직·접점이 없다(AC-449).
     /// 잠긴 레이어의 객체에도 스냅한다(선택이 아니므로 표시 필터만 본다).
     /// </summary>
     public SnapResult? Find(
@@ -80,7 +81,7 @@ public sealed class SnapService
             return null;
         }
 
-        var found = new Candidates(cursor, tolWorld, modes);
+        var found = new Candidates(cursor, tolWorld, modes, from);
         var query = new Extents2(new Point2(cursor.X - tolWorld, cursor.Y - tolWorld), new Point2(cursor.X + tolWorld, cursor.Y + tolWorld));
         foreach (var item in _index.Query(query))
         {
@@ -376,11 +377,13 @@ public sealed class SnapService
 
     private readonly record struct Hit(SnapResult Result, double Distance);
 
-    private sealed class Candidates(Point2 cursor, double tolerance, SnapModes modes)
+    private sealed class Candidates(Point2 cursor, double tolerance, SnapModes modes, Point2? from)
     {
         private readonly List<Hit> _points = [];
         private readonly List<(Curve2 Curve, Handle Source, double Distance)> _curves = [];
         private Hit? _onLine;
+        private Hit? _perpendicular;
+        private Hit? _tangent;
 
         public Point2 Cursor => cursor;
 
@@ -408,7 +411,9 @@ public sealed class SnapService
         {
             var onLine = centerOnLine && modes.HasFlag(SnapModes.Center);
             var crossing = modes.HasFlag(SnapModes.Intersection);
-            if (!onLine && !crossing)
+            var perpendicular = from is not null && modes.HasFlag(SnapModes.Perpendicular);
+            var tangent = from is not null && curve.IsArc && modes.HasFlag(SnapModes.Tangent);
+            if (!onLine && !crossing && !perpendicular && !tangent)
             {
                 return;
             }
@@ -424,9 +429,29 @@ public sealed class SnapService
                 _curves.Add((curve, Source, d));
             }
 
+            // 결과 점은 커서에서 멀어도 된다. 해가 둘이면 커서에 가까운 쪽, 객체가 여럿이면 커서에 가까운 객체.
+            if (perpendicular)
+            {
+                Offer(ref _perpendicular, CurveMath.PerpendicularFeet(from!.Value, curve), SnapKind.Perpendicular, d);
+            }
+
+            if (tangent)
+            {
+                Offer(ref _tangent, CurveMath.TangentPoints(from!.Value, curve), SnapKind.Tangent, d);
+            }
+
             if (onLine && (_onLine is not { } best || d < best.Distance))
             {
                 _onLine = new Hit(new SnapResult(curve.Center, SnapKind.Center, Source), d);
+            }
+        }
+
+        private void Offer(ref Hit? slot, IReadOnlyList<Point2> solutions, SnapKind kind, double curveDistance)
+        {
+            if (solutions.Count > 0 && (slot is not { } best || curveDistance < best.Distance))
+            {
+                var p = solutions.MinBy(s => CurveMath.Distance(s, cursor));
+                slot = new Hit(new SnapResult(p, kind, Source), curveDistance);
             }
         }
 
@@ -471,7 +496,7 @@ public sealed class SnapService
         {
             if (_points.Count == 0)
             {
-                return _onLine?.Result;
+                return (_perpendicular ?? _tangent ?? _onLine)?.Result;
             }
 
             var limit = _points.Min(h => h.Distance) + (tolerance / 10); // 1픽셀 이내는 같은 거리로 본다.

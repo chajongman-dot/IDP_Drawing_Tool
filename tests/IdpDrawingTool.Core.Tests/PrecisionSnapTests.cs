@@ -112,6 +112,48 @@ public class PrecisionSnapTests
     }
 
     [Fact]
+    [Trait("AC", "AC-447")]
+    [Trait("AC", "AC-449")]
+    public void AC447_AC449_Perpendicular_FootInRangeOnly_NeedsPreviousPoint()
+    {
+        var m = Doc(Ln(1, 0, 0, 10, 0));
+        var from = new Point2(3, 5);
+        Assert2(Find(m, 8, 0.3, SnapModes.Perpendicular, from), SnapKind.Perpendicular, 3, 0); // 발이 커서에서 멀어도 낸다
+        Assert.Null(Find(m, 8, 0.3, SnapModes.Perpendicular));
+        Assert.Null(Find(m, 8, 0.3, SnapModes.Perpendicular, new Point2(30, 5))); // 연장선
+        var circle = Doc(Ci(1, 0, 0, 10));
+        Assert2(Find(circle, -10.2, 0, SnapModes.Perpendicular, new Point2(20, 0)), SnapKind.Perpendicular, -10, 0);
+        Assert.Null(Find(circle, 10, 0, SnapModes.Perpendicular, new Point2(0, 0)));
+    }
+
+    [Fact]
+    [Trait("AC", "AC-448")]
+    [Trait("AC", "AC-449")]
+    public void AC448_Tangent_NearestSolutionInRange_NoneInsideCircle()
+    {
+        var m = Doc(Ci(1, 0, 0, 10));
+        var from = new Point2(20, 0);
+        var h = 10 * Math.Sin(Rad(60));
+        Assert2(Find(m, 0, 10.3, SnapModes.Tangent, from), SnapKind.Tangent, 5, h);
+        Assert2(Find(m, 0, -10.3, SnapModes.Tangent, from), SnapKind.Tangent, 5, -h);
+        Assert.Null(Find(m, 0, 10, SnapModes.Tangent, new Point2(3, 3)));
+        Assert.Null(Find(m, 0, 10, SnapModes.Tangent));
+        var lower = Doc(Ar(1, 0, 0, 10, 180, 360));
+        Assert2(Find(lower, 0, -10, SnapModes.Tangent, from), SnapKind.Tangent, 5, -h);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-450")]
+    public void AC450_PerpendicularBeforeTangentBeforeCenterOnLine()
+    {
+        var m = Doc(Ci(1, 0, 0, 10));
+        var from = new Point2(20, 0);
+        Assert.Equal(SnapKind.Perpendicular, Find(m, 0, 10, SnapModes.Perpendicular | SnapModes.Tangent | SnapModes.Center, new Point2(0, 30))!.Kind);
+        Assert.Equal(SnapKind.Tangent, Find(m, 0, 10, SnapModes.Tangent | SnapModes.Center, from)!.Kind);
+        Assert.Equal(SnapKind.Center, Find(m, 0, 10, SnapModes.Center, from)!.Kind);
+    }
+
+    [Fact]
     [Trait("AC", "AC-450")]
     public void AC450_Priority_WithinOnePixel_KindWins_OtherwiseNearest_PointBeatsOnLine()
     {
