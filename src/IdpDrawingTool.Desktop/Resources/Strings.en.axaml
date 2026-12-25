@@ -928,4 +928,20 @@
   <x:String x:Key="prompt.tip.pointInput">x,y absolute · @dx,dy relative · distance&lt;angle (@ for from last point) · a single number is a distance toward the cursor (where available)</x:String>
   <x:String x:Key="prompt.error.distance">Distance must be greater than 0.</x:String>
   <x:String x:Key="prompt.error.noDirection">Cannot determine the direction.</x:String>
+  <x:String x:Key="tool.mirror">Mirror</x:String>
+  <x:String x:Key="menu.edit.mirror">Mirror</x:String>
+  <x:String x:Key="prompt.mirrorFirst">Mirror · First point of mirror line</x:String>
+  <x:String x:Key="prompt.mirrorSecond">Mirror · Second point of mirror line</x:String>
+  <x:String x:Key="prompt.mirrorErase">Mirror · Erase source? Enter: No, Y: Yes</x:String>
+  <x:String x:Key="prompt.placeholder.yn">Y / N</x:String>
+  <x:String x:Key="mirror.question">Erase the source objects?</x:String>
+  <x:String x:Key="mirror.keep">No (Enter)</x:String>
+  <x:String x:Key="mirror.erase">Yes (Y)</x:String>
+  <x:String x:Key="status.mirrored">Mirrored copies: {n}</x:String>
+  <x:String x:Key="status.mirroredErase">Mirrored objects: {n}</x:String>
+  <x:String x:Key="status.mirrorSkipped">Objects not mirrored: {n}</x:String>
+  <x:String x:Key="status.mirrorLocked">Locked objects skipped: {n}</x:String>
+  <x:String x:Key="err.mirror.samePoint">Same point. Specify a different point.</x:String>
+  <x:String x:Key="err.mirror.none">No objects can be mirrored.</x:String>
+  <x:String x:Key="err.mirror.answer">Enter Y or N.</x:String>
 </ResourceDictionary>

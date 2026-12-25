@@ -350,6 +350,9 @@ public sealed partial class DrawingViewModel : ViewModelBase
     }
 
     /// <summary>객체 하나의 표시 목록(문자 추가 미리보기). 모델에 넣지 않는다.</summary>
+    /// <summary>대칭의 문자 상자 계산에 쓰는 글자 폭 계산기.</summary>
+    public ITextMetrics TextMetrics => _metrics;
+
     public DisplayList BuildPreviewDisplay(Entity entity) => DisplayListBuilder.BuildSingle(Model, _fonts, _metrics, entity);
 
     public void ZoomExtents() => Viewport.ZoomExtents(Display.Extents);
@@ -622,7 +625,7 @@ public sealed partial class DrawingViewModel : ViewModelBase
     /// </summary>
     private void LeaveForHistory()
     {
-        if (Edit.IsRepeatTool)
+        if (Edit.IsRepeatTool || Edit.IsModifyTool)
         {
             Edit.Rearm();
         }

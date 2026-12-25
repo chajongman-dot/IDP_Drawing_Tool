@@ -61,7 +61,7 @@ public sealed partial class SymbolWorkViewModel : ViewModelBase
 
     public bool HasContent => Drawing.Model.ModelSpace.Count > 0;
 
-    public bool CanSave => HasContent && (!Drawing.Edit.IsActive || Drawing.Edit.IsAwaitingFirstPoint);
+    public bool CanSave => HasContent && (!Drawing.Edit.IsActive || Drawing.Edit.IsAwaitingFirstPoint || Drawing.Edit.IsModifyIdle);
 
     public bool CanUndo => Drawing.CanUndo;
 
@@ -85,6 +85,7 @@ public sealed partial class SymbolWorkViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsMoveActive));
         OnPropertyChanged(nameof(IsCopyActive));
         OnPropertyChanged(nameof(IsRotateActive));
+        OnPropertyChanged(nameof(IsMirrorActive));
     }
 
     public bool IsLineActive => Drawing.Edit.Tool == EditTool.Line;
@@ -104,6 +105,8 @@ public sealed partial class SymbolWorkViewModel : ViewModelBase
     public bool IsCopyActive => Drawing.Edit.Tool == EditTool.Copy;
 
     public bool IsRotateActive => Drawing.Edit.Tool == EditTool.Rotate;
+
+    public bool IsMirrorActive => Drawing.Edit.Tool == EditTool.Mirror;
 
     [RelayCommand]
     private void StartEdit(string? tool)

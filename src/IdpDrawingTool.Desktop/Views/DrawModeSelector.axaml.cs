@@ -17,9 +17,30 @@ public partial class DrawModeSelector : UserControl
         {
             radio.AddHandler(PointerReleasedEvent, (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() => Picked?.Invoke(this, EventArgs.Empty)), RoutingStrategies.Bubble, handledEventsToo: true);
         }
+
+        MirrorPanel.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsVisibleProperty && MirrorPanel.IsVisible)
+            {
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => MirrorKeep.Focus());
+            }
+        };
     }
 
     public event EventHandler? Picked;
+
+    private void OnMirrorKeep(object? sender, RoutedEventArgs e) => Answer(erase: false);
+
+    private void OnMirrorErase(object? sender, RoutedEventArgs e) => Answer(erase: true);
+
+    private void Answer(bool erase)
+    {
+        if (DataContext is DrawingViewModel vm)
+        {
+            _ = vm.Edit.AnswerMirror(erase);
+            Picked?.Invoke(this, EventArgs.Empty);
+        }
+    }
 
     private RadioButton[] CircleRadios => [CenterRadius, TwoPoint, ThreePoint];
 
@@ -31,6 +52,9 @@ public partial class DrawModeSelector : UserControl
         set
         {
             AutomationProperties.SetAutomationId(Panel, value + ".DrawMode");
+            AutomationProperties.SetAutomationId(MirrorPanel, value + ".Mirror.Question");
+            AutomationProperties.SetAutomationId(MirrorKeep, value + ".Mirror.Keep");
+            AutomationProperties.SetAutomationId(MirrorErase, value + ".Mirror.Erase");
             foreach (var radio in CircleRadios)
             {
                 AutomationProperties.SetAutomationId(radio, value + ".DrawMode.Circle." + radio.Name);
@@ -47,6 +71,23 @@ public partial class DrawModeSelector : UserControl
         base.OnKeyDown(e);
         if (e.Handled || e.KeyModifiers != KeyModifiers.None || DataContext is not DrawingViewModel vm)
         {
+            return;
+        }
+
+        if (vm.Edit.IsMirrorErase)
+        {
+            if (Controls.DrawingCanvas.YesNoOfKey(e) is { } erase)
+            {
+                Answer(erase);
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape)
+            {
+                vm.Edit.Cancel();
+                Picked?.Invoke(this, EventArgs.Empty);
+                e.Handled = true;
+            }
+
             return;
         }
 

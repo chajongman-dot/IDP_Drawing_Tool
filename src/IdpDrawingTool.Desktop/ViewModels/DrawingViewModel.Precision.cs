@@ -43,7 +43,7 @@ public sealed partial class DrawingViewModel
 
     private Point2 Resolve(Point2 raw, bool ortho, out SnapResult? snap)
     {
-        snap = (Measure.NeedsPoint || Edit.NeedsPoint || IsDragMoving) && SnapModes != SnapModes.None
+        snap = (Measure.NeedsPoint || (Edit.NeedsPoint && Edit.UsesSnap) || IsDragMoving) && SnapModes != SnapModes.None
             ? Snapper.Find(raw, Viewport.ToWorldLength(10), SnapModes, DisplayFilter(), Edit.PendingPath, LastPoint, _dragSnapExclude)
             : null;
         if (snap is not null)

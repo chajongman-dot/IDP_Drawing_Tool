@@ -316,7 +316,7 @@ public class UserSymbolUiTests
         Assert.Null(create.InputGesture); // 단축키 없음 [가정]
         Assert.Equal(Strings.Get("menu.edit.drawSymbol"), draw.Header);
 
-        Assert.Equal(19, h.Window.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("editbar") && Avalonia.Automation.AutomationProperties.GetAutomationId(b)?.StartsWith("S4.EditBar.", StringComparison.Ordinal) == true
+        Assert.Equal(20, h.Window.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("editbar") && Avalonia.Automation.AutomationProperties.GetAutomationId(b)?.StartsWith("S4.EditBar.", StringComparison.Ordinal) == true
             && Avalonia.Automation.AutomationProperties.GetAutomationId(b) is not "S4.EditBar.Scroll"));
     }
 

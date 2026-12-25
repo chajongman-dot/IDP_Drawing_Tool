@@ -24,12 +24,12 @@ internal static class PointInputKeys
 
                 var command = e.KeyModifiers is KeyModifiers.Control or KeyModifiers.Meta;
                 var back = e.Key == Key.Back && e.KeyModifiers == KeyModifiers.None && d.Edit.HasPendingPoints;
-                if (back || (e.Key == Key.Z && command && (d.Edit.HasPendingPoints || d.Edit.IsRepeatTool)))
+                if (back || (e.Key == Key.Z && command && (d.Edit.HasPendingPoints || d.Edit.IsRepeatTool || d.Edit.IsModifyTool)))
                 {
                     _ = d.Undo();
                     e.Handled = true;
                 }
-                else if (e.Key == Key.Y && command && d.Edit.IsRepeatTool)
+                else if (e.Key == Key.Y && command && (d.Edit.IsRepeatTool || d.Edit.IsModifyTool))
                 {
                     _ = d.Redo();
                     e.Handled = true;

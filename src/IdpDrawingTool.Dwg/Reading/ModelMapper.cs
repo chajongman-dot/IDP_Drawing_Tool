@@ -96,6 +96,11 @@ internal static class ModelMapper
     }
 
     /// <summary>헤더의 PDMODE·PDSIZE(F-46). 읽기 실패·알 수 없는 값이면 십자 표식(<see cref="PointStyle.Fallback"/>).</summary>
+    /// <summary>일정 폭 또는 정점의 시작·끝 폭 중 0이 아닌 것이 있는가(architecture 5.19.3).</summary>
+    internal static bool HasWidth(Cad.LwPolyline lw) => lw.ConstantWidth != 0 || lw.Vertices.Any(v => v.StartWidth != 0 || v.EndWidth != 0);
+
+    internal static bool HasWidth(Cad.Polyline2D p) => p.StartWidth != 0 || p.EndWidth != 0 || p.Vertices.Any(v => v.StartWidth != 0 || v.EndWidth != 0);
+
     private static PointStyle ReadPointStyle(CadDocument document)
     {
         try
@@ -190,10 +195,12 @@ internal static class ModelMapper
             Cad.Line l => new LineEntity(h, layer, color, lt, P(l.StartPoint), P(l.EndPoint)),
             Cad.LwPolyline lw => new PolylineEntity(
                 h, layer, color, lt, lw.Vertices.Select(v => new PolylineVertex(new Point2(v.Location.X, v.Location.Y), v.Bulge)).ToArray(),
-                lw.IsClosed, PolylineSource.LightWeight, lw.Elevation),
+                lw.IsClosed, PolylineSource.LightWeight, lw.Elevation)
+            { HasWidth = HasWidth(lw) },
             Cad.Polyline2D p2 => new PolylineEntity(
                 h, layer, color, lt, p2.Vertices.Select(v => new PolylineVertex(new Point2(v.Location.X, v.Location.Y), v.Bulge)).ToArray(),
-                p2.IsClosed, PolylineSource.Polyline2D, p2.Elevation),
+                p2.IsClosed, PolylineSource.Polyline2D, p2.Elevation)
+            { HasWidth = HasWidth(p2) },
             Cad.Ellipse el => new EllipseEntity(
                 h, layer, color, lt, P(el.Center), new Vector2(el.MajorAxisEndPoint.X, el.MajorAxisEndPoint.Y), el.RadiusRatio,
                 el.StartParameter, el.EndParameter),

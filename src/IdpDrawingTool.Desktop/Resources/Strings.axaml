@@ -938,4 +938,20 @@
   <x:String x:Key="prompt.tip.pointInput">x,y 절대 좌표 · @dx,dy 상대 좌표 · 거리&lt;각도 (@를 붙이면 직전 점 기준) · 숫자 하나는 커서 방향 거리(가능한 단계에서)</x:String>
   <x:String x:Key="prompt.error.distance">거리는 0보다 커야 합니다.</x:String>
   <x:String x:Key="prompt.error.noDirection">방향을 정할 수 없습니다.</x:String>
+  <x:String x:Key="tool.mirror">대칭</x:String>
+  <x:String x:Key="menu.edit.mirror">대칭</x:String>
+  <x:String x:Key="prompt.mirrorFirst">대칭 · 대칭선의 첫 점을 지정하세요</x:String>
+  <x:String x:Key="prompt.mirrorSecond">대칭 · 대칭선의 둘째 점을 지정하세요</x:String>
+  <x:String x:Key="prompt.mirrorErase">대칭 · 원본을 지울까요? (Enter 아니오, Y 예)</x:String>
+  <x:String x:Key="prompt.placeholder.yn">Y / N</x:String>
+  <x:String x:Key="mirror.question">원본을 지울까요?</x:String>
+  <x:String x:Key="mirror.keep">아니오 (Enter)</x:String>
+  <x:String x:Key="mirror.erase">예 (Y)</x:String>
+  <x:String x:Key="status.mirrored">대칭 복사했습니다. {n}개</x:String>
+  <x:String x:Key="status.mirroredErase">대칭 이동했습니다. {n}개</x:String>
+  <x:String x:Key="status.mirrorSkipped">대칭에서 제외한 객체: {n}개</x:String>
+  <x:String x:Key="status.mirrorLocked">잠긴 객체는 제외했습니다. {n}개</x:String>
+  <x:String x:Key="err.mirror.samePoint">같은 점입니다. 다른 점을 지정하세요.</x:String>
+  <x:String x:Key="err.mirror.none">대칭할 수 있는 객체가 없습니다.</x:String>
+  <x:String x:Key="err.mirror.answer">Y 또는 N을 입력하세요.</x:String>
 </ResourceDictionary>

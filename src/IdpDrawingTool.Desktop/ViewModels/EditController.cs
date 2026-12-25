@@ -10,7 +10,7 @@ using IdpDrawingTool.Desktop.Services;
 
 namespace IdpDrawingTool.Desktop.ViewModels;
 
-public enum EditTool { None, Move, Copy, Line, ChangeLayer, Rotate, Circle, Arc, Text, Symbol, Polyline, Rectangle }
+public enum EditTool { None, Move, Copy, Line, ChangeLayer, Rotate, Circle, Arc, Text, Symbol, Polyline, Rectangle, Mirror }
 
 public enum EditStage
 {
@@ -57,6 +57,11 @@ public enum EditStage
     ArcCenter,
     ArcCenterStart,
     ArcCenterEnd,
+
+    /// <summary>대칭(F-58): 대칭선 첫 점 → 둘째 점 → 원본 지우기 확인.</summary>
+    MirrorFirst,
+    MirrorSecond,
+    MirrorErase,
 }
 
 /// <summary>
@@ -123,7 +128,8 @@ public sealed partial class EditController : ViewModelBase
         or EditStage.PolylineFirst or EditStage.PolylineNext
         or EditStage.RectFirst or EditStage.RectSecond
         or EditStage.CircleP1 or EditStage.CircleP2 or EditStage.CircleP3
-        or EditStage.ArcCenter or EditStage.ArcCenterStart or EditStage.ArcCenterEnd;
+        or EditStage.ArcCenter or EditStage.ArcCenterStart or EditStage.ArcCenterEnd
+        or EditStage.MirrorFirst or EditStage.MirrorSecond or EditStage.MirrorErase;
 
     /// <summary>입력 창에 처음 보일 높이: 직전에 쓴 값(앱 실행 중에만, AC-207) 또는 2.5.</summary>
     public double LastTextHeight => _lastTextHeight;
@@ -178,7 +184,7 @@ public sealed partial class EditController : ViewModelBase
         EditStage.NextPoint => _last,
         EditStage.PolylineNext => _points.Count > 0 ? _points[^1] : null,
         EditStage.TargetPoint or EditStage.RotateAngle or EditStage.RotateEnd or EditStage.CircleRadius
-            or EditStage.RectSecond or EditStage.ArcCenterStart => _base,
+            or EditStage.RectSecond or EditStage.ArcCenterStart or EditStage.MirrorSecond => _base,
         EditStage.CircleP2 => _circleP1,
         EditStage.CircleP3 => _circleP2,
         EditStage.ArcMid => _arcStart,
@@ -311,6 +317,7 @@ public sealed partial class EditController : ViewModelBase
         EditStage.RotateAngle or EditStage.RotateEnd => Strings.Get("prompt.placeholder.angle"),
         EditStage.PolylineNext => Strings.Get("prompt.placeholder.polyline"),
         EditStage.CircleRadius => Strings.Get("prompt.placeholder.radius"),
+        EditStage.MirrorErase => Strings.Get("prompt.placeholder.yn"),
         _ => Strings.Get(AcceptsDistance ? "prompt.placeholder.distance" : "prompt.placeholder.point"),
     };
 
@@ -355,6 +362,9 @@ public sealed partial class EditController : ViewModelBase
                 EditStage.ArcCenter => Strings.Get("prompt.arcCenter"),
                 EditStage.ArcCenterStart => Strings.Get("prompt.arcCenterStart"),
                 EditStage.ArcCenterEnd => Strings.Get("prompt.arcCenterEnd"),
+                EditStage.MirrorFirst => Strings.Get("prompt.mirrorFirst"),
+                EditStage.MirrorSecond => Strings.Get("prompt.mirrorSecond"),
+                EditStage.MirrorErase => Strings.Get("prompt.mirrorErase"),
                 EditStage.TextDialog => Strings.Get("prompt.textDialog"),
                 EditStage.TextPosition => Strings.Get("prompt.textPosition"),
                 EditStage.SymbolDialog => Strings.Get("prompt.symbolDialog"),
@@ -388,6 +398,7 @@ public sealed partial class EditController : ViewModelBase
         EditTool.Symbol => "tool.symbol",
         EditTool.Polyline => "tool.polyline",
         EditTool.Rectangle => "tool.rectangle",
+        EditTool.Mirror => "tool.mirror",
         _ => "tool.changeLayer",
     });
 
@@ -457,6 +468,15 @@ public sealed partial class EditController : ViewModelBase
             case EditTool.Arc:
                 Stage = FirstArcStage();
                 WarnIfCurrentLayerHidden();
+                break;
+            case EditTool.Mirror:
+                if (_d.Session.Selection.Count > 0)
+                {
+                    PrepareMirror();
+                    return true;
+                }
+
+                Stage = EditStage.SelectObjects;
                 break;
             case EditTool.Text:
                 return StartText();
@@ -649,6 +669,12 @@ public sealed partial class EditController : ViewModelBase
     /// </summary>
     public void Rearm()
     {
+        if (IsModifyTool)
+        {
+            RearmModify();
+            return;
+        }
+
         if (!IsRepeatTool)
         {
             return;
@@ -693,6 +719,10 @@ public sealed partial class EditController : ViewModelBase
                     LayerPickRequested?.Invoke(this, EventArgs.Empty);
                     Cancel();
                 }
+                else if (Tool == EditTool.Mirror)
+                {
+                    PrepareMirror();
+                }
                 else
                 {
                     Prepare();
@@ -701,6 +731,9 @@ public sealed partial class EditController : ViewModelBase
                 break;
             case EditStage.NextPoint:
                 Rearm();
+                break;
+            case EditStage.MirrorErase:
+                _ = AnswerMirror(erase: false);
                 break;
             case EditStage.PolylineFirst:
             case EditStage.PolylineNext:
@@ -726,7 +759,7 @@ public sealed partial class EditController : ViewModelBase
     /// <summary>다른 도구(측정·구역 확대·문자 수정·비교 화면)로 넘어갈 때 그리기 도구를 끈다(AC-429·431). 다른 명령은 건드리지 않는다.</summary>
     public void EndRepeatTool()
     {
-        if (IsRepeatTool)
+        if (IsRepeatTool || IsModifyTool)
         {
             Cancel();
         }
@@ -743,6 +776,10 @@ public sealed partial class EditController : ViewModelBase
         ErrorText = null;
         switch (Stage)
         {
+            case EditStage.MirrorFirst:
+            case EditStage.MirrorSecond:
+            case EditStage.MirrorErase:
+                return SubmitModifyPoint(p);
             case EditStage.BasePoint:
                 _base = p;
                 _lastInput = p;
@@ -847,6 +884,11 @@ public sealed partial class EditController : ViewModelBase
             return handled;
         }
 
+        if (IsModifyTool && SubmitModifyText(text) is { } modified)
+        {
+            return modified;
+        }
+
         // 그리기 도구의 빈 입력 Enter = 캔버스 Enter(점이 없으면 도구 끝내기, 선 잇기 중이면 잇기 끝내기).
         if ((IsAwaitingFirstPoint || Stage == EditStage.NextPoint) && string.IsNullOrWhiteSpace(text))
         {
@@ -883,6 +925,7 @@ public sealed partial class EditController : ViewModelBase
             EditStage.CircleP3 => _circleP2,
             EditStage.ArcCenterStart => _base,
             EditStage.ArcCenterEnd => _arcStart,
+            EditStage.MirrorSecond => _base,
             _ => _lastInput,
         };
         var parsed = PointParser.Parse(text, reference);
@@ -1103,7 +1146,7 @@ public sealed partial class EditController : ViewModelBase
     /// <summary>회전·원·호 도중 저장이 시작되었거나 읽기 전용이면 입력을 받지 않고 명령을 끝낸다(AC-130·AC-138·AC-146).</summary>
     private bool BlockedWhileSaving()
     {
-        if (Tool is not (EditTool.Rotate or EditTool.Circle or EditTool.Arc or EditTool.Text or EditTool.Symbol or EditTool.Polyline or EditTool.Rectangle) || _d.IsEditAllowed)
+        if (Tool is not (EditTool.Rotate or EditTool.Circle or EditTool.Arc or EditTool.Text or EditTool.Symbol or EditTool.Polyline or EditTool.Rectangle or EditTool.Mirror) || _d.IsEditAllowed)
         {
             return false;
         }
@@ -1297,6 +1340,7 @@ public sealed partial class EditController : ViewModelBase
         _points.Clear();
         _circleP1 = null;
         _circleP2 = null;
+        _mirrorB = null;
         ErrorText = null;
         WarningText = null;
         InputText = string.Empty;
@@ -1321,6 +1365,7 @@ public sealed partial class EditController : ViewModelBase
         OnPropertyChanged(nameof(IsArcTool));
         OnPropertyChanged(nameof(IsArcThreePoint));
         OnPropertyChanged(nameof(IsArcCenterStartEnd));
+        OnPropertyChanged(nameof(IsMirrorErase));
         Changed?.Invoke(this, EventArgs.Empty);
     }
 }

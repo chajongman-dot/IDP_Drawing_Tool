@@ -43,6 +43,9 @@
         <Button Classes="editbar" Classes.active="{Binding IsRotateActive}" Command="{Binding StartEditCommand}" CommandParameter="Rotate" ToolTip.Tip="{DynamicResource tool.rotate}" AutomationProperties.AutomationId="S14.Work.Rotate" AutomationProperties.Name="{DynamicResource tool.rotate}">
           <Grid><Path Classes="icon" Data="{StaticResource IconRotate}" /><Border Classes="mark" /></Grid>
         </Button>
+        <Button Classes="editbar" Classes.active="{Binding IsMirrorActive}" Command="{Binding StartEditCommand}" CommandParameter="Mirror" ToolTip.Tip="{DynamicResource tool.mirror}" AutomationProperties.AutomationId="S14.Work.Mirror" AutomationProperties.Name="{DynamicResource tool.mirror}">
+          <Grid><Path Classes="icon" Data="{StaticResource IconMirror}" /><Border Classes="mark" /></Grid>
+        </Button>
         <Button Classes="editbar" Command="{Binding DeleteSelectedCommand}" IsEnabled="{Binding CanDelete}" ToolTip.Tip="{DynamicResource tool.delete}" ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="S14.Work.Delete" AutomationProperties.Name="{DynamicResource tool.delete}">
           <Grid><Path Classes="icon" Data="{StaticResource IconDelete}" /><Border Classes="mark" /></Grid>
         </Button>

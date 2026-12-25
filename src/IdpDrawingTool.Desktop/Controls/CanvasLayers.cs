@@ -144,9 +144,15 @@ public sealed class OverlayLayer : Control
             return;
         }
 
+        DrawBox(canvas, vm, vm.DragTargets, paint, p => p + delta);
+    }
+
+    /// <summary>대상이 많을 때의 미리보기: 전체 외곽선 상자를 <paramref name="map"/>으로 옮겨 그린다.</summary>
+    private static void DrawBox(SKCanvas canvas, DrawingViewModel vm, IReadOnlyList<Handle> handles, SKPaint paint, Func<Point2, Point2> map)
+    {
         var display = vm.Display;
         SKRect? box = null;
-        foreach (var h in vm.DragTargets)
+        foreach (var h in handles)
         {
             if (display.Index.TryGetValue(h, out var idx))
             {
@@ -159,12 +165,36 @@ public sealed class OverlayLayer : Control
         {
             SKPoint S(float x, float y)
             {
-                var (sx, sy) = vm.Viewport.ToScreen(new Point2(x + display.LocalOrigin.X + delta.X, y + display.LocalOrigin.Y + delta.Y));
+                var (sx, sy) = vm.Viewport.ToScreen(map(new Point2(x + display.LocalOrigin.X, y + display.LocalOrigin.Y)));
                 return new SKPoint((float)sx, (float)sy);
             }
 
             SKPoint[] corners = [S(r.Left, r.Top), S(r.Right, r.Top), S(r.Right, r.Bottom), S(r.Left, r.Bottom)];
             canvas.DrawPoints(SKPointMode.Polygon, [.. corners, corners[0]], paint);
+        }
+    }
+
+    /// <summary>대칭 미리보기(F-58): 대칭선(점선 8/4)과 뒤집힌 모양(점선). 1,000개를 넘으면 외곽선 상자.</summary>
+    private static void DrawMirror(SKCanvas canvas, DrawingViewModel vm, CanvasPalette pal)
+    {
+        if (vm.Edit.MirrorAxis is not { } axis)
+        {
+            return;
+        }
+
+        var (ax, ay) = vm.Viewport.ToScreen(axis.A);
+        var (bx, by) = vm.Viewport.ToScreen(axis.B);
+        using var line = Dashed(pal.Preview, 1, 8, 4);
+        canvas.DrawLine((float)ax, (float)ay, (float)bx, (float)by, line);
+        using var paint = Dashed(pal.Preview, 1, pal.PreviewDash, pal.PreviewDash);
+        Point2 Map(Point2 p) => MirrorGeometry.Reflect(p, axis.A, axis.B);
+        if (vm.Edit.MirrorTargets.Count > 1000)
+        {
+            DrawBox(canvas, vm, vm.Edit.MirrorTargets, paint, Map);
+        }
+        else
+        {
+            DrawOutlines(canvas, vm, vm.Edit.MirrorTargets, paint, Map);
         }
     }
 
@@ -200,6 +230,7 @@ public sealed class OverlayLayer : Control
         }
 
         DrawPendingPolyline(canvas, vm, pal); // 좌표 입력만 쓰면 커서가 없어도 확정 구간은 보인다.
+        DrawMirror(canvas, vm, pal); // 확인 단계의 미리보기는 커서가 없어도 보인다.
         if (edit.Cursor is not { } cursor)
         {
             return;

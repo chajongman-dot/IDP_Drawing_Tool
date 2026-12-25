@@ -30,6 +30,8 @@ public sealed partial class MainWindowViewModel
 
     public bool IsBarRotateActive => Drawing?.Edit.Tool == EditTool.Rotate;
 
+    public bool IsBarMirrorActive => Drawing?.Edit.Tool == EditTool.Mirror;
+
     public bool IsBarCircleActive => Drawing?.Edit.Tool == EditTool.Circle;
 
     public bool IsBarArcActive => Drawing?.Edit.Tool == EditTool.Arc;
@@ -72,6 +74,8 @@ public sealed partial class MainWindowViewModel
     public string BarCopyTip => Tip("tool.copy", "C", CommonReason());
 
     public string BarRotateTip => Tip("tool.rotate", "R", CommonReason());
+
+    public string BarMirrorTip => Tip("tool.mirror", "V", CommonReason());
 
     public string BarCircleTip => Tip("tool.circle", "O", CommonReason());
 
@@ -125,6 +129,8 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(IsBarCopyActive));
         OnPropertyChanged(nameof(IsBarChangeLayerActive));
         OnPropertyChanged(nameof(IsBarRotateActive));
+        OnPropertyChanged(nameof(IsBarMirrorActive));
+        OnPropertyChanged(nameof(BarMirrorTip));
         OnPropertyChanged(nameof(IsBarCircleActive));
         OnPropertyChanged(nameof(IsBarArcActive));
         OnPropertyChanged(nameof(IsBarTextActive));
