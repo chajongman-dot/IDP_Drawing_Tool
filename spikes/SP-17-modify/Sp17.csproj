@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- 버리는 코드: Core의 internal 편집 API를 쓰려고 friend 어셈블리 이름을 빌린다. -->
+    <AssemblyName>IdpDrawingTool.Core.Tests</AssemblyName>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/IdpDrawingTool.Dwg/IdpDrawingTool.Dwg.csproj" />
+    <PackageReference Include="ACadSharp" Version="3.8.67" />
+  </ItemGroup>
+</Project>
