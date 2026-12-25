@@ -15,6 +15,9 @@ public sealed class SymbolLibraryContext(ISymbolLibraryStore store, IDialogServi
 
     public AppSettings Settings => settings();
 
+    /// <summary>작업 도면이 주 창과 같이 쓰는 그리기 방식 기억.</summary>
+    public ViewModels.DrawModeMemory DrawModes { get; init; } = ViewModels.DrawModeMemory.Shared;
+
     /// <summary>내장 심볼 표시 이름(한국어·영어 둘 다). 내 심볼 이름이 이와 같으면 거부한다(AC-313).</summary>
     public static IReadOnlyList<string> BuiltinNames()
     {

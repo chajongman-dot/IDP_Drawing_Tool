@@ -38,6 +38,7 @@ public sealed partial class MainWindowViewModel
     private void AttachDrawing(DrawingViewModel d)
     {
         d.Library = _symbolLibrary;
+        d.DrawModes = _symbolLibrary.DrawModes;
         d.StatusRequested += OnDrawingStatus;
         AttachZoom(d);
         d.Dirtied += OnDrawingDirtied;
@@ -126,6 +127,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
+        d.Edit.EndRepeatTool();
         if (d.RequestTextEdit())
         {
             d.EndHand(); // 문자 수정 창을 여는 시작 동작: 손 도구를 끈다(AC-263 (d)).
@@ -348,6 +350,12 @@ public sealed partial class MainWindowViewModel
     /// <summary>새로 그려서 심볼 만들기(메뉴): 빈 작업 도면 창. 열어 둔 도면은 바뀌지 않는다(AC-317).</summary>
     public async Task RunDrawSymbolAsync()
     {
+        // 원·호 방식 기억은 작업 도면 창과 공유한다. 진행 중이던 원·호 명령은 취소해, 창에서 방식을 바꿔도 단계가 섞이지 않게 한다(D-1.15-1).
+        if (Drawing is { Edit.IsDrawModeTool: true } d)
+        {
+            d.Edit.Cancel();
+        }
+
         var work = new SymbolWorkViewModel(_symbolLibrary);
         await _dialogs.ShowSymbolWorkAsync(work);
         if (work.SavedId is not null)

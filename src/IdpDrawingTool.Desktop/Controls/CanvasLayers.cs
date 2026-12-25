@@ -168,11 +168,39 @@ public sealed class OverlayLayer : Control
         }
     }
 
+    /// <summary>폴리선 미리보기(AC-399): 확정 구간 + 커서까지의 고무줄 선, 점 3개 이상이면 닫힘 예고 구간(반투명·성긴 점선).</summary>
+    private static void DrawPendingPolyline(SKCanvas canvas, DrawingViewModel vm, CanvasPalette pal)
+    {
+        SKPoint S(Point2 p)
+        {
+            var (x, y) = vm.Viewport.ToScreen(p);
+            return new SKPoint((float)x, (float)y);
+        }
+
+        if (vm.Edit.PreviewPath is { } path)
+        {
+            using var paint = Dashed(pal.Preview, 1, pal.PreviewDash, pal.PreviewDash);
+            canvas.DrawPoints(SKPointMode.Polygon, [.. path.Select(S)], paint);
+        }
+
+        if (vm.Edit.PreviewClosingSegment is { } closing)
+        {
+            using var ghost = Dashed(pal.Preview.WithAlpha((byte)(pal.Preview.Alpha / 2)), 1, pal.PreviewGhostDash, pal.PreviewGhostGap);
+            canvas.DrawLine(S(closing.From), S(closing.To), ghost);
+        }
+    }
+
     /// <summary>편집 미리보기: 이동·복사·회전 유령(점선), 고무줄 선, 원·호 미리보기, 커서 옆 라벨.</summary>
     private void DrawEdit(SKCanvas canvas, DrawingViewModel vm, CanvasPalette pal)
     {
         var edit = vm.Edit;
-        if (!edit.IsActive || edit.Cursor is not { } cursor)
+        if (!edit.IsActive)
+        {
+            return;
+        }
+
+        DrawPendingPolyline(canvas, vm, pal); // 좌표 입력만 쓰면 커서가 없어도 확정 구간은 보인다.
+        if (edit.Cursor is not { } cursor)
         {
             return;
         }

@@ -18,6 +18,10 @@ public sealed partial class MainWindowViewModel
 
     public bool IsBarLineActive => Drawing?.Edit.Tool == EditTool.Line;
 
+    public bool IsBarPolylineActive => Drawing?.Edit.Tool == EditTool.Polyline;
+
+    public bool IsBarRectangleActive => Drawing?.Edit.Tool == EditTool.Rectangle;
+
     public bool IsBarMoveActive => Drawing?.Edit.Tool == EditTool.Move;
 
     public bool IsBarCopyActive => Drawing?.Edit.Tool == EditTool.Copy;
@@ -58,6 +62,10 @@ public sealed partial class MainWindowViewModel
     public string BarSelectTip => Tip("tool.select", "Esc");
 
     public string BarLineTip => Tip("tool.line", "L", CommonReason());
+
+    public string BarPolylineTip => Tip("tool.polyline", "P", CommonReason());
+
+    public string BarRectangleTip => Tip("tool.rectangle", "B", CommonReason());
 
     public string BarMoveTip => Tip("tool.move", "M", CommonReason());
 
@@ -107,6 +115,12 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(IsEditBarVisible));
         OnPropertyChanged(nameof(IsBarSelectActive));
         OnPropertyChanged(nameof(IsBarLineActive));
+        OnPropertyChanged(nameof(IsBarPolylineActive));
+        OnPropertyChanged(nameof(BarPolylineTip));
+        OnPropertyChanged(nameof(IsBarRectangleActive));
+        OnPropertyChanged(nameof(BarRectangleTip));
+        OnPropertyChanged(nameof(CanUndo));
+        OnPropertyChanged(nameof(CanRedo));
         OnPropertyChanged(nameof(IsBarMoveActive));
         OnPropertyChanged(nameof(IsBarCopyActive));
         OnPropertyChanged(nameof(IsBarChangeLayerActive));

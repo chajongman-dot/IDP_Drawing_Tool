@@ -55,7 +55,7 @@ public sealed class SnapService
     /// 커서에서 가장 가까운 후보. 거리가 같으면 끝점이 중점보다 앞선다. 후보가 없으면 null.
     /// 잠긴 레이어의 객체에도 스냅한다(선택이 아니므로 표시 필터만 본다).
     /// </summary>
-    public SnapResult? Find(Point2 cursor, double tolWorld, SnapModes modes, VisibilityFilter filter)
+    public SnapResult? Find(Point2 cursor, double tolWorld, SnapModes modes, VisibilityFilter filter, IReadOnlyList<Point2>? pendingPath = null)
     {
         ArgumentNullException.ThrowIfNull(filter);
         if (modes == SnapModes.None || !cursor.IsFinite || !double.IsFinite(tolWorld) || tolWorld < 0)
@@ -77,21 +77,37 @@ public sealed class SnapService
             Collect(item.Entity, Transform2.Identity, item.Entity.Layer, filter, [], points);
             foreach (var (p, kind) in points)
             {
-                if (!ModeAllows(modes, kind))
-                {
-                    continue;
-                }
+                Consider(p, kind, item.Entity.Handle);
+            }
+        }
 
-                var d = Math.Sqrt(((p.X - cursor.X) * (p.X - cursor.X)) + ((p.Y - cursor.Y) * (p.Y - cursor.Y)));
-                if (d <= tolWorld && (d < bestDist || (d == bestDist && best is not null && kind == SnapKind.Endpoint && best.Kind == SnapKind.Midpoint)))
-                {
-                    best = new SnapResult(p, kind, item.Entity.Handle);
-                    bestDist = d;
-                }
+        if (pendingPath is { Count: > 0 })
+        {
+            // 지금 그리는 폴리선의 꼭짓점·구간 중점(AC-400). 아직 객체가 아니므로 레이어 필터 대상이 아니다.
+            Consider(pendingPath[0], SnapKind.Endpoint, Handle.None);
+            for (var i = 1; i < pendingPath.Count; i++)
+            {
+                Consider(pendingPath[i], SnapKind.Endpoint, Handle.None);
+                Consider(Mid(pendingPath[i - 1], pendingPath[i]), SnapKind.Midpoint, Handle.None);
             }
         }
 
         return best;
+
+        void Consider(Point2 p, SnapKind kind, Handle source)
+        {
+            if (!ModeAllows(modes, kind))
+            {
+                return;
+            }
+
+            var d = Math.Sqrt(((p.X - cursor.X) * (p.X - cursor.X)) + ((p.Y - cursor.Y) * (p.Y - cursor.Y)));
+            if (d <= tolWorld && (d < bestDist || (d == bestDist && best is not null && kind == SnapKind.Endpoint && best.Kind == SnapKind.Midpoint)))
+            {
+                best = new SnapResult(p, kind, source);
+                bestDist = d;
+            }
+        }
     }
 
     private static bool ModeAllows(SnapModes modes, SnapKind kind) =>

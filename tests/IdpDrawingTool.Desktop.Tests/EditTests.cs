@@ -106,6 +106,8 @@ public class EditTests
         Assert.Equal(EditStage.NextPoint, d.Edit.Stage); // 연속 그리기
         Assert.Equal(before + 2, d.Model.ModelSpace.Count);
         d.Edit.Enter();
+        EditAsserts.Rearmed(d.Edit, EditTool.Line);
+        d.Edit.Enter(); // 점 없는 Enter = 도구 끝내기
         Assert.False(d.Edit.IsActive);
         Assert.Equal(before + 2, d.Model.ModelSpace.Count);
         d.Undo();

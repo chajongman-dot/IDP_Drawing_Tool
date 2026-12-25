@@ -26,6 +26,18 @@ public sealed class DrawingCanvas : Panel
     private Point? _panLast;
     private Point? _pressAt;
     private bool _pressShift;
+
+    /// <summary>직전 누름·놓기가 폴리선의 점 입력으로 쓰였는가(더블클릭 판정, AC-392).</summary>
+    private bool _polylinePress;
+
+    /// <summary>직전 누름(끌기 제외)이 그리기 도구의 객체를 완성했다: 더블클릭의 두 번째 누름은 삼킨다(AC-428).</summary>
+    private bool _finishingPress;
+
+    /// <summary>지금 누름이 사각형 모서리 지정인가(AC-426). 누를 때마다 다시 정한다.</summary>
+    private bool _rectPress;
+
+    /// <summary>지금 누름에서 끌어서 첫 모서리를 냈는가.</summary>
+    private bool _rectDragging;
     private bool _space;
     private bool _dragCandidate;
     private bool _dragBlocked;
@@ -193,6 +205,21 @@ public sealed class DrawingCanvas : Panel
         }
         else if (props.IsLeftButtonPressed)
         {
+            if (e.ClickCount >= 2 && !_space && (_polylinePress || _finishingPress))
+            {
+                // 더블클릭의 첫 누름이 이미 그 위치를 점으로 냈다. 두 번째 누름은 점을 내지 않고 끝내기만 한다(AC-392).
+                // 첫 누름이 이미 객체를 끝냈으면(남은 점 없음) 아무것도 하지 않는다: 도구를 끄거나 문자 수정 창을 열지 않는다(AC-428).
+                if (vm.Edit.HasPendingPoints)
+                {
+                    _ = vm.Edit.FinishPolyline();
+                }
+
+                e.Handled = true;
+                return;
+            }
+
+            _polylinePress = false;
+            _finishingPress = false;
             if (e.ClickCount >= 2 && !_space && !vm.Edit.NeedsPoint && !vm.Measure.IsActive)
             {
                 vm.DoubleClick(vm.Viewport.ToWorld(p.X, p.Y)); // 문자 두 번 클릭 = 내용 수정(AC-97)
@@ -212,6 +239,8 @@ public sealed class DrawingCanvas : Panel
                 _dragCandidate = start == DrawingViewModel.DragStart.Allowed;
                 _dragBlocked = start == DrawingViewModel.DragStart.Blocked;
                 _dragStarted = false;
+                _rectPress = vm.Edit.Stage is EditStage.RectFirst or EditStage.RectSecond;
+                _rectDragging = false;
             }
 
             e.Pointer.Capture(this);
@@ -244,6 +273,15 @@ public sealed class DrawingCanvas : Panel
             Cursor = MoveCursor;
             _overlay.InvalidateVisual();
             return;
+        }
+        else if (_pressAt is { } corner && _rectPress)
+        {
+            // 사각형 끌어서 그리기(AC-426): 4px 넘게 끌면 누른 점을 첫 모서리로 낸다. 선택 창은 만들지 않는다.
+            if (vm.Edit.Stage == EditStage.RectFirst && (Math.Abs(p.X - corner.X) > DragThreshold || Math.Abs(p.Y - corner.Y) > DragThreshold))
+            {
+                vm.Click(vm.Viewport.ToWorld(corner.X, corner.Y), _pressShift);
+                _rectDragging = vm.Edit.Stage == EditStage.RectSecond;
+            }
         }
         else if (_pressAt is { } dragFrom && (_dragCandidate || _dragBlocked) && !_overlay.Rubber.HasValue
             && (Math.Abs(p.X - dragFrom.X) >= DragThreshold || Math.Abs(p.Y - dragFrom.Y) >= DragThreshold))
@@ -281,6 +319,17 @@ public sealed class DrawingCanvas : Panel
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
     {
         base.OnPointerCaptureLost(e);
+        if (_pressAt is not null && _rectPress)
+        {
+            // [가정] 캡처 상실: 이 끌기로 낸 첫 모서리는 버리고 첫 모서리 단계로 돌아간다. 클릭으로 정한 첫 모서리는 유지한다.
+            _pressAt = null;
+            if (_rectDragging && Drawing is { Edit.Stage: EditStage.RectSecond } rect)
+            {
+                _ = rect.Edit.Start(EditTool.Rectangle);
+                _overlay.InvalidateVisual();
+            }
+        }
+
         if (_panLast is not null && Drawing is { IsHandMode: true })
         {
             _panLast = null; // 캡처 상실: 이동한 채로 끌기만 끝내고 손 도구는 유지(AC-266).
@@ -336,13 +385,24 @@ public sealed class DrawingCanvas : Panel
         {
             var from = vm.Viewport.ToWorld(start.X, start.Y);
             var to = vm.Viewport.ToWorld(p.X, p.Y);
-            if (_overlay.Rubber is not null)
+            if (_rectPress)
+            {
+                // 흔들림과 상관없이 놓은 점이 모서리다. 누른 동안 명령이 바뀌었으면 아무것도 하지 않는다.
+                _pressAt = null;
+                if (vm.Edit.Stage is EditStage.RectFirst or EditStage.RectSecond)
+                {
+                    var finished = ClickFinishesObject(vm, to);
+                    _finishingPress = finished && !_rectDragging;
+                }
+            }
+            else if (_overlay.Rubber is not null)
             {
                 vm.SelectRectangle(from, to, _pressShift);
             }
             else
             {
-                vm.Click(to, _pressShift);
+                _polylinePress = vm.Edit.Tool == EditTool.Polyline && vm.Edit.NeedsPoint;
+                _finishingPress = ClickFinishesObject(vm, to);
             }
         }
 
@@ -351,6 +411,14 @@ public sealed class DrawingCanvas : Panel
         _overlay.Rubber = null;
         e.Pointer.Capture(null);
         _overlay.InvalidateVisual();
+    }
+
+    /// <summary>클릭을 넘기고, 그리기 도구에서 그 클릭이 객체를 만들었는지 돌려준다.</summary>
+    private bool ClickFinishesObject(DrawingViewModel vm, Point2 world)
+    {
+        var before = vm.Session.Stack.UndoCount;
+        vm.Click(world, _pressShift);
+        return vm.Edit.IsRepeatTool && vm.Session.Stack.UndoCount > before;
     }
 
     protected override void OnPointerExited(PointerEventArgs e)
@@ -399,6 +467,24 @@ public sealed class DrawingCanvas : Panel
             _space = true;
             e.Handled = true;
         }
+        else if (Drawing is { Edit.Tool: EditTool.Polyline } drawing && HandlePolylineKey(drawing, e))
+        {
+            e.Handled = true;
+        }
+        else if (Drawing is { Edit.IsDrawModeTool: true } moded && DrawToolOfKey(e) == moded.Edit.Tool)
+        {
+            // 원 진행 중 O, 호 진행 중 A를 다시 누르면 다음 방식(AC-405·413).
+            if (moded.Edit.IsArcTool)
+            {
+                moded.Edit.CycleArcMode();
+            }
+            else
+            {
+                moded.Edit.CycleCircleMode();
+            }
+
+            e.Handled = true;
+        }
         else if (IsHandKey(e) && Drawing is { } handVm)
         {
             // 한 글자 단축키 H(손 도구 켜기·끄기): Z와 같은 물리 키 규칙. 끌어서 이동 중에는 Esc만 받는다.
@@ -411,16 +497,25 @@ public sealed class DrawingCanvas : Panel
             _ = zoomVm.StartZoomWindow();
             e.Handled = true;
         }
-        else if (DrawToolOfKey(e) is { } drawTool && Drawing is { } drawVm && !drawVm.Edit.NeedsPoint)
+        else if (DrawToolOfKey(e) is { } drawTool && Drawing is { } drawVm)
         {
-            // 한 글자 단축키 R·O·A: 물리 키 기준(한글 입력 상태에서도), Ctrl·Alt·Cmd가 눌리면 무시, 텍스트 입력 중에는 가로채지 않는다.
-            _ = drawVm.Edit.Start(drawTool);
+            // 한 글자 단축키 R·O·A·P·B: 물리 키 기준(한글 입력 상태에서도), Ctrl·Alt·Cmd가 눌리면 무시, 텍스트 입력 중에는 가로채지 않는다.
+            // 명령 중에도 다른 도구로 바로 바꾼다(AC-429). 같은 도구 키는 찍은 점을 버리지 않는다.
+            if (drawVm.Edit.Tool != drawTool)
+            {
+                _ = drawVm.Edit.Start(drawTool);
+            }
+
             e.Handled = true;
         }
-        else if (e.KeyModifiers == KeyModifiers.None && Drawing is { } hot && e.Key is Key.M or Key.C or Key.L && !hot.Edit.NeedsPoint)
+        else if (EditToolOfKey(e) is { } tool && Drawing is { } hot)
         {
             // 한 글자 단축키(M·C·L)는 캔버스에 포커스가 있을 때만(텍스트 상자 입력과 겹치지 않게). 읽기 전용이면 상태 표시줄 메시지만.
-            _ = hot.Edit.Start(e.Key == Key.M ? EditTool.Move : e.Key == Key.C ? EditTool.Copy : EditTool.Line);
+            if (hot.Edit.Tool != tool)
+            {
+                _ = hot.Edit.Start(tool);
+            }
+
             e.Handled = true;
         }
         else if (e.Key == Key.Delete && Drawing is { } del)
@@ -444,6 +539,38 @@ public sealed class DrawingCanvas : Panel
         }
     }
 
+    /// <summary>
+    /// 폴리선 진행 중의 키(AC-393·397): C 닫기, U·Backspace 마지막 점 되돌리기. 글자 키는 물리 키 기준(한글 입력 상태 포함).
+    /// C는 이 동안 복사 단축키가 아니다.
+    /// </summary>
+    private static bool HandlePolylineKey(DrawingViewModel vm, KeyEventArgs e)
+    {
+        if (e.KeyModifiers != KeyModifiers.None || e.Source is TextBox)
+        {
+            return false;
+        }
+
+        // 찍은 점이 없으면 C는 닫을 것이 없으므로 복사 단축키로 넘긴다(AC-429).
+        if (!vm.Edit.HasPendingPoints && (e.PhysicalKey == PhysicalKey.C || e.Key == Key.C))
+        {
+            return false;
+        }
+
+        if (e.PhysicalKey == PhysicalKey.C || e.Key == Key.C)
+        {
+            _ = vm.Edit.ClosePolyline();
+            return true;
+        }
+
+        if (e.PhysicalKey == PhysicalKey.U || e.Key == Key.U || e.Key == Key.Back)
+        {
+            _ = vm.Edit.UndoPoint();
+            return true;
+        }
+
+        return false;
+    }
+
     /// <summary>손 도구 켜기·끄기 키(H)인가. 물리 키로 판정하고 Ctrl·Alt·Meta 조합과 텍스트 상자 입력은 제외한다.</summary>
     internal static bool IsHandKey(KeyEventArgs e) =>
         (e.PhysicalKey == PhysicalKey.H || e.Key == Key.H)
@@ -456,7 +583,7 @@ public sealed class DrawingCanvas : Panel
         && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) == 0
         && e.Source is not TextBox;
 
-    /// <summary>한 글자 편집 단축키(R 회전, O 원, A 호, T 문자 추가, I 심볼 삽입)인가. 물리 키로 판정하고 Ctrl·Alt·Meta 조합과 텍스트 상자 입력은 제외한다.</summary>
+    /// <summary>한 글자 편집 단축키(R 회전, O 원, A 호, T 문자 추가, I 심볼 삽입, P 폴리선, B 사각형)인가. 물리 키로 판정하고 Ctrl·Alt·Meta 조합과 텍스트 상자 입력은 제외한다.</summary>
     internal static EditTool? DrawToolOfKey(KeyEventArgs e)
     {
         if ((e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) != 0 || e.Source is TextBox)
@@ -471,6 +598,8 @@ public sealed class DrawingCanvas : Panel
             PhysicalKey.A => EditTool.Arc,
             PhysicalKey.T => EditTool.Text,
             PhysicalKey.I => EditTool.Symbol,
+            PhysicalKey.P => EditTool.Polyline,
+            PhysicalKey.B => EditTool.Rectangle,
             _ => e.Key switch
             {
                 Key.R => EditTool.Rotate,
@@ -478,6 +607,31 @@ public sealed class DrawingCanvas : Panel
                 Key.A => EditTool.Arc,
                 Key.T => EditTool.Text,
                 Key.I => EditTool.Symbol,
+                Key.P => EditTool.Polyline,
+                Key.B => EditTool.Rectangle,
+                _ => null,
+            },
+        };
+    }
+
+    /// <summary>한 글자 편집 단축키(M 이동, C 복사, L 선). 물리 키로도 판정하고(한글 입력 상태), 조합키와 텍스트 상자 입력은 제외한다.</summary>
+    private static EditTool? EditToolOfKey(KeyEventArgs e)
+    {
+        if (e.KeyModifiers != KeyModifiers.None || e.Source is TextBox)
+        {
+            return null;
+        }
+
+        return e.PhysicalKey switch
+        {
+            PhysicalKey.M => EditTool.Move,
+            PhysicalKey.C => EditTool.Copy,
+            PhysicalKey.L => EditTool.Line,
+            _ => e.Key switch
+            {
+                Key.M => EditTool.Move,
+                Key.C => EditTool.Copy,
+                Key.L => EditTool.Line,
                 _ => null,
             },
         };

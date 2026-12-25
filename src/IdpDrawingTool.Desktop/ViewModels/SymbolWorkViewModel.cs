@@ -32,7 +32,7 @@ public sealed partial class SymbolWorkViewModel : ViewModelBase
         var document = new DrawingDocument(model, new SourceInfo("(작업 도면)", DwgVersion.AC1032, DateTime.UtcNow), new EditSession(model));
         Drawing = new DrawingViewModel(
             document, new LoadReport(DwgVersion.AC1032, new Dictionary<string, int>(), [], 0, [], null), library.Settings)
-        { AllowSymbols = false };
+        { AllowSymbols = false, DrawModes = library.DrawModes };
         Drawing.Edit.TextInputRequested += (_, _) => _ = RunTextInputAsync();
         Drawing.Session.Stack.Changed += (_, _) => NotifyState();
         Drawing.Session.Selection.Changed += (_, _) => NotifyState();
@@ -55,7 +55,7 @@ public sealed partial class SymbolWorkViewModel : ViewModelBase
 
     public bool HasContent => Drawing.Model.ModelSpace.Count > 0;
 
-    public bool CanSave => HasContent && !Drawing.Edit.IsActive;
+    public bool CanSave => HasContent && (!Drawing.Edit.IsActive || Drawing.Edit.IsAwaitingFirstPoint);
 
     public bool CanUndo => Drawing.CanUndo;
 
@@ -71,6 +71,8 @@ public sealed partial class SymbolWorkViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanRedo));
         OnPropertyChanged(nameof(CanDelete));
         OnPropertyChanged(nameof(IsLineActive));
+        OnPropertyChanged(nameof(IsPolylineActive));
+        OnPropertyChanged(nameof(IsRectangleActive));
         OnPropertyChanged(nameof(IsCircleActive));
         OnPropertyChanged(nameof(IsArcActive));
         OnPropertyChanged(nameof(IsTextActive));
@@ -80,6 +82,10 @@ public sealed partial class SymbolWorkViewModel : ViewModelBase
     }
 
     public bool IsLineActive => Drawing.Edit.Tool == EditTool.Line;
+
+    public bool IsPolylineActive => Drawing.Edit.Tool == EditTool.Polyline;
+
+    public bool IsRectangleActive => Drawing.Edit.Tool == EditTool.Rectangle;
 
     public bool IsCircleActive => Drawing.Edit.Tool == EditTool.Circle;
 

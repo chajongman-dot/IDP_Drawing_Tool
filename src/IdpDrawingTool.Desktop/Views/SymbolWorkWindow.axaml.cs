@@ -22,6 +22,8 @@ public partial class SymbolWorkWindow : Window
     {
         _model = model;
         DataContext = model;
+        PointInputKeys.Attach(PointInput, () => _model.Drawing);
+        DrawModePanel.Picked += (_, _) => WorkCanvas.Focus();
         model.CloseRequested += (_, _) =>
         {
             _allowClose = true;

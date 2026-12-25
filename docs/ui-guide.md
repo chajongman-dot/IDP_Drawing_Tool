@@ -360,8 +360,8 @@ flowchart TD
 
 - **공통 조건**(비활성): ① 읽기 전용(`IsReadOnly`) ② 저장 불가(`IsSaveBlocked`) ③ 저장 중(`IsSaving`) ④ 배치 탭이 활성(모형이 아님). 이 값은 기존 `IsEditEnabled`와 같다(frontend-dev는 새 규칙을 만들지 말고 `IsEditEnabled`에 바인딩). **예외: 선택·스냅·구역 확대 단추는 공통 조건을 따르지 않는다**(표 참고). 구역 확대 단추는 `IsEditEnabled`가 아니라 `HasDrawing && 편집 도구 없음`에 바인딩한다.
 - 단추는 **같은 Command 객체에 바인딩**한다(메뉴·단축키·막대가 한 명령을 공유). 막대 전용 명령을 새로 만들지 않는다(AC-116). 막대 단추를 눌러도 동작은 단축키와 똑같다: 선택이 없으면 "…할 객체를 선택하고 Enter를 누르세요" 단계로 간다.
-- **눌림 표시는 명령 진행 상태를 따라간다**: 명령이 끝나거나 Esc로 취소되면 해제되고 "선택" 단추가 다시 눌림이 된다. 한 번에 눌림은 하나뿐(선택·선·원·호·이동·복사·회전·레이어 변경·구역 확대 중 하나. 스냅은 별개 토글이라 함께 눌릴 수 있음). 색·선종류·문자 내용 수정·삭제는 즉시 명령이거나 모달 창이라 눌림이 없다. 구현은 `Drawing.Edit`의 현재 명령 종류와 `ZoomWindowTool.State`를 읽는다(새 상태 만들지 않기, 없으면 `IsMoveActive`처럼 읽기 전용 속성 추가).
-- **진행 중 다른 단추를 누르면**(기존 규칙과 같음): 편집 명령 진행 중에 다른 편집 단추·단축키를 누르면 현재 명령을 취소하고 새 명령을 시작한다(구현 현황을 따른다). **구역 확대 지정 중에 편집 단추·키를 누르면 구역 확대를 취소하고 그 명령을 시작한다**(AC-169, architecture 5.7.1). 이때 상태 표시줄 `zoom.cancelledByCommand`를 3초 보인다. **편집 명령 진행 중에 구역 확대 단추(비활성)·Z 키는 반응하지 않고** 단추는 툴팁 이유(`tip.editbar.zoomBusy`), Z 키는 상태 표시줄 `zoom.busy`를 3초 보인다. 휠 확대·이동은 편집 중에도 그대로 쓴다.
+- **눌림 표시는 명령 진행 상태를 따라간다**(그리기 도구는 객체를 완성해도 유지, AC-427): 명령이 끝나거나 Esc로 취소되면 해제되고 "선택" 단추가 다시 눌림이 된다. 한 번에 눌림은 하나뿐(선택·선·원·호·이동·복사·회전·레이어 변경·구역 확대 중 하나. 스냅은 별개 토글이라 함께 눌릴 수 있음). 색·선종류·문자 내용 수정·삭제는 즉시 명령이거나 모달 창이라 눌림이 없다. 구현은 `Drawing.Edit`의 현재 명령 종류와 `ZoomWindowTool.State`를 읽는다(새 상태 만들지 않기, 없으면 `IsMoveActive`처럼 읽기 전용 속성 추가).
+- **진행 중 다른 단추를 누르면**(기존 규칙과 같음): 편집 명령 진행 중에 다른 편집 단추·단축키를 누르면 현재 명령을 취소하고 새 명령을 시작한다(구현 현황을 따른다). **구역 확대 지정 중에 편집 단추·키를 누르면 구역 확대를 취소하고 그 명령을 시작한다**(AC-169, architecture 5.7.1). 이때 상태 표시줄 `zoom.cancelledByCommand`를 3초 보인다. **선·폴리선·사각형·원·호 도구 중에는 구역 확대를 시작하면 도구를 끄고 시작한다(AC-429). 그 밖의 편집 명령 진행 중에 구역 확대 단추(비활성)·Z 키는 반응하지 않고** 단추는 툴팁 이유(`tip.editbar.zoomBusy`), Z 키는 상태 표시줄 `zoom.busy`를 3초 보인다. 휠 확대·이동은 편집 중에도 그대로 쓴다.
 - 삭제의 "선택 없음 비활성"과 문자 내용 수정의 "TEXT/MTEXT 1개 선택" 비활성은 **기존에 단추가 눌린 뒤 상태 표시줄 안내로만 알리던 것을 미리 막는 것**일 뿐 동작 규칙은 같다 `[가정]`. 단축키(Delete, F2)는 기존대로 동작하며 조건이 안 맞으면 기존 안내를 보인다.
 
 **상단 도구 모음 정리 `[가정]`**: 위 편집 단추 8개(삭제·이동·복사·선·문자 내용 수정·레이어 변경·실행 취소·다시 실행)를 **상단 도구 모음에서 제거**하고 막대로 옮긴다. 근거: ① 같은 기능이 두 곳에 있으면 눌림·비활성 상태를 두 번 맞춰야 하고 사용자가 어디를 쓸지 헷갈린다 ② 상단은 파일·현재 레이어·스냅 종류·측정·보기처럼 "도면 전체"에 관한 것만 남아 한 줄이 가벼워지고 1024폭에서 넘치지 않는다 ③ 메뉴 편집 ▸와 단축키는 그대로라 기능은 하나도 줄지 않는다(AC-120). 남기는 것: 열기, 저장, 현재 레이어 콤보, 스냅(종류 선택 겸 상태 글자), 측정, 전체 보기, 배경. 스냅만 두 곳에 있는 이유는 상단 단추가 "끝점·중점" 종류 선택 드롭다운을 겸하기 때문이다(같은 토글 상태를 공유하므로 어긋나지 않는다).
@@ -482,19 +482,19 @@ Avalonia 예(frontend-dev가 그대로 복사):
 - **저장 불가 상태(세션 오염, S-7 e)**: 읽기 전용과 같은 비활성 규칙을 쓰되 배지는 `⛔ 저장 불가`(color-danger), 제목 접미사 `[저장 불가]`, `*`는 유지한다. 닫기·열기는 `confirm.discardCorrupted`로 묻는다(저장 버튼 없음).
 
 #### S-4 편집 동작 (1차 범위)
-공통: 선택 먼저 → 명령, 또는 명령 먼저 → "…할 객체를 선택하고 Enter를 누르세요" 단계. 모든 편집은 실행 취소 대상(F-20). Esc는 어느 단계에서나 명령 취소(선택은 유지; 대기 상태에서 Esc는 선택 해제). 명령이 끝나면 대기 상태로 돌아간다.
+공통: 선택 먼저 → 명령, 또는 명령 먼저 → "…할 객체를 선택하고 Enter를 누르세요" 단계. 모든 편집은 실행 취소 대상(F-20). Esc는 어느 단계에서나 명령 취소(선택은 유지; 대기 상태에서 Esc는 선택 해제). 명령이 끝나면 대기 상태로 돌아간다. **예외(2026-12-25, AC-427~AC-431): 선·폴리선·사각형·원·호는 객체를 완성해도 끝나지 않는 "도구"다** — 아래 "그리기 도구 유지".
 
 | 명령 | 단계(명령 안내줄 문구) | 미리보기 | 완료 후 |
 |---|---|---|---|
 | 삭제 (Delete) | 선택 → 즉시 실행. 확인 대화상자 없음(실행 취소 가능) | - | 상태 표시줄 "객체 3개를 삭제했습니다." |
 | 이동 (M) | ① 이동할 객체를 선택하고 Enter를 누르세요 ② 기준점을 지정하세요 ③ 목표점을 지정하세요 (또는 ②에서 변위 `@dx,dy` 직접 입력) | 기준점→커서 고무줄 선(cad-preview 점선) + 객체 유령(cad-preview) | 이동된 객체 선택 유지 |
 | 복사 (C) | 이동과 같음. 1회 배치 후 종료 `[가정]` | 같음 | 새 사본을 선택 상태로 |
-| 선 (L) | ① 첫 점을 지정하세요 ② 다음 점을 지정하세요 (Enter 또는 Esc로 끝내기) — 연속 그리기, 구간마다 LINE 1개·실행 취소 1단계 `[가정]` | 마지막 점→커서 고무줄 선 | 현재 레이어에 생성(AC-93) |
+| 선 (L) | ① 첫 점을 지정하세요 ② 다음 점을 지정하세요 (Enter 선 끝, Esc 도구 끝) — 연속 그리기, Enter 뒤 새 시작점 대기, 구간마다 LINE 1개·실행 취소 1단계 `[가정]` | 마지막 점→커서 고무줄 선 | 현재 레이어에 생성(AC-93) |
 | 문자 내용 수정 (F2·두 번 클릭) | S-13 수정 모드 | - | 내용만 바뀜(AC-97) |
 | 레이어 변경 (Ctrl+L) | 선택이 없으면 "레이어를 바꿀 객체를 선택하세요" → 선택 후 레이어 고르기 팝업(검색 상자 + 목록, 색 견본·이름) | - | 상태 표시줄 "객체 5개를 '중심선' 레이어로 옮겼습니다." |
 | 회전 (R) | ① 회전할 객체를 선택하고 Enter를 누르세요(**이미 선택이 있으면 건너뜀**) ② 회전 · 기준점을 지정하세요 ③ 회전 · 회전각을 입력하거나 시작 방향을 지정하세요 (도, 반시계 방향이 +) ④ (③에서 시작 방향을 클릭했을 때만) 회전 · 끝 방향을 지정하세요 (회전각 = 끝 방향 − 시작 방향) | ②→커서 고무줄 선(점선) + ③ 입력값이 유효하면 그 각도로, ④에서는 커서 방향으로 **회전한 유령 객체**(cad-preview) + 시작 방향선(기준점→시작 방향 점) + 커서 옆 각도 라벨 "회전 +35.000°" | 회전된 객체 선택 유지. 상태 표시줄 "객체 3개를 90.000° 회전했습니다." |
-| 원 (O) | ① 원 · 중심을 지정하세요 ② 원 · 반지름을 입력하거나 반지름 점을 지정하세요 | 중심→커서 반지름 선(점선) + **원 미리보기**(cad-preview 점선) + 커서 옆 라벨 "R 25.000" | 현재 레이어에 CIRCLE 1개(색·선종류 BYLAYER). 선택 모드로 복귀. 상태 표시줄 "원을 그렸습니다. 반지름 25.000" |
-| 호 (A) | ① 호 · 시작점을 지정하세요 ② 호 · 경유점을 지정하세요 ③ 호 · 끝점을 지정하세요 (세 점을 지나는 호) | ②: 시작점→커서 **임시 직선**(점선). ③: 시작·경유·커서 세 점을 지나는 **호 미리보기**(점선). 호를 만들 수 없는 위치(일직선·반지름 초과)면 호를 숨기고 커서 옆에 "⚠ 호를 만들 수 없습니다" | 현재 레이어에 ARC 1개. 선택 모드로 복귀. 상태 표시줄 "호를 그렸습니다. 반지름 10.000" |
+| 원 (O) | ① 원 · 중심을 지정하세요 ② 원 · 반지름을 입력하거나 반지름 점을 지정하세요 | 중심→커서 반지름 선(점선) + **원 미리보기**(cad-preview 점선) + 커서 옆 라벨 "R 25.000" | 현재 레이어에 CIRCLE 1개(색·선종류 BYLAYER). 원 도구 유지(중심 단계). 상태 표시줄 "원을 그렸습니다. 반지름 25.000" |
+| 호 (A) | ① 호 · 시작점을 지정하세요 ② 호 · 경유점을 지정하세요 ③ 호 · 끝점을 지정하세요 (세 점을 지나는 호) | ②: 시작점→커서 **임시 직선**(점선). ③: 시작·경유·커서 세 점을 지나는 **호 미리보기**(점선). 호를 만들 수 없는 위치(일직선·반지름 초과)면 호를 숨기고 커서 옆에 "⚠ 호를 만들 수 없습니다" | 현재 레이어에 ARC 1개. 호 도구 유지(첫 점 단계). 상태 표시줄 "호를 그렸습니다. 반지름 10.000" |
 | 색·선종류 (Ctrl+Shift+L) | 선택이 없으면 시작 안 됨(막대·메뉴 비활성, 단축키는 상태 표시줄 "먼저 객체를 선택하세요."). 선택 후 S-12 창(모달) | - | 상태 표시줄 안내(`status.styleChanged.*`). 선택 유지, 속성 패널 값 즉시 갱신 |
 | 구역 확대 (Z) | 아래 "S-4 구역 확대" 절 | 구역 사각형 | 보기만 바뀜(변경 표시 없음) |
 | 현재 레이어 지정 | 도구 모음 콤보 또는 레이어 패널 두 번 클릭 | - | 즉시 반영(실행 취소 대상 아님) |
@@ -528,7 +528,7 @@ Avalonia 예(frontend-dev가 그대로 복사):
   - 호: 경유점이 시작점과 같음 → `err.arcMidSame`(UI가 거름 `[가정]`). 끝점 확정 시 Core `DegenerateGeometry`(일직선 0.001 이하·두 점 거리 0.001 이하·외접 반지름 1e9 초과) → `err.DegenerateGeometry`, **끝점 단계를 다시 요청**. 미리보기 중 같은 조건이면 호를 숨기고 `prompt.warn.arcImpossible`(커서 옆 + 안내줄 오른쪽, color-warning + ⚠).
   - 잠긴 현재 레이어: 원·호는 첫 점을 받기 전에는 막지 않고 **마지막 점 확정 때** Core `LayerLocked` → `err.LayerLocked.draw`("잠긴 레이어에는 그릴 수 없습니다. 현재 레이어를 바꾸세요."), 명령은 마지막 단계에 머문다(레이어 콤보를 바꾸면 이어서 확정 가능 `[가정]`). 선 그리기의 기존 문구 `prompt.error.layerLocked`는 그대로 둔다.
   - **현재 레이어가 꺼짐·동결**: 그려지지만 화면에 보이지 않는다(AC-137). 명령을 시작할 때 안내줄 오른쪽에 `prompt.warn.currentLayerHidden`(color-warning)을 보이고, 완료 뒤 상태 표시줄을 `status.drawnHidden`으로 바꾼다("원 1개를 그렸지만 …"). 선 그리기의 기존 알림 띠 `notice.currentLayerOff`는 그대로.
-- **완료 뒤**: 원·호는 한 개를 그리고 선택 모드로 돌아간다(AC-139). 새 객체의 선택 여부는 기존 선 그리기 구현과 같게 맞춘다(문서에 명시 없음, 구현이 따로 정하지 않기). 회전은 회전한 객체 선택을 유지한다. 각 명령은 실행 취소 1단계(AC-131·AC-139·AC-147).
+- **완료 뒤**: 원·호는 한 개를 그려도 도구가 유지되어 첫 점 단계로 돌아간다(AC-427, 2026-12-25 개정). 새 객체의 선택 여부는 기존 선 그리기 구현과 같게 맞춘다(문서에 명시 없음, 구현이 따로 정하지 않기). 회전은 회전한 객체 선택을 유지한다. 각 명령은 실행 취소 1단계(AC-131·AC-139·AC-147).
 - **제외 안내**: 회전 시작 때 지원하지 않는 종류가 섞여 있으면 위 "회전할 수 없는 종류" 문구, 성공 후 잠긴 레이어로 제외된 개수가 있으면 상태 표시줄에 이어 붙임(`status.skippedLocked`).
 - 저장 중·읽기 전용·배치 탭에서는 단추가 비활성이고 단축키는 `status.readOnlyBlocked`(읽기 전용) 또는 `status.saving`(저장 중)만 보인다(AC-130·AC-138·AC-146).
 
@@ -537,7 +537,7 @@ Avalonia 예(frontend-dev가 그대로 복사):
 편집이 아닌 **보기 기능**이다(architecture 5.7.1). 읽기 전용·저장 불가·저장 중·배치 탭에서도 쓸 수 있고 변경 표시(`*`)·실행 취소 단계·선택 변화가 없다.
 | 항목 | 규칙 |
 |---|---|
-| 시작 | 막대 단추(구역 확대), 메뉴 보기 ▸ 구역 확대(Z), 단축키 **Z**(캔버스 포커스·텍스트 입력 상자 밖). 도면이 열려 있고 편집 명령이 진행 중이 아닐 때만. 시작하면 단추 눌림 + 안내 "확대할 구역의 첫 모서리를 지정하세요"(`zoom.first`)를 **상태 표시줄 메시지 영역**(지속 표시, 단계가 바뀔 때까지 사라지지 않음)과 S-4 명령 안내줄에 보인다. 좌표 입력 상자는 쓰지 않는다 |
+| 시작 | 막대 단추(구역 확대), 메뉴 보기 ▸ 구역 확대(Z), 단축키 **Z**(캔버스 포커스·텍스트 입력 상자 밖). 도면이 열려 있고 편집 명령이 진행 중이 아닐 때만(그리기 도구는 끄고 시작, AC-429). 시작하면 단추 눌림 + 안내 "확대할 구역의 첫 모서리를 지정하세요"(`zoom.first`)를 **상태 표시줄 메시지 영역**(지속 표시, 단계가 바뀔 때까지 사라지지 않음)과 S-4 명령 안내줄에 보인다. 좌표 입력 상자는 쓰지 않는다 |
 | 커서 | 평소 십자(반지름 20)는 그대로 두고 **가운데 5px 선택 상자를 없애고 오른쪽 아래(+8,+8)에 돋보기 기호**(원 지름 8 + 손잡이 5, 선 1.5px, cad-cursor 색)를 붙인다. 앱이 커서를 직접 그리므로(캔버스 절) 그리기 코드에서 처리 |
 | 지정 방법 | **끌기**: 누르고(첫 모서리) 4픽셀 이상 끌고 놓으면(둘째 모서리) 확정. **두 번 클릭**: 첫 클릭(끌지 않고 놓음 → 4픽셀 미만)이 첫 모서리, 커서를 움직이면 사각형이 따라오고, 두 번째 클릭이 둘째 모서리. 둘째 모서리 대기 중 안내는 `zoom.second` |
 | **구역 사각형 모양**(AC-163) | **굵은 점선 파랑 + 모서리 표식**: 선 2px, 점선 8 그리기/4 비움(`CadZoomDash`), 색 cad-window-stroke(검정 배경 #60A5FA, 흰색 배경 #1D4ED8), **채우기 없음**, 네 모서리에 **6×6 채운 사각형 표식**(`CadZoomHandleSize`). 창 선택(1px 실선 + 파랑 반투명 채움)·교차 선택(1px 점선 + 초록 채움)과 굵기·채움·모서리 표식이 모두 달라 색 없이도 구분된다. 사용자가 지정한 두 점 그대로 그리며 화면 종횡비로 보정하지 않는다. 모서리 지정 순서(좌상→우하 등)와 무관 |
@@ -545,7 +545,7 @@ Avalonia 예(frontend-dev가 그대로 복사):
 | 완료 | 구역이 캔버스에 맞게 확대·이동(종횡비 유지, 구역 전체가 보임). 성공이든 한계든 **구역 확대는 끝나고 선택 모드로 복귀**(연속 줌 없음). 한계에 닿으면 구역 중심을 유지한 채 한계까지만 확대하고 상태 표시줄 `status.zoomLimitIn`("더 이상 확대할 수 없습니다.", 오류 아님) |
 | 너무 작음 | 두 모서리가 같거나 폭·높이 중 하나가 화면 4픽셀 미만 → 상태 표시줄 `zoom.tooSmall`(5초). **화면은 바뀌지 않고 구역 확대 상태는 유지**되어 첫 모서리부터 다시 지정(`zoom.first` 재표시). 4픽셀은 `[가정]` |
 | 취소 | **Esc**(어느 단계에서나) → 사각형 제거, 보기 불변, 선택 모드로 복귀. 선택 해제는 하지 않는다(구역 확대 중 Esc는 구역 확대만 취소). 선택 단추(막대)도 같다 |
-| 다른 명령과 | 구역 확대 중 **편집 단추·단축키**(M, C, L, R, O, A, Ctrl+L, Ctrl+Shift+L …)를 누르면 구역 확대를 취소하고 그 명령을 시작(`zoom.cancelledByCommand` 3초). **편집 명령 진행 중** 구역 확대 단추는 비활성(툴팁 `tip.editbar.zoomBusy`)이고 Z는 반응하지 않고 `zoom.busy`(3초). 실행 취소·다시 실행은 구역 확대와 무관하게 평소 규칙 |
+| 다른 명령과 | 구역 확대 중 **편집 단추·단축키**(M, C, L, R, O, A, Ctrl+L, Ctrl+Shift+L …)를 누르면 구역 확대를 취소하고 그 명령을 시작(`zoom.cancelledByCommand` 3초). **편집 명령 진행 중**(그리기 도구 제외, AC-429) 구역 확대 단추는 비활성(툴팁 `tip.editbar.zoomBusy`)이고 Z는 반응하지 않고 `zoom.busy`(3초). 실행 취소·다시 실행은 구역 확대와 무관하게 평소 규칙 |
 | 되돌리기 | 줌 직전 보기로 돌아가는 기능은 없다(AC-171 `[가정]`). 전체 보기(Home)로 모든 객체가 보이는 보기로 돌아온다 |
 | 비교(S-6) | 아래 S-6 규칙 |
 
@@ -1002,6 +1002,7 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 | `CadColorSwatch` | 레이어 패널, 범례 | 12×12, 1px 테두리 color-border. ACI 7은 반은 흰색·반은 검정으로 그린다(배경에 따라 바뀜을 표시) `[가정]` |
 | `AciPalette` | S-12 색 팔레트 팝업 | 표준 ACI 256색 격자(1~9 기본 한 줄, 10~249는 24열×10행, 250~255 회색 한 줄). 칸 14×14, 간격 1, 1px 테두리 color-border. 색은 앱의 ACI→RGB 표(`ColorResolver`, AC-10)를 그대로 쓰고 따로 상수를 두지 않는다. 선택된 칸은 2px color-text 테두리 + 안쪽 흰 사각(색 없이도 보임). ACI 7은 반 흰색·반 검정(`CadColorSwatch` 규칙). 방향키로 칸 이동, Enter 선택, Esc는 팝업만 닫음. 칸 툴팁·접근성 이름 "ACI 38" |
 | `ZoomRectOverlay` | S-4·S-6 캔버스 오버레이 층 | 구역 확대 사각형(점선 2px + 모서리 표식 6×6). 지정하는 캔버스에만 그림. 값은 `CadZoomDash`·`CadZoomHandleSize`와 cad-window-stroke(10.2) |
+| `DrawModeSelector` | S-4·작업 도면 캔버스 왼쪽 위 | 원·호 방식 `RadioButton` 한 줄 + 순환 키 안내. 진행 중인 원·호 명령에서만 표시. 두 창이 같은 컨트롤을 쓴다(S-4 그리기 확장 절) |
 | 아이콘 | 전역 | 벡터 Path 리소스(`Themes/Icons.axaml`), 외부 아이콘 글꼴·이미지 파일 의존 없음. 출처를 쓰면 MIT 등 허용 라이선스 확인 후 THIRD-PARTY-NOTICES에 기재(frontend-dev). 시안의 유니코드 기호는 자리표시 |
 
 ## 9. 클라이언트별 규칙
@@ -1035,6 +1036,91 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 - **문구 키**(ko/en 같은 키): `s15.title.open`, `s15.up`, `s15.up.name`, `s15.path.hint`, `s15.path.name`, `s15.drives.name`, `s15.list.name`, `s15.loading`, `s15.fileName`, `s15.err.*`. 저장 모드 제목은 기존 `save.saveAsDialog.title`·`save.csvDialog.title`, 단추는 `btn.open`·`btn.save`·`btn.cancel`.
 - **제외**: 즐겨찾기·새 폴더·삭제·이름 바꾸기·다중 선택·미리보기·네트워크 이웃 검색. 스크린샷은 미확인(개발 Mac 헤드리스 환경, Windows 실기에서 확인).
 
+### S-4 그리기 확장: 폴리선·사각형·원 2점/3점·호 중심·시작·끝 (F-48~F-51, AC-390~AC-424, 2026-12-24, auto dev)
+새 화면·창은 없다. 기존 편집 막대·명령 안내줄·좌표 입력 상자에 더하고, 방식 선택 패널 하나만 새로 만든다. 단계·판정 규칙은 architecture 5.17. 이 절은 화면 규칙이며 앞 절의 단추 개수(16·17개)보다 우선한다. HTML 시안은 만들지 않는다.
+
+#### 편집 막대·메뉴 (17 → 19단추)
+- 순서(그리기 그룹): 선 · **폴리선** · **사각형** · 원 · 호 · 문자 추가 · 심볼. 다른 그룹과 순서는 그대로다. 원·호는 방식별 단추를 늘리지 않는다.
+- AutomationId `S4.EditBar.Polyline`·`S4.EditBar.Rectangle`, 접근성 이름 `tool.polyline`·`tool.rectangle`, 툴팁 "폴리선 (P)"·"사각형 (B)", 진행 중 눌림, 비활성 조건은 선 단추와 같다(`IsEditEnabled`).
+- **1024×680**: 19단추 필요 높이 707 DIP, 작업 공간 590이라 아래쪽 약 117(실행 취소·다시 실행·구역 확대·스냅 부근)은 스크롤해야 보인다. 한 열 + 기존 `ScrollViewer`를 그대로 쓴다(두 열·접기 없음). 가려지는 기능은 모두 단축키·메뉴가 있고, 포커스 이동 시 자동 스크롤(`BringIntoView`)은 유지한다 `[가정]`.
+- 메뉴 편집: "선" 바로 아래에 "폴리선"(`P`, `S4.Menu.Edit.Polyline`), "사각형"(`B`, `S4.Menu.Edit.Rectangle`). 원·호 메뉴 항목은 바꾸지 않는다(방식은 명령을 시작한 뒤 고른다).
+- 아이콘(`Themes/EditBarIcons.axaml`, 24×24, 선 1.5, 기존 규칙):
+
+| 키 | 의미 | path |
+|---|---|---|
+| `IconPolyline` | 꺾은선 + 꼭짓점 4개 | `M4 18 L9 8 L15 15 L20 6 M2.5 16.5 H5.5 V19.5 H2.5 Z M7.5 6.5 H10.5 V9.5 H7.5 Z M13.5 13.5 H16.5 V16.5 H13.5 Z M18.5 4.5 H21.5 V7.5 H18.5 Z` |
+| `IconRectangle` | 사각형 + 마주 보는 두 모서리 | `M4 6 H20 V18 H4 Z M2.5 4.5 H5.5 V7.5 H2.5 Z M18.5 16.5 H21.5 V19.5 H18.5 Z` |
+
+#### 원·호 방식 선택
+- **패널**: 원 또는 호 명령이 진행 중일 때만 **캔버스 왼쪽 위에 겹쳐** 표시한다(여백 8, `BrushSurface` 바탕, 1px `BrushBorder`, `RadiusSm`, 한 줄). 안내줄에 넣지 않는 이유: 1024폭에서 안내 문구·오류·입력 상자와 함께 들어가지 않는다 `[가정]`.
+```
+┌──────────────────────────────────────────────────┐
+│ 방식  (●) 중심·반지름  ( ) 2점  ( ) 3점   O: 다음 방식 │
+└──────────────────────────────────────────────────┘
+  호:   방식  (●) 3점  ( ) 중심·시작·끝   A: 다음 방식
+```
+- `RadioButton` 묶음(최소 높이 28, 고정 폭 없음). 현재 방식은 선택 표시 + 글자로 보인다(AC-405).
+- **키**: 원 명령 진행 중 **O를 다시 누르면** 중심·반지름 → 2점 → 3점 → 중심·반지름. 호 진행 중 **A를 다시 누르면** 3점 ↔ 중심·시작·끝. 물리 키 판정, Ctrl·Alt·Meta 없이, 텍스트 상자 입력 중에는 가로채지 않는다. Tab으로 패널에 들어가 방향키·Space로도 고른다. 막대 단추·메뉴를 다시 누르면 순환하지 않고 기억한 방식으로 다시 시작한다.
+- 방식을 바꾸면 지정한 점·입력·오류를 버리고 새 방식의 첫 단계로 간다. 마우스로 고른 뒤 포커스는 캔버스로 돌린다. 처음 값은 원 = 중심·반지름, 호 = 3점, 실행 중 마지막 값 유지(저장 안 함).
+- AutomationId: `S4.DrawMode`(패널), `S4.DrawMode.Circle.CenterRadius|TwoPoint|ThreePoint`, `S4.DrawMode.Arc.ThreePoint|CenterStartEnd`. 작업 도면 창은 `S14.Work.DrawMode…`로 같은 꼬리 이름. 접근성 이름 = 화면 글자(묶음 이름 `drawMode.label`).
+
+#### 폴리선 조작
+| 조작 | 캔버스 포커스 | 좌표 입력 상자 |
+|---|---|---|
+| 점 지정 | 클릭(스냅) | `x,y`·`@dx,dy`·`@길이<각도` + Enter |
+| 열린 채 끝 | Enter, 더블클릭 | 빈 상자에서 Enter |
+| 닫기(점 3개 이상) | **C**, 첫 점 다시 클릭 | `C` + Enter, 첫 점 좌표 |
+| 마지막 점 되돌리기 | **U**, **Backspace**, Ctrl+Z, 실행 취소 단추 | `U` + Enter, 빈 상자에서 Backspace·Ctrl+Z |
+| 전체 취소(도구 끝) | Esc | Esc |
+- 우클릭 종료는 없다. 진행 중 C는 복사가 아니라 닫기다. C·U는 물리 키 판정(한글 입력 상태 포함). 상자에 글자가 있으면 Backspace·Ctrl+Z는 일반 글자 편집이다.
+- 첫 점 전 Enter는 도구를 조용히 끝낸다. 점이 1개일 때 Enter·더블클릭은 `status.polylineNeedsTwo`와 함께 그 점만 버리고 도구는 유지한다.
+- 열린 채 끝내기·닫기 뒤에도 도구는 첫 점 단계로 유지된다. 점이 없는 상태의 C는 복사 단축키다.
+- 점이 있는 동안 실행 취소는 활성(점 되돌리기), 다시 실행은 비활성. 입력 상자 워터마크 `prompt.placeholder.polyline`.
+
+#### 그리기 도구 유지 (2026-12-25, AC-427~AC-431, auto dev)
+| 상황 | 동작 |
+|---|---|
+| 객체 완성(선 잇기 끝, 폴리선 끝·닫기, 사각형, 원, 호) | 같은 도구·방식의 첫 점 단계. 막대 눌림 유지, 완료 상태 문구는 그대로 |
+| 첫 점 단계의 Enter(캔버스·빈 입력 상자) | 도구 끝. 안내줄 오른쪽 `prompt.hint.repeat` |
+| Esc, 선택 단추 | 진행 중 점 버리고 도구 끝 |
+| 다른 도구(그리기·이동·복사·회전·문자·심볼·레이어 변경·측정·손·구역 확대) | 바로 전환, 진행 중 점 버림. 같은 도구 키는 무시(O·A는 방식 순환), 막대·메뉴로 같은 도구를 다시 누르면 첫 단계부터 |
+| 실행 취소·다시 실행 | 직전 객체를 취소·복구하고 도구 유지(폴리선에 점이 있으면 점 하나 되돌리기). 빈 입력 상자에서도 동작 |
+| 저장, 도면 닫기·열기, 비교 화면 진입 | 도구 끝 |
+- 도구가 켜진 동안에는 끌어서 이동(F-41)을 하지 않는다(기존 "명령 진행 중" 규칙). 객체를 옮기려면 Esc 뒤에 한다.
+- 심볼 작업 도면의 "심볼로 저장"은 도구가 첫 점 단계면 활성, 점을 찍는 중이면 비활성.
+
+#### 단계별 안내·미리보기
+| 명령·방식 | 단계 → 안내 키 | 미리보기(기존 `cad-preview` 점선) |
+|---|---|---|
+| 폴리선 | `prompt.polylineFirst` → 점 1개 `prompt.polylineNext1` → 2개 `prompt.polylineNext2` → 3개 이상 `prompt.polylineNext` | 확정 구간 + 마지막 점→커서. 3개 이상이면 **닫힘 예고 구간**(마지막 확정점→첫 점)을 추가 |
+| 사각형 | `prompt.rectFirst` → `prompt.rectSecond` | 사각형. 폭·높이 0.001 이하이면 없음 |
+| 원 중심·반지름 / 호 3점 | 기존 그대로 | 기존 그대로 |
+| 원 2점 | `prompt.circle2First` → `prompt.circle2Second` | 둘째 점 단계: 지름 원 |
+| 원 3점 | `prompt.circle3First` → `prompt.circle3Second` → `prompt.circle3Third` | 둘째: 임시 직선, 셋째: 원 |
+| 호 중심·시작·끝 | `prompt.arcCenter` → `prompt.arcCenterStart` → `prompt.arcCenterEnd` | 시작: 반지름 선 + 안내원, 끝: 반시계 호 + 중심→커서 선 |
+- **닫힘 예고 구간**: 같은 `cad-preview` 색, 불투명도 50%, 선 1px, 점선 2/6(고무줄 선 4/4보다 성김). 닫기로 생길 선이며 누르기 전에는 도형이 아니다. 미리보기는 저장·선택·스냅 대상이 아니다(진행 중 꼭짓점·중점 스냅은 AC-400대로 동작).
+- 만들 수 없는 위치에서는 해당 원·호·사각형 미리보기만 숨긴다. 새 경고 문구는 두지 않는다(호 3점의 기존 `prompt.warn.arcImpossible`은 그대로) `[가정]`.
+- **사각형 끌어서 그리기**(AC-426): 첫 모서리 단계에서 누른 채 4px 넘게 끌고 놓으면 누른 점→놓은 점으로 만든다. 끄는 동안 위 사각형 미리보기만 보이고 선택 창(창·교차)은 만들지 않는다. 두 번 클릭 방식도 그대로이며 둘째 모서리는 항상 놓은 점이다. `[가정]` 끄는 중 캡처 상실은 첫 모서리 단계로, Esc는 명령 취소.
+
+#### 오류·상태
+- 거절되면 그 단계에 머문다. 기존 형식(입력 상자 테두리 color-danger + 안내줄 오른쪽 `err.*`, LiveRegion assertive), 다음 입력·클릭에서 지운다. 도면·실행 취소 단계·`*`는 바뀌지 않는다.
+
+| 조건 | 키 |
+|---|---|
+| 폴리선: 직전 점과 0.001 이하 | `err.polyline.samePoint` |
+| 폴리선: 점 2개 이하에서 닫기·첫 점 재지정 | `err.polyline.closeNeedsThree` |
+| 사각형: 폭 또는 높이 0 | `err.RectangleDegenerate` |
+| 원 2점 둘째 점 / 3점 둘째 점 겹침 | `err.circle2.degenerate` / `err.circle3.samePoint` |
+| 원 3점 셋째 점: 일직선·겹침·반지름 상한 | `err.circle3.degenerate` |
+| 호 중심: 시작점 / 끝점 조건(AC-417) | `err.arcCenter.start` / `err.arcCenter.end` |
+| 2점·3점에 숫자만 입력, 좌표 형식 오류 | 기존 `prompt.error.pointFormat` |
+| 잠긴 레이어 / 꺼짐·동결 레이어 | 기존 `err.LayerLocked.draw` / `prompt.warn.currentLayerHidden`·`status.drawnHidden` |
+| 읽기 전용·저장 중 등 | 기존 비활성 + `status.readOnlyBlocked`·`status.saving`(단축키 P·B 포함) |
+
+#### 심볼 '새로 그려서 만들기' 창
+- 위 막대의 "선" 다음에 폴리선·사각형 단추(`S14.Work.Polyline`·`S14.Work.Rectangle`). 단축키 P·B·O·A·C·U·Enter, 안내·오류 문구, 미리보기, 방식 패널(캔버스 왼쪽 위)은 주 창과 같다. 최소 폭 720에서 막대는 한 줄에 들어간다(12단추).
+- 이 창에는 Ctrl+Z 단축키가 없다. 점 되돌리기는 U·Backspace·실행 취소 단추를 쓴다 `[가정]`.
+
 ### 9.1 단축키 목록 (Windows 관례 + ZWCAD 마우스 조작)
 편집 도구 막대 단추(S-4)는 이 표의 단축키를 새로 만들지 않고 그대로 가리킨다: 선택 Esc, 선 L, **원 O**, **호 A**, 이동 M, 복사 C, **회전 R**, **문자 추가 T**, 삭제 Delete, 문자 내용 수정 F2, 레이어 변경 Ctrl+L, **색·선종류 Ctrl+Shift+L**, 실행 취소 Ctrl+Z, 다시 실행 Ctrl+Y, **구역 확대 Z**, 스냅 F3.
 
@@ -1061,10 +1147,13 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 | 편집 | 삭제 | Delete | S-4 |
 | 편집 | 이동 / 복사 / 선 | M / C / L | S-4 |
 | 편집 | **회전 / 원 / 호 / 문자 추가** | **R / O / A / T** | S-4 |
+| 편집 | **폴리선 / 사각형** (2026-12-24) | **P / B** | S-4, 작업 도면 |
+| 편집 | 폴리선 끝 / 닫기 / 점 되돌리기 | Enter·더블클릭 / C / U·Backspace·Ctrl+Z | 폴리선 진행 중 |
+| 편집 | 원·호 방식 바꾸기 | 명령 진행 중 O / A 다시 | S-4, 작업 도면 |
 | 편집 | 문자 내용 수정 | F2, 문자 두 번 클릭 | S-4 |
 | 편집 | 레이어 변경 | Ctrl+L | S-4 |
 | 편집 | **색·선종류 (창)** | **Ctrl+Shift+L** | S-4 |
-| 편집 | 확인(선택 끝내기, 선 그리기 끝내기, 입력 확정) | Enter | S-4 |
+| 편집 | 확인(선택 끝내기, 선 잇기 끝내기, 점 없는 그리기 도구 끝내기, 입력 확정) | Enter | S-4 |
 | 편집 | 스냅 켜기/끄기 | F3 | S-4 |
 | 비교 | 비교 설정 열기 | Ctrl+Shift+C | S-1, S-4, S-6 |
 | 비교 | 다시 비교 | F5 | S-6 |
@@ -1461,6 +1550,53 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 | dlg.addText.hangulNote | 이 스타일의 글꼴은 한글을 담지 못할 수 있어 ZWCAD에서는 다르게 보일 수 있습니다. |
 | shortcut.20 | 편집 \| 회전 / 원 / 호 / 문자 추가 \| R / O / A / T \| S-4 |
 
+### 11.3d 그리기 확장 문구 (F-48~F-51, 2026-12-24)
+ko/en 사전에 같은 키로 넣는다. 영어 `prompt.*`·`status.*`는 44자 이하(L-U18). 객체 종류를 쓰는 `status.drawnHidden`의 `{kind}`에는 폴리선·사각형 이름을 넣는다. 원·호 완료는 기존 `status.circleDrawn`·`status.arcDrawn`.
+
+| 키 | 한국어 | English |
+|---|---|---|
+| tool.polyline / menu.edit.polyline | 폴리선 | Polyline |
+| tool.rectangle / menu.edit.rectangle | 사각형 | Rectangle |
+| drawMode.label | 방식 | Mode |
+| drawMode.circle.centerRadius | 중심·반지름 | Center, radius |
+| drawMode.circle.twoPoint | 2점 | 2 points |
+| drawMode.circle.threePoint / drawMode.arc.threePoint | 3점 | 3 points |
+| drawMode.arc.centerStartEnd | 중심·시작·끝 | Center, start, end |
+| drawMode.circle.cycle | O: 다음 방식 | O: next mode |
+| drawMode.arc.cycle | A: 다음 방식 | A: next mode |
+| prompt.polylineFirst | 폴리선 · 첫 점을 지정하세요 | Polyline · Specify the first point |
+| prompt.polylineNext1 | 폴리선 · 다음 점 (U 되돌리기) | Polyline · Next point (U undo) |
+| prompt.polylineNext2 | 폴리선 · 다음 점 (Enter 끝, U 되돌리기) | Polyline · Next point (Enter end, U undo) |
+| prompt.polylineNext | 폴리선 · 다음 점 (Enter 끝, C 닫기, U 되돌리기) | Polyline · Next (Enter end, C close, U undo) |
+| prompt.placeholder.polyline | x,y · @dx,dy · C · U | x,y · @dx,dy · C · U |
+| prompt.rectFirst | 사각형 · 첫 모서리를 지정하세요 | Rectangle · Specify the first corner |
+| prompt.rectSecond | 사각형 · 반대쪽 모서리를 지정하세요 | Rectangle · Specify the opposite corner |
+| prompt.circle2First | 원(2점) · 지름의 첫 점을 지정하세요 | Circle 2P · First end of diameter |
+| prompt.circle2Second | 원(2점) · 지름의 둘째 점을 지정하세요 | Circle 2P · Second end of diameter |
+| prompt.circle3First | 원(3점) · 첫 점을 지정하세요 | Circle 3P · Specify the first point |
+| prompt.circle3Second | 원(3점) · 둘째 점을 지정하세요 | Circle 3P · Specify the second point |
+| prompt.circle3Third | 원(3점) · 셋째 점을 지정하세요 | Circle 3P · Specify the third point |
+| prompt.arcCenter | 호(중심) · 중심을 지정하세요 | Arc (center) · Specify the center |
+| prompt.arcCenterStart | 호(중심) · 시작점을 지정하세요 | Arc (center) · Specify the start point |
+| prompt.arcCenterEnd | 호(중심) · 끝점을 지정하세요 (반시계) | Arc (center) · End point, counterclockwise |
+| err.polyline.samePoint | 같은 점입니다. 다른 점을 지정하세요. | Same point. Specify a different point. |
+| err.polyline.closeNeedsThree | 닫으려면 점이 3개 이상 필요합니다. | Closing needs at least 3 points. |
+| err.RectangleDegenerate | 사각형을 만들 수 없습니다. 반대쪽 모서리를 다시 지정하세요. | Cannot create the rectangle. Pick the opposite corner again. |
+| err.circle2.degenerate | 원을 만들 수 없습니다. 둘째 점을 다시 지정하세요. | Cannot create the circle. Pick the second point again. |
+| err.circle3.samePoint | 원을 만들 수 없습니다. 첫 점과 다른 둘째 점을 지정하세요. | Cannot create the circle. Pick a different second point. |
+| err.circle3.degenerate | 원을 만들 수 없습니다. 셋째 점을 다시 지정하세요. | Cannot create the circle. Pick the third point again. |
+| err.arcCenter.start | 호를 만들 수 없습니다. 시작점을 다시 지정하세요. | Cannot create the arc. Pick the start point again. |
+| err.arcCenter.end | 호를 만들 수 없습니다. 끝점을 다시 지정하세요. | Cannot create the arc. Pick the end point again. |
+| prompt.lineNext (개정 2026-12-25) | 선 · 다음 점을 지정하세요 (Enter 선 끝, Esc 도구 끝) | Line · Next point (Enter end, Esc exit) |
+| prompt.hint.repeat (2026-12-25) | Enter·Esc 도구 끝내기 | Enter or Esc: exit tool |
+| status.polylineDrawn | 폴리선을 그렸습니다. 점 {n}개 | Drew a polyline. Points: {n} |
+| status.polylineClosed | 닫힌 폴리선을 그렸습니다. 점 {n}개 | Drew a closed polyline. Points: {n} |
+| status.polylineNeedsTwo | 점이 2개 이상 필요합니다. 취소했습니다. | Need 2 or more points. Canceled. |
+| status.rectangleDrawn | 사각형을 그렸습니다. {w} × {h} | Drew a rectangle. {w} × {h} |
+| shortcut.32 | 편집\|폴리선 / 사각형\|P / B\|S-4 | Edit\|Polyline / Rectangle\|P / B\|S-4 |
+| shortcut.33 | 편집\|폴리선 끝 / 닫기 / 점 되돌리기\|Enter / C / U, Backspace\|S-4 | Edit\|Polyline end / close / undo point\|Enter / C / U, Backspace\|S-4 |
+| shortcut.34 | 편집\|원·호 방식 바꾸기\|O / A\|S-4 | Edit\|Change circle / arc mode\|O / A\|S-4 |
+
 ### 11.4 빈 상태
 | 키 | 문구 |
 |---|---|
@@ -1635,6 +1771,7 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 - **새 기능 AutomationId(2026-12-13)**: 막대 단추 `S4.EditBar.Circle` · `.Arc` · `.Rotate` · `.Style` · `.ZoomWindow`(5개). 메뉴 `S4.Menu.Edit.Rotate` · `.Circle` · `.Arc` · `.Style`, `S4.Menu.View.ZoomWindow`. S-6 도구 모음 `S6.Toolbar.ZoomWindow`. **S-12 색·선종류 창** `S12.Style`(창) · `S12.Style.Selection`(선택 요약) · `S12.Style.Color.Current` · `.Color.NoChange` · `.Color.Set` · `.Color.Aci`(입력) · `.Color.Swatch`(견본) · `.Color.ByLayer` · `.Color.ByBlock` · `.Color.PaletteToggle` · `.Color.Palette`(팝업) · `.Color.Palette.Item.<번호>` · `.Color.TrueColorNote` · `.Color.Error` · `S12.Style.Linetype.Current` · `.Linetype.NoChange` · `.Linetype.Set` · `.Linetype.List` · `.Linetype.Item.<이름>` · `.Linetype.Note`(실선 표시 안내, 항상 보임) · `.Linetype.Error` · `S12.Style.DimNote` · `S12.Style.Error`(창 아래 인라인 오류) · `S12.Style.Apply` · `S12.Style.Cancel`. 명령 안내줄·입력 상자는 기존 이름을 그대로 쓴다.
 - **접근성 보강(새 기능)**: ① 구역 사각형 구분은 색·굵기·점선·모서리 표식 4가지(색에만 의존하지 않음). ② 구역 확대는 마우스 지정만 지원하므로 **키보드 대안**(Ctrl+= / Ctrl+- / Home, 다른 도구로 대체 불가 항목은 아님)을 문서에 둔다 `[가정]`. 근거: 구역 확대는 보기 편의 기능이고 같은 결과를 확대·이동으로 얻을 수 있다. ③ S-12의 "여러 값"·트루컬러·오류는 아이콘(⚠)과 글자로 표시하고 색(warning·danger)만으로 구분하지 않는다. 오류·안내는 LiveRegion(assertive/polite)로 읽힌다. ④ 색 견본·팔레트 칸은 모두 `Name`("ACI 38", "BYLAYER")을 갖고 선택됨은 테두리 두께로도 표시한다. ⑤ 새 막대 단추 5개 아이콘은 대비 15 이상(`BrushText` on `BrushBackground`), 눌림은 파랑 + 아래 2px 막대(기존 규칙).
 - **화면 언어 AutomationId(F-40, 2026-12-13)**: 컨테이너 `Main.Language`, 칸 `Main.Language.Ko`·`Main.Language.En`, 설정 항목 `S8.Language`·`S8.Language.Ko`·`S8.Language.En`·`S8.Language.Note`. **AutomationId는 언어와 무관하게 고정**(AC-190), `AutomationProperties.Name`·툴팁은 선택 언어를 따른다(칸 이름 `한국어`·`English`는 고정 표기). 선택 상태는 `IsChecked`로 노출. 언어 전환 후 포커스는 컨트롤에 남는다. 상태 표시줄 안내는 LiveRegion(polite)이라 전환 직후 새 언어로 다시 읽힐 수 있다 `[가정]`(과다하면 전환 직후 한 번은 읽지 않음 처리, 구현 판단).
+- **그리기 확장 AutomationId(2026-12-24)**: `S4.EditBar.Polyline`·`.Rectangle`, `S4.Menu.Edit.Polyline`·`.Rectangle`, `S4.DrawMode`·`.Circle.CenterRadius|TwoPoint|ThreePoint`·`.Arc.ThreePoint|CenterStartEnd`, `S14.Work.Polyline`·`.Rectangle`·`.DrawMode…`. 안내·오류·입력은 기존 `S4.Prompt*`·`S14.Work.Prompt|Error|Input`.
 - 포커스 표시를 지우지 않는다(2px color-primary 테두리, 캔버스는 1px 안쪽).
 - 글자 크기: Windows 텍스트 크기 설정·배율을 따른다(DIP). 최소 글자 12(font-xs).
 
@@ -1685,6 +1822,7 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 | Q-38 | 한국어 도구 모음도 영어와 같이 단추 글자를 줄이는지 | 줄이지 않음(870/1016으로 여유 154) | 한국어 기준선은 통과. 다만 새 단추를 늘리면 한국어도 한계가 가깝다(+30% 설계 여유는 성립 안 함) → 새 단추는 막대(S-4)나 메뉴로 |
 | Q-39 | Windows 실측 필요 항목 | SP-12·SP-11은 Mac(Helvetica, Apple SD Gothic Neo 대체)에서 실측. 아래 항목을 Windows에서 재측정 후 9.2·10.1b 값을 확정: (1) Segoe UI·맑은 고딕 글자 폭(길이 예산 6.85px/자 환산이 같은지) (2) 비ASCII 24종 글리프·두부 글자 (3) 150·200% 배율에서 1024×680 레이아웃 (4) 전환 시간 p95·10왕복 메모리(1MB 분해능, dotMemory) (5) 팝업 메뉴 깜빡임·체감 (6) 대화상자 제목 ≤32자의 창 장식 폭 (7) 줄 높이 17px 일정 | 사람/Windows PC 필요. `docs/spikes/human-check-*` 형식 절차를 ③에 넣는다(SP-12 제안). 실측 전까지는 이 문서 값이 잠정 |
 | Q-40 | S-6 도구 모음 단추 개수(스파이크 11개 vs 문서 9개) | 문서 4절 도식 9개를 기준으로 합계 계산, 스파이크의 11개가 접기·구분 등 다른 항목이면 시험 대상 목록은 구현에서 확정 | 합계 예산(≤95자)은 개수가 늘어도 같은 기준으로 판정. 불일치 원인 확인은 frontend-dev |
+| Q-41 | 그리기 확장 화면 가정(AC-390~424) | 편집 막대 한 열 19단추(1024×680에서 스크롤), 단축키 P·B, 원·호 방식은 캔버스 왼쪽 위 패널 + O/A 다시 누르기, 닫힘 예고 구간은 성긴 점선 | auto dev. 사람이 확인: 스크롤 허용 여부, P·B와 손버릇, 방식 전환 조작 |
 | Q-36 | S-8 언어는 `[취소]`와 무관하게 즉시 적용·저장 | 즉시 | architecture 5.10.4. 항목 아래 한 줄 안내로 예측 가능하게 함 |
 
 ### 13.3 참고 (다른 문서 소관, 팀장에게 전달)
@@ -1724,6 +1862,7 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 | 날짜 | 변경 내용 | 사유 | 영향받는 문서 |
 |---|---|---|---|
 | 2026-12-14 | **심볼(F-43 단위 ①) UI 구현 반영 (auto dev).** S-14 심볼 창, 편집 막대 16→17단추(필요 높이 약 640), 단축키 I, 메뉴 편집 ▸ 심볼 삽입…, 문구 키 목록. | 요구 F-43·AC-283~308, architecture 5.14 | test-plan |
+| 2026-12-24 | **그리기 확장(F-48~F-51) 화면 규칙 추가 (auto dev, 상태 `자동 진행(auto dev)` 유지, 재승인 대상).** S-4 그리기 확장 절 신설(편집 막대 17→19단추, 아이콘 2개, 메뉴, 원·호 방식 패널, 폴리선 조작, 안내·미리보기·오류, 심볼 작업 창), 8절 `DrawModeSelector`, 9.1 단축키 P·B·C·U·O/A, 문구 11.3d, AutomationId, Q-41 | 요구 F-48~F-51·AC-390~424·Q-39, architecture 5.17 | frontend-dev(막대·메뉴·패널·키·문구·도움말 shortcut.32~34), qa-tester(test-plan AC-390~424, 단추 수·도움말 행 수 시험), devops(user-guide·CHANGELOG·handoff) |
 | 2026-12-13 | **문자 추가(F-31, AC-199~AC-232) UI 구현 반영 (auto dev, 상태 유지, 재승인 대상).** S-13 문자 추가 입력 창 신설(설정 먼저·위치 나중 `[가정]`, 실제 결과와 같은 커서 미리보기), 편집 도구 막대 15→**16단추**(그리기 그룹에 문자 추가, 필요 높이 605, 1024×680 최소 창에서 스크롤), 단축키 T, 메뉴 편집 ▸ 문자 추가…, 문구 11.3c, AutomationId `S13.AddText.*`·`S4.EditBar.Text`·`S4.Menu.Edit.Text`. | 요구 F-31·AC-199~AC-232, architecture 5.11 | qa-tester(test-plan AC-199~AC-232), devops(README·user-guide·CHANGELOG·handoff H5-1~H5-3) |
 | 2026-12-12 | 최초 작성(검토 대기). 화면 S-1~S-11, CAD 색 토큰, 문구 사전, 단축키, HTML 시안 4개 | requirements·architecture 검토 대기본 기반 화면 설계 | docs/ui-mockups/(신규 4개), test-plan(작성 예정: AutomationId·S-n), architecture 5.8(R-1 제안) |
 | 2026-12-12 | 승인 후 보완: (1) 보기+비교 메모리 정책 반영 — 예산 초과 시 보기 도면 닫기 확인(`confirm.closeViewForCompare`, 미저장이면 저장 선택을 합친 `…Unsaved`), 비교 닫은 뒤 S-4/S-1 이동(2·3절, S-5, S-6). (2) S-5 파일 선택 즉시 확인 — "확인 중…", 미지원·손상·없음·잠금 인라인 오류 + [비교] 비활성, 200MB 초과 인라인 경고 후 [비교]=계속(`inline.*` 문구 추가, 5·6·11절). (3) S-8·S-4·9절 설정 항목을 `AppSettings`와 대응, 스냅 도구 모음 변경은 세션 한정 `[가정]`, 배경 전환 즉시 저장, 창 배치 종료 시 저장. 13절 Q-4·Q-16·R-1~R-3 해결 표시. HTML 시안 변경 없음(S-5 시안 없음) | architecture 승인 후 보완(5.2, 5.8, 9.1) | frontend-dev(S-5 Probe UI, 비교 시작 확인, 설정 저장 시점), qa-tester(S-5 인라인 상태, 메모리 예산 확인 흐름, 설정 복원·스냅 세션 한정 시험) |
@@ -1733,6 +1872,7 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 | 2026-12-13 | **편집 도구 막대 추가(F-38, AC-115~AC-120, 상태 `자동 진행(auto dev)` 유지, 재승인 대상).** S-4 캔버스 오른쪽에 편집 단추 10개를 세로로 모은 막대(4.0, S-4 "편집 도구 막대" 절): 배치(캔버스와 속성 패널 사이, 너비 40), 단추 순서·그룹, 아이콘 path 10종(24×24, 선 1.5), 상태 색, 툴팁, 비활성 조건, 키보드·접근성. 상단 도구 모음에서 편집 단추 8개 제거(메뉴·단축키는 유지). 문구 `tip.editbar.*`·`editbar.title`·`tool.select` 추가, 12절 AutomationId `S4.EditBar.*`(기존 `S4.Toolbar.<편집명>` 대체), 9절 Tab 순서·1280 미만 동작, 시안 S-4-editing.html 갱신. | 사람 요청: "도면 편집 시 편집 도면 오른쪽에 편집 기능 아이콘들이 있어 편집할 때 편리하게" | requirements(F-38, AC-115~AC-120), frontend-dev(MainWindow.axaml 레이아웃·`Themes/EditBarIcons.axaml`·스타일·접근성 ID), qa-tester(`S4.Toolbar.*` 편집 ID를 쓰는 EditTests·SaveFlowTests·test-plan 수정, AC-115~AC-120 시험 추가) |
 | 2026-12-13 | **화면 언어 선택(F-40, AC-177~AC-198) UI 추가 (재승인 대상, auto dev, 상태 `자동 진행(auto dev)` 유지).** 4.0.2 언어 컨트롤(메뉴 줄 오른쪽 끝 폭 132 두 칸 선택, `Main.Language`, Alt+L=포커스 이동, 방향키 선택, 즉시 적용·저장, 모달 중에는 S-8), S-8 "화면 언어" 항목(`S8.Language`, 취소와 무관), S-6 종류 이름·열 폭·CSV 머리글 규칙, 5·6·7절 행, 9.2 영어 문구 레이아웃 규칙(고정 폭 금지·말줄임+툴팁·길이 예산), 10.1b `FontUi` 토큰, 11.7 영어 번역 규칙·용어 대응표·대표 문구 30개, 12절 AutomationId, 13.2 Q-29~Q-36 | requirements F-40·AC-177~AC-198, architecture 5.10(SP-11·SP-12). 영어 641키 전체 번역은 구현 단위 ②에서 | frontend-dev(`MainWindow` 컨트롤·`FontUi`·고정 폭 제거·문구 키 3개 추가·영어 사전), qa-tester(AC-177~198 시험·AutomationId 두 언어 동일·1024×680 스크린샷), spikes SP-12(길이 예산·글리프·도구 모음 여유 측정), architecture(키 641→644 반영), 시안 `docs/ui-mockups/S-1-S-4-S-6-language-control.html` |
 | 2026-12-13 | **SP-11·SP-12 결과 반영 (auto dev, 상태 `자동 진행(auto dev)` 유지, 재승인 대상).** (1) 9.2 영어 길이 예산을 "한글×2.0·+30%·≤16자·≤70자"에서 절대 예산(단추 ≤12자, S-6 도구 모음 ≤95자, S-4 ≤80자, 최상위 메뉴 ≤10자, 상태 안내 ≤44자+말줄임·툴팁)으로 교체, S-6 도구 모음에서 +30% 여유가 성립하지 않음(실제 +25%)을 정정. (2) 11.7 B-2 도구 모음 단추 별칭 표(`Setup…`·`Recompare`·`Previous`·`Next`·`Export CSV…`·`Close`, 줌 계열은 정식 용어 유지)와 AC-173·AC-170·AC-192 충돌 검토(충돌 없음). (3) 고정 폭 수정 규칙(S-6 차이 목록 `36,56,80,*`, S-11 `90,*,160,90`, S-8 콤보 Width 제거, 상태 표시줄 안내 칸 TextTrimming+툴팁)을 9.2 13번과 S-6·S-8·S-11 본문에 반영. (4) 10.1b `FontUi`를 구현 단위 ①로 앞당김(한↔영 줄 높이 14→17px 점프 방지)과 비ASCII 기호 24종 처리 규칙(상태 표시는 벡터 아이콘, 색 이모지 금지). (5) S-8 콤보 `ComboBoxItem DynamicResource` 금지·제목·콤보 라벨 재설정. (6) 13.2 Q-31a 해결, Q-37~Q-40 추가(Windows 실측 필요 항목 Q-39). | 스파이크 SP-11·SP-12 결과(docs/spikes/results-sp11-sp12.md) | frontend-dev(`FontUi` 단위 ① 앞당김, 고정 폭 수정, 상태 표시줄 TextTrimming+툴팁, 도구 모음 별칭 사전 키, S-8 제목·콤보 라벨 갱신, 비ASCII 아이콘 교체), qa-tester(길이 예산 시험 12자·95/80자·44자, 줄 높이 17px 시험, 고정 폭 목록 시험, 별칭 단추 툴팁 정식 용어 시험, Windows 확인 절차), architect(5.10.2·5.10.4 정정은 스파이크 보고서 소관, 예산 숫자 동기화), pm(AC-192 숫자 없음·AC-173 충돌 없음 확인만) |
+| 2026-12-25 | 그리기 도구 유지(AC-427~431, auto dev): S-4 편집 동작·그리기 확장·구역 확대·9.1·11.3d | - | - |
 
 ## F-46 POINT·SOLID 표시 (2026-12-23, auto dev)
 - 객체 종류 이름: 점(Point)·솔리드(Solid). S-4 속성 창 머리글 "점 (POINT)"·"솔리드 (SOLID)", 점은 `위치`(Position) 한 줄, 솔리드는 `꼭짓점 1~4`(3점이면 1~3) 줄. 문구 키 `prop.position`·`prop.vertex`·`label.entityKind.Point|Solid`·`entity.kind.Point|Solid`(한국어·English 같은 키). S-6 비교 목록·차이 CSV의 객체 종류 열도 같은 이름.

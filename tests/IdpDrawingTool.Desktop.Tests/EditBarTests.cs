@@ -17,7 +17,7 @@ namespace IdpDrawingTool.Desktop.Tests;
 /// <summary>F-38 편집 도구 막대(S-4, AC-115~AC-120). 가상 도면만 쓴다.</summary>
 public class EditBarTests
 {
-    private static readonly string[] Order = ["Select", "Hand", "Line", "Circle", "Arc", "Text", "Move", "Copy", "Rotate", "Delete", "ChangeLayer", "Style", "Undo", "Redo", "ZoomWindow", "Snap"];
+    private static readonly string[] Order = ["Select", "Hand", "Line", "Polyline", "Rectangle", "Circle", "Arc", "Text", "Move", "Copy", "Rotate", "Delete", "ChangeLayer", "Style", "Undo", "Redo", "ZoomWindow", "Snap"];
 
     private static async Task<Harness> OpenedAsync(ReadOnlyReason? readOnly = null, DwgVersion version = DwgVersion.AC1032)
     {
@@ -334,6 +334,8 @@ public class EditBarTests
             ["Select"] = ("tool.select", "Esc"),
             ["Hand"] = ("tool.hand", "H"),
             ["Line"] = ("tool.line", "L"),
+            ["Polyline"] = ("tool.polyline", "P"),
+            ["Rectangle"] = ("tool.rectangle", "B"),
             ["Circle"] = ("tool.circle", "O"),
             ["Arc"] = ("tool.arc", "A"),
             ["Text"] = ("tool.text", "T"),

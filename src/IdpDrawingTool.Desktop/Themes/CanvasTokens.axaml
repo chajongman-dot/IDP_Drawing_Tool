@@ -38,6 +38,9 @@
   <x:Double x:Key="CadSelectionDash">6</x:Double>
   <x:Double x:Key="CadSelectionGap">4</x:Double>
   <x:Double x:Key="CadPreviewDash">4</x:Double>
+  <!-- 폴리선 닫힘 예고 구간(ui-guide S-4 그리기 확장): 고무줄 선보다 성긴 점선 -->
+  <x:Double x:Key="CadPreviewGhostDash">2</x:Double>
+  <x:Double x:Key="CadPreviewGhostGap">6</x:Double>
   <x:Double x:Key="CadHighlightWidth">2</x:Double>
   <x:Double x:Key="CadSnapMarkerSize">12</x:Double>
   <x:Double x:Key="CadSnapStroke">2</x:Double>

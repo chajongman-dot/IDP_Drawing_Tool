@@ -39,7 +39,7 @@ public sealed partial class DrawingViewModel : ViewModelBase
         Properties = new PropertyPanelViewModel(Model);
         Measure = new MeasureViewModel(Model);
         Edit = new EditController(this);
-        ZoomTool = new ZoomWindowTool(() => true, () => Edit.IsActive, Viewport);
+        ZoomTool = new ZoomWindowTool(() => true, () => Edit.IsActive && !Edit.IsRepeatTool, Viewport);
         ZoomTool.Message += (_, m) => ZoomMessageRequested?.Invoke(this, m);
         ZoomTool.Changed += (_, _) =>
         {
@@ -83,6 +83,8 @@ public sealed partial class DrawingViewModel : ViewModelBase
         Edit.Changed += (_, _) =>
         {
             OnPropertyChanged(nameof(Prompt));
+            OnPropertyChanged(nameof(CanUndo)); // 진행 중 점 되돌리기 가능 여부(AC-397)
+            OnPropertyChanged(nameof(CanRedo));
             OverlayInvalidated?.Invoke(this, EventArgs.Empty);
         };
         Measure.Changed += (_, _) =>
@@ -118,6 +120,9 @@ public sealed partial class DrawingViewModel : ViewModelBase
     /// <summary>심볼 삽입 도구를 쓸 수 있는가. 새로 그려서 만들기 작업 도면은 false(심볼 안 심볼 방지, architecture 5.14.6).</summary>
     public bool AllowSymbols { get; init; } = true;
 
+    /// <summary>원·호 지정 방식 기억(F-50·F-51). 주 창·작업 도면이 공유한다.</summary>
+    public DrawModeMemory DrawModes { get; set; } = DrawModeMemory.Shared;
+
     public DrawingModel Model => Document.Model;
 
     public EditSession Session => Document.Edit;
@@ -152,6 +157,7 @@ public sealed partial class DrawingViewModel : ViewModelBase
         }
 
         EndHand();
+        Edit.EndRepeatTool(); // 그리기 도구 중 구역 확대 = 도구 바꾸기(AC-429). 그 밖의 편집 명령 중에는 시작하지 않는다(AC-169).
         if (ZoomTool.CanStart)
         {
             Measure.Cancel();
@@ -202,9 +208,9 @@ public sealed partial class DrawingViewModel : ViewModelBase
 
     public bool IsDirty => Session.IsDirty;
 
-    public bool CanUndo => IsEditAllowed && Session.Stack.CanUndo;
+    public bool CanUndo => IsEditAllowed && (Edit.HasPendingPoints || Session.Stack.CanUndo);
 
-    public bool CanRedo => IsEditAllowed && Session.Stack.CanRedo;
+    public bool CanRedo => IsEditAllowed && !Edit.HasPendingPoints && Session.Stack.CanRedo;
 
     /// <summary>"(다른 이름으로) 저장 형식 창에서 이 세션에 이미 .bak을 만든 경로"(안내 줄 숨김용).</summary>
     public HashSet<string> BackedUpPaths { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -376,7 +382,7 @@ public sealed partial class DrawingViewModel : ViewModelBase
         SnapResult? snap = null;
         if (world is { } w && (Measure.NeedsPoint || Edit.NeedsPoint || IsDragMoving) && SnapModes != SnapModes.None)
         {
-            snap = Snapper.Find(w, Viewport.ToWorldLength(10), SnapModes, DisplayFilter());
+            snap = Snapper.Find(w, Viewport.ToWorldLength(10), SnapModes, DisplayFilter(), Edit.PendingPath);
         }
 
         Edit.Cursor = snap?.Point ?? world;
@@ -400,7 +406,7 @@ public sealed partial class DrawingViewModel : ViewModelBase
         var tol = Viewport.ToWorldLength(5);
         if (Edit.NeedsPoint)
         {
-            var snapped = SnapModes != SnapModes.None ? Snapper.Find(world, Viewport.ToWorldLength(10), SnapModes, DisplayFilter()) : null;
+            var snapped = SnapModes != SnapModes.None ? Snapper.Find(world, Viewport.ToWorldLength(10), SnapModes, DisplayFilter(), Edit.PendingPath) : null;
             Edit.SubmitPoint(snapped?.Point ?? world);
             return;
         }
@@ -570,16 +576,22 @@ public sealed partial class DrawingViewModel : ViewModelBase
             return false;
         }
 
-        if (!Edit.IsSymbolPlacing)
+        if (Edit.HasPendingPoints)
         {
-            Edit.Cancel(); // 심볼 연속 배치 중 Ctrl+Z는 방금 배치만 취소하고 배치 상태를 유지한다(AC-291 [가정]).
+            return Edit.UndoPoint(); // 진행 중 점만 되돌린다. 기존 실행 취소 기록은 그대로다(AC-397).
         }
 
+        LeaveForHistory();
         return Session.Stack.Undo().IsSuccess;
     }
 
     public bool Redo()
     {
+        if (Edit.HasPendingPoints)
+        {
+            return false; // 점을 찍는 동안에는 도면을 바꾸지 않는다.
+        }
+
         if (IsDragMoving)
         {
             return false; // 끌기 중에는 Esc만 받는다.
@@ -591,12 +603,24 @@ public sealed partial class DrawingViewModel : ViewModelBase
             return false;
         }
 
-        if (!Edit.IsSymbolPlacing)
+        LeaveForHistory();
+        return Session.Stack.Redo().IsSuccess;
+    }
+
+    /// <summary>
+    /// 실행 취소·다시 실행 전 명령 상태 정리. 그리기 도구는 진행 중 점만 버리고 첫 점 단계로 켜 둔다(AC-430).
+    /// 심볼 연속 배치는 배치 상태를 유지하고(AC-291 [가정]), 그 밖의 명령은 끝낸다.
+    /// </summary>
+    private void LeaveForHistory()
+    {
+        if (Edit.IsRepeatTool)
+        {
+            Edit.Rearm();
+        }
+        else if (!Edit.IsSymbolPlacing)
         {
             Edit.Cancel();
         }
-
-        return Session.Stack.Redo().IsSuccess;
     }
 
     /// <summary>현재 레이어 지정(Undo 대상 아님, AC-93). 꺼진 레이어면 알림 띠 요청.</summary>

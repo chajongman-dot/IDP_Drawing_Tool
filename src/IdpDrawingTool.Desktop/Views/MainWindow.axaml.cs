@@ -54,6 +54,8 @@ public partial class MainWindow : Window
         vm.LanguageChangedForView += OnLanguageChangedForView;
         Closed += (_, _) => vm.LanguageChangedForView -= OnLanguageChangedForView;
         ConfigureLanguageControl();
+        PointInputKeys.Attach(PointInput, () => _vm.Drawing);
+        DrawModePanel.Picked += (_, _) => MainCanvas.Focus();
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);

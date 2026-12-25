@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:IdpDrawingTool.Desktop.ViewModels"
         xmlns:c="using:IdpDrawingTool.Desktop.Controls"
+        xmlns:v="using:IdpDrawingTool.Desktop.Views"
         x:Class="IdpDrawingTool.Desktop.Views.SymbolWorkWindow"
         x:DataType="vm:SymbolWorkViewModel"
         Title="{Binding Title}"
@@ -16,6 +17,12 @@
       <StackPanel Orientation="Horizontal" Spacing="2" Margin="{DynamicResource Pad1}" KeyboardNavigation.TabNavigation="Once">
         <Button Classes="editbar" Classes.active="{Binding IsLineActive}" Command="{Binding StartEditCommand}" CommandParameter="Line" ToolTip.Tip="{DynamicResource tool.line}" AutomationProperties.AutomationId="S14.Work.Line" AutomationProperties.Name="{DynamicResource tool.line}">
           <Grid><Path Classes="icon" Data="{StaticResource IconLine}" /><Border Classes="mark" /></Grid>
+        </Button>
+        <Button Classes="editbar" Classes.active="{Binding IsPolylineActive}" Command="{Binding StartEditCommand}" CommandParameter="Polyline" ToolTip.Tip="{DynamicResource tool.polyline}" AutomationProperties.AutomationId="S14.Work.Polyline" AutomationProperties.Name="{DynamicResource tool.polyline}">
+          <Grid><Path Classes="icon" Data="{StaticResource IconPolyline}" /><Border Classes="mark" /></Grid>
+        </Button>
+        <Button Classes="editbar" Classes.active="{Binding IsRectangleActive}" Command="{Binding StartEditCommand}" CommandParameter="Rectangle" ToolTip.Tip="{DynamicResource tool.rectangle}" AutomationProperties.AutomationId="S14.Work.Rectangle" AutomationProperties.Name="{DynamicResource tool.rectangle}">
+          <Grid><Path Classes="icon" Data="{StaticResource IconRectangle}" /><Border Classes="mark" /></Grid>
         </Button>
         <Button Classes="editbar" Classes.active="{Binding IsCircleActive}" Command="{Binding StartEditCommand}" CommandParameter="Circle" ToolTip.Tip="{DynamicResource tool.circle}" AutomationProperties.AutomationId="S14.Work.Circle" AutomationProperties.Name="{DynamicResource tool.circle}">
           <Grid><Path Classes="icon" Data="{StaticResource IconCircle}" /><Border Classes="mark" /></Grid>
@@ -68,6 +75,7 @@
 
     <Grid>
       <c:DrawingCanvas Name="WorkCanvas" Drawing="{Binding Drawing}" AutomationProperties.AutomationId="S14.Work.Canvas" />
+      <v:DrawModeSelector Name="DrawModePanel" IdPrefix="S14.Work" DataContext="{Binding Drawing}" />
       <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource BrushTextMuted}"
                  Text="{DynamicResource dlg.drawSymbol.empty}" IsVisible="{Binding !HasContent}" AutomationProperties.AutomationId="S14.Work.Empty" />
     </Grid>

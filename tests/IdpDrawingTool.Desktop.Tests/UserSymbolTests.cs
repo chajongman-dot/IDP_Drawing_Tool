@@ -301,7 +301,7 @@ public class UserSymbolUiTests
 
     [AvaloniaFact]
     [Trait("AC", "AC-309")]
-    public async Task S14_AC309_MenuItems_EnabledBySelectionAndReadOnly_BarStillHasSeventeenButtons()
+    public async Task S14_AC309_MenuItems_EnabledBySelectionAndReadOnly_BarHasNineteenButtons()
     {
         using var h = await OpenedAsync();
         var create = h.Find<MenuItem>("S4.Menu.Edit.CreateSymbol");
@@ -316,7 +316,7 @@ public class UserSymbolUiTests
         Assert.Null(create.InputGesture); // 단축키 없음 [가정]
         Assert.Equal(Strings.Get("menu.edit.drawSymbol"), draw.Header);
 
-        Assert.Equal(17, h.Window.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("editbar") && Avalonia.Automation.AutomationProperties.GetAutomationId(b)?.StartsWith("S4.EditBar.", StringComparison.Ordinal) == true
+        Assert.Equal(19, h.Window.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("editbar") && Avalonia.Automation.AutomationProperties.GetAutomationId(b)?.StartsWith("S4.EditBar.", StringComparison.Ordinal) == true
             && Avalonia.Automation.AutomationProperties.GetAutomationId(b) is not "S4.EditBar.Scroll"));
     }
 
@@ -800,7 +800,7 @@ public class UserSymbolUiTests
         Harness.Pump();
         var ids = window.GetVisualDescendants().Cast<object>().Concat(window.GetLogicalDescendants().Cast<object>()).OfType<Control>()
             .Select(Avalonia.Automation.AutomationProperties.GetAutomationId).OfType<string>().ToHashSet();
-        foreach (var id in new[] { "S14.Work.Line", "S14.Work.Circle", "S14.Work.Arc", "S14.Work.Text", "S14.Work.Move", "S14.Work.Copy", "S14.Work.Rotate", "S14.Work.Delete", "S14.Work.Undo", "S14.Work.Redo", "S14.Work.Save", "S14.Work.Close", "S14.Work.Canvas" })
+        foreach (var id in new[] { "S14.Work.Line", "S14.Work.Polyline", "S14.Work.Rectangle", "S14.Work.Circle", "S14.Work.Arc", "S14.Work.Text", "S14.Work.Move", "S14.Work.Copy", "S14.Work.Rotate", "S14.Work.Delete", "S14.Work.Undo", "S14.Work.Redo", "S14.Work.Save", "S14.Work.Close", "S14.Work.Canvas" })
         {
             Assert.Contains(id, ids);
         }
