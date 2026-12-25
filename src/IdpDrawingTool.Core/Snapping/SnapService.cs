@@ -70,10 +70,12 @@ public sealed class SnapService
     /// 우선순위(AC-450): 점 후보 중 가장 가까운 것(1픽셀 = <paramref name="tolWorld"/>/10 이내는 끝점 &gt; 교차점 &gt; 중점 &gt; 중심 &gt; 사분점),
     /// 없으면 수직 &gt; 접점, 그것도 없으면 원·호의 선 위에서 잡은 중심. 후보가 없으면 null.
     /// <paramref name="from"/>은 직전 점이며 없으면 수직·접점이 없다(AC-449).
+    /// <paramref name="exclude"/>의 객체는 교차점·중심을 포함한 모든 후보에서 뺀다(끌어서 이동 중인 대상, AC-452).
     /// 잠긴 레이어의 객체에도 스냅한다(선택이 아니므로 표시 필터만 본다).
     /// </summary>
     public SnapResult? Find(
-        Point2 cursor, double tolWorld, SnapModes modes, VisibilityFilter filter, IReadOnlyList<Point2>? pendingPath = null, Point2? from = null)
+        Point2 cursor, double tolWorld, SnapModes modes, VisibilityFilter filter, IReadOnlyList<Point2>? pendingPath = null, Point2? from = null,
+        IReadOnlySet<Handle>? exclude = null)
     {
         ArgumentNullException.ThrowIfNull(filter);
         if (modes == SnapModes.None || !cursor.IsFinite || !double.IsFinite(tolWorld) || tolWorld < 0)
@@ -86,7 +88,7 @@ public sealed class SnapService
         var stack = new List<string>();
         foreach (var item in _index.Query(query))
         {
-            if (!filter.IsLayerDrawn(item.Entity.Layer))
+            if (!filter.IsLayerDrawn(item.Entity.Layer) || exclude?.Contains(item.Entity.Handle) == true)
             {
                 continue;
             }
@@ -110,7 +112,7 @@ public sealed class SnapService
 
         if (modes.HasFlag(SnapModes.Center))
         {
-            AddFarCenters(found, filter);
+            AddFarCenters(found, filter, exclude);
         }
 
         found.AddIntersections();
@@ -272,7 +274,7 @@ public sealed class SnapService
 
     private readonly record struct FarCenter(Point2 Point, string[] Layers, Handle Source);
 
-    private void AddFarCenters(Candidates found, VisibilityFilter filter)
+    private void AddFarCenters(Candidates found, VisibilityFilter filter, IReadOnlySet<Handle>? exclude)
     {
         var space = _index.Model.ModelSpace;
         if (_centers is null || _centersVersion != space.Version)
@@ -307,7 +309,7 @@ public sealed class SnapService
         for (var i = lo; i < _centers.Count && _centers[i].Point.X <= found.Cursor.X + found.Tolerance; i++)
         {
             var c = _centers[i];
-            if (c.Layers.All(filter.IsLayerDrawn))
+            if (c.Layers.All(filter.IsLayerDrawn) && exclude?.Contains(c.Source) != true)
             {
                 found.Source = c.Source;
                 found.Point(c.Point, SnapKind.Center);

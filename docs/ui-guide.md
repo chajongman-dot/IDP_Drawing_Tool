@@ -1690,6 +1690,7 @@ ko/en 같은 키. 기존 키 `status.snapOff`, `status.snapKind.Endpoint|Midpoin
 | status.snapKinds | 스냅 종류 | Snap types |
 | status.snapTip | 스냅 (F3): {kinds} | Snap (F3): {kinds} |
 | status.snapNone | 선택한 종류 없음 | no types selected |
+| snap.allHint | F3 전체 켜기·끄기 | F3 turns all snaps on or off |
 | status.orthoTip | 직교 (F8), Shift로 잠시 반전 | Ortho (F8), hold Shift to invert |
 | status.snapKind.Center | 중심 | Center |
 | status.snapKind.Intersection | 교차점 | Intersection |
@@ -1709,6 +1710,7 @@ ko/en 같은 키. 기존 키 `status.snapOff`, `status.snapKind.Endpoint|Midpoin
 | prompt.error.noDirection | 방향을 정할 수 없습니다. | Cannot determine the direction. |
 | shortcut.35 | 편집\|직교 모드 (Shift: 잠시 반전)\|F8\|S-4 | Edit\|Ortho mode (Shift: invert)\|F8\|S-4 |
 - "d<a"는 거리<각도의 약식이며 뜻은 툴팁에 둔다. 영어 안내줄 오류는 모두 44자 이하다.
+- snap.allHint는 스냅 종류 목록(상태 표시줄 Flyout) 하단의 안내 문구다.
 
 ### 11.4 빈 상태
 | 키 | 문구 |
@@ -1974,7 +1976,7 @@ ko/en 같은 키. 기존 키 `status.snapOff`, `status.snapKind.Endpoint|Midpoin
 ## 14. 변경 이력
 | 날짜 | 변경 내용 | 사유 | 영향받는 문서 |
 |---|---|---|---|
-| 2026-12-25 | **정확히 찍기(F-52~F-54) 화면 규칙 추가 (auto dev, 상태 유지, 재승인 대상).** 상태 표시줄 직교·스냅 단추와 종류 Flyout, F8(S-6에서는 다음 차이), 스냅 표식 7종, S-8 "스냅·직교", 입력 워터마크·오류, 문구 11.3e, 토글의 "세션에만 적용" 규칙 대체. 직교 단추는 막대에 넣지 않음. | F-52~F-54, AC-435~AC-460, architecture 5.18 | architecture(F8 충돌 규칙), test-plan, frontend-dev, qa-tester, user-guide |
+| 2026-12-25 | **정확히 찍기(F-52~F-54) 화면 규칙 추가 (auto dev, 상태 유지, 재승인 대상).** 상태 표시줄 직교·스냅 단추와 종류 Flyout, F8(S-6에서는 다음 차이), 스냅 표식 7종, S-8 "스냅·직교", 입력 워터마크·오류, 문구 11.3e(목록 하단 snap.allHint 포함), 토글의 "세션에만 적용" 규칙 대체. 직교 단추는 막대에 넣지 않음. | F-52~F-54, AC-435~AC-460, architecture 5.18 | architecture(F8 충돌 규칙), test-plan, frontend-dev, qa-tester, user-guide |
 | 2026-12-25 | **편집 도구 막대를 두 칸 + 묶음 이름 배치로 변경 (auto dev, 상태 유지, 재승인 대상).** 너비 40→76, 묶음 5개, 방향키 규칙, 문구 `editbar.group.*`. | 사람 선택, AC-432~AC-434 | requirements, user-guide |
 | 2026-12-14 | **심볼(F-43 단위 ①) UI 구현 반영 (auto dev).** S-14 심볼 창, 편집 막대 16→17단추(필요 높이 약 640), 단축키 I, 메뉴 편집 ▸ 심볼 삽입…, 문구 키 목록. | 요구 F-43·AC-283~308, architecture 5.14 | test-plan |
 | 2026-12-24 | **그리기 확장(F-48~F-51) 화면 규칙 추가 (auto dev, 상태 `자동 진행(auto dev)` 유지, 재승인 대상).** S-4 그리기 확장 절 신설(편집 막대 17→19단추, 아이콘 2개, 메뉴, 원·호 방식 패널, 폴리선 조작, 안내·미리보기·오류, 심볼 작업 창), 8절 `DrawModeSelector`, 9.1 단축키 P·B·C·U·O/A, 문구 11.3d, AutomationId, Q-41 | 요구 F-48~F-51·AC-390~424·Q-39, architecture 5.17 | frontend-dev(막대·메뉴·패널·키·문구·도움말 shortcut.32~34), qa-tester(test-plan AC-390~424, 단추 수·도움말 행 수 시험), devops(user-guide·CHANGELOG·handoff) |
