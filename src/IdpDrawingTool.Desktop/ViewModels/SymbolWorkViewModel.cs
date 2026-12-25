@@ -31,8 +31,9 @@ public sealed partial class SymbolWorkViewModel : ViewModelBase
         };
         var document = new DrawingDocument(model, new SourceInfo("(작업 도면)", DwgVersion.AC1032, DateTime.UtcNow), new EditSession(model));
         Drawing = new DrawingViewModel(
-            document, new LoadReport(DwgVersion.AC1032, new Dictionary<string, int>(), [], 0, [], null), library.Settings)
+            document, new LoadReport(DwgVersion.AC1032, new Dictionary<string, int>(), [], 0, [], null), library.Settings, drafting: library.Drafting)
         { AllowSymbols = false, DrawModes = library.DrawModes };
+        library.Drafting.Changed += OnDraftingChanged;
         Drawing.Edit.TextInputRequested += (_, _) => _ = RunTextInputAsync();
         Drawing.Session.Stack.Changed += (_, _) => NotifyState();
         Drawing.Session.Selection.Changed += (_, _) => NotifyState();
@@ -41,6 +42,11 @@ public sealed partial class SymbolWorkViewModel : ViewModelBase
     }
 
     public DrawingViewModel Drawing { get; }
+
+    /// <summary>창이 닫힐 때 공유 설정 구독을 푼다.</summary>
+    public void Detach() => _library.Drafting.Changed -= OnDraftingChanged;
+
+    private void OnDraftingChanged(object? sender, EventArgs e) => Drawing.OnDraftingChanged();
 
     /// <summary>저장에 성공한 심볼의 Id(저장하지 않고 닫으면 null).</summary>
     public string? SavedId { get; private set; }

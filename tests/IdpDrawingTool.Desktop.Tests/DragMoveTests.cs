@@ -21,7 +21,7 @@ public class DragMoveTests
         var model = Sample.Model(entities ?? [Sample.Line(1, 0, 0, 100, 0), Sample.Line(2, 0, 50, 100, 50), Sample.Line(3, 0, 80, 100, 80)]);
         await h.Vm.OpenPathAsync(h.OpenFake("끌기.dwg", Sample.Doc(model, readOnly)));
         Harness.Pump();
-        h.Vm.Drawing!.SetSnapEnabled(false, new AppSettings());
+        h.Vm.Drawing!.SetSnapEnabled(false);
         return h;
     }
 
@@ -247,7 +247,7 @@ public class DragMoveTests
     {
         using var h = await OpenedAsync([Sample.Line(1, 0, 0, 100, 0), Sample.Line(2, 0, 50, 100, 50)]);
         var d = h.Vm.Drawing!;
-        d.SetSnapEnabled(true, new AppSettings());
+        d.SetSnapEnabled(true);
         d.Session.Selection.Set([Sample.H(1)]);
         var press = new Point2(30, 0); // 선 위, 끝점이 아님(스냅 범위 밖이어야 한다)
         var p = Win(h, press);

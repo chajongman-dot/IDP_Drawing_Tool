@@ -167,6 +167,8 @@ public sealed class DrawingCanvas : Panel
             return;
         }
 
+        vm.ShiftHeld = (e.KeyModifiers & KeyModifiers.Shift) != 0;
+
         Focus();
         var p = e.GetPosition(this);
         var props = e.GetCurrentPoint(this).Properties;
@@ -255,6 +257,8 @@ public sealed class DrawingCanvas : Panel
         {
             return;
         }
+
+        vm.ShiftHeld = (e.KeyModifiers & KeyModifiers.Shift) != 0;
 
         var p = e.GetPosition(this);
         _overlay.CursorScreen = p;
@@ -360,6 +364,8 @@ public sealed class DrawingCanvas : Panel
         {
             return;
         }
+
+        vm.ShiftHeld = (e.KeyModifiers & KeyModifiers.Shift) != 0;
 
         var p = e.GetPosition(this);
         if (_dragStarted)

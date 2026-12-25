@@ -39,6 +39,9 @@ public sealed partial class MeasureViewModel : ViewModelBase
 
     public bool NeedsPoint => Mode is MeasureMode.Distance or MeasureMode.Angle;
 
+    /// <summary>직전 측정점(직교 기준, AC-437). 첫 점 전이거나 점을 받지 않으면 없다.</summary>
+    public Point2? LastPoint => NeedsPoint && _points.Count > 0 ? _points[^1] : null;
+
     /// <summary>안내줄 문구 키(ui-guide 11.3 prompt.*).</summary>
     public string PromptKey => ErrorKey ?? Mode switch
     {

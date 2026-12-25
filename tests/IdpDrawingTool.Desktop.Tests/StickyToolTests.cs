@@ -26,7 +26,7 @@ public class StickyToolTests
         var h = Harness.Create();
         await h.Vm.OpenPathAsync(h.OpenFake("도구.dwg", Sample.Doc(Base())));
         Harness.Pump();
-        h.Vm.Drawing!.SetSnapEnabled(false, new AppSettings());
+        h.Vm.Drawing!.SetSnapEnabled(false);
         return h;
     }
 
@@ -431,7 +431,7 @@ public class StickyToolTests
         window.Show();
         Harness.Pump();
         var d = work.Drawing;
-        d.SetSnapEnabled(false, new AppSettings());
+        d.SetSnapEnabled(false);
         work.StartEditCommand.Execute("Rectangle");
         Points(d, (0, 0), (10, 5));
         Assert.Equal((EditTool.Rectangle, EditStage.RectFirst), (d.Edit.Tool, d.Edit.Stage));

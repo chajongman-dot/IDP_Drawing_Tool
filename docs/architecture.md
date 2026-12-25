@@ -276,8 +276,14 @@ flowchart LR
 | F-51 | AC-413~AC-419 | CORE(`ArcGeometry.FromCenterStartEnd`, `AddArcCommand`), TOOLS, CANVAS | 5.17.1~5.17.3 |
 | F-48~F-51 | AC-420~AC-424 | DWG(기존 `EntityWriter`, 변경 없음), EDIT, SHELL(막대·메뉴·작업 창·LOC) | 5.17.2, 5.17.4, 5.17.5, SP-15 |
 
+| F-52 | AC-435~AC-442 | CORE(`PointConstraint`), TOOLS(`ResolvePoint`·`LastPoint`·`OrthoBase`·끌기·측정), SHELL(F8·상태 표시줄) | 5.18.1, 5.18.2 |
+| F-53 | AC-443~AC-452 | CORE(`SnapService`·`CurveMath`), TOOLS, CANVAS(종류별 표시), SVC(`DraftingSettings`) | 5.18.1, 5.18.2, SP-16 |
+| F-54 | AC-453~AC-457 | TOOLS(`PointParser`·`EditController` 직접 거리), LOC | 5.18.3 |
+| F-52, F-53 | AC-458~AC-460 | SHELL, SVC(`AppSettings`·`SnapDefaults`), CORE(성능) | 5.18.4, 5.18.5 |
+
 - 빠진 요구: **없음**. `[2026-12-14]` F-43·F-44(AC-283~AC-324)도 위 두 줄로 연결됐다. 모든 유효 기능(F-1~F-24 중 유효, F-25~F-28, F-30, F-31, F-32, F-33, F-38, F-39, F-40)과 유효 인수 조건(AC-1~AC-91, AC-93, AC-97, AC-99, AC-105~AC-232)이 연결됐다. `[2026-12-13]` AC-115~AC-120은 이전 구현에서 연결됐으나 표에 빠져 있어 이번에 채웠다. (2026-12-12 변경: AC-78 수정, AC-107~AC-114 추가 연결)
 - `[2026-12-24]` F-48~F-51(AC-390~AC-424)은 위 다섯 줄로 연결됐다. 빠진 요구 없음.
+- `[2026-12-25]` F-52~F-54(AC-435~AC-460)는 위 네 줄로 연결됐다. 빠진 요구 없음. AC-460은 SP-16(Mac 참고) 통과, 기준 PC 판정 대기.
 - 조건부 연결(스파이크 결과에 따라 범위가 줄 수 있음): AC-78·AC-83·AC-84·AC-109(SP-1, ZWCAD 열림 `[사람 확인 대기]`), AC-56·AC-91(SP-2, ZWCAD 개정본 핸들 `[사람 확인 대기]`), AC-19(SP-3), AC-12·AC-44(SP-4), AC-32·AC-35(SP-5), AC-90·AC-91의 DIMENSION·HATCH·속성 블록(SP-6), AC-129의 치수·해치·속성 블록 회전과 회전한 ELLIPSE·SPLINE(SP-7), AC-140~AC-145의 ARC 표현(SP-8), AC-149~AC-157의 색·선종류 쓰기(SP-9), AC-167·AC-172의 확대 한계·정밀도(SP-10), AC-178·AC-180·AC-190의 즉시 갱신 범위(SP-11), AC-192의 영어 레이아웃(SP-12).
 - 요구사항에 없는 기능은 설계하지 않았다. 9.3의 복구 파일(Q-25, 다음 단계)은 설계에서 자리만 두지 않는다.
 
@@ -565,9 +571,9 @@ HitTester
   — 블록 참조는 최상위 INSERT 단위로 선택, 판정은 블록 내부 기하를 변환해 계산
 SelectionSet { Set, Add, Remove(Shift+클릭), Clear(Esc), Handles, Count, event Changed }   // AC-26. [구현 반영] 선택은 모형 공간만. EditSession.Selection으로 노출
 SnapService
-  SnapResult? Find(Point2 cursor, double tolWorld, SnapModes modes = Endpoint | Midpoint, VisibilityFilter f)
+  SnapResult? Find(Point2 cursor, double tolWorld, SnapModes modes, VisibilityFilter f, …)   // [2026-12-25] 7종·직전 점은 5.18.1
   → SnapResult { Point2 Point; SnapKind Kind; Handle Source }      // 10px (AC-87)
-  — 선·호·폴리선 구간·타원호의 끝점과 중점, 블록 내부 객체 포함(변환 적용). 원·전체 타원은 대상 없음.
+  — 선·호·폴리선 구간·타원호의 끝점과 중점, 블록 내부 객체 포함(변환 적용). 원·전체 타원은 대상 없음(F-53 이전. 지금 대상은 5.18.1).
 Measure
   DistanceResult Distance(Point2 a, Point2 b)            → { Distance, Dx, Dy }           AC-39
   double? AngleDegrees(Point2 vertex, Point2 p1, Point2 p2) / AngleDegrees(LineEntity l1, LineEntity l2)   AC-40 (0~180°, 방향이 정해지지 않으면 null)
@@ -635,7 +641,8 @@ AppSettings {
   string DefaultFont = "<번들 한글 글꼴>";         // 기본 대체 글꼴 (AC-44)
   Background Background = Black;                 // Black | White (AC-47, ui-guide Q-2 기본 검정)
   CompareDefaults Compare { double Tolerance = 0.001; bool GeometryOnly = false }   // F-17. 제외 레이어 기본값은 두지 않음(ui-guide S-8)
-  SnapDefaults Snap { bool Enabled = true; bool Endpoint = true; bool Midpoint = true }  // F-21, AC-87. 끝점·중점 따로
+  SnapDefaults Snap { bool Enabled = true; bool Endpoint = true; bool Midpoint = true; … }  // F-21·F-53, 전체 필드는 5.18.4
+  bool Ortho = false;                            // F-52, 5.18.4
   WindowLayout Window {                          // ui-guide 9절 창·패널 복원 (Q-16)
     WindowBounds? Bounds { double X, Y, Width, Height }   // 일반(복원) 상태의 위치·크기, DIP. null이면 처음 실행 규칙
     bool IsMaximized = false;
@@ -654,7 +661,7 @@ IRecentFilesStore { IReadOnlyList<string> Items; Add(path); Remove(path); Clear(
   - 글꼴 매핑·기본 글꼴·비교 기본값·스냅 기본값: S-8 `[확인]` 때 저장. 글꼴 매핑은 다음에 도면을 열 때 적용(ui-guide S-8 문구).
   - 배경: S-8과 도구 모음 `배경` 전환 모두 같은 값을 바꾸고 즉시 저장(다음 실행에도 유지).
   - 화면 언어(F-40): 상단 컨트롤과 S-8 항목이 같은 값을 바꾸고 즉시 저장(`[확인]`·`[취소]`와 무관, 5.10.4). 같은 값 재선택은 무시.
-  - 스냅: 설정 값은 **시작 시 기본값**이다. 도구 모음 스냅 토글·끝점/중점 드롭다운은 그 세션에만 적용하고 설정 파일을 바꾸지 않는다(S-8 "스냅 기본 켜짐" 표현과 일치).
+  - 스냅·직교: `[2026-12-25 F-52·F-53으로 대체]` 상태 표시줄·막대·F3·F8·S-8이 같은 값을 바꾸고 즉시 저장한다(5.18.4).
   - 창·패널 배치: 앱 종료 시 한 번 저장. 최대화 상태에서 끝나면 `IsMaximized=true`, `Bounds`는 마지막 일반 상태 값을 유지한다. 창 폭 1280 미만에서 속성 패널이 **자동으로** 접힌 것은 저장하지 않고, 사용자가 직접 접거나 편 것만 저장한다.
   - 같은 세션 안에서 S-5에 남는 직전 비교 값(ui-guide S-5)은 설정이 아니라 메모리 상태다.
 - **복원 시 검증**(설정 파일은 사용자가 고칠 수 있는 입력으로 본다, 7절): `Bounds`가 현재 연결된 어느 화면의 작업 영역과도 겹치지 않으면(모니터 분리·해상도 변경) 버리고 처음 실행 규칙(작업 영역 90%, 가운데)을 쓴다. 크기는 최소 1024×680으로, 패널 너비는 각 범위로 자른다. JSON으로 읽히지만 값이 음수·NaN·범위 밖이면 해당 필드만 기본값(파일 전체를 버리는 것은 아래 읽기 실패 규칙일 때만). 허용 오차는 S-5와 같은 범위(0 초과 1000 이하)를 벗어나면 기본값.
@@ -1103,6 +1110,101 @@ SnapService.Find(cursor, tolWorld, modes, filter, IReadOnlyList<Point2>? pending
 | 저장 중·읽기 전용 전환 시 진행 중 점 목록 잔존 | `BlockedWhileSaving`에 새 도구 포함 |
 | `EditController`가 더 커짐 | 새 도구는 부분 클래스 파일 `EditController.Draw.cs`로 분리(기존 선·원·호 코드는 옮기지 않음) |
 
+### 5.18 정확히 찍기: 직교·객체 스냅 추가·좌표 입력 확장 (F-52~F-54, AC-435~AC-460, 2026-12-25 추가, auto dev, 재승인 대상)
+새 계층·라이브러리·파일 형식은 없다. 도면 모델·명령·Dwg 어댑터는 바꾸지 않는다(점을 정하는 방법만 바뀐다). Q-42의 가정을 따른다.
+
+#### 5.18.1 Core 계약
+```
+// Core/Snapping
+[Flags] SnapModes { None=0, Endpoint=1, Midpoint=2, Center=4, Intersection=8, Quadrant=16, Perpendicular=32, Tangent=64, All=127 }
+enum SnapKind { Endpoint, Midpoint, Center, Intersection, Quadrant, Perpendicular, Tangent }
+SnapResult? SnapService.Find(Point2 cursor, double tolWorld, SnapModes modes, VisibilityFilter filter,
+        IReadOnlyList<Point2>? pendingPath = null, Point2? from = null)      // from = 직전 점. null이면 수직·접점 없음(AC-449)
+
+// Core/Geometry (순수 함수)
+PointConstraint.Ortho(Point2 from, Point2 p) → |dx| >= |dy| ? (p.X, from.Y) : (from.X, p.Y)        // 같으면 수평(AC-436)
+CurveMath.Intersect(seg|arc, seg|arc) → 점 0~2개          // 선분·호 범위 안만. 평행·겹침·동심은 없음. 접촉은 0.001 허용. 커서 기준 상대좌표로 계산(큰 좌표 정밀도)
+CurveMath.PerpendicularFeet(from, seg|arc) → 점 0~2개     // 선분·호 범위 안만(연장선 제외). from=중심이면 없음
+CurveMath.TangentPoints(from, arc) → 점 0~2개             // |from-C| ≤ R+0.001 이면 없음. θ = atan2(from-C) ± acos(R/d), 호 범위 안만
+```
+**후보 수집**: `SceneIndex.Query(커서 ± tol)` 결과를 지금처럼 블록(치수 블록 포함 `[가정]`)까지 풀고, 표시 레이어만 본다(잠금 포함).
+
+| 종류 | 대상 | 후보 조건 |
+|---|---|---|
+| 끝점·중점 | 기존 그대로 | 점이 tol 안 |
+| 중심 | 원·호·타원·폴리선 호 구간 | 중심점이 tol 안(점 후보). 원·호는 선이 tol 안이어도 중심(3순위) |
+| 사분점 | 원, 호·폴리선 호 구간(범위 안만) | 점이 tol 안 |
+| 교차점 | 선분·원·호·폴리선 구간·진행 중 구간 | tol 안을 지나는 곡선만 모아, 200개 초과면 가까운 200개로 줄인 뒤 쌍 계산. 교점이 tol 안 |
+| 수직·접점 | 선·폴리선 구간·원·호(접점은 원·호) | 곡선이 tol 안이고 `from`이 있음. 결과점은 멀어도 된다. 해가 둘이면 커서에 가까운 쪽 |
+
+- 타원·스플라인·문자·해치·솔리드 윤곽은 교차점·사분점·수직·접점 대상이 아니다. 가로·세로 배율이 다른 블록(`!Transform2.IsSimilarity`) 안의 원·호도 사분점·교차점·수직·접점에서 뺀다(직선 구간은 유지, 중심·끝점·중점은 유지). 거울 삽입의 호는 `EntityShapes.AddArc`의 변환 규칙을 그대로 쓴다.
+- **우선순위(AC-450)**: 후보를 모두 모은 뒤 한 번에 고른다. (1) 점 후보의 최소 거리 d를 구하고 d + tol/10(=1px) 안에서 끝점 > 교차점 > 중점 > 중심 > 사분점 (2) 없으면 수직, 그다음 접점 (3) 없으면 원·호 선 위에서 잡은 중심. 같은 순위끼리는 가까운 것.
+- **경계 밖 중심**: 호·폴리선 호의 중심은 객체 경계 상자 밖일 수 있어 `SceneIndex` 질의에 안 잡힌다. `SnapService`가 그런 중심(블록 안 포함, 블록 정의별 1회 계산)만 X 정렬 배열로 갖고 이분 탐색한다. 중심 스냅이 켜졌을 때 모델 `Version`이 바뀌면 다시 만든다. 레이어 필터는 조회 때 적용한다.
+
+#### 5.18.2 적용 위치 (Desktop)
+점을 정하는 함수를 `DrawingViewModel.ResolvePoint(raw)` 하나로 모은다: **스냅 후보가 있으면 그 점, 없고 직교가 유효하고 직교 기준점이 있으면 `Ortho`, 아니면 raw**(AC-440). `UpdateCursor`·`Click`(편집·측정)·직접 거리 입력이 모두 이것을 쓴다.
+
+`EditController`에 `LastPoint`(직전 점: 스냅 `from`, `@`·직접 거리의 기준)와 `OrthoBase`를 둔다.
+
+| 단계 | LastPoint | OrthoBase | 직접 거리 |
+|---|---|---|---|
+| NextPoint / PolylineNext | `_last` / `_points[^1]` | 같음 | 받음 |
+| TargetPoint(이동·복사) | `_base` | 같음 | 받음 |
+| RotateAngle·RotateEnd | `_base`(회전축) | 같음 | 각도(기존) |
+| CircleRadius | `_base` | 같음 | 반지름(기존) |
+| CircleP2 / P3 | `_circleP1` / `_circleP2` | 같음 | 안 받음 |
+| RectSecond | `_base` | **없음**(AC-439) | 안 받음 |
+| ArcMid / ArcEnd | `_arcStart` / `_arcMid` | 같음 | 받음 |
+| ArcCenterStart | `_base`(중심) | 중심 | 받음 |
+| ArcCenterEnd | `_arcStart` | **중심**(AC-437) | 받음(시작점 기준, AC-454) |
+| 첫 점·기준점·문자·심볼 위치 | 없음 | 없음 | 안 받음 |
+| 측정 거리·각도의 둘째 점 이후 | 직전 측정점 | 같음 | 해당 없음 |
+
+- **끌어서 이동**: `from` 없음, 스냅이 없으면 `Ortho(누른 점, 커서)`(AC-438). 누른 점은 지금처럼 스냅하지 않는다.
+- **선택·선택 창·구역 확대·손 도구**는 `ResolvePoint`를 타지 않는다. 사각형 끌어 그리기는 `Click`을 타지만 RectSecond는 `OrthoBase`가 없다.
+- **Shift 임시 반전**: 유효 직교 = `Drafting.Ortho ^ ShiftHeld`. 캔버스 포인터 이벤트의 `KeyModifiers`와 주 창·작업 창의 Shift KeyDown/KeyUp(터널)으로 갱신하고 창 비활성화 때 푼다. 바뀌면 마지막 위치를 다시 계산한다. 끌기는 누른 뒤의 Shift만 해당(누를 때 Shift는 기존 선택 동작).
+- **즉시 반영(AC-435·443)**: `LastPointerWorld`(캔버스에서 마지막으로 가리킨 도면 좌표, 포인터가 나가도 지우지 않음)를 두고, 직교·스냅·Shift가 바뀌면 캔버스 위에 있을 때 `UpdateCursor`를 다시 부른다. 명령·찍은 점·입력 글자는 건드리지 않는다.
+- **단축키·화면**: F8(주 창·작업 창 `KeyBinding`, TextBox에 커서가 있어도 동작), 도구 메뉴, 상태 표시줄 직교·스냅 글자 단추, 종류 선택 목록(위치·모양·표시 도형·문구는 ui-guide). `DrawSnap`은 종류별 7가지 도형 + 종류 이름(AC-451).
+
+#### 5.18.3 좌표 입력 파서
+- `PointParser.Parse`: `@` 없는 `거리<각도`를 원점 기준 절대점으로 받는다(`IsRelative=false`, 직전 점 불필요, AC-453). 나머지 형식·범위·오류 키는 그대로. 기존에 이를 오류로 기대한 시험은 고친다.
+- `LooksLikePoint`(원 반지름 단계)에 `<`를 더한다.
+- **직접 거리**: `SubmitText`에서 각도·반지름 분기 **뒤**, 위 표의 "받음" 단계에서 입력이 숫자 하나면(기존 `NumberPattern`, 지수 표기 불가) 처리한다. ≤ 0 → 거리 오류, > 1e12 → 범위 오류. 방향 = `ResolvePoint(LastPointerWorld)` − `LastPoint`(Shift 임시 반전은 제외하고 설정값으로, 입력 중 Shift 글자에 흔들리지 않게). 가리킨 적이 없거나 길이 ≤ 0.001 → "방향을 정할 수 없습니다". 결과점 `LastPoint + 단위벡터 × 거리`를 다시 제한하지 않고 `SubmitPoint`. "안 받음" 단계의 숫자 하나는 기존 좌표 형식 오류(AC-456).
+
+#### 5.18.4 설정과 호환
+```
+AppSettings { + bool Ortho = false }
+SnapDefaults { Enabled, Endpoint, Midpoint  + Center = true, Intersection = true, Quadrant = false, Perpendicular = false, Tangent = false }
+```
+- `SchemaVersion`은 1 유지. 이전 파일에 없는 항목은 초기값으로 읽히고 있던 값은 유지된다(AC-459, 시험으로 고정). 0.9.0이 새 파일을 읽으면 모르는 항목을 무시한다(그 판에서 저장하면 새 항목은 사라짐).
+- 공유 객체 `DraftingSettings`(직교, 스냅 전체, 종류. `Changed` 이벤트)를 주 창이 만들어 모든 `DrawingViewModel`(심볼 작업 창 포함)에 넘긴다. `DrawingViewModel.SnapModes`·`SetSnapEnabled`의 세션별 상태는 이것으로 바꾼다.
+- **바뀌면 즉시 저장**(5.8의 "토글은 세션에만" 규칙을 대체). 저장 실패는 `Warning` 로그만. S-8은 같은 값을 보여 주고 `[확인]` 때 `DraftingSettings`에 반영한다. S-8의 `SnapDefaults` 생성 코드는 새 항목을 빠뜨리지 않는다. 도면 파일에는 저장하지 않는다.
+
+#### 5.18.5 성능
+- AC-460: SP-16(`docs/spikes/results-sp16.md`, Mac 참고값)에서 10만 객체는 전 객체가 10픽셀에 들어가는 극단(p95 21.7ms) 외에는 p95 5ms 이하였다. 교차점 사전 계산·블록별 캐시는 만들지 않는다.
+- 규칙: 쌍 계산 전에 커서 거리 > tol 곡선 제외, 200개 상한, 수직·접점은 같은 곡선 목록 재사용, 꺼진 종류는 수집하지 않음. `tests/IdpDrawingTool.PerfTests`에 10만 객체·7종 시나리오를 더하고 기준 PC(M-5)에서 판정한다.
+
+#### 5.18.6 구현 순서 (단위마다 시험 포함, 순차)
+| 단위 | 범위 | AC |
+|---|---|---|
+| ① 설정·스냅 종류 뼈대 | `SnapDefaults`·`Ortho`·`DraftingSettings`·즉시 저장·S-8·상태 표시줄·F3 | 443, 458, 459 |
+| ② 직교 | `PointConstraint`, `ResolvePoint`·`LastPoint`·`OrthoBase`, 끌기·측정, F8·Shift | 435~439, 441, 442 |
+| ③ 좌표 입력 | `PointParser`, 직접 거리, 문구 ko/en | 453~457 |
+| ④ 중심·사분점 | 곡선 수집 재구성, 중심 색인, 우선순위, 표시 도형 | 440, 444, 446, 450~452 |
+| ⑤ 교차점 | `CurveMath.Intersect`, 200 상한, 성능 시나리오 | 445, 460 |
+| ⑥ 수직·접점 | `PerpendicularFeet`·`TangentPoints`, `from` 전달 | 447~449 |
+
+시험: Core(직교 동률, 교차·수직·접점 경계값과 큰 좌표, 블록·거울·비균일, 우선순위 1px, 200 상한), Desktop(단계별 기준점, Shift, 직접 거리, 이전 설정 파일, 작업 창). 원이 후보가 없다고 보는 기존 스냅 시험은 기대값을 고친다. 수동: 표시 도형·F8·Shift의 실기 느낌, 실제 도면의 교차점 속도.
+
+#### 5.18.7 위험·`[가정]`
+| 위험·가정 | 대응 |
+|---|---|
+| 커서를 입력 상자로 옮기는 길에 직접 거리 방향이 바뀜(AC-455 "마지막으로 가리킨 위치") | 미리보기가 방향을 보여 준다. 불편하면 캔버스에서 바로 타이핑하는 방식 검토 |
+| AC-437(직교는 중심 기준)과 AC-454(거리는 직전 점)가 중심·시작·끝의 끝점 단계에서 기준이 다름 | AC 문구대로 둔다. pm 확인 |
+| AC-437의 "면적 측정"은 객체를 고르는 방식이라 직교 대상 점이 없음 | 거리·각도에만 적용 `[가정]` |
+| 끌어서 이동 중 수직·접점은 없음(누른 점은 직전 점으로 보지 않음) `[가정]` | 사람 확인 |
+| 편집 뒤 첫 이동에서 인덱스·중심 색인 재생성 지연 | M-5 측정(16절). 100ms를 넘으면 증분 갱신 |
+
 ## 6. 인증·권한
 - 앱 자체 로그인·권한 없음(요구 3절). 파일 접근은 Windows 계정의 파일 시스템 권한을 따른다. 쓰기 권한이 없으면 `SaveTargetReadOnly`로 알리고 다른 이름으로 저장을 권한다.
 - 토큰·비밀값 없음. 클라이언트가 하나뿐이고 서버가 없어 API 버전 호환·강제 업데이트 정책은 해당 없음.
@@ -1313,6 +1415,8 @@ scripts/                         # devops: .sh/.ps1 쌍
 | 사용 설명서(`docs/user-guide.md`)·README의 영어판 | 5.10.7 | 제외(요구 11절) | 필요 시 사람이 요청 |
 | 번들 글꼴 없이 Windows 기본 글꼴 목록(`FontUi`)에 의존 | 5.10.5 | 설치된 글꼴 대체. 번들 한글 글꼴 보류와 같은 이유(16절) | SP-4 이후 |
 | 새 그리기의 제외 범위 | 5.17 | 폴리선 호 구간·폭·꼭짓점 편집, 기울어진·모따기·둥근 사각형, 원의 접선 방식, 길이·각도 입력란, 우클릭 종료 없음 | requirements 11절, 다음 묶음 |
+| 정확히 찍기의 제외 범위 | 5.18 | 지연 수직·접점, 연장선·가상 교차점, 타원·스플라인 교차, 스냅 추적·극좌표 추적 없음 | requirements 11절, 다음 묶음 |
+| 스냅 7종 계산 시간(AC-460) | 5.18.5 | SP-16 Mac 참고값만 있음 | M-5(기준 PC) |
 | 새 LWPOLYLINE의 ZWCAD 2024 열림 | 5.17.4 | SP-15는 ACadSharp 왕복만 확인 | 사람 확인(handoff 8절) |
 
 > 알려진 한계(코드 리뷰 r2 P1, 2026-12-13): 같은 `Apply`에서 새로 만든 복사본을 다시 복사하면 원본이 임시 핸들이라 `FindCopySource`가 null이 되어 `CreateNew` 경로로 가며 해치 무늬선·시드점·스플라인 접선을 잃는다(회전 무관, `c7e476a` 이전부터). 후속: `Create`를 `Add`·`Record`와 교차 실행. handoff 8.1 #9d.
@@ -1335,6 +1439,7 @@ scripts/                         # devops: .sh/.ps1 쌍
 | 2026-12-14 | **심볼(F-43·F-44) 설계 추가(5.14, auto dev, 재승인 대상, 상태 `자동 진행(auto dev)` 유지).** 내장 심볼 데이터 구조·`AddSymbolCommand`·`EditInsertCommand`·블록 정의 생성 반영, 사용자 심볼 라이브러리(`symbols.json`, 원자적 쓰기·잠금·버전), 선택에서 만들기·새로 그려서 만들기(메모리 작업 도면), `SymbolTool` 상태 기계, 구현 단위 ①②. 스파이크 SP-14 통과 | 사람 요청(심볼 기능) | requirements(5.14.9 확인 3건), ui-guide, test-plan, devops, spikes/spike-plan.md |
 | 2026-12-24 | **그리기 확장(F-48~F-51) 설계 추가(5.17, auto dev, 재승인 대상, 상태 `자동 진행(auto dev)` 유지).** Core: `AddPolylineCommand`, `RectangleGeometry`·`CircleGeometry`·`ArcGeometry.FromCenterStartEnd`, `AddArcCommand` 생성자 추가, `SnapService`의 진행 중 점 스냅. Desktop: 도구 2개·단계 추가, 점 되돌리기, 방식 선택 기억, 미리보기, 심볼 작업 창. Dwg 변경 없음(SP-15 통과). 4절·16절 갱신 | 사람 요청(그리기 기능 확장), requirements 2026-12-24 | ui-guide(단추·메뉴·방식 선택·단축키·미리보기·문구·AutomationId), test-plan(AC-390~424), frontend-dev, qa-tester, devops(VERSION 0.8.0·CHANGELOG·user-guide·handoff). db-design 해당 없음 |
 | 2026-12-25 | 그리기 도구 유지 반영(AC-427~AC-431, auto dev): 완성 뒤 선택 모드 서술을 `Rearm()`(도구 유지)으로 개정, 빈 입력 Enter·더블클릭 두 번째 누름 규칙 | 사람 지시 | requirements, ui-guide, test-plan |
+| 2026-12-25 | **정확히 찍기(F-52~F-54) 설계 추가(5.18, auto dev, 재승인 대상).** 직교·스냅 7종·절대 극좌표·직접 거리, 설정 2항목군 추가와 즉시 저장(5.8의 "스냅 토글은 세션에만" 규칙 대체), SP-16 성능 참고 측정 | 사람 지시: 정확히 찍기 auto dev | ui-guide(단추·목록·표시 도형·문구·S-8 "스냅 기본 켜짐" 라벨), test-plan, frontend-dev, qa-tester, user-guide·CHANGELOG·handoff |
 
 ### 5.16 POINT·SOLID 지원 (F-46, AC-342~AC-366, 2026-12-23 추가, auto dev)
 - **모델**: `PointEntity(Position)`, `SolidEntity(Vertices)`(3점이면 삼각형, `Outline`은 DXF 순서 1-2-4-3). `EntityKind.Point/Solid` 추가(지원 객체 14종). `DrawingModel.PointStyle(Mode, Size)`에 헤더 PDMODE·PDSIZE를 담는다(읽기 실패·알 수 없는 값 = 십자 `Fallback(2, 0)` `[가정]`, AC-343 우선).

@@ -11,7 +11,7 @@ public sealed record PointInput(Point2? Point, bool IsRelative, Vector2? Offset,
 }
 
 /// <summary>
-/// 명령 안내줄 좌표 입력 파서(ui-guide 6절): 절대 <c>x,y</c> / 상대 <c>@dx,dy</c> / 극좌표 <c>@길이&lt;각도</c>(도, 반시계 양수, 0°=+X).
+/// 명령 안내줄 좌표 입력 파서(ui-guide 6절): 절대 <c>x,y</c> / 상대 <c>@dx,dy</c> / 극좌표 <c>길이&lt;각도</c>(원점 기준)·<c>@길이&lt;각도</c>(직전 점 기준, 도, 반시계 양수, 0°=+X).
 /// 숫자는 <c>-</c>와 소수점만 허용하고 지수 표기·천 단위 쉼표는 불가, 쉼표 옆 공백은 허용, 절댓값은 1e12 이하.
 /// </summary>
 public static partial class PointParser
@@ -44,7 +44,7 @@ public static partial class PointParser
         var lt = t.IndexOf('<', StringComparison.Ordinal);
         if (lt >= 0)
         {
-            if (!relative || !TryNumber(t[..lt], out a) || !TryNumber(t[(lt + 1)..], out b))
+            if (!TryNumber(t[..lt], out a) || !TryNumber(t[(lt + 1)..], out b))
             {
                 return Fail("prompt.error.pointFormat");
             }
@@ -70,7 +70,7 @@ public static partial class PointParser
         var offset = polar ? FromPolar(a, b) : new Vector2(a, b);
         if (!relative)
         {
-            return new PointInput(new Point2(a, b), false, null, null);
+            return new PointInput(new Point2(offset.X, offset.Y), false, null, null);
         }
 
         if (reference is not { } r)
