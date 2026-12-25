@@ -122,7 +122,7 @@ flowchart TD
 - 편집: 실행 취소(Ctrl+Z), 다시 실행(Ctrl+Y), 모두 선택(Ctrl+A), 삭제(Delete), 이동(M), 복사(C), **회전(R)**, 선(L), **원(O)**, **호(A)**, 문자 내용 수정(F2), 레이어 변경…(Ctrl+L), **색·선종류…(Ctrl+Shift+L)**  (그리기 메뉴를 새로 만들지 않는다: 선이 이미 편집 메뉴에 있으므로 원·호도 선 아래에 둔다)
 - 보기: 전체 보기(Home), **구역 확대(Z)**, 확대(Ctrl+=), 축소(Ctrl+-), 배경 검정/흰색(Ctrl+B), 레이어 패널, 속성 패널, 글꼴 대체 현황…
 - 비교: 비교…(Ctrl+Shift+C), (S-6에서) 다시 비교(F5), 다음 차이(F8), 이전 차이(Shift+F8), CSV로 내보내기…(Ctrl+E), 비교 닫기(Ctrl+W)
-- 도구: 스냅 켜기/끄기(F3), 스냅 종류 ▸ 끝점 / 중점, 측정 ▸ 거리 / 각도 / 면적
+- 도구: **직교 모드(F8)**, 스냅 켜기/끄기(F3), 스냅 종류 ▸ 끝점 / 중점 / 중심 / 교차점 / 사분점 / 수직 / 접점(F-52·F-53, "S-4 정확히 찍기"), 측정 ▸ 거리 / 각도 / 면적
 - 도움말: 도움말(F1), 단축키 목록, 표시 제한 안내, 정보
 
 #### 4.0.2 화면 언어 컨트롤 (F-40, AC-177·AC-189·AC-197·AC-198) — 주 창 전체 공통
@@ -791,7 +791,7 @@ Avalonia 예(frontend-dev가 그대로 복사):
 | 글꼴 매핑 (AC-46) | 매핑 표(원래 글꼴 이름 → 대체 글꼴), 기본 대체 글꼴 | `FontMappings`, `DefaultFont` | 원래 이름: 텍스트 상자(6절). 대체 글꼴: **드롭다운만**(설치 글꼴 패밀리 + "번들 한글 글꼴" 맨 위). 파일 경로 입력·찾아보기 없음(architecture 5.8). 행 추가/삭제. S-9에서 넘어오면 해당 글꼴 이름이 채워진 새 행이 선택된 상태 |
 | 화면 (AC-47, AC-198) | **화면 언어: ( ) 한국어 ( ) English** (맨 위, 레이블 `dlg.settings.language`), 캔버스 배경: ( ) 검정 ( ) 흰색 (기본 검정) | `Language`, `Background` | 라디오. **언어는 고르는 즉시 적용·저장**(`[확인]`·`[취소]`와 무관, 항목 아래 안내 `dlg.settings.languageNote` "언어는 바로 적용되며 [취소]로 되돌려지지 않습니다." 한 줄). `AutomationId` `S8.Language`·`.Ko`·`.En`. 상단 컨트롤(4.0.2)과 같은 값을 보여 주고 양방향 동기화. 배경은 `[확인]` 때 저장·반영. 도구 모음 배경 전환도 같은 필드를 바꾸고 즉시 저장 |
 | 비교 (F-17 기본값) | 좌표 허용 오차 기본값, 기하만 비교 기본값 | `Compare.Tolerance`, `Compare.GeometryOnly` | S-5와 같은 검증. 제외 레이어 기본값은 두지 않는다 `[가정]`(도면마다 다름) |
-| 편집 (F-21) | 시작 시 스냅 켜짐, 끝점 [x], 중점 [x] | `Snap.Enabled`, `Snap.Endpoint`, `Snap.Midpoint` | 체크 상자. 레이블 "앱을 시작할 때의 스냅 상태"(도구 모음·F3 변경은 세션 한정이라 여기 값이 바뀌지 않음) `[가정]` |
+| 편집 (F-21·F-52·F-53) | 제목 "스냅·직교"(`s8.snapStart` 값 변경): 직교 모드, 스냅 켜짐, 스냅 종류 7개(두 열) | `Ortho`, `Snap.*` | 체크 상자. 상태 표시줄·F3·F8과 같은 값이며 `[확인]` 때 반영·저장, `[취소]`는 버림. 종류 이름은 `status.snapKind.*`를 쓰고 `s8.snapEndpoint`·`s8.snapMidpoint`는 두 사전에서 삭제 |
 | 최근 파일 (F-10) | `[최근 파일 목록 지우기]` | `recent.json`(설정 파일 아님) | 누르면 확인 대화상자(11절) → 즉시 지움(설정 확인/취소와 무관) |
 - 화면 없이 저장되는 필드: `Window`(창 위치·크기·최대화, 패널 너비·접힘, 차이 상세 접힘. 앱 종료 시 저장, 9절), `LogLevel`(화면 없음, 파일 직접 수정 `[가정]`). S-5 직전 비교 값은 설정이 아니라 세션 메모리다.
 - 설정 파일이 손상돼 기본값으로 시작한 경우(architecture 5.8): 앱 시작 시 알림 띠(11절 `notice.settingsReset`). 설정 화면에는 따로 표시하지 않는다.
@@ -1136,6 +1136,73 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 - 위 막대의 "선" 다음에 폴리선·사각형 단추(`S14.Work.Polyline`·`S14.Work.Rectangle`). 단축키 P·B·O·A·C·U·Enter, 안내·오류 문구, 미리보기, 방식 패널(캔버스 왼쪽 위)은 주 창과 같다. 최소 폭 720에서 막대는 한 줄에 들어간다(12단추).
 - 이 창에는 Ctrl+Z 단축키가 없다. 점 되돌리기는 U·Backspace·실행 취소 단추를 쓴다 `[가정]`.
 
+### S-4 정확히 찍기: 직교·객체 스냅 7종·좌표 입력 (F-52~F-54, AC-435~AC-460, 2026-12-25, auto dev)
+새 화면·창·막대 단추는 없다. 상태 표시줄·도구 메뉴·좌표 입력 상자·S-8에 더한다. 계산 규칙은 architecture 5.18. 스냅 토글·종류에 관한 앞 절의 "끝점·중점", "세션에만 적용" 규칙은 이 절이 대체한다. HTML 시안은 만들지 않는다.
+
+#### 상태 표시줄
+```
+│ X 120.000  Y 40.000 │ 1:1 │ [직교 켜짐] │ [스냅 켜짐][▾] │ 선택 1개 │ … │
+                                                     └ ┌ 스냅 종류 ──────────────┐
+                                                       │ [x] □ 끝점   [ ] ◇ 사분점 │
+                                                       │ [x] △ 중점   [ ] ∟ 수직   │
+                                                       │ [x] ○ 중심   [ ] ◯̄ 접점   │
+                                                       │ [x] ✕ 교차점              │
+                                                       │ F3 전체 켜기·끄기          │
+                                                       └─────────────────────────┘
+```
+- 직교·스냅은 글자 단추(높이 22 이하, 좌우 여백 4, `FontXs`). 켜짐 = `BrushPrimarySoft` 바탕 + SemiBold, 꺼짐 = 투명 + `BrushTextMuted`. 상태는 글자(켜짐·꺼짐)로도 보인다. 누르면 전환.
+- 스냅 글자에서 종류 이름 "(끝점·중점)"은 뺀다(7종은 칸에 안 들어간다). 켜 둔 종류는 툴팁에 `status.snapTip`으로 보인다(없으면 `status.snapNone`).
+- **스냅 종류 선택**: 스냅 글자 바로 옆 `▾` 단추(너비 20)가 위로 여는 Flyout 하나. 체크 상자 7개(도형 + 이름) 두 열, 고정 폭 없음. 체크 즉시 반영·저장, 바깥 클릭·Esc로 닫기. 이 Esc는 Flyout만 닫고 진행 중 명령은 유지한다. 스냅이 꺼져 있어도 체크할 수 있고 체크가 스냅을 켜지는 않는다. 도구 메뉴 ▸ 스냅 종류(체크 항목 7개)도 같은 값이다.
+- 키보드: Tab으로 두 단추에 가서 Space·Enter, Flyout 안은 Tab·Space. 마우스로 조작한 뒤 포커스는 캔버스(또는 입력 중이던 상자)로 돌려 명령·입력 글자를 유지한다.
+- **직교 단추는 오른쪽 막대에 넣지 않는다** `[가정]`. 근거: 상태 표시줄·F8·도구 메뉴로 충분하고, 기록·보기 묶음은 두 줄이 꽉 차 있어 한 줄(34)이 늘며 1024×680에서 스크롤이 생길 수 있다. 상단 도구 모음 `S4.Toolbar.Snap`과 막대 `S4.EditBar.Snap`은 켜기·끄기 그대로다.
+
+#### 키
+| 키 | 동작 |
+|---|---|
+| F8 | S-4·작업 도면 창: 직교 전환(좌표 입력 상자에 커서가 있어도). **비교 화면(S-6)이 열려 있으면 기존대로 "다음 차이"** 이며 직교는 바뀌지 않는다 `[가정]`. Shift+F8은 기존 "이전 차이" 그대로 |
+| F3 | 스냅 전체 전환. 켜 둔 종류 조합은 유지 |
+| Shift(누르는 동안) | 점 입력·끌어 이동에서 직교 반전. 상태 표시줄 글자는 저장된 설정값을 그대로 보인다(깜박임 방지) `[가정]` |
+- 작업 도면 창에는 상태 표시줄 단추를 만들지 않는다. F8·F3만 쓰고 설정은 주 창과 공유한다 `[가정]`.
+
+#### 스냅 표식 (7종)
+크기 `CadSnapMarkerSize` 12, 선 `CadSnapStroke` 2, 색 `cad-snap`(기존, 7종 동일), 채우기 없음. 도형과 이름으로 구분한다. 후보 좌표가 중심(커서에서 멀어도 그 자리에 그린다).
+| 종류 | 도형 |
+|---|---|
+| 끝점 | 정사각형 12×12 (기존) |
+| 중점 | 위 꼭짓점 삼각형 (기존) |
+| 중심 | 지름 12 원 |
+| 교차점 | X (대각선 두 개, 12×12) |
+| 사분점 | 마름모 (꼭짓점이 상·하·좌·우) |
+| 수직 | 직각 기호: 왼쪽 세로선 + 아래 가로선(12), 안쪽 모서리에 6×6 사각 두 변 |
+| 접점 | 지름 9 원 + 원 위에 닿는 가로선 12 |
+- 종류 이름(`status.snapKind.*`, 12px, `cad-snap`)은 표식 오른쪽 4px. 캔버스 오른쪽·위 가장자리에서 잘리면 왼쪽·아래로 뒤집는다. 한글이 깨지지 않게 `FontUi` 글꼴 목록을 쓴다.
+
+#### 좌표 입력 상자
+안내줄 문구(`prompt.*`)는 바꾸지 않는다(영어 44자 예산). 형식 안내는 상자(너비 200)의 워터마크와 툴팁(`prompt.tip.pointInput`)에 둔다.
+| 단계 | 워터마크 키 |
+|---|---|
+| 직접 거리를 받는 단계(선 다음 점, 이동·복사 목표점, 호 2·3번째 점) | `prompt.placeholder.distance` |
+| 폴리선 다음 점 | `prompt.placeholder.polyline` (값 변경) |
+| 그 밖의 점 단계(첫 점·기준점, 폴리선 첫 점, 원 2점·3점, 사각형, 문자·심볼 위치) | `prompt.placeholder.point` |
+| 원 반지름, 회전 각도 | 기존 그대로 |
+
+| 입력 | 규칙 | 오류 키 |
+|---|---|---|
+| `x,y`, `@dx,dy`, `거리<각도`, `@거리<각도` | 각도는 도, +X 0°, 반시계 +. 지수 표기 불가. 직교·스냅의 영향 없음 | 형식 `prompt.error.pointFormat`, 직전 점 없음 `prompt.error.noPrevPoint` |
+| 숫자 하나(직접 거리) | 0 < 값 ≤ 1,000,000,000,000. 받는 단계에서만 | 0 이하 `prompt.error.distance`, 초과 `prompt.error.tooLarge`, 방향 없음 `prompt.error.noDirection`, 안 받는 단계 `prompt.error.pointFormat` |
+- 오류 표시 방식은 기존과 같다(상자 테두리 color-danger + 안내줄 `S4.Prompt.Error`, 단계 유지).
+
+#### Core 계약·상태
+| 조작 | Core·서비스 | 로딩·빈 상태 | 오류·권한 |
+|---|---|---|---|
+| 스냅 후보 | `SnapService.Find` | 로딩 표시 없음, 후보 없으면 표식 없음 | 읽기 전용 도면에서도 측정에 동작 |
+| 직교 | `PointConstraint.Ortho` | 직전 점 없으면 제한 없음 | 오류 없음 |
+| 설정 저장 | `DraftingSettings` → `AppSettings` | 즉시 | 저장 실패는 화면 알림 없이 로그만(architecture 5.18.4) |
+- 도면 없음(S-1)에서는 상태 표시줄 단추·메뉴가 숨김 또는 비활성이고 S-8에서는 바꿀 수 있다. 역할 구분은 없다(단일 사용자).
+
+#### AutomationId
+`S4.Status.Ortho`, `S4.Status.Snap`(기존 이름, 글자 → 단추), `S4.Status.SnapKinds`(▾), `S4.SnapKinds`(Flyout), `S4.SnapKinds.<Endpoint|Midpoint|Center|Intersection|Quadrant|Perpendicular|Tangent>`, `S4.Menu.Tools.Ortho`, `S4.Menu.Tools.Snap`, `S4.Menu.Tools.SnapKinds`(하위 `.<종류>`), `S8.Ortho`, `S8.Snap.Enabled`, `S8.Snap.<종류>`. 접근성 이름은 화면 글자, ▾는 `status.snapKinds`.
+
 ### 9.1 단축키 목록 (Windows 관례 + ZWCAD 마우스 조작)
 편집 도구 막대 단추(S-4)는 이 표의 단축키를 새로 만들지 않고 그대로 가리킨다: 선택 Esc, 선 L, **원 O**, **호 A**, 이동 M, 복사 C, **회전 R**, **문자 추가 T**, 삭제 Delete, 문자 내용 수정 F2, 레이어 변경 Ctrl+L, **색·선종류 Ctrl+Shift+L**, 실행 취소 Ctrl+Z, 다시 실행 Ctrl+Y, **구역 확대 Z**, 스냅 F3.
 
@@ -1169,7 +1236,8 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 | 편집 | 레이어 변경 | Ctrl+L | S-4 |
 | 편집 | **색·선종류 (창)** | **Ctrl+Shift+L** | S-4 |
 | 편집 | 확인(선택 끝내기, 선 잇기 끝내기, 점 없는 그리기 도구 끝내기, 입력 확정) | Enter | S-4 |
-| 편집 | 스냅 켜기/끄기 | F3 | S-4 |
+| 편집 | 스냅 켜기/끄기 | F3 | S-4, 작업 도면 |
+| 편집 | **직교 모드** (2026-12-25) / 직교 임시 반전 | **F8** / Shift 누르는 동안 | S-4, 작업 도면(S-6의 F8은 다음 차이) |
 | 비교 | 비교 설정 열기 | Ctrl+Shift+C | S-1, S-4, S-6 |
 | 비교 | 다시 비교 | F5 | S-6 |
 | 비교 | 다음 차이 / 이전 차이 | F8 / Shift+F8 | S-6 |
@@ -1612,6 +1680,36 @@ ko/en 사전에 같은 키로 넣는다. 영어 `prompt.*`·`status.*`는 44자 
 | shortcut.33 | 편집\|폴리선 끝 / 닫기 / 점 되돌리기\|Enter / C / U, Backspace\|S-4 | Edit\|Polyline end / close / undo point\|Enter / C / U, Backspace\|S-4 |
 | shortcut.34 | 편집\|원·호 방식 바꾸기\|O / A\|S-4 | Edit\|Change circle / arc mode\|O / A\|S-4 |
 
+### 11.3e 정확히 찍기 문구 (F-52~F-54, 2026-12-25)
+ko/en 같은 키. 기존 키 `status.snapOff`, `status.snapKind.Endpoint|Midpoint`, `prompt.error.noPrevPoint`·`tooLarge`는 그대로 쓴다.
+
+| 키 | 한국어 | English |
+|---|---|---|
+| status.orthoOn / status.orthoOff | 직교 켜짐 / 직교 꺼짐 | Ortho on / Ortho off |
+| status.snapOn (값 변경) | 스냅 켜짐 | Snap on |
+| status.snapKinds | 스냅 종류 | Snap types |
+| status.snapTip | 스냅 (F3): {kinds} | Snap (F3): {kinds} |
+| status.snapNone | 선택한 종류 없음 | no types selected |
+| status.orthoTip | 직교 (F8), Shift로 잠시 반전 | Ortho (F8), hold Shift to invert |
+| status.snapKind.Center | 중심 | Center |
+| status.snapKind.Intersection | 교차점 | Intersection |
+| status.snapKind.Quadrant | 사분점 | Quadrant |
+| status.snapKind.Perpendicular | 수직 | Perpendicular |
+| status.snapKind.Tangent | 접점 | Tangent |
+| menu.tools.ortho | 직교 모드 | Ortho Mode |
+| menu.tools.snapKinds | 스냅 종류 | Snap Types |
+| s8.ortho | 직교 모드 | Ortho mode |
+| s8.snapStart (값 변경) | 스냅·직교 | Snap and ortho |
+| prompt.placeholder.point | x,y · @dx,dy · d<a | x,y · @dx,dy · d<a |
+| prompt.placeholder.distance | 거리 · x,y · @dx,dy · d<a | dist · x,y · @dx,dy · d<a |
+| prompt.placeholder.polyline (값 변경) | 거리 · x,y · @dx,dy · C · U | dist · x,y · @dx,dy · C · U |
+| prompt.tip.pointInput | x,y 절대 좌표 · @dx,dy 상대 좌표 · 거리<각도 (@를 붙이면 직전 점 기준) · 숫자 하나는 커서 방향 거리(가능한 단계에서) | x,y absolute · @dx,dy relative · distance<angle (@ for from last point) · a single number is a distance toward the cursor (where available) |
+| prompt.error.pointFormat (값 변경) | 좌표는 x,y, @dx,dy, 거리<각도 형식입니다. | Use x,y, @dx,dy or distance<angle. |
+| prompt.error.distance | 거리는 0보다 커야 합니다. | Distance must be greater than 0. |
+| prompt.error.noDirection | 방향을 정할 수 없습니다. | Cannot determine the direction. |
+| shortcut.35 | 편집\|직교 모드 (Shift: 잠시 반전)\|F8\|S-4 | Edit\|Ortho mode (Shift: invert)\|F8\|S-4 |
+- "d<a"는 거리<각도의 약식이며 뜻은 툴팁에 둔다. 영어 안내줄 오류는 모두 44자 이하다.
+
 ### 11.4 빈 상태
 | 키 | 문구 |
 |---|---|
@@ -1876,6 +1974,7 @@ ko/en 사전에 같은 키로 넣는다. 영어 `prompt.*`·`status.*`는 44자 
 ## 14. 변경 이력
 | 날짜 | 변경 내용 | 사유 | 영향받는 문서 |
 |---|---|---|---|
+| 2026-12-25 | **정확히 찍기(F-52~F-54) 화면 규칙 추가 (auto dev, 상태 유지, 재승인 대상).** 상태 표시줄 직교·스냅 단추와 종류 Flyout, F8(S-6에서는 다음 차이), 스냅 표식 7종, S-8 "스냅·직교", 입력 워터마크·오류, 문구 11.3e, 토글의 "세션에만 적용" 규칙 대체. 직교 단추는 막대에 넣지 않음. | F-52~F-54, AC-435~AC-460, architecture 5.18 | architecture(F8 충돌 규칙), test-plan, frontend-dev, qa-tester, user-guide |
 | 2026-12-25 | **편집 도구 막대를 두 칸 + 묶음 이름 배치로 변경 (auto dev, 상태 유지, 재승인 대상).** 너비 40→76, 묶음 5개, 방향키 규칙, 문구 `editbar.group.*`. | 사람 선택, AC-432~AC-434 | requirements, user-guide |
 | 2026-12-14 | **심볼(F-43 단위 ①) UI 구현 반영 (auto dev).** S-14 심볼 창, 편집 막대 16→17단추(필요 높이 약 640), 단축키 I, 메뉴 편집 ▸ 심볼 삽입…, 문구 키 목록. | 요구 F-43·AC-283~308, architecture 5.14 | test-plan |
 | 2026-12-24 | **그리기 확장(F-48~F-51) 화면 규칙 추가 (auto dev, 상태 `자동 진행(auto dev)` 유지, 재승인 대상).** S-4 그리기 확장 절 신설(편집 막대 17→19단추, 아이콘 2개, 메뉴, 원·호 방식 패널, 폴리선 조작, 안내·미리보기·오류, 심볼 작업 창), 8절 `DrawModeSelector`, 9.1 단축키 P·B·C·U·O/A, 문구 11.3d, AutomationId, Q-41 | 요구 F-48~F-51·AC-390~424·Q-39, architecture 5.17 | frontend-dev(막대·메뉴·패널·키·문구·도움말 shortcut.32~34), qa-tester(test-plan AC-390~424, 단추 수·도움말 행 수 시험), devops(user-guide·CHANGELOG·handoff) |
