@@ -85,6 +85,11 @@
   <x:String x:Key="tip.editbar.needTextSelection">Select only one text object.</x:String>
   <x:String x:Key="tip.editbar.layoutBlocked">Cannot edit in a layout view. Switch to the Model tab.</x:String>
   <x:String x:Key="editbar.title">Edit Toolbar</x:String>
+  <x:String x:Key="editbar.group.select">Select</x:String>
+  <x:String x:Key="editbar.group.draw">Draw</x:String>
+  <x:String x:Key="editbar.group.modify">Modify</x:String>
+  <x:String x:Key="editbar.group.props">Properties</x:String>
+  <x:String x:Key="editbar.group.history">Undo/View</x:String>
   <x:String x:Key="tip.readOnlyBadge">Show reason</x:String>
   <x:String x:Key="label.handle.pending">(Before saving)</x:String>
   <x:String x:Key="tip.handle.pending">This object has no handle because it has not been saved yet. A handle is assigned when you save.</x:String>

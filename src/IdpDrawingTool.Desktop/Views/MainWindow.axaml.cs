@@ -48,6 +48,7 @@ public partial class MainWindow : Window
             }
         };
         EditBar.AddHandler(Button.ClickEvent, OnEditBarClick);
+        EditBar.AddHandler(KeyDownEvent, OnEditBarKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         EditBar.AddHandler(GotFocusEvent, (_, e) => (e.Source as Control)?.BringIntoView());
         EditBar.AddHandler(PointerPressedEvent, OnEditBarPointerPressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         RecentMenu.SubmenuOpened += (_, _) => RebuildRecentMenu();
@@ -118,6 +119,34 @@ public partial class MainWindow : Window
                 d.Measure.Cancel();
             }
         }
+    }
+
+    /// <summary>
+    /// 막대 방향키(AC-434): ←→는 같은 줄의 옆 단추, ↑↓는 가장 가까운 위·아래 줄(같은 칸 우선, 없으면 옆 칸).
+    /// 비활성 단추는 건너뛴다. 묶음 경계를 넘는다. 단추 배치에서 계산하므로 단추가 늘어도 그대로 동작한다.
+    /// </summary>
+    private void OnEditBarKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyModifiers != KeyModifiers.None || e.Key is not (Key.Up or Key.Down or Key.Left or Key.Right)
+            || e.Source is not Button current)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        Point At(Visual v) => v.TranslatePoint(default, EditBar) ?? default;
+        var from = At(current);
+        var others = EditBar.GetVisualDescendants().OfType<Button>()
+            .Where(b => b != current && b.Classes.Contains("editbar") && b.IsEffectivelyEnabled && b.IsEffectivelyVisible)
+            .Select(b => (Button: b, Dx: At(b).X - from.X, Dy: At(b).Y - from.Y));
+        var next = e.Key switch
+        {
+            Key.Left => others.Where(o => Math.Abs(o.Dy) < 1 && o.Dx < 0).OrderByDescending(o => o.Dx),
+            Key.Right => others.Where(o => Math.Abs(o.Dy) < 1 && o.Dx > 0).OrderBy(o => o.Dx),
+            Key.Up => others.Where(o => o.Dy < -1).OrderByDescending(o => o.Dy).ThenBy(o => Math.Abs(o.Dx)),
+            _ => others.Where(o => o.Dy > 1).OrderBy(o => o.Dy).ThenBy(o => Math.Abs(o.Dx)),
+        };
+        next.Select(o => o.Button).FirstOrDefault()?.Focus(NavigationMethod.Directional);
     }
 
     private bool _editBarPointerDown;

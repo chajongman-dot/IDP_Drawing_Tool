@@ -98,6 +98,24 @@
     <Style Selector="Button.editbar:disabled Path.icon, ToggleButton.editbar:disabled Path.icon">
       <Setter Property="Opacity" Value="0.4" />
     </Style>
+    <!-- 막대 묶음(AC-432): 이름 + 두 칸(32+2+32) 흐름 배치, 묶음 사이 구분선 -->
+    <Style Selector="TextBlock.bargroup">
+      <Setter Property="FontSize" Value="{DynamicResource FontXs}" />
+      <Setter Property="Foreground" Value="{DynamicResource BrushTextMuted}" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="TextAlignment" Value="Center" />
+    </Style>
+    <Style Selector="WrapPanel.bargroup">
+      <Setter Property="Width" Value="66" />
+      <Setter Property="ItemSpacing" Value="2" />
+      <Setter Property="LineSpacing" Value="2" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.bargroupline">
+      <Setter Property="Height" Value="1" />
+      <Setter Property="Margin" Value="0,2" />
+      <Setter Property="Background" Value="{DynamicResource BrushBorder}" />
+    </Style>
     <!-- 상태 표시 벡터 아이콘(10.1b): 16x16, 색은 토큰만. 접근성은 옆 문구가 전달한다 -->
     <Style Selector="Path.sicon">
       <Setter Property="Width" Value="16" />
