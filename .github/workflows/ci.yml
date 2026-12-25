@@ -40,6 +40,10 @@ jobs:
             ext: ps1
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    # 단계의 shell: 에는 matrix 를 쓸 수 없어 작업 기본값으로 지정한다.
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
     steps:
       - uses: actions/checkout@v7
 
@@ -50,19 +54,15 @@ jobs:
           cache-dependency-path: "**/packages.lock.json"
 
       - name: setup
-        shell: ${{ matrix.shell }}
         run: ./scripts/setup.${{ matrix.ext }}
 
       - name: lint
-        shell: ${{ matrix.shell }}
         run: ./scripts/lint.${{ matrix.ext }}
 
       - name: build
-        shell: ${{ matrix.shell }}
         run: ./scripts/build.${{ matrix.ext }}
 
       - name: test
-        shell: ${{ matrix.shell }}
         run: ./scripts/test.${{ matrix.ext }}
 
       - name: upload test results
