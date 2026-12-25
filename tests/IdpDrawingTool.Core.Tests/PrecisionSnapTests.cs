@@ -69,6 +69,49 @@ public class PrecisionSnapTests
     }
 
     [Fact]
+    [Trait("AC", "AC-445")]
+    public void AC445_Intersection_LinesArcsBlocks_NoVirtualOrOverlap()
+    {
+        var m = Doc(Ln(1, 0, 0, 10, 10), Ln(2, 0, 10, 10, 0));
+        Assert2(Find(m, 5.3, 5.2, SnapModes.Intersection), SnapKind.Intersection, 5, 5);
+        Assert.Null(Find(Doc(Ln(1, 0, 0, 4, 0), Ln(2, 5, -5, 5, 5)), 5, 0, SnapModes.Intersection)); // 연장선
+        Assert.Null(Find(Doc(Ln(1, 0, 0, 10, 0), Ln(2, 5, 0, 20, 0)), 7, 0, SnapModes.Intersection)); // 겹침
+        Assert2(Find(Doc(Ln(1, -20, 6, 20, 6), Ci(2, 0, 0, 10)), 8.2, 6.1, SnapModes.Intersection), SnapKind.Intersection, 8, 6);
+        Assert2(Find(Doc(Ci(1, 0, 0, 10), Ci(2, 16, 0, 10)), 8, 6.2, SnapModes.Intersection), SnapKind.Intersection, 8, 6);
+        Assert2(Find(Doc(Ci(1, 0, 0, 10), Ln(2, -5, 10, 5, 10)), 0.2, 10, SnapModes.Intersection), SnapKind.Intersection, 0, 10); // 접촉
+        Assert.Null(Find(Doc(Ar(1, 0, 0, 10, 90, 180), Ln(2, -20, 6, 20, 6)), 8, 6, SnapModes.Intersection));
+        var block = Blk("B", Ln(100, 0, 0, 10, 10));
+        var inBlock = Doc([Ins(1, "B", 100, 0), Ln(2, 100, 10, 110, 0)], [block], null);
+        Assert2(Find(inBlock, 105, 5, SnapModes.Intersection), SnapKind.Intersection, 105, 5);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-445")]
+    public void AC445_Intersection_LargeCoordinates_WithinThousandth()
+    {
+        const double O = 1e9;
+        var m = Doc(Ln(1, O, O, O + 10, O + 10), Ln(2, O, O + 10, O + 10, O));
+        Assert2(Find(m, O + 5.2, O + 5, SnapModes.Intersection), SnapKind.Intersection, O + 5, O + 5);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-452")]
+    public void AC452_Intersection_IncludesPendingPolylineSegments()
+    {
+        var m = Doc(Ln(1, 5, -5, 5, 5));
+        var r = new SnapService(m).Find(new Point2(5.1, 0.1), 1, SnapModes.Intersection, VisibilityFilter.ForDisplay(m, null), [new Point2(0, 0), new Point2(10, 0)]);
+        Assert2(r, SnapKind.Intersection, 5, 0);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-460")]
+    public void AC460_Intersection_ManyCurvesAtOnePoint_IsCappedAndAnswers()
+    {
+        var lines = Enumerable.Range(1, 1000).Select(i => (Entity)Ln((ulong)i, -10, -10 * Math.Sin(i * 0.001), 10, 10 * Math.Sin(i * 0.001)));
+        Assert.NotNull(Find(Doc(lines, null, null), 0, 0, SnapModes.Intersection));
+    }
+
+    [Fact]
     [Trait("AC", "AC-450")]
     public void AC450_Priority_WithinOnePixel_KindWins_OtherwiseNearest_PointBeatsOnLine()
     {

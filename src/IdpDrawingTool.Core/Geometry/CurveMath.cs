@@ -50,4 +50,128 @@ public static class CurveMath
             ? Math.Abs(Distance(p, c.Center) - c.Radius)
             : Math.Min(Distance(p, c.PointAt(c.Start)), Distance(p, c.PointAt(c.Start + c.Sweep)));
     }
+
+    /// <summary>
+    /// 두 곡선의 교차점 0~2개. 선분·호 범위 안만 내며 평행·겹침·동심은 없음, 접촉은 <see cref="Tolerance"/> 허용.
+    /// 큰 좌표의 정밀도를 위해 <paramref name="origin"/>(커서) 기준 상대좌표로 계산한다.
+    /// </summary>
+    public static IReadOnlyList<Point2> Intersect(Curve2 a, Curve2 b, Point2 origin)
+    {
+        var found = new List<Point2>(2);
+        var p = Shift(a, origin);
+        var q = Shift(b, origin);
+        if (!p.IsArc && !q.IsArc)
+        {
+            SegmentSegment(p, q, found);
+        }
+        else if (p.IsArc && q.IsArc)
+        {
+            ArcArc(p, q, found);
+        }
+        else
+        {
+            SegmentArc(p.IsArc ? q : p, p.IsArc ? p : q, found);
+        }
+
+        for (var i = 0; i < found.Count; i++)
+        {
+            found[i] = new Point2(found[i].X + origin.X, found[i].Y + origin.Y);
+        }
+
+        return found;
+    }
+
+    private static Curve2 Shift(Curve2 c, Point2 o)
+    {
+        Point2 S(Point2 p) => new(p.X - o.X, p.Y - o.Y);
+        return c.IsArc ? c with { Center = S(c.Center) } : c with { A = S(c.A), B = S(c.B) };
+    }
+
+    private static void SegmentSegment(Curve2 p, Curve2 q, List<Point2> sink)
+    {
+        var (rx, ry) = (p.B.X - p.A.X, p.B.Y - p.A.Y);
+        var (sx, sy) = (q.B.X - q.A.X, q.B.Y - q.A.Y);
+        var lr = Math.Sqrt((rx * rx) + (ry * ry));
+        var ls = Math.Sqrt((sx * sx) + (sy * sy));
+        var cross = (rx * sy) - (ry * sx);
+        if (lr == 0 || ls == 0 || Math.Abs(cross) <= 1e-12 * lr * ls)
+        {
+            return;
+        }
+
+        var (dx, dy) = (q.A.X - p.A.X, q.A.Y - p.A.Y);
+        var t = ((dx * sy) - (dy * sx)) / cross;
+        var u = ((dx * ry) - (dy * rx)) / cross;
+        if (InRange(t, lr) && InRange(u, ls))
+        {
+            sink.Add(new Point2(p.A.X + (rx * t), p.A.Y + (ry * t)));
+        }
+    }
+
+    private static bool InRange(double t, double length) => t >= -Tolerance / length && t <= 1 + (Tolerance / length);
+
+    private static void SegmentArc(Curve2 line, Curve2 arc, List<Point2> sink)
+    {
+        var (rx, ry) = (line.B.X - line.A.X, line.B.Y - line.A.Y);
+        var length = Math.Sqrt((rx * rx) + (ry * ry));
+        if (length == 0)
+        {
+            return;
+        }
+
+        var t0 = (((arc.Center.X - line.A.X) * rx) + ((arc.Center.Y - line.A.Y) * ry)) / (length * length);
+        var h = Distance(arc.Center, new Point2(line.A.X + (rx * t0), line.A.Y + (ry * t0)));
+        if (h > arc.Radius + Tolerance)
+        {
+            return;
+        }
+
+        var half = h >= arc.Radius - (1e-9 * Math.Max(1, arc.Radius)) ? 0 : Math.Sqrt((arc.Radius * arc.Radius) - (h * h)) / length;
+        Add(t0 - half);
+        if (half > 0)
+        {
+            Add(t0 + half);
+        }
+
+        void Add(double t)
+        {
+            var point = new Point2(line.A.X + (rx * t), line.A.Y + (ry * t));
+            if (InRange(t, length) && OnSweep(arc, point))
+            {
+                sink.Add(point);
+            }
+        }
+    }
+
+    private static bool OnSweep(Curve2 arc, Point2 p) => InSweep(arc, Math.Atan2(p.Y - arc.Center.Y, p.X - arc.Center.X));
+
+    private static void ArcArc(Curve2 p, Curve2 q, List<Point2> sink)
+    {
+        var d = Distance(p.Center, q.Center);
+        var (r1, r2) = (p.Radius, q.Radius);
+        if (d <= Tolerance || d > r1 + r2 + Tolerance || d < Math.Abs(r1 - r2) - Tolerance)
+        {
+            return;
+        }
+
+        var (ux, uy) = ((q.Center.X - p.Center.X) / d, (q.Center.Y - p.Center.Y) / d);
+        var a = ((d * d) + (r1 * r1) - (r2 * r2)) / (2 * d);
+        var h2 = (r1 * r1) - (a * a);
+        var h = h2 > 1e-9 * Math.Max(1, r1 * r1) ? Math.Sqrt(h2) : 0;
+        var along = h == 0 ? Math.Clamp(a, -r1, r1) : a;
+        var (mx, my) = (p.Center.X + (ux * along), p.Center.Y + (uy * along));
+        Add(new Point2(mx - (uy * h), my + (ux * h)));
+        if (h > 0)
+        {
+            Add(new Point2(mx + (uy * h), my - (ux * h)));
+        }
+
+        void Add(Point2 point)
+        {
+            if (OnSweep(p, point) && OnSweep(q, point))
+            {
+                sink.Add(point);
+            }
+        }
+    }
 }

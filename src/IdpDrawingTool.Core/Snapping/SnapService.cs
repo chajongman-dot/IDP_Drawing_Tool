@@ -47,6 +47,9 @@ public static class SnapModesExtensions
 /// </summary>
 public sealed class SnapService
 {
+    /// <summary>교차점 계산에 쓰는 곡선 수 상한(커서에 가까운 것부터, AC-460).</summary>
+    public const int MaxIntersectionCurves = 200;
+
     private readonly SceneIndex _index;
 
     /// <summary>경계 상자 밖에 있을 수 있는 호 중심(X 정렬). 모델이 바뀌면 다시 만든다.</summary>
@@ -99,6 +102,7 @@ public sealed class SnapService
             {
                 found.Point(pendingPath[i], SnapKind.Endpoint);
                 found.Point(Mid(pendingPath[i - 1], pendingPath[i]), SnapKind.Midpoint);
+                found.PendingSegment(pendingPath[i - 1], pendingPath[i]);
             }
         }
 
@@ -107,6 +111,7 @@ public sealed class SnapService
             AddFarCenters(found, filter);
         }
 
+        found.AddIntersections();
         return found.Best();
     }
 
@@ -374,6 +379,7 @@ public sealed class SnapService
     private sealed class Candidates(Point2 cursor, double tolerance, SnapModes modes)
     {
         private readonly List<Hit> _points = [];
+        private readonly List<(Curve2 Curve, Handle Source, double Distance)> _curves = [];
         private Hit? _onLine;
 
         public Point2 Cursor => cursor;
@@ -400,15 +406,64 @@ public sealed class SnapService
         /// <summary>커서 허용 범위를 지나는 곡선만 쓴다.</summary>
         public void Curve(Curve2 curve, bool centerOnLine = false)
         {
-            if (!(centerOnLine && modes.HasFlag(SnapModes.Center)))
+            var onLine = centerOnLine && modes.HasFlag(SnapModes.Center);
+            var crossing = modes.HasFlag(SnapModes.Intersection);
+            if (!onLine && !crossing)
             {
                 return;
             }
 
             var d = CurveMath.DistanceTo(curve, cursor);
-            if (d <= tolerance && (_onLine is not { } best || d < best.Distance))
+            if (d > tolerance)
+            {
+                return;
+            }
+
+            if (crossing)
+            {
+                _curves.Add((curve, Source, d));
+            }
+
+            if (onLine && (_onLine is not { } best || d < best.Distance))
             {
                 _onLine = new Hit(new SnapResult(curve.Center, SnapKind.Center, Source), d);
+            }
+        }
+
+        /// <summary>지금 그리는 폴리선의 구간: 교차점 대상이지만 객체가 아니라 수직·접점·중심 대상은 아니다.</summary>
+        public void PendingSegment(Point2 a, Point2 b)
+        {
+            var curve = Curve2.Segment(a, b);
+            if (modes.HasFlag(SnapModes.Intersection) && CurveMath.DistanceTo(curve, cursor) is var d && d <= tolerance)
+            {
+                _curves.Add((curve, Handle.None, d));
+            }
+        }
+
+        /// <summary>커서 허용 범위를 지나는 곡선 쌍만 계산한다(도면 전체를 미리 계산하지 않는다).</summary>
+        public void AddIntersections()
+        {
+            if (!modes.HasFlag(SnapModes.Intersection))
+            {
+                return;
+            }
+
+            if (_curves.Count > MaxIntersectionCurves)
+            {
+                _curves.Sort((a, b) => a.Distance.CompareTo(b.Distance));
+                _curves.RemoveRange(MaxIntersectionCurves, _curves.Count - MaxIntersectionCurves);
+            }
+
+            for (var i = 0; i < _curves.Count; i++)
+            {
+                for (var j = i + 1; j < _curves.Count; j++)
+                {
+                    foreach (var p in CurveMath.Intersect(_curves[i].Curve, _curves[j].Curve, cursor))
+                    {
+                        Source = _curves[i].Source;
+                        Point(p, SnapKind.Intersection);
+                    }
+                }
             }
         }
 
