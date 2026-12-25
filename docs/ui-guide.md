@@ -301,7 +301,7 @@ flowchart TD
 |---|---|---|
 | select | 선택 / Select | 선택, 손 |
 | draw | 그리기 / Draw | 선, 폴리선 · 사각형, 원 · 호, 문자 · 심볼 |
-| modify | 수정 / Modify | 이동, 복사 · 회전, 삭제 |
+| modify | 수정 / Modify | 이동, 복사 · 회전, 삭제 · **대칭, 간격띄우기 · 자르기, 연장** (2026-12-25, 다듬기) |
 | props | 속성 / Properties | 레이어 변경, 색·선종류 |
 | history | 기록·보기 / Undo/View | 실행 취소, 다시 실행 · 구역 확대, 스냅 |
 
@@ -1203,6 +1203,57 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 #### AutomationId
 `S4.Status.Ortho`, `S4.Status.Snap`(기존 이름, 글자 → 단추), `S4.Status.SnapKinds`(▾), `S4.SnapKinds`(Flyout), `S4.SnapKinds.<Endpoint|Midpoint|Center|Intersection|Quadrant|Perpendicular|Tangent>`, `S4.Menu.Tools.Ortho`, `S4.Menu.Tools.Snap`, `S4.Menu.Tools.SnapKinds`(하위 `.<종류>`), `S8.Ortho`, `S8.Snap.Enabled`, `S8.Snap.<종류>`. 접근성 이름은 화면 글자, ▾는 `status.snapKinds`.
 
+### S-4 다듬기: 대칭·간격띄우기·자르기·연장 (F-55~F-58, AC-461~AC-499, 2026-12-25, auto dev)
+새 화면·창은 없다. 기존 막대·편집 메뉴·명령 안내줄·좌표 입력 상자·방식 패널(`DrawModeSelector`와 같은 모양)을 쓴다. 계산 규칙은 architecture 5.19. HTML 시안은 만들지 않는다.
+
+#### 막대·메뉴·키
+| 단추 (수정 묶음) | 키 | AutomationId (막대 / 메뉴) | 이름·아이콘 키 |
+|---|---|---|---|
+| 대칭 | **V** `[가정]` | `S4.EditBar.Mirror` / `S4.Menu.Edit.Mirror` | `tool.mirror` / `IconMirror` |
+| 간격띄우기 | **F** (oFfset) `[가정]` | `S4.EditBar.Offset` / `S4.Menu.Edit.Offset` | `tool.offset` / `IconOffset` |
+| 자르기 | **X** `[가정]` | `S4.EditBar.Trim` / `S4.Menu.Edit.Trim` | `tool.trim` / `IconTrim` |
+| 연장 | **E** (Extend) `[가정]` | `S4.EditBar.Extend` / `S4.Menu.Edit.Extend` | `tool.extend` / `IconExtend` |
+- 키 근거: ZWCAD 별칭(MI·O·TR·EX)의 첫 글자 M·O는 이동·원이 쓰고 있다. V·F·X·E는 현재 비어 있다(E는 Ctrl+E와 별개). 물리 키 판정, Ctrl·Alt·Meta 없이, 텍스트 상자 입력 중에는 가로채지 않는다(기존 규칙). 작업 도면 창에서도 같다.
+- 편집 메뉴: "회전" 바로 아래에 대칭 · 간격띄우기 · 자르기 · 연장, `InputGesture`는 V·F·X·E.
+- 툴팁 "이름 (키)", 진행 중 눌림, 비활성 조건은 선 단추와 같다(`IsEditEnabled`: 읽기 전용·저장 불가·저장 중·배치 탭, AC-497). 선택이 없어도 시작된다. 방향키 이동 규칙은 막대 묶음 규칙 그대로다.
+- **1024×680**: 수정 묶음이 2줄에서 4줄이 되어 막대 필요 높이는 약 537 DIP(안쪽 여백 8 + 이름 5줄 85 + 단추 12줄 384 + 줄 간격 14 + 구분선 20 + 항목 간격 26)이고 작업 공간은 590이다. **알림 띠 0~1줄(32)이면 스크롤이 없어 배치를 바꾸지 않는다.** 알림 띠가 여러 줄이면 기존 `ScrollViewer`로 처리한다. 높이는 추정값이라 구현 후 확인한다.
+
+| 키 | path (24×24, 선 1.5, 채우기 없음) |
+|---|---|
+| `IconMirror` | `M12 3 V7 M12 10 V14 M12 17 V21 M9 6 L3 18 H9 Z M15 6 L21 18 H15 Z` |
+| `IconOffset` | `M4 20 V11 A7 7 0 0 1 11 4 H20 M9 20 V12 A3 3 0 0 1 12 9 H20` |
+| `IconTrim` | `M15 3 V21 M3 12 H15 M18 12 H19 M21 12 H22 M7 7 L11 17` |
+| `IconExtend` | `M19 3 V21 M3 12 H9 M11 12 H19 M15 8 L19 12 L15 16` |
+
+#### 공통 조작 (AC-496~AC-499)
+- 다른 도구(막대·메뉴·키)를 고르면 진행 중 입력과 미리보기를 버리고 바로 전환한다. Esc는 도면을 바꾸지 않고 도구를 끝낸다. 선택 단추도 같다. 적용한 결과는 남는다.
+- 적용 뒤 도구는 유지한다. 실행 취소 1회 = 적용 1회이며 도구는 유지한다. 저장·닫기·열기·비교 진입은 도구를 끝낸다(그리기 도구 유지 규칙과 같음).
+- 거절되면 그 단계에 머물고 안내줄 오른쪽에 `err.*`(LiveRegion assertive)를 보인다. 다음 입력·클릭에서 지운다. 도면·실행 취소·`*`는 바뀌지 않는다.
+- 구역 확대는 이 네 도구 중에는 시작할 수 없다(기존 편집 명령 규칙). 손 도구·휠 확대는 기존대로다.
+
+#### 단계·입력
+| 도구 | 단계 → 안내 키 | 입력 |
+|---|---|---|
+| 대칭 | (선택 없을 때) `prompt.selectThenEnter` → `prompt.mirrorFirst` → `prompt.mirrorSecond` → `prompt.mirrorErase` | 선택은 클릭·창·교차 + Enter. 대칭선 점은 클릭·스냅·좌표(`x,y`·`@dx,dy`·`d<a`·`@d<a`), 둘째 점에 직교 적용. 숫자 하나(직접 거리)는 받지 않는다 `[가정]` |
+| 간격띄우기(거리) | `prompt.offsetDistance` → `prompt.offsetPick` → `prompt.offsetSide` | 거리: 입력 상자에 양수 + Enter. 빈 상자 Enter = 직전 거리(안내줄에 값 표시, 처음에는 `prompt.offsetDistanceFirst`). 대상: 객체 하나 클릭. 쪽: 클릭 또는 `x,y`. 스냅·직교 없음 |
+| 간격띄우기(통과점) | `prompt.offsetPick` → `prompt.offsetThrough` | 통과점: 클릭·스냅·좌표. 직교 없음 |
+| 자르기 | `prompt.trim` (Shift 누르는 동안 `prompt.extend`) | 클릭 한 번 = 적용 |
+| 연장 | `prompt.extend` (Shift 누르는 동안 `prompt.trim`) | 클릭 한 번 = 적용. 클릭한 곳에 가까운 끝이 늘어난다 |
+- **간격띄우기 방식 패널**: 캔버스 왼쪽 위 `( ) 거리  ( ) 통과점  F: 다음 방식`. F를 다시 누르거나 Tab·방향키·Space로 고른다. 방식을 바꾸면 고른 객체·입력·오류를 버리고 첫 단계로 간다. 처음 값은 거리, 앱 실행 동안 기억(저장 안 함). 막대·메뉴를 다시 누르면 순환하지 않고 첫 단계부터. 패널 `S4.DrawMode`, 선택 `S4.DrawMode.Offset.Distance|ThroughPoint`(작업 창 `S14.Work.DrawMode.Offset…`).
+- 대상·쪽을 정해 적용하면 같은 거리(통과점 방식은 통과점 방식)로 `prompt.offsetPick`에 돌아간다. 대상·거리 단계의 빈 Enter는 도구를 끝낸다(거리 단계에 직전 값이 있으면 그 값 확정). 시작 전 선택은 일괄 처리하지 않는다.
+- 대상으로 고른 객체는 선택 강조(cad-selection 점선)로 보인다.
+- **원본 지우기 확인**: 둘째 점 뒤 방식 패널 자리에 `원본을 지울까요?  [아니오 (Enter)] [예 (Y)]`를 보인다(모달 창 아님). Enter·N = 아니오(기본 포커스), Y = 예, Esc = 아무것도 만들지 않고 도구 끝. 입력 상자에 `y`·`n` + Enter도 받고 그 밖의 값은 `err.mirror.answer`. AutomationId `S4.Mirror.Question`·`.Keep`·`.Erase`. 결과 미리보기는 답할 때까지 유지한다. 적용 뒤에는 선택을 비우고 선택 단계로 돌아간다.
+- **Shift 전환**(AC-482): 자르기·연장에서 Shift를 누르면 안내 문구·미리보기가 반대 도구로 바뀌고 떼면 돌아온다. 막대 눌림은 시작한 도구 그대로다. Shift+클릭은 이때 선택 빼기가 아니다. 자르기 중 E, 연장 중 X는 도구 전환이다.
+
+#### 미리보기 (모델은 바꾸지 않음, 저장·선택·스냅 대상 아님)
+| 상황 | 모양 |
+|---|---|
+| 대칭 | 대칭선: `cad-preview` 1px 점선 8/4(첫 점→커서). 결과: `cad-preview` 점선 4/4. 원본 지우기는 답하기 전까지 원본을 그대로 보인다 |
+| 간격띄우기 | 커서 쪽(통과점 방식은 커서 점) 결과를 `cad-preview` 점선 4/4. 만들 수 없는 위치면 미리보기 없음 |
+| 자르기: 없어질 부분 | 원래 선 위에 `cad-diff-deleted` 3px 점선 2/4 + 커서 옆 X 표식 10px(색·굵기·무늬·표식으로 구분, AC-483) |
+| 연장: 늘어날 부분 | `cad-preview` 2px 점선 4/4 + 새 끝에 8px 빈 사각형 |
+- 새 색 토큰은 없다. 1,000개 초과 대칭 미리보기는 끌어서 이동과 같이 외곽선 상자로 보인다. 적용할 수 없는 객체 위에서는 자르기·연장 미리보기를 숨기고, 이유는 클릭했을 때만 알린다.
+
 ### 9.1 단축키 목록 (Windows 관례 + ZWCAD 마우스 조작)
 편집 도구 막대 단추(S-4)는 이 표의 단축키를 새로 만들지 않고 그대로 가리킨다: 선택 Esc, 선 L, **원 O**, **호 A**, 이동 M, 복사 C, **회전 R**, **문자 추가 T**, 삭제 Delete, 문자 내용 수정 F2, 레이어 변경 Ctrl+L, **색·선종류 Ctrl+Shift+L**, 실행 취소 Ctrl+Z, 다시 실행 Ctrl+Y, **구역 확대 Z**, 스냅 F3.
 
@@ -1232,6 +1283,8 @@ openapi가 없으므로 architecture Core 계약·요구와 맞췄다. 검증은
 | 편집 | **폴리선 / 사각형** (2026-12-24) | **P / B** | S-4, 작업 도면 |
 | 편집 | 폴리선 끝 / 닫기 / 점 되돌리기 | Enter·더블클릭 / C / U·Backspace·Ctrl+Z | 폴리선 진행 중 |
 | 편집 | 원·호 방식 바꾸기 | 명령 진행 중 O / A 다시 | S-4, 작업 도면 |
+| 편집 | **대칭 / 간격띄우기 / 자르기 / 연장** (2026-12-25) | **V / F / X / E** | S-4, 작업 도면 |
+| 편집 | 간격띄우기 방식 바꾸기 / 자르기↔연장 임시 전환 | 진행 중 F / Shift+클릭 | S-4, 작업 도면 |
 | 편집 | 문자 내용 수정 | F2, 문자 두 번 클릭 | S-4 |
 | 편집 | 레이어 변경 | Ctrl+L | S-4 |
 | 편집 | **색·선종류 (창)** | **Ctrl+Shift+L** | S-4 |
@@ -1712,6 +1765,56 @@ ko/en 같은 키. 기존 키 `status.snapOff`, `status.snapKind.Endpoint|Midpoin
 - "d<a"는 거리<각도의 약식이며 뜻은 툴팁에 둔다. 영어 안내줄 오류는 모두 44자 이하다.
 - snap.allHint는 스냅 종류 목록(상태 표시줄 Flyout) 하단의 안내 문구다.
 
+### 11.3f 다듬기 문구 (F-55~F-58, 2026-12-25)
+ko/en 같은 키. 영어 `prompt.*`·`err.*`·`status.*`는 44자 이하. `{d}`는 도면 소수 자릿수를 따른다. 대칭의 `{command}`는 `tool.mirror`.
+
+| 키 | 한국어 | English |
+|---|---|---|
+| tool.mirror / menu.edit.mirror | 대칭 | Mirror |
+| tool.offset / menu.edit.offset | 간격띄우기 | Offset |
+| tool.trim / menu.edit.trim | 자르기 | Trim |
+| tool.extend / menu.edit.extend | 연장 | Extend |
+| drawMode.offset.distance | 거리 | Distance |
+| drawMode.offset.through | 통과점 | Through point |
+| drawMode.offset.cycle | F: 다음 방식 | F: next mode |
+| prompt.mirrorFirst | 대칭 · 대칭선의 첫 점을 지정하세요 | Mirror · First point of mirror line |
+| prompt.mirrorSecond | 대칭 · 대칭선의 둘째 점을 지정하세요 | Mirror · Second point of mirror line |
+| prompt.mirrorErase | 대칭 · 원본을 지울까요? (Enter 아니오, Y 예) | Mirror · Erase source? Enter: No, Y: Yes |
+| mirror.question | 원본을 지울까요? | Erase the source objects? |
+| mirror.keep / mirror.erase | 아니오 (Enter) / 예 (Y) | No (Enter) / Yes (Y) |
+| prompt.offsetDistanceFirst | 간격띄우기 · 거리를 입력하세요 | Offset · Enter the distance |
+| prompt.offsetDistance | 간격띄우기 · 거리 입력 (Enter: {d}) | Offset · Distance (Enter: {d}) |
+| prompt.placeholder.offset | 거리 | distance |
+| prompt.offsetPick | 간격띄우기 · 객체를 클릭하세요 (Enter 끝) | Offset · Click an object (Enter: end) |
+| prompt.offsetSide | 간격띄우기 · 만들 쪽을 클릭하세요 | Offset · Click the side |
+| prompt.offsetThrough | 간격띄우기 · 통과점을 지정하세요 | Offset · Specify the through point |
+| prompt.trim | 자르기 · 없앨 부분 클릭 (Shift 연장) | Trim · Click part to cut (Shift: extend) |
+| prompt.extend | 연장 · 늘일 끝 클릭 (Shift 자르기) | Extend · Click end (Shift: trim) |
+| status.mirrored | 대칭 복사했습니다. {n}개 | Mirrored copies: {n} |
+| status.mirroredErase | 대칭 이동했습니다. {n}개 | Mirrored objects: {n} |
+| status.mirrorSkipped | 대칭에서 제외한 객체: {n}개 | Objects not mirrored: {n} |
+| status.mirrorLocked | 잠긴 객체는 제외했습니다. {n}개 | Locked objects skipped: {n} |
+| status.offsetDone / status.trimDone / status.extendDone | 간격띄우기 완료 / 잘랐습니다 / 연장했습니다 | Offset created / Trimmed / Extended |
+| err.mirror.samePoint | 같은 점입니다. 다른 점을 지정하세요. | Same point. Specify a different point. |
+| err.mirror.none | 대칭할 수 있는 객체가 없습니다. | No objects can be mirrored. |
+| err.mirror.answer | Y 또는 N을 입력하세요. | Enter Y or N. |
+| err.offset.distance | 거리는 0보다 커야 합니다. | Distance must be greater than 0. |
+| err.offset.number | 거리를 숫자로 입력하세요. | Enter the distance as a number. |
+| err.offset.tooLarge | 거리가 허용 범위를 넘었습니다. | Distance is out of range. |
+| err.offset.unsupported | 간격띄우기를 지원하지 않는 객체입니다. | This object cannot be offset. |
+| err.offset.impossible | 이 거리로는 간격띄우기를 할 수 없습니다. | Cannot offset with this distance. |
+| err.offset.onSource | 원본 위의 점입니다. 다시 지정하세요. | The point is on the source. Pick again. |
+| err.trim.unsupported | 자를 수 없는 객체입니다. | This object cannot be trimmed. |
+| err.trim.noBoundary | 자를 경계가 없습니다. | No boundary to trim at. |
+| err.extend.unsupported | 연장할 수 없는 객체입니다. | This object cannot be extended. |
+| err.extend.closed | 원·닫힌 폴리선은 연장할 수 없습니다. | Cannot extend circles or closed polylines. |
+| err.extend.noBoundary | 연장할 경계가 없습니다. | No boundary to extend to. |
+| err.modify.locked | 잠긴 레이어의 객체는 바꿀 수 없습니다. | Objects on locked layers cannot change. |
+| shortcut.36 | 편집\|대칭 / 간격띄우기 / 자르기 / 연장\|V / F / X / E\|S-4 | Edit\|Mirror / Offset / Trim / Extend\|V / F / X / E\|S-4 |
+| shortcut.37 | 편집\|자르기↔연장 임시 전환\|Shift+클릭\|S-4 | Edit\|Switch trim / extend\|Shift+click\|S-4 |
+- 통과점 결과 오류(구간 소멸·자기교차 등)는 `err.offset.impossible`, 안쪽 반지름 0.001 이하도 같다.
+- 거리 0 이하는 `err.offset.distance`, 숫자 아님은 `err.offset.number`, 1,000,000,000 초과는 `err.offset.tooLarge`.
+
 ### 11.4 빈 상태
 | 키 | 문구 |
 |---|---|
@@ -1938,6 +2041,7 @@ ko/en 같은 키. 기존 키 `status.snapOff`, `status.snapKind.Endpoint|Midpoin
 | Q-39 | Windows 실측 필요 항목 | SP-12·SP-11은 Mac(Helvetica, Apple SD Gothic Neo 대체)에서 실측. 아래 항목을 Windows에서 재측정 후 9.2·10.1b 값을 확정: (1) Segoe UI·맑은 고딕 글자 폭(길이 예산 6.85px/자 환산이 같은지) (2) 비ASCII 24종 글리프·두부 글자 (3) 150·200% 배율에서 1024×680 레이아웃 (4) 전환 시간 p95·10왕복 메모리(1MB 분해능, dotMemory) (5) 팝업 메뉴 깜빡임·체감 (6) 대화상자 제목 ≤32자의 창 장식 폭 (7) 줄 높이 17px 일정 | 사람/Windows PC 필요. `docs/spikes/human-check-*` 형식 절차를 ③에 넣는다(SP-12 제안). 실측 전까지는 이 문서 값이 잠정 |
 | Q-40 | S-6 도구 모음 단추 개수(스파이크 11개 vs 문서 9개) | 문서 4절 도식 9개를 기준으로 합계 계산, 스파이크의 11개가 접기·구분 등 다른 항목이면 시험 대상 목록은 구현에서 확정 | 합계 예산(≤95자)은 개수가 늘어도 같은 기준으로 판정. 불일치 원인 확인은 frontend-dev |
 | Q-41 | 그리기 확장 화면 가정(AC-390~424) | 편집 막대 한 열 19단추(1024×680에서 스크롤), 단축키 P·B, 원·호 방식은 캔버스 왼쪽 위 패널 + O/A 다시 누르기, 닫힘 예고 구간은 성긴 점선 | auto dev. 사람이 확인: 스크롤 허용 여부, P·B와 손버릇, 방식 전환 조작 |
+| Q-44 | 다듬기 화면 가정(AC-461~499) | 키 V·F·X·E, 간격띄우기 방식은 패널 + F 다시 누르기, 원본 지우기는 캔버스 위 패널(모달 아님), 대칭 둘째 점은 직접 거리 입력 없음, 없어질 부분은 비교 삭제 색 재사용, 막대 배치 유지 | auto dev. 사람이 확인: 단축키 손버릇, 1024×680에서 알림 띠가 여러 줄일 때 스크롤 허용 |
 | Q-36 | S-8 언어는 `[취소]`와 무관하게 즉시 적용·저장 | 즉시 | architecture 5.10.4. 항목 아래 한 줄 안내로 예측 가능하게 함 |
 
 ### 13.3 참고 (다른 문서 소관, 팀장에게 전달)
@@ -1976,6 +2080,7 @@ ko/en 같은 키. 기존 키 `status.snapOff`, `status.snapKind.Endpoint|Midpoin
 ## 14. 변경 이력
 | 날짜 | 변경 내용 | 사유 | 영향받는 문서 |
 |---|---|---|---|
+| 2026-12-25 | **다듬기(F-55~F-58) 화면 규칙 추가 (auto dev, 상태 유지, 재승인 대상).** 수정 묶음 단추 4개(4→8), 메뉴, 키 V·F·X·E, 단계·입력·미리보기, 문구 11.3f, 아이콘 4개, AutomationId, Q-44. | 요구 F-55~F-58·AC-461~499, architecture 5.19 | frontend-dev, qa-tester(단추·도움말 행 수 시험), devops(user-guide·CHANGELOG·handoff) |
 | 2026-12-25 | **정확히 찍기(F-52~F-54) 화면 규칙 추가 (auto dev, 상태 유지, 재승인 대상).** 상태 표시줄 직교·스냅 단추와 종류 Flyout, F8(S-6에서는 다음 차이), 스냅 표식 7종, S-8 "스냅·직교", 입력 워터마크·오류, 문구 11.3e(목록 하단 snap.allHint 포함), 토글의 "세션에만 적용" 규칙 대체. 직교 단추는 막대에 넣지 않음. | F-52~F-54, AC-435~AC-460, architecture 5.18 | architecture(F8 충돌 규칙), test-plan, frontend-dev, qa-tester, user-guide |
 | 2026-12-25 | **편집 도구 막대를 두 칸 + 묶음 이름 배치로 변경 (auto dev, 상태 유지, 재승인 대상).** 너비 40→76, 묶음 5개, 방향키 규칙, 문구 `editbar.group.*`. | 사람 선택, AC-432~AC-434 | requirements, user-guide |
 | 2026-12-14 | **심볼(F-43 단위 ①) UI 구현 반영 (auto dev).** S-14 심볼 창, 편집 막대 16→17단추(필요 높이 약 640), 단축키 I, 메뉴 편집 ▸ 심볼 삽입…, 문구 키 목록. | 요구 F-43·AC-283~308, architecture 5.14 | test-plan |
