@@ -86,6 +86,7 @@ public sealed partial class SymbolWorkViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsCopyActive));
         OnPropertyChanged(nameof(IsRotateActive));
         OnPropertyChanged(nameof(IsMirrorActive));
+        OnPropertyChanged(nameof(IsOffsetActive));
     }
 
     public bool IsLineActive => Drawing.Edit.Tool == EditTool.Line;
@@ -105,6 +106,8 @@ public sealed partial class SymbolWorkViewModel : ViewModelBase
     public bool IsCopyActive => Drawing.Edit.Tool == EditTool.Copy;
 
     public bool IsRotateActive => Drawing.Edit.Tool == EditTool.Rotate;
+
+    public bool IsOffsetActive => Drawing.Edit.Tool == EditTool.Offset;
 
     public bool IsMirrorActive => Drawing.Edit.Tool == EditTool.Mirror;
 

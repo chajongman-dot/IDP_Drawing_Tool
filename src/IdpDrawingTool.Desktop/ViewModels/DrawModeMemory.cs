@@ -15,6 +15,13 @@ public enum ArcMode
     CenterStartEnd,
 }
 
+/// <summary>간격띄우기 방식(F-55, AC-462).</summary>
+public enum OffsetMode
+{
+    Distance,
+    ThroughPoint,
+}
+
 /// <summary>
 /// 마지막으로 고른 그리기 방식. 앱이 실행되는 동안만 기억하고 저장하지 않는다(AC-405).
 /// 주 창의 도면과 심볼 작업 도면이 한 인스턴스를 같이 쓴다. 시험은 새 인스턴스를 주입한다.
@@ -26,4 +33,9 @@ public sealed class DrawModeMemory
     public CircleMode Circle { get; set; } = CircleMode.CenterRadius;
 
     public ArcMode Arc { get; set; } = ArcMode.ThreePoint;
+
+    public OffsetMode Offset { get; set; } = OffsetMode.Distance;
+
+    /// <summary>직전 간격띄우기 거리(AC-461). 처음에는 없다.</summary>
+    public double? OffsetDistance { get; set; }
 }

@@ -64,7 +64,17 @@ internal static class ChangeApplier
         var pending = new HashSet<ulong>(doc.Edit.PendingSaveHandles.Where(h => !h.IsTemporary).Select(h => h.Value));
         var newBlocks = PrepareBlocks(cad, doc, session, out var reusedBlocks);
         var ctx = new WriteContext(session.Originals, pending, newBlocks.ToDictionary(b => b.Record.Name, b => b.Record, StringComparer.OrdinalIgnoreCase));
-        var prepared = creates.Select(c => EntityWriter.Create(cad, c, ctx, FindCopySource(session, doc, c), doc.Edit.NewTexts.Contains(c.Handle))).ToList();
+        // 원본 조회는 삭제(4단계)보다 먼저인 이 준비 단계에서 한다(원 자르기: 원을 지우고 호가 원의 Z를 물려받는다).
+        var prepared = creates.Select(c =>
+        {
+            var item = EntityWriter.Create(cad, c, ctx, FindCopySource(session, doc, c), doc.Edit.NewTexts.Contains(c.Handle));
+            if (doc.Edit.DerivedSources.TryGetValue(c.Handle, out var from) && FindSource(session, doc, from, follow: true) is { } original)
+            {
+                EntityWriter.Inherit(item.Entity, original);
+            }
+
+            return item;
+        }).ToList();
 
         // 2) 기존 객체 맞추기. 새 블록 정의(심볼, F-43)는 새 INSERT가 가리키므로 객체를 더하기 전에 문서에 넣는다.
         var createdBlocks = new List<BlockDefinition>();

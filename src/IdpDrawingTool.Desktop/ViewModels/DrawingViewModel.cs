@@ -458,6 +458,22 @@ public sealed partial class DrawingViewModel : ViewModelBase
         }
     }
 
+    /// <summary>
+    /// 다듬기 도구의 클릭 대상(5 DIP). 잠긴 레이어 객체는 고르지 않고, 거기에 잠긴 객체만 있으면 <paramref name="locked"/>가 참이다.
+    /// </summary>
+    internal Handle? PickObject(Point2 world, out bool locked)
+    {
+        locked = false;
+        var tol = Viewport.ToWorldLength(5);
+        var handle = Hits.Pick(world, tol, VisibilityFilter.ForSelection(Model, Visibility));
+        if (handle is null && Hits.Pick(world, tol, DisplayFilter()) is { } other && Model.Find(other) is { } e)
+        {
+            locked = Model.IsLayerLocked(e.Layer);
+        }
+
+        return handle;
+    }
+
     /// <summary>끌기로 만든 사각형 선택: 왼→오른 = 창, 오른→왼 = 교차(AC-24, AC-25).</summary>
     public void SelectRectangle(Point2 from, Point2 to, bool shift)
     {

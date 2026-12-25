@@ -954,4 +954,22 @@
   <x:String x:Key="err.mirror.samePoint">같은 점입니다. 다른 점을 지정하세요.</x:String>
   <x:String x:Key="err.mirror.none">대칭할 수 있는 객체가 없습니다.</x:String>
   <x:String x:Key="err.mirror.answer">Y 또는 N을 입력하세요.</x:String>
+  <x:String x:Key="tool.offset">간격띄우기</x:String>
+  <x:String x:Key="menu.edit.offset">간격띄우기</x:String>
+  <x:String x:Key="drawMode.offset.distance">거리</x:String>
+  <x:String x:Key="drawMode.offset.through">통과점</x:String>
+  <x:String x:Key="drawMode.offset.cycle">F: 다음 방식</x:String>
+  <x:String x:Key="prompt.offsetDistanceFirst">간격띄우기 · 거리를 입력하세요</x:String>
+  <x:String x:Key="prompt.offsetDistance">간격띄우기 · 거리 입력 (Enter: {d})</x:String>
+  <x:String x:Key="prompt.placeholder.offset">거리</x:String>
+  <x:String x:Key="prompt.offsetPick">간격띄우기 · 객체를 클릭하세요 (Enter 끝)</x:String>
+  <x:String x:Key="prompt.offsetSide">간격띄우기 · 만들 쪽을 클릭하세요</x:String>
+  <x:String x:Key="prompt.offsetThrough">간격띄우기 · 통과점을 지정하세요</x:String>
+  <x:String x:Key="status.offsetDone">간격띄우기 완료</x:String>
+  <x:String x:Key="err.offset.distance">거리는 0보다 커야 합니다.</x:String>
+  <x:String x:Key="err.offset.number">거리를 숫자로 입력하세요.</x:String>
+  <x:String x:Key="err.offset.tooLarge">거리가 허용 범위를 넘었습니다.</x:String>
+  <x:String x:Key="err.offset.unsupported">간격띄우기를 지원하지 않는 객체입니다.</x:String>
+  <x:String x:Key="err.offset.impossible">이 거리로는 간격띄우기를 할 수 없습니다.</x:String>
+  <x:String x:Key="err.offset.onSource">원본 위의 점입니다. 다시 지정하세요.</x:String>
 </ResourceDictionary>

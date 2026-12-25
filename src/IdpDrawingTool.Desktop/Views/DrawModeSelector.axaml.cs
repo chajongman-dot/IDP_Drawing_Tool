@@ -13,7 +13,7 @@ public partial class DrawModeSelector : UserControl
     public DrawModeSelector()
     {
         InitializeComponent();
-        foreach (var radio in CircleRadios.Concat(ArcRadios))
+        foreach (var radio in CircleRadios.Concat(ArcRadios).Concat(OffsetRadios))
         {
             radio.AddHandler(PointerReleasedEvent, (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() => Picked?.Invoke(this, EventArgs.Empty)), RoutingStrategies.Bubble, handledEventsToo: true);
         }
@@ -46,12 +46,16 @@ public partial class DrawModeSelector : UserControl
 
     private RadioButton[] ArcRadios => [ArcThreePoint, CenterStartEnd];
 
+    private RadioButton[] OffsetRadios => [OffsetDistance, OffsetThrough];
+
     /// <summary>AutomationId 앞부분(주 창 "S4", 작업 도면 창 "S14.Work").</summary>
     public string IdPrefix
     {
         set
         {
             AutomationProperties.SetAutomationId(Panel, value + ".DrawMode");
+            AutomationProperties.SetAutomationId(OffsetDistance, value + ".DrawMode.Offset.Distance");
+            AutomationProperties.SetAutomationId(OffsetThrough, value + ".DrawMode.Offset.ThroughPoint");
             AutomationProperties.SetAutomationId(MirrorPanel, value + ".Mirror.Question");
             AutomationProperties.SetAutomationId(MirrorKeep, value + ".Mirror.Keep");
             AutomationProperties.SetAutomationId(MirrorErase, value + ".Mirror.Erase");
@@ -91,13 +95,18 @@ public partial class DrawModeSelector : UserControl
             return;
         }
 
-        var radios = vm.Edit.IsArcTool ? ArcRadios : CircleRadios;
+        var radios = vm.Edit.IsOffsetTool ? OffsetRadios : vm.Edit.IsArcTool ? ArcRadios : CircleRadios;
         var index = Array.FindIndex(radios, r => r.IsFocused);
         if (e.Key is Key.Left or Key.Right && index >= 0)
         {
             var next = radios[(index + (e.Key == Key.Right ? 1 : radios.Length - 1)) % radios.Length];
             next.IsChecked = true;
             next.Focus();
+            e.Handled = true;
+        }
+        else if (vm.Edit.IsOffsetTool && (e.PhysicalKey == PhysicalKey.F || e.Key == Key.F))
+        {
+            vm.Edit.CycleOffsetMode();
             e.Handled = true;
         }
         else if (vm.Edit.IsCircleTool && (e.PhysicalKey == PhysicalKey.O || e.Key == Key.O))

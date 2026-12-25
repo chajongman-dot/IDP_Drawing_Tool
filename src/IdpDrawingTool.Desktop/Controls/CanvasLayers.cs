@@ -80,6 +80,7 @@ public sealed class OverlayLayer : Control
     {
         var pal = CanvasPalette.For(vm.Background);
         DrawSelection(canvas, vm, pal);
+        DrawTargetHighlight(canvas, vm, pal);
         DrawMeasure(canvas, vm, pal);
         DrawEdit(canvas, vm, pal);
         DrawDragMove(canvas, vm, pal);
@@ -126,6 +127,18 @@ public sealed class OverlayLayer : Control
 
         using var paint = Dashed(pal.Selection, pal.HighlightWidth, pal.SelectionDash, pal.SelectionGap);
         DrawOutlines(canvas, vm, vm.Session.Selection.Handles, paint, p => p);
+    }
+
+    /// <summary>간격띄우기에서 고른 대상은 선택과 같은 강조로 보인다.</summary>
+    private static void DrawTargetHighlight(SKCanvas canvas, DrawingViewModel vm, CanvasPalette pal)
+    {
+        if (vm.Edit.HighlightHandle is not { } handle)
+        {
+            return;
+        }
+
+        using var paint = Dashed(pal.Selection, pal.HighlightWidth, pal.SelectionDash, pal.SelectionGap);
+        DrawOutlines(canvas, vm, [handle], paint, p => p);
     }
 
     /// <summary>끌어서 이동 미리보기(AC-245): 원래 위치는 그대로 두고 이동 후 모양을 점선으로 그린다. 1,000개를 넘으면 외곽선 상자로 줄인다(AC-255).</summary>
@@ -198,6 +211,39 @@ public sealed class OverlayLayer : Control
         }
     }
 
+    /// <summary>다듬기 미리보기: 간격띄우기 결과는 편집 미리보기 점선.</summary>
+    private static void DrawModify(SKCanvas canvas, DrawingViewModel vm, ModifyPreview preview, SKPaint rubber)
+    {
+        foreach (var curve in preview.Curves)
+        {
+            DrawCurve(canvas, vm, curve, rubber);
+        }
+    }
+
+    private static void DrawCurve(SKCanvas canvas, DrawingViewModel vm, Curve2 curve, SKPaint paint)
+    {
+        SKPoint S(Point2 p)
+        {
+            var (x, y) = vm.Viewport.ToScreen(p);
+            return new SKPoint((float)x, (float)y);
+        }
+
+        if (!curve.IsArc)
+        {
+            canvas.DrawLine(S(curve.A), S(curve.B), paint);
+            return;
+        }
+
+        const int steps = 96;
+        var points = new SKPoint[steps + 1];
+        for (var i = 0; i <= steps; i++)
+        {
+            points[i] = S(curve.PointAt(curve.Start + (curve.Sweep * i / steps)));
+        }
+
+        canvas.DrawPoints(SKPointMode.Polygon, points, paint);
+    }
+
     /// <summary>폴리선 미리보기(AC-399): 확정 구간 + 커서까지의 고무줄 선, 점 3개 이상이면 닫힘 예고 구간(반투명·성긴 점선).</summary>
     private static void DrawPendingPolyline(SKCanvas canvas, DrawingViewModel vm, CanvasPalette pal)
     {
@@ -238,6 +284,11 @@ public sealed class OverlayLayer : Control
 
         using var rubber = Dashed(pal.Preview, 1, pal.PreviewDash, pal.PreviewDash);
         var (cx, cy) = vm.Viewport.ToScreen(cursor);
+        if (edit.Preview is { } modify)
+        {
+            DrawModify(canvas, vm, modify, rubber);
+        }
+
         if (edit.PreviewFrom is { } from)
         {
             var (fx, fy) = vm.Viewport.ToScreen(from);

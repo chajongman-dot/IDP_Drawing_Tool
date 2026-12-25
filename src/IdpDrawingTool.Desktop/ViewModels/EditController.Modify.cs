@@ -12,14 +12,16 @@ namespace IdpDrawingTool.Desktop.ViewModels;
 public sealed partial class EditController
 {
     private Point2? _mirrorB;
+    private Handle? _offsetTarget;
 
-    public bool IsModifyTool => Tool is EditTool.Mirror;
+    public bool IsModifyTool => Tool is EditTool.Mirror or EditTool.Offset;
 
     /// <summary>새 작업을 시작하기 전의 단계인가(작업 도면 저장 가능 조건).</summary>
-    public bool IsModifyIdle => IsModifyTool && Stage == EditStage.SelectObjects && _d.Session.Selection.Count == 0;
+    public bool IsModifyIdle => IsModifyTool && (Stage is EditStage.OffsetDistance or EditStage.OffsetPick
+        || (Stage == EditStage.SelectObjects && _d.Session.Selection.Count == 0));
 
     /// <summary>이 단계의 점에 객체 스냅·직교를 적용하는가. 객체를 고르거나 값을 답하는 단계는 받은 점 그대로다.</summary>
-    public bool UsesSnap => Stage is not EditStage.MirrorErase;
+    public bool UsesSnap => Stage is not (EditStage.MirrorErase or EditStage.OffsetDistance or EditStage.OffsetPick or EditStage.OffsetSide);
 
     /// <summary>"원본을 지울까요?" 확인 패널 표시 조건.</summary>
     public bool IsMirrorErase => Stage == EditStage.MirrorErase;
@@ -95,10 +97,141 @@ public sealed partial class EditController
         NotifyChanged();
     }
 
+    public bool IsOffsetTool => Tool == EditTool.Offset;
+
+    public bool IsOffsetByDistance
+    {
+        get => _d.DrawModes.Offset == OffsetMode.Distance;
+        set => CheckOffsetMode(value, OffsetMode.Distance);
+    }
+
+    public bool IsOffsetThroughPoint
+    {
+        get => _d.DrawModes.Offset == OffsetMode.ThroughPoint;
+        set => CheckOffsetMode(value, OffsetMode.ThroughPoint);
+    }
+
+    private void CheckOffsetMode(bool value, OffsetMode mode)
+    {
+        if (value && _d.DrawModes.Offset != mode)
+        {
+            SetOffsetMode(mode);
+        }
+    }
+
+    /// <summary>방식을 기억하고, 진행 중이면 고른 객체·입력·오류를 버리고 첫 단계로 간다.</summary>
+    public void SetOffsetMode(OffsetMode mode)
+    {
+        _d.DrawModes.Offset = mode;
+        if (Tool != EditTool.Offset || BlockedWhileSaving())
+        {
+            return;
+        }
+
+        _offsetTarget = null;
+        InputText = string.Empty;
+        ErrorText = null;
+        Stage = FirstOffsetStage(distanceKnown: false);
+        NotifyChanged();
+    }
+
+    /// <summary>간격띄우기 중 F: 거리 ↔ 통과점.</summary>
+    public void CycleOffsetMode() =>
+        SetOffsetMode(_d.DrawModes.Offset == OffsetMode.Distance ? OffsetMode.ThroughPoint : OffsetMode.Distance);
+
+    private EditStage FirstOffsetStage(bool distanceKnown) =>
+        _d.DrawModes.Offset == OffsetMode.ThroughPoint || distanceKnown ? EditStage.OffsetPick : EditStage.OffsetDistance;
+
+    /// <summary>간격띄우기에서 고른 대상(선택 강조로 보인다).</summary>
+    public Handle? HighlightHandle => _offsetTarget;
+
+    /// <summary>적용 미리보기: 적용과 같은 기하 함수의 결과(모델은 바꾸지 않는다). 없으면 null.</summary>
+    public ModifyPreview? Preview
+    {
+        get
+        {
+            if (Cursor is not { } c)
+            {
+                return null;
+            }
+
+            if (Stage is EditStage.OffsetSide or EditStage.OffsetThrough && _offsetTarget is { } h && _d.Model.Find(h) is { } e)
+            {
+                var result = Offset(e, c);
+                return result is null ? null : new ModifyPreview(PreviewKind.Offset, CurveParts.Of(result), null);
+            }
+
+            return null;
+        }
+    }
+
+    private Entity? Offset(Entity source, Point2 p) =>
+        Stage == EditStage.OffsetThrough
+            ? OffsetGeometry.ThroughPoint(source, p)
+            : OffsetGeometry.ByDistance(source, _d.DrawModes.OffsetDistance!.Value, p);
+
+    private bool PickOffsetTarget(Point2 p)
+    {
+        if (_d.PickObject(p, out var locked) is not { } handle)
+        {
+            if (locked)
+            {
+                _d.RequestStatus(LocalizedText.Of("status.lockedPick"));
+            }
+
+            return false;
+        }
+
+        if (!OffsetGeometry.Supports(_d.Model.Find(handle)!))
+        {
+            return Fail("err.offset.unsupported");
+        }
+
+        _offsetTarget = handle;
+        Stage = _d.DrawModes.Offset == OffsetMode.ThroughPoint ? EditStage.OffsetThrough : EditStage.OffsetSide;
+        NotifyChanged();
+        return true;
+    }
+
+    private bool ApplyOffset(Point2 p)
+    {
+        if (_offsetTarget is not { } handle || _d.Model.Find(handle) is not { } source)
+        {
+            RearmModify();
+            return false;
+        }
+
+        if (OffsetGeometry.DistanceToSource(source, p) <= DirectionTolerance)
+        {
+            return Fail("err.offset.onSource");
+        }
+
+        if (Offset(source, p) is not { } result)
+        {
+            return Fail("err.offset.impossible");
+        }
+
+        var command = new ModifyEntitiesCommand(_d.Session, "Offset", add: [new DerivedEntity(result, handle, DeriveKind.Inherit)]);
+        if (!_d.Session.Stack.Execute(command).IsSuccess)
+        {
+            return Fail("prompt.error.editFailed");
+        }
+
+        _lastInput = p;
+        RearmModify();
+        _d.RequestStatus(LocalizedText.Of("status.offsetDone"));
+        return true;
+    }
+
     private bool SubmitModifyPoint(Point2 p)
     {
         switch (Stage)
         {
+            case EditStage.OffsetPick:
+                return PickOffsetTarget(p);
+            case EditStage.OffsetSide:
+            case EditStage.OffsetThrough:
+                return ApplyOffset(p);
             case EditStage.MirrorFirst:
                 _base = p;
                 _lastInput = p;
@@ -126,6 +259,17 @@ public sealed partial class EditController
     private bool? SubmitModifyText(string? text)
     {
         var word = (text ?? string.Empty).Trim();
+        if (Stage == EditStage.OffsetDistance)
+        {
+            return SubmitOffsetDistance(word);
+        }
+
+        if (Stage == EditStage.OffsetPick && word.Length == 0)
+        {
+            Cancel();
+            return true;
+        }
+
         if (Stage != EditStage.MirrorErase)
         {
             return null;
@@ -138,6 +282,40 @@ public sealed partial class EditController
         }
 
         return word.Equals("y", StringComparison.OrdinalIgnoreCase) ? AnswerMirror(erase: true) : Fail("err.mirror.answer");
+    }
+
+    private bool SubmitOffsetDistance(string word)
+    {
+        if (word.Length > 0)
+        {
+            if (TryParseNumber(word) is not { } value)
+            {
+                return Fail("err.offset.number");
+            }
+
+            if (value <= 0)
+            {
+                return Fail("err.offset.distance");
+            }
+
+            if (value > OffsetGeometry.MaxDistance)
+            {
+                return Fail("err.offset.tooLarge");
+            }
+
+            _d.DrawModes.OffsetDistance = value;
+        }
+        else if (_d.DrawModes.OffsetDistance is null)
+        {
+            Cancel();
+            return true;
+        }
+
+        InputText = string.Empty;
+        ErrorText = null;
+        Stage = EditStage.OffsetPick;
+        NotifyChanged();
+        return true;
     }
 
     /// <summary>"원본을 지울까요?"의 답. 아니오 = 사본 추가, 예 = 원본 객체를 대칭 위치로 바꾼다(핸들 유지, AC-490).</summary>
@@ -181,7 +359,20 @@ public sealed partial class EditController
         var tool = Tool;
         Reset();
         Tool = tool;
-        Stage = EditStage.SelectObjects;
+        Stage = tool == EditTool.Offset
+            ? FirstOffsetStage(distanceKnown: _d.DrawModes.OffsetDistance is not null)
+            : EditStage.SelectObjects;
         NotifyChanged();
     }
 }
+
+/// <summary>다듬기 미리보기의 모양 구분(AC-483).</summary>
+public enum PreviewKind
+{
+    Offset,
+    Removed,
+    Extended,
+}
+
+/// <summary>미리보기로 그릴 곡선. <paramref name="Mark"/>는 늘어난 새 끝 표시 위치.</summary>
+public sealed record ModifyPreview(PreviewKind Kind, IReadOnlyList<Curve2> Curves, Point2? Mark);

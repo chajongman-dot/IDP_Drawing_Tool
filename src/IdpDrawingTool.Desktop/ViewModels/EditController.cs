@@ -10,7 +10,7 @@ using IdpDrawingTool.Desktop.Services;
 
 namespace IdpDrawingTool.Desktop.ViewModels;
 
-public enum EditTool { None, Move, Copy, Line, ChangeLayer, Rotate, Circle, Arc, Text, Symbol, Polyline, Rectangle, Mirror }
+public enum EditTool { None, Move, Copy, Line, ChangeLayer, Rotate, Circle, Arc, Text, Symbol, Polyline, Rectangle, Mirror, Offset }
 
 public enum EditStage
 {
@@ -62,6 +62,12 @@ public enum EditStage
     MirrorFirst,
     MirrorSecond,
     MirrorErase,
+
+    /// <summary>간격띄우기(F-55): 거리 → 객체 → 쪽, 통과점 방식은 객체 → 통과점.</summary>
+    OffsetDistance,
+    OffsetPick,
+    OffsetSide,
+    OffsetThrough,
 }
 
 /// <summary>
@@ -129,7 +135,8 @@ public sealed partial class EditController : ViewModelBase
         or EditStage.RectFirst or EditStage.RectSecond
         or EditStage.CircleP1 or EditStage.CircleP2 or EditStage.CircleP3
         or EditStage.ArcCenter or EditStage.ArcCenterStart or EditStage.ArcCenterEnd
-        or EditStage.MirrorFirst or EditStage.MirrorSecond or EditStage.MirrorErase;
+        or EditStage.MirrorFirst or EditStage.MirrorSecond or EditStage.MirrorErase
+        or EditStage.OffsetDistance or EditStage.OffsetPick or EditStage.OffsetSide or EditStage.OffsetThrough;
 
     /// <summary>입력 창에 처음 보일 높이: 직전에 쓴 값(앱 실행 중에만, AC-207) 또는 2.5.</summary>
     public double LastTextHeight => _lastTextHeight;
@@ -318,6 +325,7 @@ public sealed partial class EditController : ViewModelBase
         EditStage.PolylineNext => Strings.Get("prompt.placeholder.polyline"),
         EditStage.CircleRadius => Strings.Get("prompt.placeholder.radius"),
         EditStage.MirrorErase => Strings.Get("prompt.placeholder.yn"),
+        EditStage.OffsetDistance => Strings.Get("prompt.placeholder.offset"),
         _ => Strings.Get(AcceptsDistance ? "prompt.placeholder.distance" : "prompt.placeholder.point"),
     };
 
@@ -365,6 +373,12 @@ public sealed partial class EditController : ViewModelBase
                 EditStage.MirrorFirst => Strings.Get("prompt.mirrorFirst"),
                 EditStage.MirrorSecond => Strings.Get("prompt.mirrorSecond"),
                 EditStage.MirrorErase => Strings.Get("prompt.mirrorErase"),
+                EditStage.OffsetDistance => _d.DrawModes.OffsetDistance is { } last
+                    ? Strings.Format("prompt.offsetDistance", ("d", _d.FormatNumber(last)))
+                    : Strings.Get("prompt.offsetDistanceFirst"),
+                EditStage.OffsetPick => Strings.Get("prompt.offsetPick"),
+                EditStage.OffsetSide => Strings.Get("prompt.offsetSide"),
+                EditStage.OffsetThrough => Strings.Get("prompt.offsetThrough"),
                 EditStage.TextDialog => Strings.Get("prompt.textDialog"),
                 EditStage.TextPosition => Strings.Get("prompt.textPosition"),
                 EditStage.SymbolDialog => Strings.Get("prompt.symbolDialog"),
@@ -399,6 +413,7 @@ public sealed partial class EditController : ViewModelBase
         EditTool.Polyline => "tool.polyline",
         EditTool.Rectangle => "tool.rectangle",
         EditTool.Mirror => "tool.mirror",
+        EditTool.Offset => "tool.offset",
         _ => "tool.changeLayer",
     });
 
@@ -477,6 +492,9 @@ public sealed partial class EditController : ViewModelBase
                 }
 
                 Stage = EditStage.SelectObjects;
+                break;
+            case EditTool.Offset:
+                Stage = FirstOffsetStage(distanceKnown: false);
                 break;
             case EditTool.Text:
                 return StartText();
@@ -735,6 +753,12 @@ public sealed partial class EditController : ViewModelBase
             case EditStage.MirrorErase:
                 _ = AnswerMirror(erase: false);
                 break;
+            case EditStage.OffsetDistance:
+                _ = SubmitModifyText(string.Empty);
+                break;
+            case EditStage.OffsetPick:
+                Cancel();
+                break;
             case EditStage.PolylineFirst:
             case EditStage.PolylineNext:
                 _ = FinishPolyline();
@@ -779,6 +803,10 @@ public sealed partial class EditController : ViewModelBase
             case EditStage.MirrorFirst:
             case EditStage.MirrorSecond:
             case EditStage.MirrorErase:
+            case EditStage.OffsetDistance:
+            case EditStage.OffsetPick:
+            case EditStage.OffsetSide:
+            case EditStage.OffsetThrough:
                 return SubmitModifyPoint(p);
             case EditStage.BasePoint:
                 _base = p;
@@ -1146,7 +1174,7 @@ public sealed partial class EditController : ViewModelBase
     /// <summary>회전·원·호 도중 저장이 시작되었거나 읽기 전용이면 입력을 받지 않고 명령을 끝낸다(AC-130·AC-138·AC-146).</summary>
     private bool BlockedWhileSaving()
     {
-        if (Tool is not (EditTool.Rotate or EditTool.Circle or EditTool.Arc or EditTool.Text or EditTool.Symbol or EditTool.Polyline or EditTool.Rectangle or EditTool.Mirror) || _d.IsEditAllowed)
+        if (Tool is not (EditTool.Rotate or EditTool.Circle or EditTool.Arc or EditTool.Text or EditTool.Symbol or EditTool.Polyline or EditTool.Rectangle or EditTool.Mirror or EditTool.Offset) || _d.IsEditAllowed)
         {
             return false;
         }
@@ -1341,6 +1369,7 @@ public sealed partial class EditController : ViewModelBase
         _circleP1 = null;
         _circleP2 = null;
         _mirrorB = null;
+        _offsetTarget = null;
         ErrorText = null;
         WarningText = null;
         InputText = string.Empty;
@@ -1366,6 +1395,9 @@ public sealed partial class EditController : ViewModelBase
         OnPropertyChanged(nameof(IsArcThreePoint));
         OnPropertyChanged(nameof(IsArcCenterStartEnd));
         OnPropertyChanged(nameof(IsMirrorErase));
+        OnPropertyChanged(nameof(IsOffsetTool));
+        OnPropertyChanged(nameof(IsOffsetByDistance));
+        OnPropertyChanged(nameof(IsOffsetThroughPoint));
         Changed?.Invoke(this, EventArgs.Empty);
     }
 }

@@ -485,7 +485,11 @@ public sealed class DrawingCanvas : Panel
         else if (Drawing is { Edit.IsDrawModeTool: true } moded && DrawToolOfKey(e) == moded.Edit.Tool)
         {
             // 원 진행 중 O, 호 진행 중 A를 다시 누르면 다음 방식(AC-405·413).
-            if (moded.Edit.IsArcTool)
+            if (moded.Edit.IsOffsetTool)
+            {
+                moded.Edit.CycleOffsetMode();
+            }
+            else if (moded.Edit.IsArcTool)
             {
                 moded.Edit.CycleArcMode();
             }
@@ -619,6 +623,7 @@ public sealed class DrawingCanvas : Panel
             PhysicalKey.P => EditTool.Polyline,
             PhysicalKey.B => EditTool.Rectangle,
             PhysicalKey.V => EditTool.Mirror,
+            PhysicalKey.F => EditTool.Offset,
             _ => e.Key switch
             {
                 Key.R => EditTool.Rotate,
@@ -629,6 +634,7 @@ public sealed class DrawingCanvas : Panel
                 Key.P => EditTool.Polyline,
                 Key.B => EditTool.Rectangle,
                 Key.V => EditTool.Mirror,
+                Key.F => EditTool.Offset,
                 _ => null,
             },
         };

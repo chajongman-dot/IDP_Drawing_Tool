@@ -125,3 +125,57 @@ public partial class ModifyRoundTripTests
         Assert.Equal(3, file.LineTypeScale);
     }
 }
+
+public partial class ModifyRoundTripTests
+{
+    private static DerivedEntity Offset(Entity e, double distance, double x, double y) =>
+        new(OffsetGeometry.ByDistance(e, distance, new(x, y))!, e.Handle, DeriveKind.Inherit);
+
+    [Fact]
+    public async Task AC472_AC467_Offset_Results_InheritZAndScale_NoWidthNoXData_SourceHandlesKept()
+    {
+        using var dir = new TempDir();
+        var doc = await Open(dir, cad =>
+        {
+            Attach(cad, Lw(cad, closed: true, 0.5, (0, 0, 0), (10, 0, 0), (10, 10, 0), (0, 10, 0)));
+            cad.Entities.Add(new Cad.Line { StartPoint = new XYZ(0, 40, 7), EndPoint = new XYZ(10, 40, 7), LineTypeScale = 3 });
+            cad.Entities.Add(new Cad.Circle { Center = new XYZ(30, 30, 4), Radius = 5 });
+        });
+        var originals = doc.Model.ModelSpace.ToList();
+        var square = originals.OfType<PolylineEntity>().Single();
+        var line = originals.OfType<LineEntity>().Single();
+        var circle = originals.OfType<CircleEntity>().Single();
+        var command = new ModifyEntitiesCommand(doc.Edit, "Offset", add: [Offset(square, 1, 20, 5), Offset(line, 2, 5, 50), Offset(circle, 2, 50, 30)]);
+        Run(doc, command);
+
+        var reopened = await SaveAndReopen(doc, dir);
+        Assert.Equal(6, reopened.Model.ModelSpace.Select(e => e.Handle).Distinct().Count());
+        foreach (var o in originals.Where(e => e is not PolylineEntity))
+        {
+            Assert.Equal(o, reopened.Model.Find(o.Handle));
+        }
+
+        var added = command.Added.Select(a => a.Handle).ToList(); // 저장 뒤 실제 핸들
+        Assert.All(added, h => Assert.False(h.IsTemporary));
+        var lw = (Cad.LwPolyline)Read(dir, added[0]);
+        Assert.Equal((0d, 5d, 2.5, 4), (lw.ConstantWidth, lw.Elevation, lw.LineTypeScale, lw.Vertices.Count));
+        Assert.Equal(string.Empty, XDataOf(lw));
+        var newLine = (Cad.Line)Read(dir, added[1]);
+        Assert.Equal((42d, 7d, 7d, 3d), (newLine.StartPoint.Y, newLine.StartPoint.Z, newLine.EndPoint.Z, newLine.LineTypeScale));
+        var newCircle = (Cad.Circle)Read(dir, added[2]);
+        Assert.Equal((7d, 4d), (newCircle.Radius, newCircle.Center.Z));
+    }
+
+    [Fact]
+    public async Task AC472_OffsetUndoAfterSave_AndSaveAgain_RemovesResult()
+    {
+        using var dir = new TempDir();
+        var doc = await Open(dir, cad => cad.Entities.Add(new Cad.Line { StartPoint = new XYZ(0, 0, 0), EndPoint = new XYZ(10, 0, 0) }));
+        var source = doc.Model.ModelSpace.Single();
+        Run(doc, new ModifyEntitiesCommand(doc.Edit, "Offset", add: [Offset(source, 2, 5, 5)]));
+        _ = await SaveAndReopen(doc, dir);
+        Assert.True(doc.Edit.Stack.Undo().IsSuccess);
+        var reopened = await SaveAndReopen(doc, dir);
+        Assert.Equal(source, Assert.Single(reopened.Model.ModelSpace));
+    }
+}

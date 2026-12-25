@@ -81,6 +81,54 @@ public static class CurveMath
         return found;
     }
 
+    /// <summary>
+    /// 선분을 무한 직선으로, 호를 온 원으로 본 교차점 0~2개(간격띄우기의 모서리 잇기 전용).
+    /// </summary>
+    public static IReadOnlyList<Point2> IntersectUnbounded(Curve2 a, Curve2 b, Point2 origin)
+    {
+        var p = Shift(a, origin);
+        var q = Shift(b, origin);
+        var found = new List<Point2>(2);
+        if (p.IsArc && q.IsArc)
+        {
+            ArcArc(p with { Sweep = Math.PI * 2 }, q with { Sweep = Math.PI * 2 }, found);
+        }
+        else if (!p.IsArc && !q.IsArc)
+        {
+            var (rx, ry) = (p.B.X - p.A.X, p.B.Y - p.A.Y);
+            var (sx, sy) = (q.B.X - q.A.X, q.B.Y - q.A.Y);
+            var cross = (rx * sy) - (ry * sx);
+            var scale = Math.Sqrt(((rx * rx) + (ry * ry)) * ((sx * sx) + (sy * sy)));
+            if (scale > 0 && Math.Abs(cross) > 1e-12 * scale)
+            {
+                var t = (((q.A.X - p.A.X) * sy) - ((q.A.Y - p.A.Y) * sx)) / cross;
+                found.Add(new Point2(p.A.X + (rx * t), p.A.Y + (ry * t)));
+            }
+        }
+        else
+        {
+            var (line, arc) = p.IsArc ? (q, p) : (p, q);
+            var (rx, ry) = (line.B.X - line.A.X, line.B.Y - line.A.Y);
+            var length = Math.Sqrt((rx * rx) + (ry * ry));
+            if (length > 0)
+            {
+                var t0 = (((arc.Center.X - line.A.X) * rx) + ((arc.Center.Y - line.A.Y) * ry)) / (length * length);
+                var h = Distance(arc.Center, new Point2(line.A.X + (rx * t0), line.A.Y + (ry * t0)));
+                if (h <= arc.Radius + Tolerance)
+                {
+                    var half = h >= arc.Radius ? 0 : Math.Sqrt((arc.Radius * arc.Radius) - (h * h)) / length;
+                    found.Add(new Point2(line.A.X + (rx * (t0 - half)), line.A.Y + (ry * (t0 - half))));
+                    if (half > 0)
+                    {
+                        found.Add(new Point2(line.A.X + (rx * (t0 + half)), line.A.Y + (ry * (t0 + half))));
+                    }
+                }
+            }
+        }
+
+        return [.. found.Select(x => new Point2(x.X + origin.X, x.Y + origin.Y))];
+    }
+
     /// <summary><paramref name="from"/>에서 곡선에 내린 수선의 발 0~2개. 선분·호 범위 안만(연장선 제외). 원 중심에서는 없다.</summary>
     public static IReadOnlyList<Point2> PerpendicularFeet(Point2 from, Curve2 c)
     {

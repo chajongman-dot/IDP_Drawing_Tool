@@ -944,4 +944,22 @@
   <x:String x:Key="err.mirror.samePoint">Same point. Specify a different point.</x:String>
   <x:String x:Key="err.mirror.none">No objects can be mirrored.</x:String>
   <x:String x:Key="err.mirror.answer">Enter Y or N.</x:String>
+  <x:String x:Key="tool.offset">Offset</x:String>
+  <x:String x:Key="menu.edit.offset">Offset</x:String>
+  <x:String x:Key="drawMode.offset.distance">Distance</x:String>
+  <x:String x:Key="drawMode.offset.through">Through point</x:String>
+  <x:String x:Key="drawMode.offset.cycle">F: next mode</x:String>
+  <x:String x:Key="prompt.offsetDistanceFirst">Offset · Enter the distance</x:String>
+  <x:String x:Key="prompt.offsetDistance">Offset · Distance (Enter: {d})</x:String>
+  <x:String x:Key="prompt.placeholder.offset">distance</x:String>
+  <x:String x:Key="prompt.offsetPick">Offset · Click an object (Enter: end)</x:String>
+  <x:String x:Key="prompt.offsetSide">Offset · Click the side</x:String>
+  <x:String x:Key="prompt.offsetThrough">Offset · Specify the through point</x:String>
+  <x:String x:Key="status.offsetDone">Offset created</x:String>
+  <x:String x:Key="err.offset.distance">Distance must be greater than 0.</x:String>
+  <x:String x:Key="err.offset.number">Enter the distance as a number.</x:String>
+  <x:String x:Key="err.offset.tooLarge">Distance is out of range.</x:String>
+  <x:String x:Key="err.offset.unsupported">This object cannot be offset.</x:String>
+  <x:String x:Key="err.offset.impossible">Cannot offset with this distance.</x:String>
+  <x:String x:Key="err.offset.onSource">The point is on the source. Pick again.</x:String>
 </ResourceDictionary>

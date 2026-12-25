@@ -60,6 +60,41 @@ internal static partial class EntityWriter
         return new Created(entity, core, dimensionSource, inherited);
     }
 
+    /// <summary>새로 만든 객체에 원본의 높이(Z)·선종류 축척·선 굵기만 옮긴다(간격띄우기, 원에서 자른 호. AC-467).</summary>
+    public static void Inherit(Cad.Entity entity, Cad.Entity original)
+    {
+        entity.LineTypeScale = original.LineTypeScale;
+        entity.LineWeight = original.LineWeight;
+        double? z = original switch
+        {
+            Cad.Line l => l.StartPoint.Z,
+            Cad.Circle c => c.Center.Z,
+            Cad.LwPolyline lw => lw.Elevation,
+            Cad.Polyline2D p => p.Elevation,
+            _ => null,
+        };
+        if (z is not { } height)
+        {
+            return;
+        }
+
+        switch (entity)
+        {
+            case Cad.Line line:
+                line.StartPoint = new Xyz(line.StartPoint.X, line.StartPoint.Y, height);
+                line.EndPoint = new Xyz(line.EndPoint.X, line.EndPoint.Y, height);
+                break;
+            case Cad.Circle circle:
+                circle.Center = new Xyz(circle.Center.X, circle.Center.Y, height);
+                break;
+            case Cad.LwPolyline polyline:
+                polyline.Elevation = height;
+                break;
+            default:
+                break;
+        }
+    }
+
     private static Cad.Entity? TryClone(CadDocument doc, Entity core, Cad.Entity source, WriteContext ctx)
     {
         if (core.Kind is EntityKind.Hatch or EntityKind.Dimension or EntityKind.Unsupported

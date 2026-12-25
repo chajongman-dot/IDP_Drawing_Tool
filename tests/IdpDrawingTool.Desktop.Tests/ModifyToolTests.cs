@@ -100,3 +100,69 @@ public partial class ModifyToolTests
         Assert.False(d.Edit.IsActive);
     }
 }
+
+public partial class ModifyToolTests
+{
+    [AvaloniaFact]
+    public async Task AC461_AC469_Offset_Distance_Validation_ToolStays_OneStepEach()
+    {
+        using var h = await OpenedAsync(null, Sample.Line(1, 0, 0, 100, 0));
+        var d = h.Vm.Drawing!;
+        Press(h, Key.F, PhysicalKey.F);
+        Assert.Equal(EditStage.OffsetDistance, d.Edit.Stage);
+        Assert.Equal(Strings.Get("prompt.offsetDistanceFirst"), d.Edit.PromptText);
+        foreach (var (text, key) in new[] { ("0", "err.offset.distance"), ("-1", "err.offset.distance"), ("abc", "err.offset.number"), ("2000000000", "err.offset.tooLarge") })
+        {
+            Assert.False(d.Edit.SubmitText(text));
+            Assert.Equal(Strings.Get(key), d.Edit.ErrorText);
+            Assert.Equal(EditStage.OffsetDistance, d.Edit.Stage);
+        }
+
+        Assert.True(d.Edit.SubmitText("5"));
+        Assert.True(d.Edit.SubmitPoint(new Point2(50, 0)));
+        Assert.Equal(Sample.H(1), d.Edit.HighlightHandle);
+        d.UpdateCursor(new Point2(50, 30));
+        Assert.Equal(PreviewKind.Offset, d.Edit.Preview!.Kind);
+        Assert.False(d.Edit.SubmitPoint(new Point2(50, 0)));
+        Assert.Equal(Strings.Get("err.offset.onSource"), d.Edit.ErrorText);
+        Assert.True(d.Edit.SubmitPoint(new Point2(50, 30)));
+        Assert.Equal(5, ((LineEntity)d.Model.ModelSpace.Last()).Start.Y);
+        Assert.Equal((EditTool.Offset, EditStage.OffsetPick, 1), (d.Edit.Tool, d.Edit.Stage, d.Session.Stack.UndoCount));
+        Assert.True(d.Undo());
+        Assert.Equal(EditStage.OffsetPick, d.Edit.Stage);
+        d.Edit.Enter();
+        Assert.False(d.Edit.IsActive);
+
+        _ = Start(h, "Offset"); // 직전 거리는 Enter로 다시 쓴다.
+        d.Edit.Enter();
+        Assert.Equal(EditStage.OffsetPick, d.Edit.Stage);
+    }
+
+    [AvaloniaFact]
+    public async Task AC462_AC471_Offset_ThroughPoint_FKeyCycles_LockedNotPicked()
+    {
+        using var h = await OpenedAsync(null, Sample.Line(1, 0, 0, 100, 0), Sample.Line(2, 0, 20, 100, 20, Sample.Locked));
+        var d = Start(h, "Offset");
+        Press(h, Key.F, PhysicalKey.F);
+        Assert.Equal(EditStage.OffsetPick, d.Edit.Stage);
+        Assert.True(h.IsEffectivelyVisible("S4.DrawMode.Offset.ThroughPoint"));
+        Assert.False(d.Edit.SubmitPoint(new Point2(50, 20)));
+        Assert.Equal(EditStage.OffsetPick, d.Edit.Stage);
+        Assert.True(d.Edit.SubmitPoint(new Point2(50, 0)));
+        Assert.True(d.Edit.SubmitText("10,-7"));
+        Assert.Equal(-7, ((LineEntity)d.Model.ModelSpace.Last()).Start.Y, 9);
+    }
+
+    [AvaloniaFact]
+    public async Task AC468_AC470_Offset_UnsupportedObject_Message_SelectionNotProcessed()
+    {
+        using var h = await OpenedAsync(null, new PointEntity(Sample.H(1), Sample.Outline, CadColor.ByLayer, "ByLayer", new Point2(0, 0)), Sample.Line(2, 0, 50, 100, 50));
+        var d = h.Vm.Drawing!;
+        d.Session.Selection.Set([Sample.H(2)]);
+        _ = Start(h, "Offset");
+        _ = d.Edit.SubmitText("1");
+        Assert.False(d.Edit.SubmitPoint(new Point2(0, 0)));
+        Assert.Equal(Strings.Get("err.offset.unsupported"), d.Edit.ErrorText);
+        Assert.Equal((2, 0), (d.Model.ModelSpace.Count, d.Session.Stack.UndoCount));
+    }
+}

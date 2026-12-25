@@ -26,6 +26,13 @@
                      IsChecked="{Binding Edit.IsArcCenterStartEnd, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource drawMode.arc.centerStartEnd}" />
         <TextBlock VerticalAlignment="Center" Classes="muted" Text="{DynamicResource drawMode.arc.cycle}" />
       </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Edit.IsOffsetTool, FallbackValue=False}">
+        <RadioButton Name="OffsetDistance" GroupName="OffsetMode" MinHeight="28" Content="{DynamicResource drawMode.offset.distance}"
+                     IsChecked="{Binding Edit.IsOffsetByDistance, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource drawMode.offset.distance}" />
+        <RadioButton Name="OffsetThrough" GroupName="OffsetMode" MinHeight="28" Content="{DynamicResource drawMode.offset.through}"
+                     IsChecked="{Binding Edit.IsOffsetThroughPoint, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource drawMode.offset.through}" />
+        <TextBlock VerticalAlignment="Center" Classes="muted" Text="{DynamicResource drawMode.offset.cycle}" />
+      </StackPanel>
     </StackPanel>
   </Border>
   <!-- 대칭의 원본 지우기 확인(모달 아님, ui-guide S-4 "다듬기"). 기본 포커스는 아니오. -->
