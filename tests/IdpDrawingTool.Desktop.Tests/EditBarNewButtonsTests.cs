@@ -324,7 +324,7 @@ public class EditBarNewButtonsTests
     [Trait("AC", "AC-175")]
     [Trait("AC", "AC-434")]
     [Trait("Plan", "N-U06")]
-    public async Task S4_AC119_Keyboard_ArrowsWalkAllFifteen_SkippingDisabled_EnterStartsCommand()
+    public async Task S4_AC119_Keyboard_ArrowsWalkBar_SkippingDisabled_EnterStartsCommand()
     {
         using var h = await OpenedAsync();
         h.Vm.Drawing!.Session.Selection.Set([Sample.H(1)]);
@@ -350,6 +350,64 @@ public class EditBarNewButtonsTests
         h.Window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
         Harness.Pump();
         Assert.Equal(EditTool.Rotate, h.Vm.Drawing!.Edit.Tool);
+    }
+
+    private static void Tap(Harness h, Key key, PhysicalKey physical, RawInputModifiers mods = RawInputModifiers.None)
+    {
+        h.Window.KeyPress(key, mods, physical, null);
+        h.Window.KeyRelease(key, mods, physical, null);
+        Harness.Pump();
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-434")]
+    public async Task S4_AC434_Arrows_StopAtEnds_And_SkipDisabled()
+    {
+        using var h = await OpenedAsync();
+        h.Vm.Drawing!.Session.Selection.Set([Sample.H(1)]);
+        Harness.Pump();
+        foreach (var (name, key, physical) in new[]
+        {
+            ("Select", Key.Left, PhysicalKey.ArrowLeft),
+            ("Select", Key.Up, PhysicalKey.ArrowUp),
+            ("Hand", Key.Right, PhysicalKey.ArrowRight),
+            ("Snap", Key.Down, PhysicalKey.ArrowDown),
+            ("Snap", Key.Right, PhysicalKey.ArrowRight),
+        })
+        {
+            Btn(h, name).Focus();
+            Tap(h, key, physical);
+            Assert.True(Btn(h, name).IsFocused, name + " " + key);
+        }
+
+        // 선(LINE) 선택에서 문자 단추는 비활성: 같은 줄의 오른쪽 이동은 그 자리에 머물고 비활성 단추에 가지 않는다.
+        Assert.False(Btn(h, "Text").IsEffectivelyEnabled);
+        Btn(h, "Arc").Focus();
+        Tap(h, Key.Right, PhysicalKey.ArrowRight);
+        Assert.True(Btn(h, "Arc").IsFocused);
+    }
+
+    [AvaloniaFact]
+    [Trait("AC", "AC-434")]
+    [Trait("AC", "AC-119")]
+    public async Task S4_AC434_Tab_EntersBarOnce_AndLeavesAtOnce_BothDirections()
+    {
+        using var h = await OpenedAsync();
+        var bar = h.Find<Border>("S4.EditBar");
+        bool InBar() => h.Window.FocusManager!.GetFocusedElement() is Visual v && bar.IsVisualAncestorOf(v);
+        foreach (var mods in new[] { RawInputModifiers.None, RawInputModifiers.Shift })
+        {
+            h.Find<DrawingCanvas>("Canvas.Main").Focus();
+            var tries = 0;
+            while (!InBar() && tries++ < 100)
+            {
+                Tap(h, Key.Tab, PhysicalKey.Tab, mods);
+            }
+
+            Assert.True(InBar(), "Tab으로 막대에 들어간다 " + mods);
+            Tap(h, Key.Tab, PhysicalKey.Tab, mods);
+            Assert.False(InBar(), "Tab 한 번에 벗어난다 " + mods);
+        }
     }
 
     [AvaloniaFact]
