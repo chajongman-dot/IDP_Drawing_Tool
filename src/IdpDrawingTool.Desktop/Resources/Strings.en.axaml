@@ -414,7 +414,7 @@
   <x:String x:Key="prompt.warn.excludedKinds">Excluded object types that cannot be used with {command} ({n}): {kinds}</x:String>
   <x:String x:Key="prompt.error.noEditable">{command}: no editable objects.</x:String>
   <x:String x:Key="prompt.error.zeroLine">Cannot create a line with zero length.</x:String>
-  <x:String x:Key="prompt.error.pointFormat">Enter coordinates as x,y or @dx,dy.</x:String>
+  <x:String x:Key="prompt.error.pointFormat">Use x,y, @dx,dy or distance&lt;angle.</x:String>
   <x:String x:Key="prompt.error.noPrevPoint">No previous point. Enter x,y.</x:String>
   <x:String x:Key="prompt.error.tooLarge">The number is too large.</x:String>
   <x:String x:Key="prompt.error.layerLocked">Cannot draw: the current layer is locked.</x:String>
@@ -636,7 +636,7 @@
   <x:String x:Key="prompt.polylineNext1">Polyline · Next point (U undo)</x:String>
   <x:String x:Key="prompt.polylineNext2">Polyline · Next point (Enter end, U undo)</x:String>
   <x:String x:Key="prompt.polylineNext">Polyline · Next (Enter end, C close, U undo)</x:String>
-  <x:String x:Key="prompt.placeholder.polyline">x,y · @dx,dy · C · U</x:String>
+  <x:String x:Key="prompt.placeholder.polyline">dist · x,y · @dx,dy · C · U</x:String>
   <x:String x:Key="prompt.rectFirst">Rectangle · Specify the first corner</x:String>
   <x:String x:Key="prompt.rectSecond">Rectangle · Specify the opposite corner</x:String>
   <x:String x:Key="prompt.circle2First">Circle 2P · First end of diameter</x:String>
@@ -923,4 +923,9 @@
   <x:String x:Key="s8.ortho">Ortho mode</x:String>
   <x:String x:Key="snap.allHint">F3 turns all snaps on or off</x:String>
   <x:String x:Key="shortcut.35">Edit|Ortho mode (Shift: invert)|F8|S-4</x:String>
+  <x:String x:Key="prompt.placeholder.point">x,y · @dx,dy · d&lt;a</x:String>
+  <x:String x:Key="prompt.placeholder.distance">dist · x,y · @dx,dy · d&lt;a</x:String>
+  <x:String x:Key="prompt.tip.pointInput">x,y absolute · @dx,dy relative · distance&lt;angle (@ for from last point) · a single number is a distance toward the cursor (where available)</x:String>
+  <x:String x:Key="prompt.error.distance">Distance must be greater than 0.</x:String>
+  <x:String x:Key="prompt.error.noDirection">Cannot determine the direction.</x:String>
 </ResourceDictionary>

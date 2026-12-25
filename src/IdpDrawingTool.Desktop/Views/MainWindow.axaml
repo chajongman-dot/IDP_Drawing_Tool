@@ -462,7 +462,7 @@
           <Border Grid.Row="1" MinHeight="32" Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="0,1,0,0">
             <DockPanel Margin="8,0">
               <TextBox Name="PointInput" DockPanel.Dock="Right" Width="200" MinHeight="24" Margin="8,2,0,2" VerticalAlignment="Center"
-                       IsVisible="{Binding Drawing.Edit.NeedsPoint}" Text="{Binding Drawing.Edit.InputText, Mode=TwoWay}" Watermark="{Binding Drawing.Edit.InputPlaceholder}"
+                       IsVisible="{Binding Drawing.Edit.NeedsPoint}" Text="{Binding Drawing.Edit.InputText, Mode=TwoWay}" Watermark="{Binding Drawing.Edit.InputPlaceholder}" ToolTip.Tip="{DynamicResource prompt.tip.pointInput}"
                        KeyDown="OnPointInputKeyDown" AutomationProperties.AutomationId="S4.Prompt.Input" />
               <TextBlock DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource BrushDanger}"
                          Text="{Binding Drawing.Edit.ErrorText}" IsVisible="{Binding Drawing.Edit.ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"

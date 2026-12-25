@@ -61,7 +61,7 @@
         <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="{DynamicResource dlg.drawSymbol.close}" Click="OnClose" IsCancel="False" AutomationProperties.AutomationId="S14.Work.Close" />
         <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="{DynamicResource dlg.drawSymbol.save}" Command="{Binding SaveAsSymbolCommand}" IsEnabled="{Binding CanSave}" AutomationProperties.AutomationId="S14.Work.Save" />
         <TextBox Name="PointInput" DockPanel.Dock="Right" Width="200" MinHeight="24" Margin="8,0,0,0" VerticalAlignment="Center"
-                 IsVisible="{Binding Drawing.Edit.NeedsPoint}" Text="{Binding Drawing.Edit.InputText, Mode=TwoWay}" Watermark="{Binding Drawing.Edit.InputPlaceholder}"
+                 IsVisible="{Binding Drawing.Edit.NeedsPoint}" Text="{Binding Drawing.Edit.InputText, Mode=TwoWay}" Watermark="{Binding Drawing.Edit.InputPlaceholder}" ToolTip.Tip="{DynamicResource prompt.tip.pointInput}"
                  KeyDown="OnPointInputKeyDown" AutomationProperties.AutomationId="S14.Work.Input" />
         <TextBlock DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource BrushDanger}"
                    Text="{Binding Drawing.Edit.ErrorText}" IsVisible="{Binding Drawing.Edit.ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"

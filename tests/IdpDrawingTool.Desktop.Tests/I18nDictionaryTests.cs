@@ -287,7 +287,7 @@ public partial class I18nDictionaryTests(ITestOutputHelper output)
 
     /// <summary>상태 표시줄 안내 칸에 한 줄로 나오는 고정 문구(자리표시자 없는 것 + 명령 안내). 알림 띠·대화상자·툴팁은 길이 제한이 없다.</summary>
     private static IEnumerable<string> StatusGuidanceKeys() =>
-        En.Keys.Where(k => (k.StartsWith("prompt.", StringComparison.Ordinal) && !k.StartsWith("prompt.placeholder.", StringComparison.Ordinal)
+        En.Keys.Where(k => (k.StartsWith("prompt.", StringComparison.Ordinal) && !k.StartsWith("prompt.placeholder.", StringComparison.Ordinal) && !k.StartsWith("prompt.tip.", StringComparison.Ordinal)
                 && !k.StartsWith("prompt.hint.", StringComparison.Ordinal) && !k.StartsWith("prompt.label.", StringComparison.Ordinal)
                 && !k.StartsWith("prompt.warn.", StringComparison.Ordinal))
             || k is "zoom.first" or "zoom.second" or "zoom.tooSmall" or "zoom.cancelledByCommand" or "zoom.busy"

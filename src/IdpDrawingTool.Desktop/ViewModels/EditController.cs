@@ -195,6 +195,10 @@ public sealed partial class EditController : ViewModelBase
         _ => LastPoint,
     };
 
+    /// <summary>숫자 하나를 직접 거리로 받는 단계(AC-454·456).</summary>
+    public bool AcceptsDistance => Stage is EditStage.NextPoint or EditStage.PolylineNext or EditStage.TargetPoint
+        or EditStage.ArcMid or EditStage.ArcEnd or EditStage.ArcCenterStart or EditStage.ArcCenterEnd;
+
     /// <summary>미리보기 고무줄 선의 시작점(이동·복사의 기준점, 선의 마지막 점).</summary>
     public Point2? PreviewFrom => Stage switch
     {
@@ -305,9 +309,9 @@ public sealed partial class EditController : ViewModelBase
     public string InputPlaceholder => Stage switch
     {
         EditStage.RotateAngle or EditStage.RotateEnd => Strings.Get("prompt.placeholder.angle"),
-        EditStage.PolylineFirst or EditStage.PolylineNext => Strings.Get("prompt.placeholder.polyline"),
+        EditStage.PolylineNext => Strings.Get("prompt.placeholder.polyline"),
         EditStage.CircleRadius => Strings.Get("prompt.placeholder.radius"),
-        _ => Strings.Get("label.pointInput"),
+        _ => Strings.Get(AcceptsDistance ? "prompt.placeholder.distance" : "prompt.placeholder.point"),
     };
 
     partial void OnInputTextChanged(string value)
@@ -861,6 +865,11 @@ public sealed partial class EditController : ViewModelBase
             return SubmitRadiusText(text);
         }
 
+        if (AcceptsDistance && TryParseNumber(text) is { } distance)
+        {
+            return SubmitDistance(distance);
+        }
+
         // 이동·복사의 기준점 단계에서 @로 시작하면 변위로 바로 적용한다(ui-guide 6절).
         var reference = Stage switch
         {
@@ -893,6 +902,38 @@ public sealed partial class EditController : ViewModelBase
         }
 
         return SubmitPoint(parsed.Point!.Value);
+    }
+
+    /// <summary>
+    /// 직접 거리 입력(F-54, AC-454·455): 직전 점에서 마지막으로 가리킨 점(스냅·직교 설정 반영, Shift는 제외) 방향으로 그 거리.
+    /// </summary>
+    private bool SubmitDistance(double distance)
+    {
+        if (distance <= 0)
+        {
+            return Fail("prompt.error.distance");
+        }
+
+        if (distance > PointParser.MaxMagnitude)
+        {
+            return Fail("prompt.error.tooLarge");
+        }
+
+        var from = LastPoint!.Value;
+        if (_d.LastPointerWorld is not { } pointer)
+        {
+            return Fail("prompt.error.noDirection");
+        }
+
+        var target = _d.ResolvePoint(pointer, _d.Drafting.Ortho);
+        var length = Distance(from, target);
+        if (length <= DirectionTolerance)
+        {
+            return Fail("prompt.error.noDirection");
+        }
+
+        InputText = string.Empty;
+        return SubmitPoint(new Point2(from.X + ((target.X - from.X) / length * distance), from.Y + ((target.Y - from.Y) / length * distance)));
     }
 
     /// <summary>객체 선택 단계에서 선택을 마쳤는지(이동·복사·레이어 변경).</summary>
@@ -1050,7 +1091,7 @@ public sealed partial class EditController : ViewModelBase
     private static double? TryParseRadius(string? text) =>
         TryParseNumber(text) is { } r && r > 0 && r <= AddCircleCommand.MaxRadius ? r : null;
 
-    private static bool LooksLikePoint(string? text) => (text ?? string.Empty).Contains(',', StringComparison.Ordinal) || (text ?? string.Empty).TrimStart().StartsWith('@');
+    private static bool LooksLikePoint(string? text) => (text ?? string.Empty).Contains(',', StringComparison.Ordinal) || (text ?? string.Empty).Contains('<', StringComparison.Ordinal) || (text ?? string.Empty).TrimStart().StartsWith('@');
 
     private bool Fail(string key)
     {

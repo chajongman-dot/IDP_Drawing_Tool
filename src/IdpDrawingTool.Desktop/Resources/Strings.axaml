@@ -415,7 +415,7 @@
   <x:String x:Key="prompt.warn.excludedKinds">선택한 객체 중 {command}할 수 없는 종류 {n}개({kinds})는 제외했습니다.</x:String>
   <x:String x:Key="prompt.error.noEditable">{command}할 수 있는 객체가 없습니다.</x:String>
   <x:String x:Key="prompt.error.zeroLine">길이가 0인 선은 만들 수 없습니다.</x:String>
-  <x:String x:Key="prompt.error.pointFormat">좌표는 x,y 또는 @dx,dy 형식으로 입력하세요.</x:String>
+  <x:String x:Key="prompt.error.pointFormat">좌표는 x,y, @dx,dy, 거리&lt;각도 형식입니다.</x:String>
   <x:String x:Key="prompt.error.noPrevPoint">기준이 되는 이전 점이 없습니다. x,y 형식으로 입력하세요.</x:String>
   <x:String x:Key="prompt.error.tooLarge">숫자가 너무 큽니다.</x:String>
   <x:String x:Key="prompt.error.layerLocked">현재 레이어가 잠겨 있어 선을 만들 수 없습니다.</x:String>
@@ -644,7 +644,7 @@
   <x:String x:Key="prompt.polylineNext1">폴리선 · 다음 점 (U 되돌리기)</x:String>
   <x:String x:Key="prompt.polylineNext2">폴리선 · 다음 점 (Enter 끝, U 되돌리기)</x:String>
   <x:String x:Key="prompt.polylineNext">폴리선 · 다음 점 (Enter 끝, C 닫기, U 되돌리기)</x:String>
-  <x:String x:Key="prompt.placeholder.polyline">x,y · @dx,dy · C · U</x:String>
+  <x:String x:Key="prompt.placeholder.polyline">거리 · x,y · @dx,dy · C · U</x:String>
   <x:String x:Key="prompt.rectFirst">사각형 · 첫 모서리를 지정하세요</x:String>
   <x:String x:Key="prompt.rectSecond">사각형 · 반대쪽 모서리를 지정하세요</x:String>
   <x:String x:Key="prompt.circle2First">원(2점) · 지름의 첫 점을 지정하세요</x:String>
@@ -933,4 +933,9 @@
   <x:String x:Key="s8.ortho">직교 모드</x:String>
   <x:String x:Key="snap.allHint">F3 전체 켜기·끄기</x:String>
   <x:String x:Key="shortcut.35">편집|직교 모드 (Shift: 잠시 반전)|F8|S-4</x:String>
+  <x:String x:Key="prompt.placeholder.point">x,y · @dx,dy · d&lt;a</x:String>
+  <x:String x:Key="prompt.placeholder.distance">거리 · x,y · @dx,dy · d&lt;a</x:String>
+  <x:String x:Key="prompt.tip.pointInput">x,y 절대 좌표 · @dx,dy 상대 좌표 · 거리&lt;각도 (@를 붙이면 직전 점 기준) · 숫자 하나는 커서 방향 거리(가능한 단계에서)</x:String>
+  <x:String x:Key="prompt.error.distance">거리는 0보다 커야 합니다.</x:String>
+  <x:String x:Key="prompt.error.noDirection">방향을 정할 수 없습니다.</x:String>
 </ResourceDictionary>

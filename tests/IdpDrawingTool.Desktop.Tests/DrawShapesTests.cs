@@ -116,12 +116,13 @@ public class DrawShapesTests
         }
 
         Start(h);
-        Assert.Equal(Strings.Get("prompt.placeholder.polyline"), d.Edit.InputPlaceholder);
+        Assert.Equal(Strings.Get("prompt.placeholder.point"), d.Edit.InputPlaceholder); // 첫 점(ui-guide S-4 정확히 찍기)
         Assert.False(h.Vm.SubmitInput("abc"));
         Assert.NotNull(d.Edit.ErrorText);
         Assert.Equal(EditStage.PolylineFirst, d.Edit.Stage);
         Assert.True(h.Vm.SubmitInput("1,2"));
         Assert.Equal(Strings.Get("prompt.polylineNext1"), d.Prompt);
+        Assert.Equal(Strings.Get("prompt.placeholder.polyline"), d.Edit.InputPlaceholder);
         Assert.True(h.Vm.SubmitInput("@10,0"));
         Assert.Equal(Strings.Get("prompt.polylineNext2"), d.Prompt);
         Assert.True(h.Vm.SubmitInput("@5<90"));

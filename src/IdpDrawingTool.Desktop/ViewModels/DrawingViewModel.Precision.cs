@@ -38,6 +38,9 @@ public sealed partial class DrawingViewModel
 
     private Point2? OrthoBase => Edit.NeedsPoint ? Edit.OrthoBase : Measure.NeedsPoint ? Measure.LastPoint : _dragOrigin;
 
+    /// <summary>받은 점에 스냅·직교를 적용한 점(직접 거리 입력의 방향 계산용).</summary>
+    public Point2 ResolvePoint(Point2 raw, bool ortho) => Resolve(raw, ortho, out _);
+
     private Point2 Resolve(Point2 raw, bool ortho, out SnapResult? snap)
     {
         snap = (Measure.NeedsPoint || Edit.NeedsPoint || IsDragMoving) && SnapModes != SnapModes.None
