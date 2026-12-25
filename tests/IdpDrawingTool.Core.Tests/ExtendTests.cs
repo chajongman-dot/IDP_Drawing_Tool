@@ -66,4 +66,13 @@ public class ExtendTests
         var closed = Ents.Pl(2, true, "0", (0, 0, 0), (5, 0, 0), (5, 5, 0));
         Assert.Equal(ModifyFailure.Closed, ExtendGeometry.Extend(closed, new(1, 0), [V(9)], Area).Failure);
     }
+
+    [Fact]
+    public void AC479_CoincidentEndVerticesWithBulge_NoNaN_NoBoundary()
+    {
+        var p = new PolylineEntity(
+            new Handle(1), "0", CadColor.ByLayer, "ByLayer", [new(new(0, 0), 0), new(new(10, 0), 1), new(new(10, 0), 0)], false, PolylineSource.LightWeight, 0);
+        Assert.Null(ExtendGeometry.SearchArea(p, new(10, 0), Area));
+        Assert.Equal(ModifyFailure.NoBoundary, ExtendGeometry.Extend(p, new(10, 0), [V(20)], Area).Failure);
+    }
 }

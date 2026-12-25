@@ -90,6 +90,9 @@ internal static partial class EntityWriter
             case Cad.LwPolyline polyline:
                 polyline.Elevation = height;
                 break;
+            case Cad.Polyline2D polyline2D:
+                polyline2D.Elevation = height;
+                break;
             default:
                 break;
         }

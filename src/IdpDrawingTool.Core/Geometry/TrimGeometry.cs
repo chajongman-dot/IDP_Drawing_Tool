@@ -177,6 +177,11 @@ public static class TrimGeometry
             var (lo, hi) = next <= 0 ? (cuts[^1], cuts[0]) : (cuts[next - 1], cuts[next]);
             var kept = path.Sub(hi, lo > hi ? lo : lo + path.Total);
             var removedEnd = hi > lo ? hi : hi + path.Total;
+            if (kept.Count < 2)
+            {
+                return ModifyFailure.NoBoundary; // 방어: 남길 구간이 없으면 아무것도 바꾸지 않는다.
+            }
+
             return Plan([With(target, kept)], Curves(path.Sub(lo, removedEnd)));
         }
 
@@ -189,14 +194,19 @@ public static class TrimGeometry
         var before = cuts.LastOrDefault(s => s <= at, -1);
         var after = cuts.FirstOrDefault(s => s > at, -1);
         var pieces = new List<Entity>();
-        if (before >= 0)
+        if (before >= 0 && path.Sub(0, before) is { Count: > 1 } head)
         {
-            pieces.Add(With(target, path.Sub(0, before)));
+            pieces.Add(With(target, head));
         }
 
-        if (after >= 0)
+        if (after >= 0 && path.Sub(after, path.Total) is { Count: > 1 } tail)
         {
-            pieces.Add(With(target, path.Sub(after, path.Total)));
+            pieces.Add(With(target, tail));
+        }
+
+        if (pieces.Count == 0)
+        {
+            return ModifyFailure.NoBoundary;
         }
 
         return Plan(pieces, Curves(path.Sub(Math.Max(before, 0), after < 0 ? path.Total : after)));

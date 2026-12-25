@@ -38,9 +38,11 @@ public static class ExtendGeometry
                 }
 
                 var v = p.Vertices;
-                return path.Nearest(pick) < path.Total / 2
+                var end = path.Nearest(pick) < path.Total / 2
                     ? new End(v[1].Point, v[0].Point, -v[0].Bulge, true)
                     : new End(v[^2].Point, v[^1].Point, v[^2].Bulge, false);
+                // 끝 구간의 두 정점이 겹치면 bulge 호를 만들 수 없다(NaN). 직선으로 보면 방향이 없어 "경계 없음"이 된다.
+                return CurveMath.Distance(end.A, end.B) <= Tol ? end with { Bulge = 0 } : end;
             default:
                 return null;
         }

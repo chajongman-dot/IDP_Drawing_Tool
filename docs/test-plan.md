@@ -1095,7 +1095,7 @@ AC 25개 각각의 자동 시험 이름을 적었다. 파일은 Core `tests/IdpD
 | 483 | T | 미리보기 종류 |
 | 484 | T | 도구 유지, 결과가 다음 경계, Ctrl+Z/Y 계열 |
 | 485 | C,T,R | 2D·폭 폴리선은 경계만, 정점 수 변경 저장 거부 |
-| 486 | R | 저장 왕복(결함 D-1.17-1·2) |
+| 486 | R | 저장 왕복(결함 D-1.17-1·2 수정) |
 | 487 | C | 10만 객체 100ms(Mac 참고값) |
 | 488 | C,T | 선택·잠김 제외 안내 |
 | 489 | C,T | 같은 점 거부 |
@@ -1110,9 +1110,9 @@ AC 25개 각각의 자동 시험 이름을 적었다. 파일은 Core `tests/IdpD
 | 498 | T | Esc |
 | 499 | T | 한/영 키(대표 7개, 전체 키 집합은 I18n 시험) |
 
-**결함(제품 코드 미수정, 담당 frontend-dev)**
+**결함(2026-12-25 수정 완료, 시험 Skip 해제. 원인 설명은 발견 당시 기록)**
 
-| 번호 | 내용 | 심각도 | 시험(Skip) |
+| 번호 | 내용 | 심각도 | 시험 |
 |---|---|---|---|
 | D-1.17-1 | 원 자르기 저장 뒤 Undo·저장 → 되살린 원이, 이어 Redo·저장 → 호가 Z·선종류 축척을 잃는다(9→0, 4→1). 추정: 첫 저장에서 원이 파일에서 지워져 복원 때 Core 값만 쓰고, Redo의 `DerivedSources`가 옛 원 핸들을 가리킨다. architecture 5.19.7은 새 핸들·XData 손실만 적었다 | 중 | `AC486_CircleToArc_RedoAfterSave_KeepsZAndScale` |
 | D-1.17-2 | 저장 전에 원 자르기 → 그 호를 다시 자르면 새 조각이 Z 0·축척 1로 저장된다. 추정: 조각이 Clone이라 `ChangeApplier.FindSource`가 원을 찾지만 `TryClone`은 종류가 달라 새로 만들고, `DerivedSources`가 없어 `Inherit`가 적용되지 않는다 | 중 | `AC486_ChainBeforeSave_CircleToArc_Trim_Offset_InheritZ` |
@@ -1416,6 +1416,7 @@ devops가 만든 `scripts/test.sh`·`test.ps1`(솔루션의 xUnit 프로젝트 �
 | 일시 | 종류 | 명령 | 통과 | 실패 | 건너뜀 | 비고 |
 |---|---|---|---|---|---|---|
 | **2026-12-25 (다듬기 F-55~F-58, 1.17)** | 합계 | `LOCKED_MODE=1 ./scripts/lint.sh && ./scripts/build.sh && ./scripts/test.sh` (Mac) | **1789** (Core 739 · Dwg 210 · Desktop 840) | 0 | 2 | 종료 0, 빌드 경고 0·오류 0. 건너뜀 2 = D-1.17-1·2 |
+| 2026-12-25 (다듬기 r1 수정) | 합계 | `LOCKED_MODE=1 ./scripts/lint.sh && ./scripts/build.sh && ./scripts/test.sh` (Mac) | **1799** (Core 740 · Dwg 219 · Desktop 840) | 0 | 0 | 종료 0, 빌드 경고 0. 리뷰 B1·R1·N1·Q1, D-1.17-1·2 수정 |
 | **2026-12-24 (그리기 확장 F-48~F-51, 1.15)** | 합계 | `LOCKED_MODE=1 ./scripts/lint.sh && ./scripts/build.sh && ./scripts/test.sh` (Mac) | **1562** (Core 657 · Dwg 195 · Desktop 710) | 0 | 0 | 종료 0, 빌드 경고 0·오류 0. QA 보강 전 1539. Windows·ZWCAD·기준 PC 성능 미실행, 상세 1.15.4 |
 | **2026-12-14 (손 도구 F-42, 0.5.0)** | 합계 | `./scripts/lint.sh` · `./scripts/build.sh` · `./scripts/test.sh` (Mac) | **1127** (Core 461 · Dwg 148 · Desktop 518) | 0 | 0 | 린트 종료 0, 빌드 경고 0·오류 0. 환경: Mac, Avalonia Headless. Windows·ZWCAD·기준 PC 성능은 미실행 |
 | 2026-12-12 | - | (실행 없음) | - | - | - | 개발 전 계획 단계. 테스트 코드·테스트 프로젝트 없음. 픽스처 이동만 함(SHA-256 이동 전후 동일 확인) |

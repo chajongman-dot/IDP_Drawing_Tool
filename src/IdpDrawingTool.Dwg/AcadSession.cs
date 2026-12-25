@@ -45,5 +45,11 @@ internal sealed class AcadSession : IFormatSession
     /// </summary>
     public Dictionary<ulong, object> Originals { get; } = [];
 
+    /// <summary>
+    /// 저장 반영에서 문서에서 지운 객체(원래 핸들 → 객체). 실행 취소·다시 실행으로 되살릴 때의 복제 원본이자,
+    /// 그 객체를 원본으로 삼는 새 객체의 상속 원본이다(architecture 5.19.2). 선·원·호·폴리선만 둔다.
+    /// </summary>
+    public Dictionary<ulong, ACadSharp.Entities.Entity> Removed { get; } = [];
+
     public void MarkCorrupted() => IsCorrupted = true;
 }

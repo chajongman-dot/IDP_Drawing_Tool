@@ -67,10 +67,25 @@ internal static class ChangeApplier
         // 원본 조회는 삭제(4단계)보다 먼저인 이 준비 단계에서 한다(원 자르기: 원을 지우고 호가 원의 Z를 물려받는다).
         var prepared = creates.Select(c =>
         {
-            var item = EntityWriter.Create(cad, c, ctx, FindCopySource(session, doc, c), doc.Edit.NewTexts.Contains(c.Handle));
-            if (doc.Edit.DerivedSources.TryGetValue(c.Handle, out var from) && FindSource(session, doc, from, follow: true) is { } original)
+            var (source, derived) = FindCopySource(session, doc, c);
+            // 저장에서 지웠던 객체를 되살리는 경우: 지운 객체 자체를 복제한다.
+            var restored = c.Handle.IsTemporary ? null : session.Removed.GetValueOrDefault(c.Handle.Value);
+            // 원본 사슬이 새로 만든 객체(DerivedSources)를 거치면 파일 원본을 복제하지 않는다(폭·XData·종류가 따라오지 않게).
+            var item = EntityWriter.Create(cad, c, ctx, restored ?? (derived ? null : source), doc.Edit.NewTexts.Contains(c.Handle));
+
+            Cad.Entity? heir = null;
+            if (doc.Edit.DerivedSources.TryGetValue(c.Handle, out var from))
             {
-                EntityWriter.Inherit(item.Entity, original);
+                heir = FindSource(session, doc, from, follow: true).Entity;
+            }
+            else if (restored is null && source is not null && IsShape(c) && (derived || ModelMapper.MapEntity(source)?.Kind != c.Kind))
+            {
+                heir = source;
+            }
+
+            if (heir is not null)
+            {
+                EntityWriter.Inherit(item.Entity, heir);
             }
 
             return item;
@@ -140,6 +155,11 @@ internal static class ChangeApplier
         // 4) 삭제
         foreach (var entity in deletes)
         {
+            if (entity is Cad.Line or Cad.Circle or Cad.LwPolyline or Cad.Polyline2D)
+            {
+                session.Removed[entity.Handle] = entity; // Remove 뒤에는 핸들이 지워지므로 먼저 보관한다.
+            }
+
             cad.Entities.Remove(entity);
         }
 
@@ -228,30 +248,52 @@ internal static class ChangeApplier
         }
     }
 
+    private static bool IsShape(Entity core) => core is LineEntity or CircleEntity or ArcEntity or PolylineEntity;
+
     /// <summary>
     /// 복사본의 원본 객체(<c>EditSession.CopySources</c>). 원본이 아직 저장 전이면 선·원·호·폴리선은 그 원본의 원본을 따라
-    /// 파일에 있는 객체를 찾는다(architecture 5.19.2). 모형 공간에 없으면 null.
+    /// 파일에 있는(또는 저장에서 지운) 객체를 찾는다(architecture 5.19.2). 없으면 null.
     /// </summary>
-    private static Cad.Entity? FindCopySource(AcadSession session, DrawingDocument doc, Entity core) =>
+    private static (Cad.Entity? Entity, bool Derived) FindCopySource(AcadSession session, DrawingDocument doc, Entity core) =>
         doc.Edit.CopySources.TryGetValue(core.Handle, out var original)
-            ? FindSource(session, doc, original, follow: core is LineEntity or CircleEntity or ArcEntity or PolylineEntity)
-            : null;
+            ? FindSource(session, doc, original, follow: IsShape(core))
+            : (null, false);
 
-    private static Cad.Entity? FindSource(AcadSession session, DrawingDocument doc, Handle original, bool follow)
+    /// <returns>찾은 객체와, 사슬이 <c>DerivedSources</c>를 거쳤는지.</returns>
+    private static (Cad.Entity? Entity, bool Derived) FindSource(AcadSession session, DrawingDocument doc, Handle original, bool follow)
     {
         // 원본 사슬은 새 임시 ID가 앞선 ID를 가리키므로 끝이 있다.
+        var derived = false;
         while (true)
         {
             var real = original.IsTemporary && session.StashedRemap.TryGetValue(original, out var stashed) ? stashed : original;
-            if (!real.IsTemporary && session.Document.TryGetCadObject<Cad.Entity>(real.Value, out var found)
-                && ReferenceEquals(found.Owner, session.Document.ModelSpace))
+            if (!real.IsTemporary)
             {
-                return found;
+                if (session.Document.TryGetCadObject<Cad.Entity>(real.Value, out var found)
+                    && ReferenceEquals(found.Owner, session.Document.ModelSpace))
+                {
+                    return (found, derived);
+                }
+
+                if (session.Removed.TryGetValue(real.Value, out var removed))
+                {
+                    return (removed, derived);
+                }
             }
 
-            if (!follow || !(doc.Edit.CopySources.TryGetValue(original, out var next) || doc.Edit.DerivedSources.TryGetValue(original, out next)))
+            if (!follow)
             {
-                return null;
+                return (null, derived);
+            }
+
+            if (!doc.Edit.CopySources.TryGetValue(original, out var next))
+            {
+                if (!doc.Edit.DerivedSources.TryGetValue(original, out next))
+                {
+                    return (null, derived);
+                }
+
+                derived = true;
             }
 
             original = next;

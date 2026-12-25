@@ -1,3 +1,4 @@
+using ACadSharp;
 using CSMath;
 using IdpDrawingTool.Core.Editing;
 using IdpDrawingTool.Core.Files;
@@ -72,7 +73,7 @@ public partial class ModifyRoundTripTests
         Assert.Equal((before.Radius, before.StartAngle, before.EndAngle), (arc.Radius, arc.StartAngle, arc.EndAngle));
     }
 
-    [Fact(Skip = "결함 D-1.17-1: 원 자르기 저장 뒤 Undo·저장하면 되살린 원이, Redo·저장하면 호가 Z·선종류 축척을 잃는다(z 9→0, 4→1).")]
+    [Fact]
     public async Task AC486_CircleToArc_RedoAfterSave_KeepsZAndScale()
     {
         using var dir = new TempDir();
@@ -87,7 +88,7 @@ public partial class ModifyRoundTripTests
         Assert.Equal((9d, 4d), (file.Center.Z, file.LineTypeScale));
     }
 
-    [Fact(Skip = "결함 D-1.17-2: 저장 전에 원 자르기 뒤 그 호를 다시 자르면 새 조각의 Z·선종류 축척이 사라진다(z 0, 축척 1).")]
+    [Fact]
     public async Task AC486_ChainBeforeSave_CircleToArc_Trim_Offset_InheritZ()
     {
         using var dir = new TempDir();
@@ -231,5 +232,78 @@ public partial class ModifyRoundTripTests
         var copy = (Cad.LwPolyline)Read(dir, command.Added.Single().Handle);
         Assert.Equal((0.5, -0.5, -10d), (copy.ConstantWidth, copy.Vertices[0].Bulge, copy.Vertices[0].Location.X));
         Assert.Equal(source.Handle, reopened.Model.ModelSpace.First().Handle);
+    }
+
+    private static void Source(CadDocument cad, string kind)
+    {
+        if (kind == "wide")
+        {
+            Attach(cad, Lw(cad, closed: false, 0.5, (0, 0, 0), (30, 0, 0), (30, 10, 0)));
+            return;
+        }
+
+        var pl = new Cad.Polyline2D { LineTypeScale = 2.5, Elevation = 5 };
+        foreach (var (x, y) in new[] { (0d, 0d), (30d, 0d), (30d, 10d) })
+        {
+            pl.Vertices.Add(new Cad.Vertex2D(new XYZ(x, y, 5)));
+        }
+
+        cad.Entities.Add(pl);
+        Attach(cad, pl);
+    }
+
+    [Theory]
+    [InlineData("2d", "trim")]
+    [InlineData("2d", "mirror")]
+    [InlineData("2d", "copy")]
+    [InlineData("wide", "trim")]
+    [InlineData("wide", "mirror")]
+    [InlineData("wide", "copy")]
+    public async Task AC467_AC486_UnsavedOffset_ThenEdit_Saves_NoWidthNoXData(string kind, string op)
+    {
+        using var dir = new TempDir();
+        var doc = await Open(dir, cad => Source(cad, kind));
+        var source = (PolylineEntity)doc.Model.ModelSpace.Single();
+        Run(doc, new ModifyEntitiesCommand(doc.Edit, "Offset", add: [Offset(source, 1, 15, 5)]));
+        var offset = (PolylineEntity)doc.Model.ModelSpace.Last();
+        IEditCommand command = op switch
+        {
+            "trim" => Apply(doc, offset.Handle, TrimGeometry.Trim(offset, new(15, 1), [Cut(12), Cut(18)]).Plan!),
+            "mirror" => new ModifyEntitiesCommand(doc.Edit, "Mirror", add: [new DerivedEntity(Mirrored(offset), offset.Handle, DeriveKind.Clone)]),
+            _ => new CopyCommand(doc.Edit, [offset.Handle], new(0, 20)),
+        };
+        Run(doc, command);
+        var expected = doc.Model.ModelSpace.Count;
+        Assert.Equal(3, expected);
+
+        var reopened = await SaveAndReopen(doc, dir);
+        Assert.Equal(expected, reopened.Model.ModelSpace.Select(e => e.Handle).Distinct().Count());
+        foreach (var e in reopened.Model.ModelSpace.Cast<PolylineEntity>().Where(e => e.Handle != source.Handle))
+        {
+            Assert.Equal((offset.Source, false, 5d), (e.Source, e.HasWidth, e.Elevation));
+            var file = Read(dir, e.Handle);
+            Assert.Equal((2.5, string.Empty), (file.LineTypeScale, XDataOf(file)));
+        }
+    }
+
+    [Fact]
+    public async Task AC486_UndoDeleteAfterSave_RestoredThenTrimmed_KeepsZ()
+    {
+        using var dir = new TempDir();
+        var doc = await Open(dir, cad => cad.Entities.Add(new Cad.Line { StartPoint = new XYZ(0, 0, 9), EndPoint = new XYZ(30, 0, 9), LineTypeScale = 4 }));
+        var line = doc.Model.ModelSpace.Single();
+        Run(doc, new ModifyEntitiesCommand(doc.Edit, "Erase", remove: [line.Handle]));
+        _ = await SaveAndReopen(doc, dir);
+        Assert.True(doc.Edit.Stack.Undo().IsSuccess);
+        var restored = doc.Model.ModelSpace.Single();
+        Run(doc, Apply(doc, restored.Handle, TrimGeometry.Trim(restored, new(15, 0), [Cut(12), Cut(18)]).Plan!));
+
+        var reopened = await SaveAndReopen(doc, dir);
+        Assert.Equal(2, reopened.Model.ModelSpace.Count);
+        foreach (var e in reopened.Model.ModelSpace)
+        {
+            var file = (Cad.Line)Read(dir, e.Handle);
+            Assert.Equal((9d, 9d, 4d), (file.StartPoint.Z, file.EndPoint.Z, file.LineTypeScale));
+        }
     }
 }
