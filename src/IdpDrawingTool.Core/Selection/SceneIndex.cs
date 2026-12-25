@@ -42,6 +42,18 @@ public sealed class SceneIndex
         }
     }
 
+    private Extents2? _bounds;
+
+    /// <summary>경계 상자가 있는 객체 전체의 상자.</summary>
+    internal Extents2? Bounds
+    {
+        get
+        {
+            EnsureBuilt();
+            return _bounds;
+        }
+    }
+
     internal sealed record Item(Entity Entity, int Order, Extents2 Bounds);
 
     /// <summary>상자와 경계 상자가 겹치는 항목(그리기 순서 오름차순).</summary>
@@ -131,11 +143,13 @@ public sealed class SceneIndex
             order++;
         }
 
+        _bounds = null;
         _stamp = new int[_items.Count];
         _query = 0;
         if (_items.Count > 0)
         {
             var all = _items.Select(i => i.Bounds).Aggregate((a, b) => a.Union(b));
+            _bounds = all;
             _originX = all.Min.X;
             _originY = all.Min.Y;
             var side = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(_items.Count)));

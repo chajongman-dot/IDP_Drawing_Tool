@@ -314,10 +314,10 @@ internal sealed class EntityShapes(DrawingModel model, ITextMetrics metrics)
                 EmitPoints(sink, t, FlattenSpline(sp), sp.IsClosed);
                 break;
             case TextEntity tx:
-                sink.Add(new FillPrim([TextBox(tx).Select(t.Apply).ToArray()]));
+                sink.Add(new FillPrim([TextBox(tx, metrics).Select(t.Apply).ToArray()]));
                 break;
             case MTextEntity mt:
-                sink.Add(new FillPrim([MTextBox(mt).Select(t.Apply).ToArray()]));
+                sink.Add(new FillPrim([MTextBox(mt, metrics).Select(t.Apply).ToArray()]));
                 break;
             case InsertEntity ins:
                 EmitInsert(ins, t, inheritedLayer, layerVisible, blockStack, sink);
@@ -397,7 +397,7 @@ internal sealed class EntityShapes(DrawingModel model, ITextMetrics metrics)
         }
     }
 
-    private Point2[] TextBox(TextEntity t)
+    internal static Point2[] TextBox(TextEntity t, ITextMetrics metrics)
     {
         var width = metrics.MeasureWidth(t.Text, t.Style, t.Height, t.WidthFactor);
         var anchor = (t.HAlign != 0 || t.VAlign != 0) && t.AlignPoint is { } ap ? ap : t.Insert;
@@ -406,7 +406,7 @@ internal sealed class EntityShapes(DrawingModel model, ITextMetrics metrics)
         return RotatedBox(anchor, t.Rotation, x0, y0, x0 + width, y1);
     }
 
-    private Point2[] MTextBox(MTextEntity m)
+    internal static Point2[] MTextBox(MTextEntity m, ITextMetrics metrics)
     {
         var lines = MTextLines(m.RawText);
         var maxWidth = lines.Max(l => metrics.MeasureWidth(l, m.Style, m.Height, 1));

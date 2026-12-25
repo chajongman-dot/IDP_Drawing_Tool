@@ -60,6 +60,44 @@ internal static partial class EntityWriter
         return new Created(entity, core, dimensionSource, inherited);
     }
 
+    /// <summary>새로 만든 객체에 원본의 높이(Z)·선종류 축척·선 굵기만 옮긴다(간격띄우기, 원에서 자른 호. AC-467).</summary>
+    public static void Inherit(Cad.Entity entity, Cad.Entity original)
+    {
+        entity.LineTypeScale = original.LineTypeScale;
+        entity.LineWeight = original.LineWeight;
+        double? z = original switch
+        {
+            Cad.Line l => l.StartPoint.Z,
+            Cad.Circle c => c.Center.Z,
+            Cad.LwPolyline lw => lw.Elevation,
+            Cad.Polyline2D p => p.Elevation,
+            _ => null,
+        };
+        if (z is not { } height)
+        {
+            return;
+        }
+
+        switch (entity)
+        {
+            case Cad.Line line:
+                line.StartPoint = new Xyz(line.StartPoint.X, line.StartPoint.Y, height);
+                line.EndPoint = new Xyz(line.EndPoint.X, line.EndPoint.Y, height);
+                break;
+            case Cad.Circle circle:
+                circle.Center = new Xyz(circle.Center.X, circle.Center.Y, height);
+                break;
+            case Cad.LwPolyline polyline:
+                polyline.Elevation = height;
+                break;
+            case Cad.Polyline2D polyline2D:
+                polyline2D.Elevation = height;
+                break;
+            default:
+                break;
+        }
+    }
+
     private static Cad.Entity? TryClone(CadDocument doc, Entity core, Cad.Entity source, WriteContext ctx)
     {
         if (core.Kind is EntityKind.Hatch or EntityKind.Dimension or EntityKind.Unsupported
@@ -501,26 +539,71 @@ internal static partial class EntityWriter
         return true;
     }
 
+    /// <summary>
+    /// 정점 수가 같으면 위치와 bulge를 맞춘다. LWPOLYLINE의 수가 다르면 정점 목록을 다시 채운다(자르기, SP-17).
+    /// 쓸 수 없는 경우는 조용히 넘기지 않고 <see cref="ApplyException"/>으로 저장을 실패시킨다(architecture 5.19.4).
+    /// </summary>
     private static void UpdatePolyline(PolylineEntity p, Cad.Entity target)
     {
+        EnsurePolylineWritable(p, target);
         switch (target)
         {
-            case Cad.LwPolyline lw when lw.Vertices.Count == p.Vertices.Count:
-                for (var i = 0; i < p.Vertices.Count; i++)
+            case Cad.LwPolyline lw:
+                if (lw.Vertices.Count == p.Vertices.Count)
                 {
-                    lw.Vertices[i].Location = new Xy(p.Vertices[i].Point.X, p.Vertices[i].Point.Y);
+                    for (var i = 0; i < p.Vertices.Count; i++)
+                    {
+                        lw.Vertices[i].Location = new Xy(p.Vertices[i].Point.X, p.Vertices[i].Point.Y);
+                        lw.Vertices[i].Bulge = p.Vertices[i].Bulge;
+                    }
+                }
+                else
+                {
+                    lw.Vertices.Clear();
+                    foreach (var v in p.Vertices)
+                    {
+                        lw.Vertices.Add(new Cad.LwPolyline.Vertex(new Xy(v.Point.X, v.Point.Y)) { Bulge = v.Bulge });
+                    }
+                }
+
+                if (lw.IsClosed != p.IsClosed)
+                {
+                    lw.IsClosed = p.IsClosed;
                 }
 
                 break;
-            case Cad.Polyline2D p2 when p2.Vertices.Count == p.Vertices.Count:
-                for (var i = 0; i < p.Vertices.Count; i++)
+            case Cad.Polyline2D p2:
+                var i2 = 0;
+                foreach (var vertex in p2.Vertices)
                 {
-                    p2.Vertices[i].Location = new Xyz(p.Vertices[i].Point.X, p.Vertices[i].Point.Y, p2.Vertices[i].Location.Z);
+                    var v = p.Vertices[i2++];
+                    vertex.Location = new Xyz(v.Point.X, v.Point.Y, vertex.Location.Z);
+                    vertex.Bulge = v.Bulge;
+                }
+
+                if (p2.IsClosed != p.IsClosed)
+                {
+                    p2.IsClosed = p.IsClosed;
                 }
 
                 break;
             default:
                 break;
+        }
+    }
+
+    /// <summary>파일의 폴리선에 Core의 정점 목록을 그대로 쓸 수 있는가. 문서를 건드리지 않는다.</summary>
+    internal static void EnsurePolylineWritable(PolylineEntity p, Cad.Entity target)
+    {
+        var writable = target switch
+        {
+            Cad.LwPolyline lw => lw.Vertices.Count == p.Vertices.Count || !ModelMapper.HasWidth(lw),
+            Cad.Polyline2D p2 => p2.Vertices.Count() == p.Vertices.Count,
+            _ => true,
+        };
+        if (!writable)
+        {
+            throw new ApplyException(ErrorCode.SaveFailed, "polyline vertex count cannot be changed");
         }
     }
 

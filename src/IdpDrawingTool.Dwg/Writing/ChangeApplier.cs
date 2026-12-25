@@ -53,10 +53,43 @@ internal static class ChangeApplier
         // 1) 문서를 건드리지 않는 준비. 여기서 실패하면 문서는 그대로다.
         // 선종류는 도면에 정의된 것만 쓴다. 없으면 빈 정의를 조용히 등록하지 않고 거절한다(AC-153, architecture 5.3 (2)·5.4.1).
         ValidateLinetypes(cad, updates.Select(u => u.Core).Concat(creates));
+        foreach (var (target, core) in updates)
+        {
+            if (core is PolylineEntity polyline)
+            {
+                EntityWriter.EnsurePolylineWritable(polyline, target);
+            }
+        }
+
         var pending = new HashSet<ulong>(doc.Edit.PendingSaveHandles.Where(h => !h.IsTemporary).Select(h => h.Value));
         var newBlocks = PrepareBlocks(cad, doc, session, out var reusedBlocks);
         var ctx = new WriteContext(session.Originals, pending, newBlocks.ToDictionary(b => b.Record.Name, b => b.Record, StringComparer.OrdinalIgnoreCase));
-        var prepared = creates.Select(c => EntityWriter.Create(cad, c, ctx, FindCopySource(session, doc, c), doc.Edit.NewTexts.Contains(c.Handle))).ToList();
+        // 원본 조회는 삭제(4단계)보다 먼저인 이 준비 단계에서 한다(원 자르기: 원을 지우고 호가 원의 Z를 물려받는다).
+        var prepared = creates.Select(c =>
+        {
+            var (source, derived) = FindCopySource(session, doc, c);
+            // 저장에서 지웠던 객체를 되살리는 경우: 지운 객체 자체를 복제한다.
+            var restored = c.Handle.IsTemporary ? null : session.Removed.GetValueOrDefault(c.Handle.Value);
+            // 원본 사슬이 새로 만든 객체(DerivedSources)를 거치면 파일 원본을 복제하지 않는다(폭·XData·종류가 따라오지 않게).
+            var item = EntityWriter.Create(cad, c, ctx, restored ?? (derived ? null : source), doc.Edit.NewTexts.Contains(c.Handle));
+
+            Cad.Entity? heir = null;
+            if (doc.Edit.DerivedSources.TryGetValue(c.Handle, out var from))
+            {
+                heir = FindSource(session, doc, from, follow: true).Entity;
+            }
+            else if (restored is null && source is not null && IsShape(c) && (derived || ModelMapper.MapEntity(source)?.Kind != c.Kind))
+            {
+                heir = source;
+            }
+
+            if (heir is not null)
+            {
+                EntityWriter.Inherit(item.Entity, heir);
+            }
+
+            return item;
+        }).ToList();
 
         // 2) 기존 객체 맞추기. 새 블록 정의(심볼, F-43)는 새 INSERT가 가리키므로 객체를 더하기 전에 문서에 넣는다.
         var createdBlocks = new List<BlockDefinition>();
@@ -122,6 +155,11 @@ internal static class ChangeApplier
         // 4) 삭제
         foreach (var entity in deletes)
         {
+            if (entity is Cad.Line or Cad.Circle or Cad.LwPolyline or Cad.Polyline2D)
+            {
+                session.Removed[entity.Handle] = entity; // Remove 뒤에는 핸들이 지워지므로 먼저 보관한다.
+            }
+
             cad.Entities.Remove(entity);
         }
 
@@ -210,19 +248,56 @@ internal static class ChangeApplier
         }
     }
 
-    /// <summary>복사본의 원본 객체(<c>EditSession.CopySources</c>). 원본이 아직 저장 전이거나 모형 공간에 없으면 null.</summary>
-    private static Cad.Entity? FindCopySource(AcadSession session, DrawingDocument doc, Entity core)
-    {
-        if (!doc.Edit.CopySources.TryGetValue(core.Handle, out var original))
-        {
-            return null;
-        }
+    private static bool IsShape(Entity core) => core is LineEntity or CircleEntity or ArcEntity or PolylineEntity;
 
-        var real = original.IsTemporary && session.StashedRemap.TryGetValue(original, out var stashed) ? stashed : original;
-        return !real.IsTemporary && session.Document.TryGetCadObject<Cad.Entity>(real.Value, out var found)
-            && ReferenceEquals(found.Owner, session.Document.ModelSpace)
-            ? found
-            : null;
+    /// <summary>
+    /// 복사본의 원본 객체(<c>EditSession.CopySources</c>). 원본이 아직 저장 전이면 선·원·호·폴리선은 그 원본의 원본을 따라
+    /// 파일에 있는(또는 저장에서 지운) 객체를 찾는다(architecture 5.19.2). 없으면 null.
+    /// </summary>
+    private static (Cad.Entity? Entity, bool Derived) FindCopySource(AcadSession session, DrawingDocument doc, Entity core) =>
+        doc.Edit.CopySources.TryGetValue(core.Handle, out var original)
+            ? FindSource(session, doc, original, follow: IsShape(core))
+            : (null, false);
+
+    /// <returns>찾은 객체와, 사슬이 <c>DerivedSources</c>를 거쳤는지.</returns>
+    private static (Cad.Entity? Entity, bool Derived) FindSource(AcadSession session, DrawingDocument doc, Handle original, bool follow)
+    {
+        // 원본 사슬은 새 임시 ID가 앞선 ID를 가리키므로 끝이 있다.
+        var derived = false;
+        while (true)
+        {
+            var real = original.IsTemporary && session.StashedRemap.TryGetValue(original, out var stashed) ? stashed : original;
+            if (!real.IsTemporary)
+            {
+                if (session.Document.TryGetCadObject<Cad.Entity>(real.Value, out var found)
+                    && ReferenceEquals(found.Owner, session.Document.ModelSpace))
+                {
+                    return (found, derived);
+                }
+
+                if (session.Removed.TryGetValue(real.Value, out var removed))
+                {
+                    return (removed, derived);
+                }
+            }
+
+            if (!follow)
+            {
+                return (null, derived);
+            }
+
+            if (!doc.Edit.CopySources.TryGetValue(original, out var next))
+            {
+                if (!doc.Edit.DerivedSources.TryGetValue(original, out next))
+                {
+                    return (null, derived);
+                }
+
+                derived = true;
+            }
+
+            original = next;
+        }
     }
 
     private static void Record(AcadSession session, Dictionary<Handle, Handle> map, EntityWriter.Created item)

@@ -287,6 +287,18 @@ flowchart LR
 - 조건부 연결(스파이크 결과에 따라 범위가 줄 수 있음): AC-78·AC-83·AC-84·AC-109(SP-1, ZWCAD 열림 `[사람 확인 대기]`), AC-56·AC-91(SP-2, ZWCAD 개정본 핸들 `[사람 확인 대기]`), AC-19(SP-3), AC-12·AC-44(SP-4), AC-32·AC-35(SP-5), AC-90·AC-91의 DIMENSION·HATCH·속성 블록(SP-6), AC-129의 치수·해치·속성 블록 회전과 회전한 ELLIPSE·SPLINE(SP-7), AC-140~AC-145의 ARC 표현(SP-8), AC-149~AC-157의 색·선종류 쓰기(SP-9), AC-167·AC-172의 확대 한계·정밀도(SP-10), AC-178·AC-180·AC-190의 즉시 갱신 범위(SP-11), AC-192의 영어 레이아웃(SP-12).
 - 요구사항에 없는 기능은 설계하지 않았다. 9.3의 복구 파일(Q-25, 다음 단계)은 설계에서 자리만 두지 않는다.
 
+#### 다듬기 (F-55~F-58, 2026-12-25)
+| AC | 담당 컴포넌트 | 설계 위치 |
+|---|---|---|
+| AC-461~462, AC-469~470 (F-55) | `EditController`, `OffsetGeometry` | 5.19.1, 5.19.5 |
+| AC-463~468, AC-471~472 (F-55) | `OffsetGeometry`, `ModifyEntitiesCommand`, `ChangeApplier` | 5.19.1, 5.19.2, 5.19.4 |
+| AC-473~478 (F-56) | 경계 수집, `TrimGeometry`, `EntityWriter` | 5.19.1~5.19.4 |
+| AC-479~481 (F-57) | `ExtendGeometry` | 5.19.1 |
+| AC-482~487 (F-56·F-57) | `EditController`, `HasWidth`, `ModifyEntitiesCommand` | 5.19.1~5.19.5 |
+| AC-488~495 (F-58) | `MirrorGeometry`, `ModifyEntitiesCommand`, `EntityWriter` | 5.19.1, 5.19.2, 5.19.4 |
+| AC-496~499 (F-55~F-58) | `EditController`, 편집 막대·메뉴, `Strings*` | 5.19.5 |
+빠진 `유효` 요구 없음(AC-461~AC-499).
+
 ## 5. Core 계약 (API 목록 대신)
 - 아래 시그니처는 **명세**다(구현 코드 아님). 이름은 구현 때 바뀔 수 있으나 입출력 의미와 규칙은 이 절을 따른다. 바꾸면 이 문서를 먼저 고친다.
 - 공통 규칙
@@ -1205,6 +1217,73 @@ SnapDefaults { Enabled, Endpoint, Midpoint  + Center = true, Intersection = true
 | 끌어서 이동 중 수직·접점은 없음(누른 점은 직전 점으로 보지 않음) `[가정]` | 사람 확인 |
 | 편집 뒤 첫 이동에서 인덱스·중심 색인 재생성 지연 | M-5 측정(16절). 100ms를 넘으면 증분 갱신 |
 
+### 5.19 다듬기: 간격띄우기·자르기·연장·대칭 (F-55~F-58, AC-461~AC-499, 2026-12-25 추가, auto dev, 재승인 대상)
+기존 방식 그대로다: Core 순수 기하 + 편집 명령 한 단계 + 임시 핸들(3.3), 단계 흐름은 `EditController`(5.17과 같은 선례), 직교·스냅·좌표 입력은 5.18 재사용. 새 계층·라이브러리·파일 형식은 없다. 근거 실험은 SP-17(`docs/spikes/results-sp17.md`)이고 **Dwg 어댑터 수정이 필요하다**(5.19.4).
+
+#### 5.19.1 Core 기하 (`Core/Geometry`, 순수 함수, tol = 0.001)
+```
+MirrorGeometry.Mirror(Entity e, Point2 a, Point2 b, ITextMetrics m) → Entity?     // |ab| ≤ tol 이면 호출 전 거부(AC-489). 지원 외 종류 null(AC-493)
+OffsetGeometry.ByDistance(Entity e, double distance, Point2 side) → Entity?       // 0 < distance ≤ 1e9. 핸들은 호출자가 임시 ID 부여
+OffsetGeometry.ThroughPoint(Entity e, Point2 through) → Entity?                   // 거리 = 원본까지 최단 거리, 원본 위의 점이면 null(AC-462)
+TrimGeometry.Trim(Entity target, Point2 pick, IReadOnlyList<Curve2> boundaries) → ModifyPlan 또는 실패 사유
+ExtendGeometry.Extend(Entity target, Point2 pick, IReadOnlyList<Curve2> boundaries) → ModifyPlan 또는 실패 사유
+ModifyPlan(Entity? Kept, IReadOnlyList<Entity> Added, Handle? Removed, 미리보기용 없어질·늘어날 Curve2 목록)
+```
+- **교차 계산은 `CurveMath` 재사용**(`Curve2`, `Intersect(a, b, origin: pick)`: 범위 안 교차만, 접촉 0.001, AC-474·480). `SnapService`의 폴리선에서 `Curve2`를 만드는 부분(`BulgeArc`)은 공용 `Core/Geometry` 함수로 옮겨 함께 쓴다. `SnapService`의 200개 상한은 쓰지 않는다. 겹치는 일직선·동심 호는 교차점이 없는 것으로 본다 `[가정]`.
+- **간격띄우기만** 범위 밖 교차(무한 직선·온 원)가 필요하다. `CurveMath.IntersectUnbounded`를 더한다. 접선 연속(직선-호)인 이웃은 옮긴 끝점이 같으면 그대로 잇고, 교차 후보가 둘이면 원래 꼭짓점에 가까운 것을 쓴다. 뒤집힘(직선 방향 반대, 호 sweep 방향 반대·반지름 ≤ tol), 교차 없음, 원본·결과 자기교차는 null(AC-466). 자기교차 검사는 경계 상자로 거른 쌍 비교이며 정점 5,000개 초과 폴리선은 거부한다 `[가정]`(근거: O(n²) 상한).
+- **대칭**(θ = 대칭선 각도): 선·점·솔리드는 점 반사, 원은 중심 반사, 호는 중심 반사 + `start' = 2θ-end`, `end' = 2θ-start`, 폴리선은 정점 반사 + **bulge 부호 반전**(순서·닫힘·폭 유지). TEXT·MTEXT는 글자 상자 중심 c를 `ITextMetrics`로 구하고 `r' = 2θ-r`을 (-90°, 90°]로 접은 뒤 `p' = reflect(c) + R(r'-r)(p-c)`를 삽입점·정렬점에 똑같이 적용한다(AC-492).
+- **자르기**: 대상 위 교차점을 대상 매개변수로 정렬하고 pick이 든 구간을 없앤다. 길이 ≤ 0.001 조각은 만들지 않는다. 열린 객체는 시작점 쪽 조각이 `Kept`, 나머지는 `Added`(AC-476). 원은 `Removed` + 호 `Added`(AC-477). 닫힌 폴리선은 잘린 끝에서 시작하는 열린 폴리선이 `Kept`. 잘린 호 구간 bulge = `tan(sweep/4)`(부호 유지). 폴리선 자신의 구간은 경계에서 뺀다(AC-478).
+- **연장**: pick에 가까운 끝을 진행 방향(직선 반직선, 같은 원)으로 늘여 처음 만나는 경계에서 멈춘다. 호는 sweep < 360°. 결과는 `Kept` 하나(AC-479~481).
+- **경계 수집**(`Selection`, `SceneIndex.Query`): 모형 공간 최상위의 보이는 LINE·CIRCLE·ARC·폴리선(2D·폭 있는 것 포함, 잠긴 레이어 포함, AC-473). 자르기는 대상 경계 상자로 질의한다. 연장은 진행 경로(직선은 도면 범위까지의 반직선, 호는 온 원)의 상자로 질의한다. 전체 교차점 사전 계산은 없다(AC-487).
+
+#### 5.19.2 편집 명령 (`Core/Editing`)
+```
+ModifyEntitiesCommand(EditSession s, string name, replace: Entity[], add: (Entity, Handle source, DeriveKind)[], remove: Handle[])
+        // 실행 취소 한 단계. 대상이 잠겼거나 없으면 아무것도 바꾸지 않고 거절. Redo 는 같은 임시 ID
+EditSession.DerivedSources   // 새 임시 핸들 → 원본 핸들. CopySources 와 같은 수명(저장 후 제거, Undo 때 해제, RemapHandles 대상)
+```
+| 용도 | replace | add (DeriveKind) | remove |
+|---|---|---|---|
+| 대칭, 원본 유지 | - | 사본 (Clone: `RegisterCopy`) | - |
+| 대칭, 원본 지우기 | 반사한 객체(핸들 유지, AC-490) | - | - |
+| 간격띄우기 | - | 결과 (Inherit) | - |
+| 자르기·연장 | 유지 객체 | 새 조각 (Clone) | - |
+| 원 자르기 | - | 호 (Inherit) | 원 |
+- **Clone**: 원본을 복제해 형상만 덮는다(선종류 축척·두께·선 굵기·Z 상속). **Inherit**: 새로 만든 뒤 원본에서 Z(elevation)·선종류 축척·선 굵기만 옮긴다. 폭·XData·확장 사전은 옮기지 않는다(AC-467). 원본이 아직 저장 전이면 `CopySources`·`DerivedSources`를 따라 파일에 있는 원본을 찾고, 없으면 Core 값만 쓴다.
+  - Clone이라도 사슬이 `DerivedSources`를 거치면 복제하지 않고 새로 만든 뒤 찾은 원본에서 Inherit한다(폭·XData·종류가 따라오지 않게). 복제할 수 없는 경우(원 → 호처럼 종류 불일치)에도 Inherit한다.
+  - 저장 반영에서 지운 선·원·호·폴리선은 `AcadSession.Removed`에 원래 핸들로 보관한다. 실행 취소·다시 실행으로 되살릴 때의 복제 원본이며, 사슬 조회도 여기서 찾는다.
+- 새 객체는 그리기 순서 맨 뒤에 둔다. 결과 레이어는 원본 레이어다(현재 레이어 아님, Q-43).
+
+#### 5.19.3 모델 확장: 폭
+`PolylineEntity`에 `bool HasWidth { get; init; }`(기본 false)만 더한다. `ModelMapper`가 일정 폭 또는 정점·폴리선 시작/끝 폭 중 0이 아닌 값이 있으면 true로 둔다. 쓰임은 자르기·연장 대상 거절(AC-485)뿐이다. 폭 값 자체는 Core에 두지 않는다. 근거: 화면은 폭을 그리지 않고, 폭 있는 객체는 정점 수가 바뀌는 편집을 하지 않으며, 대칭·간격띄우기는 파일 쪽 값 유지 또는 복사 안 함으로 충분하다. 간격띄우기 결과는 `HasWidth = false`.
+
+#### 5.19.4 Dwg 어댑터 (cad-acadsharp 규칙: ACadSharp 타입은 Dwg 안에서만)
+1. `UpdatePolyline`: 정점 수가 같으면 위치와 **bulge**를 쓴다. LWPOLYLINE의 수가 다르면 정점 목록을 비우고 다시 채운다(SP-17 A1·A3). `IsClosed`도 쓴다.
+2. 쓸 수 없는 경우(2D 폴리선 수 변경, 폭 있는 LWPOLYLINE 수 변경)는 **조용히 넘기지 않고** `ApplyException`으로 저장을 실패시킨다.
+3. `ChangeApplier`: `DerivedSources`(Inherit)를 처리한다. 원본 조회는 삭제(4단계)보다 먼저인 준비 단계에서 한다.
+4. 왕복 시험 필수: 꼭짓점 수 감소·증가, bulge, 닫힘에서 열림, 원에서 호, 분할(핸들 유지·중복 없음), Inherit의 Z, 저장 후 Undo 후 재저장(AC-472·486·495).
+
+#### 5.19.5 화면 흐름 (`EditController`)
+- 네 도구는 기존 편집 도구와 같은 활성 조건·Esc·도구 전환·유지 규칙(AC-496~499). 문구는 `Strings*.axaml` 두 사전에만 둔다.
+- 간격띄우기: 거리(또는 통과점) → 객체 → 쪽(점). 마지막 거리는 앱 실행 동안만 메모리에 둔다. 자르기·연장: 클릭 한 번 = 명령 한 번, Shift로 서로 바꿈. 잠긴 객체 클릭은 잠금 안내를 위해 잠긴 레이어까지 한 번 더 히트 판정한다(AC-485). 대칭: 선택 → 점 2개 → 원본 지우기 확인(기본 아니오).
+- 미리보기는 같은 기하 함수의 결과를 그린다(모델 변경 없음). 없어질 부분은 색과 선 모양을 함께 다르게 한다(AC-483, 모양은 ui-guide).
+
+#### 5.19.6 구현 단위 순서
+| 단위 | 내용 | 끝 기준 |
+|---|---|---|
+| 1 대칭 | `MirrorGeometry`, `ModifyEntitiesCommand`, 어댑터 bulge 쓰기, 화면 | AC-488~495 |
+| 2 간격띄우기 | `OffsetGeometry`, `IntersectUnbounded`, `DerivedSources`, 화면 | AC-461~472 |
+| 3 자르기 | `HasWidth`, 경계 수집, `TrimGeometry`, 정점 수 변경 저장, 화면 | AC-473~478, 483~487 |
+| 4 연장 | `ExtendGeometry`, Shift 전환 | AC-479~482, 483~487 |
+
+공통 AC-496~499는 단위마다 확인한다. 순서 근거: 대칭은 교차 계산 없이 명령·저장 뼈대를 먼저 검증하고, 자르기·연장은 경계 수집을 공유한다.
+
+#### 5.19.7 위험·한계
+- 연관 해치·치수는 경계 객체를 따라 갱신하지 않는다(기존 이동과 같음). 원 자르기로 원이 삭제되면 그 원을 참조하던 연관이 끊긴다. 미검증.
+- 저장한 뒤 원 자르기를 Undo하면 원은 새 핸들로 되살아난다. Z·선종류 축척은 보관한 객체에서 복제해 유지하지만 XData·확장 사전은 없다(3.3의 알려진 한계).
+- 법선이 +Z가 아닌 객체와 곡선 맞춤 2D 폴리선은 기존 읽기 방식의 한계를 그대로 갖는다. 미검증.
+- ZWCAD 2024 표시·동작 대조는 사람 확인이다.
+
 ## 6. 인증·권한
 - 앱 자체 로그인·권한 없음(요구 3절). 파일 접근은 Windows 계정의 파일 시스템 권한을 따른다. 쓰기 권한이 없으면 `SaveTargetReadOnly`로 알리고 다른 이름으로 저장을 권한다.
 - 토큰·비밀값 없음. 클라이언트가 하나뿐이고 서버가 없어 API 버전 호환·강제 업데이트 정책은 해당 없음.
@@ -1421,6 +1500,9 @@ scripts/                         # devops: .sh/.ps1 쌍
 
 > 알려진 한계(코드 리뷰 r2 P1, 2026-12-13): 같은 `Apply`에서 새로 만든 복사본을 다시 복사하면 원본이 임시 핸들이라 `FindCopySource`가 null이 되어 `CreateNew` 경로로 가며 해치 무늬선·시드점·스플라인 접선을 잃는다(회전 무관, `c7e476a` 이전부터). 후속: `Create`를 `Add`·`Record`와 교차 실행. handoff 8.1 #9d.
 
+### 다듬기(F-55~F-58)에서 하지 않는 것 (2026-12-25)
+타원·스플라인·블록·해치·치수의 간격띄우기·자르기·연장, 2D·폭 있는 폴리선의 자르기·연장, 둥근·모따기 모서리, 자기교차 자동 정리, 연관 해치·치수 갱신, 분할 조각으로의 XData 복제(SP-17 `[가정]`).
+
 ## 17. 변경 이력
 | 날짜 | 변경 내용 | 사유 | 영향받는 문서 |
 |---|---|---|---|
@@ -1440,6 +1522,7 @@ scripts/                         # devops: .sh/.ps1 쌍
 | 2026-12-24 | **그리기 확장(F-48~F-51) 설계 추가(5.17, auto dev, 재승인 대상, 상태 `자동 진행(auto dev)` 유지).** Core: `AddPolylineCommand`, `RectangleGeometry`·`CircleGeometry`·`ArcGeometry.FromCenterStartEnd`, `AddArcCommand` 생성자 추가, `SnapService`의 진행 중 점 스냅. Desktop: 도구 2개·단계 추가, 점 되돌리기, 방식 선택 기억, 미리보기, 심볼 작업 창. Dwg 변경 없음(SP-15 통과). 4절·16절 갱신 | 사람 요청(그리기 기능 확장), requirements 2026-12-24 | ui-guide(단추·메뉴·방식 선택·단축키·미리보기·문구·AutomationId), test-plan(AC-390~424), frontend-dev, qa-tester, devops(VERSION 0.8.0·CHANGELOG·user-guide·handoff). db-design 해당 없음 |
 | 2026-12-25 | 그리기 도구 유지 반영(AC-427~AC-431, auto dev): 완성 뒤 선택 모드 서술을 `Rearm()`(도구 유지)으로 개정, 빈 입력 Enter·더블클릭 두 번째 누름 규칙 | 사람 지시 | requirements, ui-guide, test-plan |
 | 2026-12-25 | **정확히 찍기(F-52~F-54) 설계 추가(5.18, auto dev, 재승인 대상).** 직교·스냅 7종·절대 극좌표·직접 거리, 설정 2항목군 추가와 즉시 저장(5.8의 "스냅 토글은 세션에만" 규칙 대체), SP-16 성능 참고 측정 | 사람 지시: 정확히 찍기 auto dev | ui-guide(단추·목록·표시 도형·문구·S-8 "스냅 기본 켜짐" 라벨), test-plan, frontend-dev, qa-tester, user-guide·CHANGELOG·handoff |
+| 2026-12-25 | 5.19 다듬기(간격띄우기·자르기·연장·대칭) 설계, 4절 추적표, 16절 제외 항목 추가. SP-17 실행: 라이브러리는 통과, 어댑터가 정점 수 변경·bulge를 버리는 것을 확인해 수정 대상으로 지정. auto dev, 재승인 대상 | F-55~F-58, AC-461~499 | ui-guide, test-plan, 구현(frontend-dev), qa-tester, docs/spikes/results-sp17.md |
 
 ### 5.16 POINT·SOLID 지원 (F-46, AC-342~AC-366, 2026-12-23 추가, auto dev)
 - **모델**: `PointEntity(Position)`, `SolidEntity(Vertices)`(3점이면 삼각형, `Outline`은 DXF 순서 1-2-4-3). `EntityKind.Point/Solid` 추가(지원 객체 14종). `DrawingModel.PointStyle(Mode, Size)`에 헤더 PDMODE·PDSIZE를 담는다(읽기 실패·알 수 없는 값 = 십자 `Fallback(2, 0)` `[가정]`, AC-343 우선).

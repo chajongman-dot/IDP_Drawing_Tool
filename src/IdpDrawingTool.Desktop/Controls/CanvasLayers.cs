@@ -80,6 +80,7 @@ public sealed class OverlayLayer : Control
     {
         var pal = CanvasPalette.For(vm.Background);
         DrawSelection(canvas, vm, pal);
+        DrawTargetHighlight(canvas, vm, pal);
         DrawMeasure(canvas, vm, pal);
         DrawEdit(canvas, vm, pal);
         DrawDragMove(canvas, vm, pal);
@@ -128,6 +129,18 @@ public sealed class OverlayLayer : Control
         DrawOutlines(canvas, vm, vm.Session.Selection.Handles, paint, p => p);
     }
 
+    /// <summary>간격띄우기에서 고른 대상은 선택과 같은 강조로 보인다.</summary>
+    private static void DrawTargetHighlight(SKCanvas canvas, DrawingViewModel vm, CanvasPalette pal)
+    {
+        if (vm.Edit.HighlightHandle is not { } handle)
+        {
+            return;
+        }
+
+        using var paint = Dashed(pal.Selection, pal.HighlightWidth, pal.SelectionDash, pal.SelectionGap);
+        DrawOutlines(canvas, vm, [handle], paint, p => p);
+    }
+
     /// <summary>끌어서 이동 미리보기(AC-245): 원래 위치는 그대로 두고 이동 후 모양을 점선으로 그린다. 1,000개를 넘으면 외곽선 상자로 줄인다(AC-255).</summary>
     private static void DrawDragMove(SKCanvas canvas, DrawingViewModel vm, CanvasPalette pal)
     {
@@ -144,9 +157,15 @@ public sealed class OverlayLayer : Control
             return;
         }
 
+        DrawBox(canvas, vm, vm.DragTargets, paint, p => p + delta);
+    }
+
+    /// <summary>대상이 많을 때의 미리보기: 전체 외곽선 상자를 <paramref name="map"/>으로 옮겨 그린다.</summary>
+    private static void DrawBox(SKCanvas canvas, DrawingViewModel vm, IReadOnlyList<Handle> handles, SKPaint paint, Func<Point2, Point2> map)
+    {
         var display = vm.Display;
         SKRect? box = null;
-        foreach (var h in vm.DragTargets)
+        foreach (var h in handles)
         {
             if (display.Index.TryGetValue(h, out var idx))
             {
@@ -159,13 +178,94 @@ public sealed class OverlayLayer : Control
         {
             SKPoint S(float x, float y)
             {
-                var (sx, sy) = vm.Viewport.ToScreen(new Point2(x + display.LocalOrigin.X + delta.X, y + display.LocalOrigin.Y + delta.Y));
+                var (sx, sy) = vm.Viewport.ToScreen(map(new Point2(x + display.LocalOrigin.X, y + display.LocalOrigin.Y)));
                 return new SKPoint((float)sx, (float)sy);
             }
 
             SKPoint[] corners = [S(r.Left, r.Top), S(r.Right, r.Top), S(r.Right, r.Bottom), S(r.Left, r.Bottom)];
             canvas.DrawPoints(SKPointMode.Polygon, [.. corners, corners[0]], paint);
         }
+    }
+
+    /// <summary>대칭 미리보기(F-58): 대칭선(점선 8/4)과 뒤집힌 모양(점선). 1,000개를 넘으면 외곽선 상자.</summary>
+    private static void DrawMirror(SKCanvas canvas, DrawingViewModel vm, CanvasPalette pal)
+    {
+        if (vm.Edit.MirrorAxis is not { } axis)
+        {
+            return;
+        }
+
+        var (ax, ay) = vm.Viewport.ToScreen(axis.A);
+        var (bx, by) = vm.Viewport.ToScreen(axis.B);
+        using var line = Dashed(pal.Preview, 1, 8, 4);
+        canvas.DrawLine((float)ax, (float)ay, (float)bx, (float)by, line);
+        using var paint = Dashed(pal.Preview, 1, pal.PreviewDash, pal.PreviewDash);
+        Point2 Map(Point2 p) => MirrorGeometry.Reflect(p, axis.A, axis.B);
+        if (vm.Edit.MirrorTargets.Count > 1000)
+        {
+            DrawBox(canvas, vm, vm.Edit.MirrorTargets, paint, Map);
+        }
+        else
+        {
+            DrawOutlines(canvas, vm, vm.Edit.MirrorTargets, paint, Map);
+        }
+    }
+
+    /// <summary>
+    /// 다듬기 미리보기(AC-483, 색만으로 구분하지 않는다): 간격띄우기는 편집 미리보기 점선, 없어질 부분은 비교 삭제 색의
+    /// 굵은 점선(2/4)과 커서 옆 X, 늘어날 부분은 굵은 점선(4/4)과 새 끝의 빈 사각형.
+    /// </summary>
+    private static void DrawModify(SKCanvas canvas, DrawingViewModel vm, ModifyPreview preview, SKPaint rubber, CanvasPalette pal, float cx, float cy)
+    {
+        using var removed = Dashed(pal.DiffDeleted, 3, 2, 4);
+        using var extended = Dashed(pal.Preview, 2, pal.PreviewDash, pal.PreviewDash);
+        var paint = preview.Kind switch
+        {
+            PreviewKind.Removed => removed,
+            PreviewKind.Extended => extended,
+            _ => rubber,
+        };
+        foreach (var curve in preview.Curves)
+        {
+            DrawCurve(canvas, vm, curve, paint);
+        }
+
+        using var solid = new SKPaint { Color = paint.Color, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2 };
+        if (preview.Kind == PreviewKind.Removed)
+        {
+            var (x, y) = (cx + 14, cy - 14);
+            canvas.DrawLine(x - 5, y - 5, x + 5, y + 5, solid);
+            canvas.DrawLine(x - 5, y + 5, x + 5, y - 5, solid);
+        }
+        else if (preview.Mark is { } mark)
+        {
+            var (x, y) = vm.Viewport.ToScreen(mark);
+            canvas.DrawRect((float)x - 4, (float)y - 4, 8, 8, solid);
+        }
+    }
+
+    private static void DrawCurve(SKCanvas canvas, DrawingViewModel vm, Curve2 curve, SKPaint paint)
+    {
+        SKPoint S(Point2 p)
+        {
+            var (x, y) = vm.Viewport.ToScreen(p);
+            return new SKPoint((float)x, (float)y);
+        }
+
+        if (!curve.IsArc)
+        {
+            canvas.DrawLine(S(curve.A), S(curve.B), paint);
+            return;
+        }
+
+        const int steps = 96;
+        var points = new SKPoint[steps + 1];
+        for (var i = 0; i <= steps; i++)
+        {
+            points[i] = S(curve.PointAt(curve.Start + (curve.Sweep * i / steps)));
+        }
+
+        canvas.DrawPoints(SKPointMode.Polygon, points, paint);
     }
 
     /// <summary>폴리선 미리보기(AC-399): 확정 구간 + 커서까지의 고무줄 선, 점 3개 이상이면 닫힘 예고 구간(반투명·성긴 점선).</summary>
@@ -200,6 +300,7 @@ public sealed class OverlayLayer : Control
         }
 
         DrawPendingPolyline(canvas, vm, pal); // 좌표 입력만 쓰면 커서가 없어도 확정 구간은 보인다.
+        DrawMirror(canvas, vm, pal); // 확인 단계의 미리보기는 커서가 없어도 보인다.
         if (edit.Cursor is not { } cursor)
         {
             return;
@@ -207,6 +308,11 @@ public sealed class OverlayLayer : Control
 
         using var rubber = Dashed(pal.Preview, 1, pal.PreviewDash, pal.PreviewDash);
         var (cx, cy) = vm.Viewport.ToScreen(cursor);
+        if (edit.Preview is { } modify)
+        {
+            DrawModify(canvas, vm, modify, rubber, pal, (float)cx, (float)cy);
+        }
+
         if (edit.PreviewFrom is { } from)
         {
             var (fx, fy) = vm.Viewport.ToScreen(from);

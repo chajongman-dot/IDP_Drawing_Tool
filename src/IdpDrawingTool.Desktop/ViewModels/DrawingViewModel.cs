@@ -350,6 +350,9 @@ public sealed partial class DrawingViewModel : ViewModelBase
     }
 
     /// <summary>객체 하나의 표시 목록(문자 추가 미리보기). 모델에 넣지 않는다.</summary>
+    /// <summary>대칭의 문자 상자 계산에 쓰는 글자 폭 계산기.</summary>
+    public ITextMetrics TextMetrics => _metrics;
+
     public DisplayList BuildPreviewDisplay(Entity entity) => DisplayListBuilder.BuildSingle(Model, _fonts, _metrics, entity);
 
     public void ZoomExtents() => Viewport.ZoomExtents(Display.Extents);
@@ -454,6 +457,27 @@ public sealed partial class DrawingViewModel : ViewModelBase
             Session.Selection.Add(handle.Value);
         }
     }
+
+    /// <summary>
+    /// 다듬기 도구의 클릭 대상(5 DIP). 잠긴 레이어 객체는 고르지 않고, 거기에 잠긴 객체만 있으면 <paramref name="locked"/>가 참이다.
+    /// </summary>
+    internal Handle? PickObject(Point2 world, out bool locked)
+    {
+        locked = false;
+        var tol = Viewport.ToWorldLength(5);
+        var handle = Hits.Pick(world, tol, VisibilityFilter.ForSelection(Model, Visibility));
+        if (handle is null && Hits.Pick(world, tol, DisplayFilter()) is { } other && Model.Find(other) is { } e)
+        {
+            locked = Model.IsLayerLocked(e.Layer);
+        }
+
+        return handle;
+    }
+
+    /// <summary>자르기·연장의 경계: 보이는 선·원·호·폴리선(잠긴 레이어 포함, AC-473).</summary>
+    internal IReadOnlyList<Curve2> Boundaries(Extents2 area, Handle exclude) => Hits.Boundaries(area, DisplayFilter(), exclude);
+
+    internal Extents2? DrawingBounds => Hits.DrawingBounds;
 
     /// <summary>끌기로 만든 사각형 선택: 왼→오른 = 창, 오른→왼 = 교차(AC-24, AC-25).</summary>
     public void SelectRectangle(Point2 from, Point2 to, bool shift)
@@ -622,7 +646,7 @@ public sealed partial class DrawingViewModel : ViewModelBase
     /// </summary>
     private void LeaveForHistory()
     {
-        if (Edit.IsRepeatTool)
+        if (Edit.IsRepeatTool || Edit.IsModifyTool)
         {
             Edit.Rearm();
         }

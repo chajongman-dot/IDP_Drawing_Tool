@@ -473,6 +473,11 @@ public sealed class DrawingCanvas : Panel
             _space = true;
             e.Handled = true;
         }
+        else if (Drawing is { Edit.IsMirrorErase: true } mirroring && e.KeyModifiers == KeyModifiers.None && YesNoOfKey(e) is { } erase)
+        {
+            _ = mirroring.Edit.AnswerMirror(erase);
+            e.Handled = true;
+        }
         else if (Drawing is { Edit.Tool: EditTool.Polyline } drawing && HandlePolylineKey(drawing, e))
         {
             e.Handled = true;
@@ -480,7 +485,11 @@ public sealed class DrawingCanvas : Panel
         else if (Drawing is { Edit.IsDrawModeTool: true } moded && DrawToolOfKey(e) == moded.Edit.Tool)
         {
             // 원 진행 중 O, 호 진행 중 A를 다시 누르면 다음 방식(AC-405·413).
-            if (moded.Edit.IsArcTool)
+            if (moded.Edit.IsOffsetTool)
+            {
+                moded.Edit.CycleOffsetMode();
+            }
+            else if (moded.Edit.IsArcTool)
             {
                 moded.Edit.CycleArcMode();
             }
@@ -589,6 +598,13 @@ public sealed class DrawingCanvas : Panel
         && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) == 0
         && e.Source is not TextBox;
 
+    /// <summary>예(Y)·아니오(N) 키. 물리 키로도 판정한다. 그 밖은 null.</summary>
+    internal static bool? YesNoOfKey(KeyEventArgs e) =>
+        e.Source is TextBox ? null
+        : e.PhysicalKey == PhysicalKey.Y || e.Key == Key.Y ? true
+        : e.PhysicalKey == PhysicalKey.N || e.Key == Key.N ? false
+        : null;
+
     /// <summary>한 글자 편집 단축키(R 회전, O 원, A 호, T 문자 추가, I 심볼 삽입, P 폴리선, B 사각형)인가. 물리 키로 판정하고 Ctrl·Alt·Meta 조합과 텍스트 상자 입력은 제외한다.</summary>
     internal static EditTool? DrawToolOfKey(KeyEventArgs e)
     {
@@ -606,6 +622,10 @@ public sealed class DrawingCanvas : Panel
             PhysicalKey.I => EditTool.Symbol,
             PhysicalKey.P => EditTool.Polyline,
             PhysicalKey.B => EditTool.Rectangle,
+            PhysicalKey.V => EditTool.Mirror,
+            PhysicalKey.F => EditTool.Offset,
+            PhysicalKey.X => EditTool.Trim,
+            PhysicalKey.E => EditTool.Extend,
             _ => e.Key switch
             {
                 Key.R => EditTool.Rotate,
@@ -615,6 +635,10 @@ public sealed class DrawingCanvas : Panel
                 Key.I => EditTool.Symbol,
                 Key.P => EditTool.Polyline,
                 Key.B => EditTool.Rectangle,
+                Key.V => EditTool.Mirror,
+                Key.F => EditTool.Offset,
+                Key.X => EditTool.Trim,
+                Key.E => EditTool.Extend,
                 _ => null,
             },
         };

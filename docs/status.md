@@ -2,11 +2,16 @@
 
 모드: auto dev (2026-12-12 22:00 사람 지시, 근거 docs/auto-dev-log.md). 머지·main push는 사람
 
-> **이 브랜치 요약 (2026-12-25, `feature/precision-input`, 0.10.0, auto dev)**
-> - 정확히 찍기 F-52 직교(F8)·F-53 객체 스냅 7종(끝점·중점·중심·교차점·사분점·수직·접점)·F-54 좌표 입력 확장(`거리<각도`, 직접 거리 입력)(AC-435~460, US-51~53, Q-42 가정). `feature/toolbar-groups`(0.9.0, PR #14 미머지) 위에 쌓았다.
+> **이 브랜치 요약 (2026-12-25, `feature/modify-tools`, 0.11.0, auto dev)**
+> - 다듬기 F-55 간격띄우기(F)·F-56 자르기(X)·F-57 연장(E)·F-58 대칭(V)(AC-461~499, US-54~57, Q-43·Q-44 가정). 구현 순서는 대칭 → 간격띄우기 → 자르기 → 연장(architecture 5.19.6).
+> - 구현·QA·리뷰 r1(차단 1 B1 저장 결함 수정 b9ec2dd, 권장 2·참고 2 반영)·재리뷰 r2(차단 0, 참고 1 미반영: 지운 폴리선 저장→실행 취소→저장 시험 공백, `docs/reviews/feature-modify-tools-r1.md`)·마무리 문서(VERSION 0.11.0, CHANGELOG, README, user-guide, PROJECT 2절, handoff 8.15절) 완료. PR 본문 `docs/reviews/pr-body-feature-modify-tools.md`(기준 `main`).
+> - 시험 Core 740·Dwg 219·Desktop 840 통과, 건너뜀 0(Mac, 팀장 실행, r2 이후).
+> - 사람 확인: ZWCAD 2024 열기, 자른 도면 저장, 연관 해치·치수, XData, 정점 5,000 상한, AC-487 기준 PC 성능, Windows 실행, Q-43·Q-44는 `docs/handoff.md` 8.15절(131~138). push·PR 생성은 사람 지시 대기. 머지는 사람이 한다.
+>
+> **이전 브랜치 요약 (2026-12-25, `feature/precision-input`, 0.10.0, auto dev, `main` 반영됨)**
+> - 정확히 찍기 F-52 직교(F8)·F-53 객체 스냅 7종(끝점·중점·중심·교차점·사분점·수직·접점)·F-54 좌표 입력 확장(`거리<각도`, 직접 거리 입력)(AC-435~460, US-51~53, Q-42 가정). `feature/toolbar-groups`(0.9.0) 위에 쌓았다. 두 브랜치는 PR #14·#15로 머지되어 `main`에 반영되었다(사람이 머지, 2026-12-25 확인).
 > - 구현·QA·리뷰 r1(차단 0, 권장 1 수정 a969c4d, 참고 2 미수정, `docs/reviews/feature-precision-input-r1.md`)·마무리 문서(VERSION 0.10.0, CHANGELOG, README, user-guide, PROJECT 2절, handoff 8.14절) 완료. PR 본문 `docs/reviews/pr-body-feature-precision-input.md`.
 > - 자동 시험 Core 687·Dwg 195·Desktop 810 통과(Mac, 팀장 실행). AC-460 극단 조건 Mac p95 85~94ms(기준 20ms 초과), 기준 PC 미측정. 편집 직후 첫 이동 약 0.27초(Mac). Windows 실기 F8·Shift, 스냅 표식 7종 눈 확인, Q-42 가정은 미확인(`docs/handoff.md` 8.14절).
-> - push와 PR 생성은 사람 지시 대기. 머지는 사람이 한다.
 >
 > **이전 브랜치 요약 (2026-12-24, `feature/draw-tools`, 0.8.0, auto dev)**
 > - 그리기 확장 F-48 폴리선(P)·F-49 사각형(B)·F-50 원 2점·3점·F-51 호 중심·시작·끝(AC-390~424, US-47~50, Q-39·Q-41 가정). 구현·QA·리뷰 r1(차단 0, 권장 1은 문서로 처리, 참고 N1~N4 미수정, `docs/reviews/feature-draw-tools-r1.md`)·마무리 문서(VERSION 0.8.0, CHANGELOG, README, user-guide, PROJECT 2절, handoff 8.12절) 완료.

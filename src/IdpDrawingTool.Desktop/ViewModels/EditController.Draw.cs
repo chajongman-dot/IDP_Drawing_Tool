@@ -178,7 +178,7 @@ public sealed partial class EditController
     }
 
     /// <summary>방식 선택 패널 표시 조건(원 또는 호 명령 진행 중).</summary>
-    public bool IsDrawModeTool => Tool is EditTool.Circle or EditTool.Arc;
+    public bool IsDrawModeTool => Tool is EditTool.Circle or EditTool.Arc or EditTool.Offset;
 
     public bool IsArcTool => Tool == EditTool.Arc;
 

@@ -88,6 +88,9 @@ public sealed record PolylineEntity(
 {
     public override EntityKind Kind => EntityKind.Polyline;
 
+    /// <summary>폭이 있는 폴리선인가. 폭 값은 Core에 두지 않으며 자르기·연장 대상에서 빼는 데만 쓴다(architecture 5.19.3).</summary>
+    public bool HasWidth { get; init; }
+
     public override Entity Translate(Vector2 delta) =>
         this with { Vertices = Vertices.Select(v => v with { Point = v.Point + delta }).ToArray() };
 

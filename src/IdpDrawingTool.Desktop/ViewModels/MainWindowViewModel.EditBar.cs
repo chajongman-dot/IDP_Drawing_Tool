@@ -30,6 +30,14 @@ public sealed partial class MainWindowViewModel
 
     public bool IsBarRotateActive => Drawing?.Edit.Tool == EditTool.Rotate;
 
+    public bool IsBarMirrorActive => Drawing?.Edit.Tool == EditTool.Mirror;
+
+    public bool IsBarOffsetActive => Drawing?.Edit.Tool == EditTool.Offset;
+
+    public bool IsBarTrimActive => Drawing?.Edit.Tool == EditTool.Trim;
+
+    public bool IsBarExtendActive => Drawing?.Edit.Tool == EditTool.Extend;
+
     public bool IsBarCircleActive => Drawing?.Edit.Tool == EditTool.Circle;
 
     public bool IsBarArcActive => Drawing?.Edit.Tool == EditTool.Arc;
@@ -72,6 +80,14 @@ public sealed partial class MainWindowViewModel
     public string BarCopyTip => Tip("tool.copy", "C", CommonReason());
 
     public string BarRotateTip => Tip("tool.rotate", "R", CommonReason());
+
+    public string BarMirrorTip => Tip("tool.mirror", "V", CommonReason());
+
+    public string BarOffsetTip => Tip("tool.offset", "F", CommonReason());
+
+    public string BarTrimTip => Tip("tool.trim", "X", CommonReason());
+
+    public string BarExtendTip => Tip("tool.extend", "E", CommonReason());
 
     public string BarCircleTip => Tip("tool.circle", "O", CommonReason());
 
@@ -125,6 +141,14 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(IsBarCopyActive));
         OnPropertyChanged(nameof(IsBarChangeLayerActive));
         OnPropertyChanged(nameof(IsBarRotateActive));
+        OnPropertyChanged(nameof(IsBarMirrorActive));
+        OnPropertyChanged(nameof(BarMirrorTip));
+        OnPropertyChanged(nameof(IsBarOffsetActive));
+        OnPropertyChanged(nameof(BarOffsetTip));
+        OnPropertyChanged(nameof(IsBarTrimActive));
+        OnPropertyChanged(nameof(BarTrimTip));
+        OnPropertyChanged(nameof(IsBarExtendActive));
+        OnPropertyChanged(nameof(BarExtendTip));
         OnPropertyChanged(nameof(IsBarCircleActive));
         OnPropertyChanged(nameof(IsBarArcActive));
         OnPropertyChanged(nameof(IsBarTextActive));

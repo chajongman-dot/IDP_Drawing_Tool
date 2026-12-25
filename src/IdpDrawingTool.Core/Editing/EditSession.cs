@@ -10,6 +10,7 @@ public sealed class EditSession
 {
     private readonly HashSet<Handle> _pending = [];
     private readonly Dictionary<Handle, Handle> _copySources = [];
+    private readonly Dictionary<Handle, Handle> _derivedSources = [];
     private readonly HashSet<Handle> _newTexts = [];
     private readonly HashSet<string> _pendingBlocks = new(StringComparer.OrdinalIgnoreCase);
     private ulong _tempSequence;
@@ -53,6 +54,12 @@ public sealed class EditSession
     /// 저장으로 핸들이 확정되면 항목이 빠진다.
     /// </summary>
     public IReadOnlyDictionary<Handle, Handle> CopySources => _copySources;
+
+    /// <summary>
+    /// 아직 저장되지 않은 새 객체(간격띄우기 결과, 원에서 잘라 만든 호) → 원본 핸들. 복제가 아니라 새로 만든 뒤
+    /// 원본의 높이(Z)·선종류 축척·선 굵기만 옮긴다(architecture 5.19.2). 수명은 <see cref="CopySources"/>와 같다.
+    /// </summary>
+    public IReadOnlyDictionary<Handle, Handle> DerivedSources => _derivedSources;
 
     /// <summary>이 앱이 문자 추가(F-31)로 새로 만든, 아직 저장 전인 문자의 임시 핸들(복사본은 포함하지 않는다). 저장 때 스타일을 엄격히 검사하는 기준.</summary>
     public IReadOnlySet<Handle> NewTexts => _newTexts;
@@ -103,12 +110,16 @@ public sealed class EditSession
         foreach (var key in map.Keys)
         {
             _copySources.Remove(key);
+            _derivedSources.Remove(key);
             _newTexts.Remove(key);
         }
 
-        foreach (var key in _copySources.Keys.ToList())
+        foreach (var sources in new[] { _copySources, _derivedSources })
         {
-            _copySources[key] = map.TryGetValue(_copySources[key], out var n) ? n : _copySources[key];
+            foreach (var key in sources.Keys.ToList())
+            {
+                sources[key] = map.TryGetValue(sources[key], out var n) ? n : sources[key];
+            }
         }
 
         var mapped = _pending.Select(h => map.TryGetValue(h, out var n) ? n : h).ToList();
@@ -163,6 +174,10 @@ public sealed class EditSession
     internal void RegisterCopy(Handle copy, Handle original) => _copySources[copy] = original;
 
     internal void UnregisterCopy(Handle copy) => _copySources.Remove(copy);
+
+    internal void RegisterDerived(Handle derived, Handle original) => _derivedSources[derived] = original;
+
+    internal void UnregisterDerived(Handle derived) => _derivedSources.Remove(derived);
 
     internal void RegisterNewText(Handle text) => _newTexts.Add(text);
 

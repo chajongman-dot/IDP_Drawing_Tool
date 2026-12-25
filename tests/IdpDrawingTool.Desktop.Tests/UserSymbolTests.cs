@@ -301,7 +301,7 @@ public class UserSymbolUiTests
 
     [AvaloniaFact]
     [Trait("AC", "AC-309")]
-    public async Task S14_AC309_MenuItems_EnabledBySelectionAndReadOnly_BarHasNineteenButtons()
+    public async Task S14_AC309_MenuItems_EnabledBySelectionAndReadOnly_BarHasTwentyThreeButtons()
     {
         using var h = await OpenedAsync();
         var create = h.Find<MenuItem>("S4.Menu.Edit.CreateSymbol");
@@ -316,7 +316,7 @@ public class UserSymbolUiTests
         Assert.Null(create.InputGesture); // 단축키 없음 [가정]
         Assert.Equal(Strings.Get("menu.edit.drawSymbol"), draw.Header);
 
-        Assert.Equal(19, h.Window.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("editbar") && Avalonia.Automation.AutomationProperties.GetAutomationId(b)?.StartsWith("S4.EditBar.", StringComparison.Ordinal) == true
+        Assert.Equal(23, h.Window.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("editbar") && Avalonia.Automation.AutomationProperties.GetAutomationId(b)?.StartsWith("S4.EditBar.", StringComparison.Ordinal) == true
             && Avalonia.Automation.AutomationProperties.GetAutomationId(b) is not "S4.EditBar.Scroll"));
     }
 
