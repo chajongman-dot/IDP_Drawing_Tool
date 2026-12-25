@@ -83,6 +83,7 @@ public sealed class SnapService
 
         var found = new Candidates(cursor, tolWorld, modes, from);
         var query = new Extents2(new Point2(cursor.X - tolWorld, cursor.Y - tolWorld), new Point2(cursor.X + tolWorld, cursor.Y + tolWorld));
+        var stack = new List<string>();
         foreach (var item in _index.Query(query))
         {
             if (!filter.IsLayerDrawn(item.Entity.Layer))
@@ -91,7 +92,7 @@ public sealed class SnapService
             }
 
             found.Source = item.Entity.Handle;
-            Collect(item.Entity, Transform2.Identity, item.Entity.Layer, filter, [], found);
+            Collect(item.Entity, Transform2.Identity, item.Entity.Layer, filter, stack, found);
         }
 
         if (pendingPath is { Count: > 0 })
@@ -153,11 +154,12 @@ public sealed class SnapService
         sink.Curve(arc, centerOnLine);
         var o = arc.Center;
         var q = arc.Radius;
-        foreach (var (angle, p) in new[]
-        {
-            (0.0, new Point2(o.X + q, o.Y)), (Math.PI / 2, new Point2(o.X, o.Y + q)),
-            (Math.PI, new Point2(o.X - q, o.Y)), (Math.PI * 3 / 2, new Point2(o.X, o.Y - q)),
-        })
+        Quadrant(0, new Point2(o.X + q, o.Y));
+        Quadrant(Math.PI / 2, new Point2(o.X, o.Y + q));
+        Quadrant(Math.PI, new Point2(o.X - q, o.Y));
+        Quadrant(Math.PI * 3 / 2, new Point2(o.X, o.Y - q));
+
+        void Quadrant(double angle, Point2 p)
         {
             if (CurveMath.InSweep(arc, angle))
             {
@@ -381,6 +383,8 @@ public sealed class SnapService
     {
         private readonly List<Hit> _points = [];
         private readonly List<(Curve2 Curve, Handle Source, double Distance)> _curves = [];
+        private double _nearest = double.PositiveInfinity;
+        private double _curveCutoff = double.PositiveInfinity;
         private Hit? _onLine;
         private Hit? _perpendicular;
         private Hit? _tangent;
@@ -400,8 +404,10 @@ public sealed class SnapService
             }
 
             var d = CurveMath.Distance(p, cursor);
-            if (d <= tolerance)
+            // 가장 가까운 것보다 1픽셀 넘게 먼 점은 고를 일이 없어 담지 않는다.
+            if (d <= tolerance && d <= _nearest + (tolerance / 10))
             {
+                _nearest = Math.Min(_nearest, d);
                 _points.Add(new Hit(new SnapResult(p, kind, Source), d));
             }
         }
@@ -426,7 +432,7 @@ public sealed class SnapService
 
             if (crossing)
             {
-                _curves.Add((curve, Source, d));
+                AddCrossing(curve, Source, d);
             }
 
             // 결과 점은 커서에서 멀어도 된다. 해가 둘이면 커서에 가까운 쪽, 객체가 여럿이면 커서에 가까운 객체.
@@ -455,13 +461,38 @@ public sealed class SnapService
             }
         }
 
+        /// <summary>커서에 가까운 <see cref="MaxIntersectionCurves"/>개만 남긴다(모으는 중에도 줄여 메모리를 묶는다).</summary>
+        private void AddCrossing(Curve2 curve, Handle source, double distance)
+        {
+            if (distance >= _curveCutoff)
+            {
+                return;
+            }
+
+            _curves.Add((curve, source, distance));
+            if (_curves.Count >= MaxIntersectionCurves * 2)
+            {
+                TrimCurves();
+                _curveCutoff = _curves[^1].Distance;
+            }
+        }
+
+        private void TrimCurves()
+        {
+            if (_curves.Count > MaxIntersectionCurves)
+            {
+                _curves.Sort((a, b) => a.Distance.CompareTo(b.Distance));
+                _curves.RemoveRange(MaxIntersectionCurves, _curves.Count - MaxIntersectionCurves);
+            }
+        }
+
         /// <summary>지금 그리는 폴리선의 구간: 교차점 대상이지만 객체가 아니라 수직·접점·중심 대상은 아니다.</summary>
         public void PendingSegment(Point2 a, Point2 b)
         {
             var curve = Curve2.Segment(a, b);
             if (modes.HasFlag(SnapModes.Intersection) && CurveMath.DistanceTo(curve, cursor) is var d && d <= tolerance)
             {
-                _curves.Add((curve, Handle.None, d));
+                AddCrossing(curve, Handle.None, d);
             }
         }
 
@@ -473,12 +504,7 @@ public sealed class SnapService
                 return;
             }
 
-            if (_curves.Count > MaxIntersectionCurves)
-            {
-                _curves.Sort((a, b) => a.Distance.CompareTo(b.Distance));
-                _curves.RemoveRange(MaxIntersectionCurves, _curves.Count - MaxIntersectionCurves);
-            }
-
+            TrimCurves();
             for (var i = 0; i < _curves.Count; i++)
             {
                 for (var j = i + 1; j < _curves.Count; j++)
@@ -499,7 +525,7 @@ public sealed class SnapService
                 return (_perpendicular ?? _tangent ?? _onLine)?.Result;
             }
 
-            var limit = _points.Min(h => h.Distance) + (tolerance / 10); // 1픽셀 이내는 같은 거리로 본다.
+            var limit = _nearest + (tolerance / 10); // 1픽셀 이내는 같은 거리로 본다.
             Hit? best = null;
             foreach (var h in _points)
             {

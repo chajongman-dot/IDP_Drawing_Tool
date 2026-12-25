@@ -9,6 +9,7 @@ using IdpDrawingTool.Core.Files;
 using IdpDrawingTool.Core.Geometry;
 using IdpDrawingTool.Core.Model;
 using IdpDrawingTool.Core.Selection;
+using IdpDrawingTool.Core.Snapping;
 
 var runs = 5;
 for (var i = 0; i < args.Length - 1; i++)
@@ -119,6 +120,49 @@ Console.WriteLine($"PerfTests (Mac 참고값, 기준 PC 아님) {DateTime.Now:yy
     Report("SceneIndex rebuild after 4 edits (50k)", tx);
 }
 #endif
+
+// ④ 객체 스냅 7종(AC-460): 10만 객체. 선·원·호·폴리선(호 구간)을 겹치게 놓아 교차점이 생긴다. 커서는 고정 난수.
+{
+    Entity Snappy(int i)
+    {
+        var x = (i % 400) * 10.0;
+        var y = (i / 400) * 10.0;
+        var h = new Handle((ulong)(i + 1));
+        return (i % 4) switch
+        {
+            0 => new LineEntity(h, "0", CadColor.ByLayer, "ByLayer", new Point2(x - 4, y - 4), new Point2(x + 9, y + 7)),
+            1 => new CircleEntity(h, "0", CadColor.ByLayer, "ByLayer", new Point2(x, y), 6),
+            2 => new ArcEntity(h, "0", CadColor.ByLayer, "ByLayer", new Point2(x, y), 7, 0.3, 4),
+            _ => new PolylineEntity(h, "0", CadColor.ByLayer, "ByLayer",
+                [new PolylineVertex(new Point2(x - 5, y + 3), 0), new PolylineVertex(new Point2(x + 5, y + 3), 0.5), new PolylineVertex(new Point2(x + 5, y - 5), 0)],
+                false, PolylineSource.LightWeight, 0),
+        };
+    }
+
+    var m = Model(Enumerable.Range(0, 100_000).Select(Snappy));
+    var snap = new SnapService(m);
+    var filter = VisibilityFilter.ForDisplay(m, null);
+    var first = Stopwatch.StartNew();
+    _ = snap.Find(new Point2(100, 100), 1, SnapModes.Endpoint, filter);
+    Console.WriteLine($"snap 100k first call (SceneIndex build) {first.Elapsed.TotalMilliseconds:F1}ms");
+    first.Restart();
+    _ = snap.Find(new Point2(100, 100), 1, SnapModes.All, filter, from: new Point2(0, 0));
+    Console.WriteLine($"snap 100k first call with center kind (center index build) {first.Elapsed.TotalMilliseconds:F1}ms");
+    foreach (var (name, tol, count) in new[] { ("zoomed in (tol 0.5)", 0.5, 2000), ("mid (tol 5)", 5.0, 2000), ("wide (tol 40)", 40.0, 500), ("extreme: all in 10px (tol 5000)", 5000.0, 20) })
+    {
+        var random = new Random(1);
+        var t = new List<double>();
+        for (var k = 0; k < count; k++)
+        {
+            var at = new Point2(random.NextDouble() * 4000, random.NextDouble() * 2500);
+            var sw = Stopwatch.StartNew();
+            _ = snap.Find(at, tol, SnapModes.All, filter, from: new Point2(-50, -50));
+            t.Add(sw.Elapsed.TotalMilliseconds);
+        }
+
+        Report("snap 100k 7 kinds, " + name, t);
+    }
+}
 
 var proc = Process.GetCurrentProcess();
 Console.WriteLine($"peak working set: {proc.PeakWorkingSet64 / 1024 / 1024} MB, GC total memory: {GC.GetTotalMemory(true) / 1024 / 1024} MB");
